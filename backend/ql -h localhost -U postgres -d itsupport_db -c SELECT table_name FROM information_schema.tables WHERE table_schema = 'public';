@@ -1,0 +1,19 @@
+                   List of relations
+ Schema |           Name            | Type  |  Owner   
+--------+---------------------------+-------+----------
+ public | accessories               | table | postgres
+ public | accessory_assignments     | table | postgres
+ public | accessory_stock_movements | table | postgres
+ public | assignment_accessories    | table | postgres
+ public | categories                | table | postgres
+ public | departments               | table | postgres
+ public | device_assignments        | table | postgres
+ public | device_types              | table | postgres
+ public | devices                   | table | postgres
+ public | employees                 | table | postgres
+ public | maintenance_records       | table | postgres
+ public | products                  | table | postgres
+ public | stock_movements           | table | postgres
+ public | users                     | table | postgres
+(14 rows)
+

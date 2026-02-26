@@ -1,0 +1,18 @@
+                                         Table "public.departments"
+    Column    |            Type             | Collation | Nullable |                 Default                 
+--------------+-----------------------------+-----------+----------+-----------------------------------------
+ id           | integer                     |           | not null | nextval('departments_id_seq'::regclass)
+ name         | character varying(255)      |           | not null | 
+ code         | character varying(50)       |           |          | 
+ location     | character varying(255)      |           |          | 
+ manager_name | character varying(255)      |           |          | 
+ phone        | character varying(50)       |           |          | 
+ is_active    | boolean                     |           |          | true
+ created_at   | timestamp without time zone |           |          | CURRENT_TIMESTAMP
+ updated_at   | timestamp without time zone |           |          | CURRENT_TIMESTAMP
+Indexes:
+    "departments_pkey" PRIMARY KEY, btree (id)
+    "departments_code_key" UNIQUE CONSTRAINT, btree (code)
+Referenced by:
+    TABLE "employees" CONSTRAINT "employees_department_id_fkey" FOREIGN KEY (department_id) REFERENCES departments(id)
+
