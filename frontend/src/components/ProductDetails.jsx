@@ -2,8 +2,11 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { toast } from 'react-hot-toast';
+import { useLang } from '../contexts/LanguageContext';
 
 function ProductDetails() {
+  const { t, lang } = useLang();
+  const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
   const { id } = useParams();
   const navigate = useNavigate();
   const [product, setProduct] = useState(null);
@@ -28,7 +31,7 @@ function ProductDetails() {
       if (productData.success) {
         setProduct(productData.data);
       } else {
-        toast.error('لم يتم العثور على المنتج');
+        toast.error(t('productDetails.notFound'));
         navigate('/products');
         return;
       }
@@ -42,7 +45,7 @@ function ProductDetails() {
       }
     } catch (error) {
       console.error('Error fetching details:', error);
-      toast.error('حدث خطأ في تحميل البيانات');
+      toast.error(t('productDetails.loadError'));
     } finally {
       setLoading(false);
     }
@@ -52,7 +55,7 @@ function ProductDetails() {
      return (
         <div className="flex flex-col items-center justify-center min-h-screen">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
-          <p className="text-slate-500 font-medium">جاري تحميل تفاصيل المنتج...</p>
+          <p className="text-slate-500 font-medium">{t('productDetails.loading')}</p>
         </div>
      );
   }
@@ -72,8 +75,8 @@ function ProductDetails() {
            </svg>
          </button>
          <div>
-            <h1 className="text-3xl font-extrabold text-slate-800 tracking-tight">تفاصيل المنتج</h1>
-            <p className="text-slate-500 font-medium mt-1">عرض شامل لبيانات وحركات {product.name}</p>
+            <h1 className="text-3xl font-extrabold text-slate-800 tracking-tight">{t('productDetails.title')}</h1>
+            <p className="text-slate-500 font-medium mt-1">{t('productDetails.subtitle').replace('{name}', product.name)}</p>
          </div>
       </div>
 
@@ -97,7 +100,7 @@ function ProductDetails() {
               <div className="flex flex-col space-y-1">
                 <h2 className="text-3xl font-bold tracking-tight">{product.name}</h2>
                 <div className="flex items-center space-x-3 space-x-reverse">
-                  <span className="text-blue-100 text-sm font-medium">كود المنتج:</span>
+                  <span className="text-blue-100 text-sm font-medium">{t('productDetails.productCode')}</span>
                   <span className="px-3 py-1 bg-white/10 backdrop-blur-md rounded-lg text-sm font-mono border border-white/10 tracking-wider font-bold">
                     {product.code}
                   </span>
@@ -124,10 +127,10 @@ function ProductDetails() {
                     ? 'bg-red-500/80 text-white' 
                     : 'bg-white/20 text-white'
                 }`}>
-                  {calculatedStock <= product.min_stock_alert ? 'تنبيه!' : 'متوفر'}
+                  {calculatedStock <= product.min_stock_alert ? t('productDetails.alert') : t('productDetails.available')}
                 </span>
               </div>
-              <p className="text-emerald-100 font-bold text-xs mb-1 uppercase tracking-wide">المخزون الحالي</p>
+              <p className="text-emerald-100 font-bold text-xs mb-1 uppercase tracking-wide">{t('productDetails.currentStock')}</p>
               <div className="flex items-baseline gap-2">
                 <h3 className="text-4xl font-black tracking-tight font-mono">
                   {calculatedStock.toLocaleString('en-US')}
@@ -145,7 +148,7 @@ function ProductDetails() {
                   </svg>
                 </div>
               </div>
-              <p className="text-slate-500 font-bold text-xs mb-1 uppercase tracking-wide">إجمالي الوارد</p>
+              <p className="text-slate-500 font-bold text-xs mb-1 uppercase tracking-wide">{t('productDetails.totalIn')}</p>
               <div className="flex items-baseline gap-2">
                 <h3 className="text-2xl font-extrabold text-blue-600 tracking-tight font-mono">
                   +{totalIn.toLocaleString('en-US')}
@@ -163,7 +166,7 @@ function ProductDetails() {
                   </svg>
                 </div>
               </div>
-              <p className="text-slate-500 font-bold text-xs mb-1 uppercase tracking-wide">إجمالي الصادر</p>
+              <p className="text-slate-500 font-bold text-xs mb-1 uppercase tracking-wide">{t('productDetails.totalOut')}</p>
               <div className="flex items-baseline gap-2">
                 <h3 className="text-2xl font-extrabold text-rose-600 tracking-tight font-mono">
                   -{totalOut.toLocaleString('en-US')}
@@ -181,12 +184,12 @@ function ProductDetails() {
                   </svg>
                 </div>
               </div>
-              <p className="text-slate-500 font-bold text-xs mb-1 uppercase tracking-wide">سعر الوحدة</p>
+              <p className="text-slate-500 font-bold text-xs mb-1 uppercase tracking-wide">{t('productDetails.unitPrice')}</p>
               <div className="flex items-baseline gap-2">
                 <h3 className="text-2xl font-extrabold text-slate-800 tracking-tight font-mono">
                   {parseFloat(product.unit_price).toFixed(2)}
                 </h3>
-                <span className="text-slate-400 font-bold text-xs">ج.م</span>
+                <span className="text-slate-400 font-bold text-xs">{t('productDetails.currency')}</span>
               </div>
             </div>
           </div>
@@ -197,13 +200,13 @@ function ProductDetails() {
               <svg className="w-4 h-4 text-purple-600 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
               </svg>
-              <span className="text-purple-700 font-bold text-sm">{product.category_name || 'بدون فئة'}</span>
+              <span className="text-purple-700 font-bold text-sm">{product.category_name || t('productDetails.noCategory')}</span>
             </div>
             <div className="flex items-center bg-amber-50 rounded-xl px-4 py-2.5 border border-amber-100">
               <svg className="w-4 h-4 text-amber-600 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
-              <span className="text-amber-700 font-bold text-sm">حد التنبيه: {product.min_stock_alert} {product.unit}</span>
+              <span className="text-amber-700 font-bold text-sm">{t('productDetails.alertThreshold').replace('{min}', product.min_stock_alert).replace('{unit}', product.unit)}</span>
             </div>
             {product.description && (
               <div className="flex items-center bg-slate-50 rounded-xl px-4 py-2.5 border border-slate-100 flex-1">
@@ -224,10 +227,10 @@ function ProductDetails() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                   </svg>
                 </span>
-                سجل الحركات
+                {t('productDetails.movementsLog')}
               </h3>
               <span className="text-xs font-bold text-slate-500 bg-white px-3 py-1.5 rounded-lg border border-slate-200">
-                {movements.length} حركة
+                {t('productDetails.movementCount').replace('{count}', movements.length)}
               </span>
             </div>
 
@@ -238,18 +241,18 @@ function ProductDetails() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                   </svg>
                 </div>
-                <p className="text-slate-500 font-bold text-sm">لا توجد حركات مسجلة حتى الآن</p>
+                <p className="text-slate-500 font-bold text-sm">{t('productDetails.noMovements')}</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead>
                     <tr className="bg-white border-b border-slate-100">
-                      <th className="text-right py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider">النوع</th>
-                      <th className="text-right py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider">الكمية</th>
-                      <th className="text-right py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider">التاريخ</th>
-                      <th className="text-right py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider">السبب</th>
-                      <th className="text-right py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider">ملاحظات</th>
+                      <th className="text-right py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider">{t('productDetails.colType')}</th>
+                      <th className="text-right py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider">{t('productDetails.colQuantity')}</th>
+                      <th className="text-right py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider">{t('productDetails.colDate')}</th>
+                      <th className="text-right py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider">{t('productDetails.colReason')}</th>
+                      <th className="text-right py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider">{t('productDetails.colNotes')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -276,7 +279,7 @@ function ProductDetails() {
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 13l-5 5m0 0l-5-5m5 5V6" />
                               </svg>
                             )}
-                            {movement.movement_type === 'in' ? 'وارد' : 'صادر'}
+                            {movement.movement_type === 'in' ? t('productDetails.typeIn') : t('productDetails.typeOut')}
                           </div>
                         </td>
                         <td className="py-3 px-4">
@@ -289,14 +292,14 @@ function ProductDetails() {
                         </td>
                         <td className="py-3 px-4">
                           <div className="text-slate-700 font-medium text-sm">
-                            {new Date(movement.created_at).toLocaleDateString('ar-EG', {
+                            {new Date(movement.created_at).toLocaleDateString(locale, {
                               year: 'numeric',
                               month: 'short',
                               day: 'numeric'
                             })}
                           </div>
                           <div className="text-slate-400 text-xs">
-                            {new Date(movement.created_at).toLocaleTimeString('ar-EG', {hour: '2-digit', minute:'2-digit'})}
+                            {new Date(movement.created_at).toLocaleTimeString(locale, {hour: '2-digit', minute:'2-digit'})}
                           </div>
                         </td>
                         <td className="py-3 px-4">

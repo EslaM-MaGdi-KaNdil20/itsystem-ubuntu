@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
+import { useLang } from '../../contexts/LanguageContext';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 
@@ -18,6 +19,7 @@ const categories = [
 ];
 
 export default function UserGuides() {
+  const { t, lang } = useLang();
   const [guides, setGuides] = useState([]);
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -63,7 +65,7 @@ export default function UserGuides() {
       setGuides(data);
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ في تحميل الأدلة');
+      toast.error(t('userGuides.loadError'));
     } finally {
       setLoading(false);
     }
@@ -93,13 +95,13 @@ export default function UserGuides() {
         setSelectedGuide(newGuide);
         setShowModal(false);
         setShowStepsModal(true);
-        toast.success('تم إنشاء الدليل بنجاح');
+        toast.success(t('userGuides.guideCreated'));
         fetchData();
         fetchStats();
       }
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ في إنشاء الدليل');
+      toast.error(t('userGuides.guideCreateError'));
     }
   };
 
@@ -108,7 +110,7 @@ export default function UserGuides() {
     if (!file) return;
 
     if (file.size > 5 * 1024 * 1024) {
-      toast.error('حجم الصورة يجب أن يكون أقل من 5 ميجا');
+      toast.error(t('userGuides.imageSizeError'));
       return;
     }
 
@@ -125,11 +127,11 @@ export default function UserGuides() {
       if (res.ok) {
         const data = await res.json();
         setCurrentStep({ ...currentStep, image_path: data.path });
-        toast.success('تم رفع الصورة بنجاح');
+        toast.success(t('userGuides.imageUploaded'));
       }
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ في رفع الصورة');
+      toast.error(t('userGuides.imageUploadError'));
     } finally {
       setUploadingImage(false);
     }
@@ -137,7 +139,7 @@ export default function UserGuides() {
 
   const addStep = async () => {
     if (!currentStep.title) {
-      toast.error('يرجى إدخال عنوان الخطوة');
+      toast.error(t('userGuides.stepTitleRequired'));
       return;
     }
 
@@ -164,22 +166,22 @@ export default function UserGuides() {
           image_path: '',
           notes: ''
         });
-        toast.success('تم إضافة الخطوة بنجاح');
+        toast.success(t('userGuides.stepAdded'));
       }
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ في إضافة الخطوة');
+      toast.error(t('userGuides.stepAddError'));
     }
   };
 
   const exportPDF = async (guideId) => {
     try {
-      toast.loading('جاري إنشاء ملف PDF...', { id: 'pdf-export' });
+      toast.loading(t('userGuides.pdfLoading'), { id: 'pdf-export' });
       
       const response = await fetch(`${API_URL}/guides/${guideId}/pdf`);
       
       if (!response.ok) {
-        throw new Error('فشل في إنشاء PDF');
+        throw new Error(t('userGuides.pdfFailed'));
       }
       
       const blob = await response.blob();
@@ -192,10 +194,10 @@ export default function UserGuides() {
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
       
-      toast.success('تم تنزيل الدليل بنجاح', { id: 'pdf-export' });
+      toast.success(t('userGuides.pdfDownloaded'), { id: 'pdf-export' });
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ في تنزيل الدليل', { id: 'pdf-export' });
+      toast.error(t('userGuides.pdfDownloadError'), { id: 'pdf-export' });
     }
   };
 
@@ -213,7 +215,7 @@ export default function UserGuides() {
       });
 
       if (res.ok) {
-        toast.success('تم حذف الدليل بنجاح');
+        toast.success(t('userGuides.guideDeleted'));
         setShowDeleteModal(false);
         setGuideToDelete(null);
         fetchData();
@@ -221,7 +223,7 @@ export default function UserGuides() {
       }
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ في حذف الدليل');
+      toast.error(t('userGuides.guideDeleteError'));
     }
   };
 
@@ -244,8 +246,8 @@ export default function UserGuides() {
       {/* Header */}
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">📚 أدلة المستخدم التعليمية</h1>
-          <p className="text-gray-600 mt-1">إنشاء وإدارة أدلة الشرح للمستخدمين</p>
+          <h1 className="text-2xl font-bold text-gray-800">{t('userGuides.title')}</h1>
+          <p className="text-gray-600 mt-1">{t('userGuides.subtitle')}</p>
         </div>
         <button
           onClick={() => {
@@ -257,7 +259,7 @@ export default function UserGuides() {
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
           </svg>
-          إنشاء دليل جديد
+          {t('userGuides.createGuide')}
         </button>
       </div>
 
@@ -266,7 +268,7 @@ export default function UserGuides() {
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
           <div className="bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-xl p-4 shadow-lg">
             <p className="text-3xl font-bold">{stats.total}</p>
-            <p className="text-sm opacity-90">إجمالي الأدلة</p>
+            <p className="text-sm opacity-90">{t('userGuides.totalGuides')}</p>
           </div>
           {stats.by_category?.slice(0, 4).map((cat) => {
             const catData = getCategoryData(cat.category);
@@ -287,13 +289,13 @@ export default function UserGuides() {
       <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100 mb-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">الفئة</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">{t('userGuides.categoryLabel')}</label>
             <select
               value={filterCategory}
               onChange={(e) => setFilterCategory(e.target.value)}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             >
-              <option value="">جميع الفئات</option>
+              <option value="">{t('userGuides.allCategories')}</option>
               {categories.map((cat) => (
                 <option key={cat.value} value={cat.value}>
                   {cat.icon} {cat.label}
@@ -302,12 +304,12 @@ export default function UserGuides() {
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">البحث</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">{t('userGuides.searchLabel')}</label>
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="ابحث عن دليل..."
+              placeholder={t('userGuides.searchPlaceholder')}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
           </div>
@@ -329,7 +331,7 @@ export default function UserGuides() {
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-3xl">{catData.icon}</span>
                   <span className="text-xs bg-white/20 px-2 py-1 rounded-full">
-                    {guide.steps_count || 0} خطوة
+                    {guide.steps_count || 0} {t('userGuides.stepsCount').replace('{count}', '').trim()}
                   </span>
                 </div>
                 <h3 className="font-bold text-lg">{guide.title}</h3>
@@ -337,7 +339,7 @@ export default function UserGuides() {
               
               <div className="p-4">
                 <p className="text-sm text-gray-600 mb-4 line-clamp-2">
-                  {guide.description || 'لا يوجد وصف'}
+                  {guide.description || t('userGuides.noDescription')}
                 </p>
                 
                 <div className="flex gap-2">
@@ -348,7 +350,7 @@ export default function UserGuides() {
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                     </svg>
-                    تصدير PDF
+                    {t('userGuides.exportPDF')}
                   </button>
                   <button
                     onClick={() => openDeleteModal(guide)}
@@ -367,7 +369,7 @@ export default function UserGuides() {
 
       {guides.length === 0 && (
         <div className="text-center py-12">
-          <p className="text-gray-500 text-lg">لا توجد أدلة</p>
+          <p className="text-gray-500 text-lg">{t('userGuides.noGuides')}</p>
         </div>
       )}
 
@@ -388,32 +390,32 @@ export default function UserGuides() {
               className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto"
             >
               <div className="sticky top-0 bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-6 rounded-t-2xl">
-                <h2 className="text-2xl font-bold">✏️ إنشاء دليل جديد</h2>
+                <h2 className="text-2xl font-bold">{t('userGuides.createGuideTitle')}</h2>
               </div>
               
               <form onSubmit={handleCreateGuide} className="p-6">
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">عنوان الدليل *</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">{t('userGuides.guideTitleLabel')}</label>
                     <input
                       type="text"
                       required
                       value={guideForm.title}
                       onChange={(e) => setGuideForm({ ...guideForm, title: e.target.value })}
                       className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                      placeholder="مثال: طريقة إعداد البريد الإلكتروني"
+                      placeholder={t('userGuides.guideTitlePlaceholder')}
                     />
                   </div>
                   
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">الفئة *</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">{t('userGuides.categoryRequired')}</label>
                     <select
                       required
                       value={guideForm.category}
                       onChange={(e) => setGuideForm({ ...guideForm, category: e.target.value })}
                       className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                     >
-                      <option value="">اختر الفئة</option>
+                      <option value="">{t('userGuides.selectCategory')}</option>
                       {categories.map((cat) => (
                         <option key={cat.value} value={cat.value}>
                           {cat.icon} {cat.label}
@@ -423,24 +425,24 @@ export default function UserGuides() {
                   </div>
                   
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">الوصف</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">{t('userGuides.descriptionLabel')}</label>
                     <textarea
                       value={guideForm.description}
                       onChange={(e) => setGuideForm({ ...guideForm, description: e.target.value })}
                       className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                       rows="3"
-                      placeholder="وصف مختصر عن الدليل"
+                      placeholder={t('userGuides.descriptionPlaceholder')}
                     />
                   </div>
                   
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">اسم المُعد</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">{t('userGuides.createdByLabel')}</label>
                     <input
                       type="text"
                       value={guideForm.created_by}
                       onChange={(e) => setGuideForm({ ...guideForm, created_by: e.target.value })}
                       className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                      placeholder="اسمك"
+                      placeholder={t('userGuides.createdByPlaceholder')}
                     />
                   </div>
                 </div>
@@ -450,14 +452,14 @@ export default function UserGuides() {
                     type="submit"
                     className="flex-1 bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700 transition font-medium"
                   >
-                    التالي - إضافة الخطوات
+                    {t('userGuides.nextAddSteps')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowModal(false)}
                     className="px-6 py-3 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition"
                   >
-                    إلغاء
+                    {t('userGuides.cancel')}
                   </button>
                 </div>
               </form>
@@ -482,7 +484,7 @@ export default function UserGuides() {
               className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto"
             >
               <div className="sticky top-0 bg-gradient-to-r from-green-600 to-teal-600 text-white p-6 rounded-t-2xl">
-                <h2 className="text-2xl font-bold">📝 إضافة خطوات الشرح</h2>
+                <h2 className="text-2xl font-bold">{t('userGuides.addStepsTitle')}</h2>
                 <p className="text-sm opacity-90 mt-1">{selectedGuide.title}</p>
               </div>
               
@@ -490,7 +492,7 @@ export default function UserGuides() {
                 {/* Steps List */}
                 {steps.length > 0 && (
                   <div className="mb-6">
-                    <h3 className="font-bold text-lg mb-3">الخطوات المضافة ({steps.length}):</h3>
+                    <h3 className="font-bold text-lg mb-3">{t('userGuides.stepsAdded').replace('{count}', steps.length)}</h3>
                     <div className="space-y-2">
                       {steps.map((step, index) => (
                         <div key={step.id} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
@@ -507,33 +509,33 @@ export default function UserGuides() {
                 
                 {/* Current Step Form */}
                 <div className="border-2 border-dashed border-gray-300 rounded-xl p-6 mb-6">
-                  <h3 className="font-bold text-lg mb-4">خطوة رقم {currentStep.step_number}</h3>
+                  <h3 className="font-bold text-lg mb-4">{t('userGuides.stepNumber').replace('{num}', currentStep.step_number)}</h3>
                   
                   <div className="space-y-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">عنوان الخطوة *</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">{t('userGuides.stepTitleLabel')}</label>
                       <input
                         type="text"
                         value={currentStep.title}
                         onChange={(e) => setCurrentStep({ ...currentStep, title: e.target.value })}
                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
-                        placeholder="مثال: فتح إعدادات البريد"
+                        placeholder={t('userGuides.stepTitlePlaceholder')}
                       />
                     </div>
                     
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">الشرح التفصيلي</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">{t('userGuides.detailedExplanation')}</label>
                       <textarea
                         value={currentStep.description}
                         onChange={(e) => setCurrentStep({ ...currentStep, description: e.target.value })}
                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
                         rows="4"
-                        placeholder="اشرح الخطوة بالتفصيل..."
+                        placeholder={t('userGuides.detailedPlaceholder')}
                       />
                     </div>
                     
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">صورة توضيحية</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">{t('userGuides.illustrativeImage')}</label>
                       <input
                         type="file"
                         accept="image/*"
@@ -541,7 +543,7 @@ export default function UserGuides() {
                         disabled={uploadingImage}
                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
                       />
-                      {uploadingImage && <p className="text-sm text-blue-600 mt-2">جاري رفع الصورة...</p>}
+                      {uploadingImage && <p className="text-sm text-blue-600 mt-2">{t('userGuides.uploadingImage')}</p>}
                       {currentStep.image_path && (
                         <div className="mt-2">
                           <img 
@@ -554,13 +556,13 @@ export default function UserGuides() {
                     </div>
                     
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">ملاحظات إضافية</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">{t('userGuides.additionalNotes')}</label>
                       <textarea
                         value={currentStep.notes}
                         onChange={(e) => setCurrentStep({ ...currentStep, notes: e.target.value })}
                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
                         rows="2"
-                        placeholder="أي ملاحظات هامة..."
+                        placeholder={t('userGuides.notesPlaceholder')}
                       />
                     </div>
                   </div>
@@ -572,7 +574,7 @@ export default function UserGuides() {
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                     </svg>
-                    إضافة هذه الخطوة
+                                        {t('userGuides.addThisStep')}
                   </button>
                 </div>
                 
@@ -587,14 +589,14 @@ export default function UserGuides() {
                     }}
                     className="flex-1 bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700 transition font-medium"
                   >
-                    ✅ إنهاء وحفظ الدليل
+                                        {t('userGuides.finishSave')}
                   </button>
                   {steps.length > 0 && (
                     <button
                       onClick={() => exportPDF(selectedGuide.id)}
                       className="px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition"
                     >
-                      📄 تصدير PDF
+                      {t('userGuides.exportPDFBtn')}
                     </button>
                   )}
                 </div>
@@ -629,8 +631,8 @@ export default function UserGuides() {
                     </svg>
                   </div>
                   <div>
-                    <h3 className="text-xl font-bold">تأكيد الحذف</h3>
-                    <p className="text-red-100 text-sm">هذا الإجراء لا يمكن التراجع عنه</p>
+                    <h3 className="text-xl font-bold">{t('userGuides.confirmDeleteTitle')}</h3>
+                    <p className="text-red-100 text-sm">{t('userGuides.cannotUndo')}</p>
                   </div>
                 </div>
               </div>
@@ -640,7 +642,7 @@ export default function UserGuides() {
                 {guideToDelete && (
                   <div className="mb-6">
                     <p className="text-gray-700 mb-4">
-                      هل أنت متأكد من حذف الدليل التالي؟
+                      {t('userGuides.confirmDeleteMsg')}
                     </p>
                     <div className="bg-gray-50 rounded-lg p-4 border-r-4 border-red-500">
                       <div className="flex items-start gap-3">
@@ -665,8 +667,8 @@ export default function UserGuides() {
                           <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
                         </svg>
                         <div className="text-sm text-yellow-800">
-                          <p className="font-semibold">تحذير:</p>
-                          <p>سيتم حذف جميع الخطوات والصور المرتبطة بهذا الدليل بشكل نهائي</p>
+                          <p className="font-semibold">{t('userGuides.warning')}</p>
+                          <p>{t('userGuides.deleteWarningMsg')}</p>
                         </div>
                       </div>
                     </div>
@@ -682,7 +684,7 @@ export default function UserGuides() {
                     }}
                     className="flex-1 px-4 py-3 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition font-medium"
                   >
-                    إلغاء
+                    {t('userGuides.cancel')}
                   </button>
                   <button
                     onClick={deleteGuide}
@@ -691,7 +693,7 @@ export default function UserGuides() {
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                     </svg>
-                    حذف نهائياً
+                    {t('userGuides.deletePermanently')}
                   </button>
                 </div>
               </div>

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
 import { apiGet, apiPut } from '../utils/api';
+import { useLang } from '../contexts/LanguageContext';
 import {
   FiSettings, FiImage, FiClock, FiShield, FiAlertTriangle,
   FiCheckCircle, FiUsers, FiSave, FiRefreshCw, FiZap,
@@ -11,6 +12,8 @@ import {
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 
 export default function Settings() {
+  const { t, lang } = useLang();
+  const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
   const [activeTab, setActiveTab] = useState('logo');
   const [logoInfo, setLogoInfo] = useState(null);
   const [uploading, setUploading] = useState(false);
@@ -46,7 +49,7 @@ export default function Settings() {
       setItUsers(users);
     } catch (err) {
       console.error('Error fetching SLA data:', err);
-      toast.error('حدث خطأ في جلب بيانات SLA');
+      toast.error(t('settings.sla_fetch_error'));
     } finally {
       setSlaLoading(false);
     }
@@ -56,10 +59,10 @@ export default function Settings() {
     setSavingPolicy(id);
     try {
       await apiPut(`/sla/policies/${id}`, updates);
-      toast.success('تم تحديث السياسة بنجاح');
+      toast.success(t('settings.sla_policy_updated'));
       fetchSLAData();
     } catch (err) {
-      toast.error('حدث خطأ في تحديث السياسة');
+      toast.error(t('settings.sla_policy_update_error'));
     } finally {
       setSavingPolicy(null);
     }
@@ -85,13 +88,13 @@ export default function Settings() {
 
     // Validate file type
     if (!file.type.startsWith('image/')) {
-      toast.error('يرجى اختيار صورة فقط');
+      toast.error(t('settings.select_image_only'));
       return;
     }
 
     // Validate file size (2MB)
     if (file.size > 2 * 1024 * 1024) {
-      toast.error('حجم الصورة يجب أن يكون أقل من 2 ميجابايت');
+      toast.error(t('settings.image_too_large'));
       return;
     }
 
@@ -107,21 +110,21 @@ export default function Settings() {
       });
 
       if (res.ok) {
-        toast.success('تم رفع اللوجو بنجاح');
+        toast.success(t('settings.logo_uploaded'));
         fetchLogoInfo();
       } else {
-        toast.error('فشل في رفع اللوجو');
+        toast.error(t('settings.logo_upload_failed'));
       }
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ في رفع اللوجو');
+      toast.error(t('settings.logo_upload_error'));
     } finally {
       setUploading(false);
     }
   };
 
   const handleDelete = async () => {
-    if (!confirm('هل أنت متأكد من حذف اللوجو؟')) return;
+    if (!confirm(t('settings.confirm_delete_logo'))) return;
 
     try {
       const res = await fetch(`${API_URL}/logo`, {
@@ -129,48 +132,48 @@ export default function Settings() {
       });
 
       if (res.ok) {
-        toast.success('تم حذف اللوجو بنجاح');
+        toast.success(t('settings.logo_deleted'));
         setPreviewUrl(null);
         fetchLogoInfo();
       } else {
-        toast.error('فشل في حذف اللوجو');
+        toast.error(t('settings.logo_delete_failed'));
       }
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ في حذف اللوجو');
+      toast.error(t('settings.logo_delete_error'));
     }
   };
 
   const formatMinutes = (mins) => {
     if (!mins || mins <= 0) return '—';
-    if (mins < 60) return `${mins} دقيقة`;
+    if (mins < 60) return t('settings.minutes_label').replace('{mins}', mins);
     const h = Math.floor(mins / 60);
     const m = mins % 60;
-    if (m === 0) return `${h} ساعة`;
-    return `${h} ساعة و ${m} دقيقة`;
+    if (m === 0) return t('settings.hours_label').replace('{h}', h);
+    return t('settings.hours_minutes_label').replace('{h}', h).replace('{m}', m);
   };
 
   const priorityConfig = {
-    urgent: { label: 'عاجل', color: 'text-red-600', bg: 'bg-red-50', border: 'border-red-200', icon: '🔴' },
-    high:   { label: 'عالي', color: 'text-orange-600', bg: 'bg-orange-50', border: 'border-orange-200', icon: '🟠' },
-    medium: { label: 'متوسط', color: 'text-blue-600', bg: 'bg-blue-50', border: 'border-blue-200', icon: '🔵' },
-    low:    { label: 'منخفض', color: 'text-gray-600', bg: 'bg-gray-50', border: 'border-gray-200', icon: '⚪' },
+    urgent: { key: 'priority_urgent', color: 'text-red-600', bg: 'bg-red-50', border: 'border-red-200', icon: '🔴' },
+    high:   { key: 'priority_high', color: 'text-orange-600', bg: 'bg-orange-50', border: 'border-orange-200', icon: '🟠' },
+    medium: { key: 'priority_medium', color: 'text-blue-600', bg: 'bg-blue-50', border: 'border-blue-200', icon: '🔵' },
+    low:    { key: 'priority_low', color: 'text-gray-600', bg: 'bg-gray-50', border: 'border-gray-200', icon: '⚪' },
   };
 
   const tabs = [
-    { id: 'logo', label: 'اللوجو', icon: FiImage },
-    { id: 'sla', label: 'إدارة SLA', icon: FiShield },
+    { id: 'logo', label: t('settings.tab_logo'), icon: FiImage },
+    { id: 'sla', label: t('settings.tab_sla'), icon: FiShield },
   ];
 
   return (
-    <div className="p-6 max-w-6xl mx-auto" dir="rtl">
+    <div className="p-6 max-w-6xl mx-auto" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       <Toaster position="top-center" />
       
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-          <FiSettings className="text-indigo-500" /> إعدادات النظام
+          <FiSettings className="text-indigo-500" /> {t('settings.page_title')}
         </h1>
-        <p className="text-gray-500 text-sm">إدارة إعدادات النظام العامة وسياسات SLA</p>
+        <p className="text-gray-500 text-sm">{t('settings.page_subtitle')}</p>
       </div>
 
       {/* Tabs */}
@@ -209,41 +212,41 @@ export default function Settings() {
                 <FiImage className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-gray-800">لوجو الشركة</h2>
-                <p className="text-sm text-gray-500">سيظهر اللوجو في جميع التقارير PDF</p>
+                <h2 className="text-xl font-bold text-gray-800">{t('settings.company_logo')}</h2>
+                <p className="text-sm text-gray-500">{t('settings.logo_appears_in_pdf')}</p>
               </div>
             </div>
 
             <div className="grid md:grid-cols-2 gap-6">
               <div>
-                <h3 className="text-sm font-semibold text-gray-700 mb-3">المعاينة</h3>
+                <h3 className="text-sm font-semibold text-gray-700 mb-3">{t('settings.preview')}</h3>
                 <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 bg-gray-50 flex items-center justify-center min-h-[200px]">
                   {previewUrl ? (
                     <img src={previewUrl} alt="Company Logo" className="max-w-full max-h-[180px] object-contain" />
                   ) : (
                     <div className="text-center text-gray-400">
                       <FiImage className="w-16 h-16 mx-auto mb-2" />
-                      <p>لا يوجد لوجو</p>
+                      <p>{t('settings.no_logo')}</p>
                     </div>
                   )}
                 </div>
                 {logoInfo?.exists && (
                   <div className="mt-3 text-xs text-gray-500 space-y-1">
-                    <p>📁 الحجم: {(logoInfo.size / 1024).toFixed(2)} KB</p>
-                    <p>📅 آخر تعديل: {new Date(logoInfo.modified).toLocaleString('ar-EG')}</p>
+                    <p>📁 {t('settings.file_size')} {(logoInfo.size / 1024).toFixed(2)} KB</p>
+                    <p>📅 {t('settings.last_modified')} {new Date(logoInfo.modified).toLocaleString(locale)}</p>
                   </div>
                 )}
               </div>
 
               <div>
-                <h3 className="text-sm font-semibold text-gray-700 mb-3">رفع لوجو جديد</h3>
+                <h3 className="text-sm font-semibold text-gray-700 mb-3">{t('settings.upload_new_logo')}</h3>
                 <div className="space-y-4">
                   <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm text-blue-800">
-                    <p className="font-semibold mb-1">💡 نصائح:</p>
+                    <p className="font-semibold mb-1">💡 {t('settings.tips')}</p>
                     <ul className="list-disc list-inside space-y-1 text-xs">
-                      <li>الحجم الأقصى: 2 ميجابايت</li>
-                      <li>الصيغ المدعومة: PNG, JPG, GIF</li>
-                      <li>الأبعاد الموصى بها: 200x80 بكسل</li>
+                      <li>{t('settings.max_size_2mb')}</li>
+                      <li>{t('settings.supported_formats')}</li>
+                      <li>{t('settings.recommended_dimensions')}</li>
                     </ul>
                   </div>
                   <label className="block">
@@ -254,19 +257,19 @@ export default function Settings() {
                       {uploading ? (
                         <div className="flex items-center justify-center gap-2">
                           <FiRefreshCw className="animate-spin text-blue-600" />
-                          <span className="text-blue-600">جاري الرفع...</span>
+                          <span className="text-blue-600">{t('settings.uploading')}</span>
                         </div>
                       ) : (
                         <>
                           <FiImage className="w-12 h-12 mx-auto mb-2 text-blue-600" />
-                          <p className="text-blue-600 font-semibold">انقر لاختيار صورة</p>
+                          <p className="text-blue-600 font-semibold">{t('settings.click_to_select')}</p>
                         </>
                       )}
                     </div>
                   </label>
                   {previewUrl && (
                     <button onClick={handleDelete} className="w-full py-3 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition font-medium flex items-center justify-center gap-2">
-                      حذف اللوجو
+                      {t('settings.delete_logo')}
                     </button>
                   )}
                 </div>
@@ -287,7 +290,7 @@ export default function Settings() {
             {slaLoading ? (
               <div className="bg-white rounded-xl shadow-lg p-12 text-center">
                 <FiRefreshCw className="w-8 h-8 mx-auto mb-3 text-indigo-500 animate-spin" />
-                <p className="text-gray-500">جاري تحميل بيانات SLA...</p>
+                <p className="text-gray-500">{t('settings.sla_loading')}</p>
               </div>
             ) : (
               <>
@@ -302,8 +305,8 @@ export default function Settings() {
                         </div>
                         <span className="text-2xl font-black text-emerald-600">{slaStats.compliance.response_rate}%</span>
                       </div>
-                      <p className="text-sm font-bold text-gray-700">التزام الاستجابة</p>
-                      <p className="text-xs text-gray-400 mt-1">نسبة التذاكر المستجاب لها في الوقت</p>
+                      <p className="text-sm font-bold text-gray-700">{t('settings.response_compliance')}</p>
+                      <p className="text-xs text-gray-400 mt-1">{t('settings.response_compliance_desc')}</p>
                     </motion.div>
 
                     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}
@@ -314,8 +317,8 @@ export default function Settings() {
                         </div>
                         <span className="text-2xl font-black text-blue-600">{slaStats.compliance.resolution_rate}%</span>
                       </div>
-                      <p className="text-sm font-bold text-gray-700">التزام الحل</p>
-                      <p className="text-xs text-gray-400 mt-1">نسبة التذاكر المحلولة في الوقت</p>
+                      <p className="text-sm font-bold text-gray-700">{t('settings.resolution_compliance')}</p>
+                      <p className="text-xs text-gray-400 mt-1">{t('settings.resolution_compliance_desc')}</p>
                     </motion.div>
 
                     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
@@ -326,8 +329,8 @@ export default function Settings() {
                         </div>
                         <span className="text-2xl font-black text-red-600">{slaStats.compliance.total_breaches}</span>
                       </div>
-                      <p className="text-sm font-bold text-gray-700">إجمالي التجاوزات</p>
-                      <p className="text-xs text-gray-400 mt-1">{slaStats.compliance.response_breaches} استجابة · {slaStats.compliance.resolution_breaches} حل</p>
+                      <p className="text-sm font-bold text-gray-700">{t('settings.total_breaches')}</p>
+                      <p className="text-xs text-gray-400 mt-1">{t('settings.breaches_detail').replace('{response}', slaStats.compliance.response_breaches).replace('{resolution}', slaStats.compliance.resolution_breaches)}</p>
                     </motion.div>
 
                     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}
@@ -338,8 +341,8 @@ export default function Settings() {
                         </div>
                         <span className="text-2xl font-black text-amber-600">{slaStats.compliance.escalated}</span>
                       </div>
-                      <p className="text-sm font-bold text-gray-700">تصعيدات</p>
-                      <p className="text-xs text-gray-400 mt-1">تذاكر تم تصعيدها تلقائياً</p>
+                      <p className="text-sm font-bold text-gray-700">{t('settings.escalations')}</p>
+                      <p className="text-xs text-gray-400 mt-1">{t('settings.auto_escalated')}</p>
                     </motion.div>
                   </div>
                 )}
@@ -348,17 +351,17 @@ export default function Settings() {
                 {slaStats?.avg_times && (
                   <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
                     <h3 className="text-base font-bold text-gray-700 mb-4 flex items-center gap-2">
-                      <FiTrendingUp className="text-indigo-500" /> متوسط الأوقات
+                      <FiTrendingUp className="text-indigo-500" /> {t('settings.avg_times')}
                     </h3>
                     <div className="grid grid-cols-2 gap-6">
                       <div className="bg-indigo-50 rounded-lg p-4 text-center">
-                        <p className="text-xs text-indigo-500 font-bold mb-1">متوسط وقت الاستجابة</p>
+                        <p className="text-xs text-indigo-500 font-bold mb-1">{t('settings.avg_response_time')}</p>
                         <p className="text-xl font-black text-indigo-700">
                           {formatMinutes(slaStats.avg_times.avg_response_minutes)}
                         </p>
                       </div>
                       <div className="bg-purple-50 rounded-lg p-4 text-center">
-                        <p className="text-xs text-purple-500 font-bold mb-1">متوسط وقت الحل</p>
+                        <p className="text-xs text-purple-500 font-bold mb-1">{t('settings.avg_resolution_time')}</p>
                         <p className="text-xl font-black text-purple-700">
                           {formatMinutes(slaStats.avg_times.avg_resolution_minutes)}
                         </p>
@@ -375,8 +378,8 @@ export default function Settings() {
                         <FiShield className="w-6 h-6 text-white" />
                       </div>
                       <div>
-                        <h2 className="text-xl font-bold text-gray-800">سياسات SLA</h2>
-                        <p className="text-sm text-gray-500">تحديد أوقات الاستجابة والحل لكل مستوى أولوية</p>
+                        <h2 className="text-xl font-bold text-gray-800">{t('settings.sla_policies')}</h2>
+                        <p className="text-sm text-gray-500">{t('settings.sla_policies_desc')}</p>
                       </div>
                     </div>
                     <button onClick={fetchSLAData} className="text-indigo-500 hover:bg-indigo-50 p-2 rounded-lg transition">
@@ -406,7 +409,7 @@ export default function Settings() {
                 {slaStats?.at_risk?.length > 0 && (
                   <div className="bg-white rounded-xl shadow-sm border border-red-100 p-6">
                     <h3 className="text-base font-bold text-red-700 mb-4 flex items-center gap-2">
-                      <FiAlertTriangle className="text-red-500" /> تذاكر معرضة للخطر ({slaStats.at_risk.length})
+                      <FiAlertTriangle className="text-red-500" /> {t('settings.at_risk_tickets')} ({slaStats.at_risk.length})
                     </h3>
                     <div className="space-y-3">
                       {slaStats.at_risk.map(ticket => (
@@ -415,15 +418,15 @@ export default function Settings() {
                             <span className="text-xs font-mono text-red-500 font-bold">{ticket.ticket_number}</span>
                             <span className="text-sm font-bold text-gray-800 truncate max-w-[200px]">{ticket.title}</span>
                             <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${config?.bg || 'bg-gray-100'} ${config?.color || 'text-gray-600'}`}>
-                              {priorityConfig[ticket.priority]?.label}
+                              {t(`settings.${priorityConfig[ticket.priority]?.key}`)}
                             </span>
                           </div>
                           <div className="text-xs font-bold text-red-600">
                             {ticket.response_minutes_left != null && ticket.response_minutes_left > 0
-                              ? `⏰ استجابة: ${formatMinutes(Math.round(ticket.response_minutes_left))}`
+                              ? t('settings.response_left').replace('{time}', formatMinutes(Math.round(ticket.response_minutes_left)))
                               : ticket.resolution_minutes_left != null && ticket.resolution_minutes_left > 0
-                              ? `⏰ حل: ${formatMinutes(Math.round(ticket.resolution_minutes_left))}`
-                              : 'منتهي'}
+                              ? t('settings.resolution_left').replace('{time}', formatMinutes(Math.round(ticket.resolution_minutes_left)))
+                              : t('settings.expired')}
                           </div>
                         </div>
                       ))}
@@ -435,17 +438,17 @@ export default function Settings() {
                 {slaStats?.recent_breaches?.length > 0 && (
                   <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
                     <h3 className="text-base font-bold text-gray-700 mb-4 flex items-center gap-2">
-                      <FiClock className="text-gray-500" /> آخر التجاوزات
+                      <FiClock className="text-gray-500" /> {t('settings.recent_breaches')}
                     </h3>
                     <div className="overflow-x-auto">
                       <table className="w-full text-sm">
                         <thead>
                           <tr className="text-gray-500 text-xs border-b">
-                            <th className="text-right py-2 px-3">التذكرة</th>
-                            <th className="text-right py-2 px-3">النوع</th>
-                            <th className="text-right py-2 px-3">الهدف</th>
-                            <th className="text-right py-2 px-3">الفعلي</th>
-                            <th className="text-right py-2 px-3">التاريخ</th>
+                            <th className="text-right py-2 px-3">{t('settings.th_ticket')}</th>
+                            <th className="text-right py-2 px-3">{t('settings.th_type')}</th>
+                            <th className="text-right py-2 px-3">{t('settings.th_target')}</th>
+                            <th className="text-right py-2 px-3">{t('settings.th_actual')}</th>
+                            <th className="text-right py-2 px-3">{t('settings.th_date')}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -456,12 +459,12 @@ export default function Settings() {
                                 <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
                                   breach.breach_type === 'response' ? 'bg-orange-100 text-orange-700' : 'bg-red-100 text-red-700'
                                 }`}>
-                                  {breach.breach_type === 'response' ? 'استجابة' : 'حل'}
+                                  {breach.breach_type === 'response' ? t('settings.breach_response') : t('settings.breach_resolution')}
                                 </span>
                               </td>
                               <td className="py-2 px-3 text-gray-600">{formatMinutes(breach.target_minutes)}</td>
                               <td className="py-2 px-3 text-red-600 font-bold">{formatMinutes(breach.actual_minutes)}</td>
-                              <td className="py-2 px-3 text-gray-400 text-xs">{new Date(breach.breached_at).toLocaleString('ar-EG')}</td>
+                              <td className="py-2 px-3 text-gray-400 text-xs">{new Date(breach.breached_at).toLocaleString(locale)}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -482,6 +485,7 @@ export default function Settings() {
 // SLA Policy Card Component
 // ═══════════════════════════════════════════════════════════════
 function SLAPolicyCard({ policy, config, itUsers, saving, onSave, formatMinutes }) {
+  const { t } = useLang();
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({
     response_time_minutes: policy.response_time_minutes,
@@ -512,14 +516,14 @@ function SLAPolicyCard({ policy, config, itUsers, saving, onSave, formatMinutes 
           <span className="text-2xl">{config.icon}</span>
           <div>
             <h4 className={`font-bold text-lg ${config.color}`}>{policy.name}</h4>
-            <p className="text-xs text-gray-400">الأولوية: {config.label}</p>
+            <p className="text-xs text-gray-400">{t('settings.priority_label')} {t(`settings.${config.key}`)}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <span className={`text-xs font-bold px-3 py-1 rounded-full ${
             policy.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500'
           }`}>
-            {policy.is_active ? 'مفعّلة' : 'معطّلة'}
+            {policy.is_active ? t('settings.policy_active') : t('settings.policy_disabled')}
           </span>
           {!editing ? (
             <button onClick={() => setEditing(true)} className="text-indigo-500 hover:bg-indigo-100 p-2 rounded-lg transition text-sm font-bold">
@@ -529,10 +533,10 @@ function SLAPolicyCard({ policy, config, itUsers, saving, onSave, formatMinutes 
             <div className="flex gap-1">
               <button onClick={handleSave} disabled={saving} className="bg-indigo-600 text-white px-4 py-1.5 rounded-lg text-xs font-bold hover:bg-indigo-700 flex items-center gap-1 disabled:opacity-50">
                 {saving ? <FiRefreshCw className="animate-spin" size={12} /> : <FiSave size={12} />}
-                حفظ
+                {t('settings.save')}
               </button>
               <button onClick={() => setEditing(false)} className="text-gray-500 hover:bg-gray-100 px-3 py-1.5 rounded-lg text-xs font-bold">
-                إلغاء
+                {t('settings.cancel')}
               </button>
             </div>
           )}
@@ -543,21 +547,21 @@ function SLAPolicyCard({ policy, config, itUsers, saving, onSave, formatMinutes 
         /* View Mode */
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div className="bg-white rounded-lg p-3 border border-gray-100">
-            <p className="text-[10px] text-gray-400 font-bold mb-1 flex items-center gap-1"><FiZap size={10} /> وقت الاستجابة</p>
+            <p className="text-[10px] text-gray-400 font-bold mb-1 flex items-center gap-1"><FiZap size={10} /> {t('settings.response_time')}</p>
             <p className="text-base font-black text-gray-800">{formatMinutes(policy.response_time_minutes)}</p>
           </div>
           <div className="bg-white rounded-lg p-3 border border-gray-100">
-            <p className="text-[10px] text-gray-400 font-bold mb-1 flex items-center gap-1"><FiClock size={10} /> وقت الحل</p>
+            <p className="text-[10px] text-gray-400 font-bold mb-1 flex items-center gap-1"><FiClock size={10} /> {t('settings.resolution_time')}</p>
             <p className="text-base font-black text-gray-800">{formatMinutes(policy.resolution_time_minutes)}</p>
           </div>
           <div className="bg-white rounded-lg p-3 border border-gray-100">
-            <p className="text-[10px] text-gray-400 font-bold mb-1 flex items-center gap-1"><FiArrowUp size={10} /> التصعيد بعد</p>
+            <p className="text-[10px] text-gray-400 font-bold mb-1 flex items-center gap-1"><FiArrowUp size={10} /> {t('settings.escalate_after')}</p>
             <p className="text-base font-black text-gray-800">
-              {policy.escalation_enabled ? formatMinutes(policy.escalation_after_minutes) : 'معطّل'}
+              {policy.escalation_enabled ? formatMinutes(policy.escalation_after_minutes) : t('settings.escalation_disabled')}
             </p>
           </div>
           <div className="bg-white rounded-lg p-3 border border-gray-100">
-            <p className="text-[10px] text-gray-400 font-bold mb-1 flex items-center gap-1"><FiUsers size={10} /> التصعيد إلى</p>
+            <p className="text-[10px] text-gray-400 font-bold mb-1 flex items-center gap-1"><FiUsers size={10} /> {t('settings.escalate_to')}</p>
             <p className="text-base font-black text-gray-800 truncate">
               {policy.escalation_user_name || '—'}
             </p>
@@ -567,13 +571,13 @@ function SLAPolicyCard({ policy, config, itUsers, saving, onSave, formatMinutes 
         /* Edit Mode */
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-bold text-gray-600 mb-1">وقت الاستجابة (بالدقائق)</label>
+            <label className="block text-xs font-bold text-gray-600 mb-1">{t('settings.response_time_minutes')}</label>
             <input type="number" value={form.response_time_minutes} onChange={e => setForm({...form, response_time_minutes: parseInt(e.target.value)})}
               className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" min="1" />
             <p className="text-[10px] text-gray-400 mt-1">= {formatMinutes(form.response_time_minutes)}</p>
           </div>
           <div>
-            <label className="block text-xs font-bold text-gray-600 mb-1">وقت الحل (بالدقائق)</label>
+            <label className="block text-xs font-bold text-gray-600 mb-1">{t('settings.resolution_time_minutes')}</label>
             <input type="number" value={form.resolution_time_minutes} onChange={e => setForm({...form, resolution_time_minutes: parseInt(e.target.value)})}
               className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" min="1" />
             <p className="text-[10px] text-gray-400 mt-1">= {formatMinutes(form.resolution_time_minutes)}</p>
@@ -582,19 +586,19 @@ function SLAPolicyCard({ policy, config, itUsers, saving, onSave, formatMinutes 
             <label className="flex items-center gap-2 text-xs font-bold text-gray-600 mb-2">
               <input type="checkbox" checked={form.escalation_enabled} onChange={e => setForm({...form, escalation_enabled: e.target.checked})}
                 className="w-4 h-4 text-indigo-600 rounded" />
-              تفعيل التصعيد التلقائي
+              {t('settings.enable_auto_escalation')}
             </label>
             {form.escalation_enabled && (
               <input type="number" value={form.escalation_after_minutes} onChange={e => setForm({...form, escalation_after_minutes: parseInt(e.target.value)})}
                 className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" min="1"
-                placeholder="التصعيد بعد (دقائق)" />
+                placeholder={t('settings.escalate_after_minutes_placeholder')} />
             )}
           </div>
           <div>
-            <label className="block text-xs font-bold text-gray-600 mb-1">التصعيد إلى</label>
+            <label className="block text-xs font-bold text-gray-600 mb-1">{t('settings.escalate_to')}</label>
             <select value={form.escalation_to} onChange={e => setForm({...form, escalation_to: e.target.value})}
               className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
-              <option value="">— بدون تصعيد —</option>
+              <option value="">{t('settings.no_escalation')}</option>
               {itUsers.map(u => (
                 <option key={u.id} value={u.id}>{u.full_name} ({u.role})</option>
               ))}
@@ -604,7 +608,7 @@ function SLAPolicyCard({ policy, config, itUsers, saving, onSave, formatMinutes 
             <label className="flex items-center gap-2 text-xs font-bold text-gray-600">
               <input type="checkbox" checked={form.is_active} onChange={e => setForm({...form, is_active: e.target.checked})}
                 className="w-4 h-4 text-indigo-600 rounded" />
-              السياسة مفعّلة
+              {t('settings.policy_enabled')}
             </label>
           </div>
         </div>

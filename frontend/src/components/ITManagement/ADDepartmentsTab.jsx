@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import { useLang } from '../../contexts/LanguageContext';
 import {
   FiRefreshCw, FiDatabase, FiShield, FiLink,
   FiCheck, FiPlus
@@ -13,15 +14,16 @@ export default function ADDepartmentsTab({
   handleFetchOUs, handleFetchGroups,
   handleSyncAsDepts, fetchSyncedDepts
 }) {
+  const { t } = useLang();
   return (
     <motion.div key="departments" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
 
       {/* Sub navigation */}
       <div className="flex gap-2 mb-6">
         {[
-          { id: 'ous', label: 'OUs (وحدات تنظيمية)' },
-          { id: 'groups', label: 'Groups (مجموعات)' },
-          { id: 'synced', label: 'الأقسام المربوطة' },
+          { id: 'ous', label: t('adDepartments.ousTab') },
+          { id: 'groups', label: t('adDepartments.groupsTab') },
+          { id: 'synced', label: t('adDepartments.syncedTab') },
         ].map(v => (
           <button key={v.id} onClick={() => setDeptView(v.id)}
             className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${deptView === v.id ? 'bg-blue-600 text-white shadow-md' : 'bg-white text-gray-600 border hover:bg-gray-50'}`}>
@@ -36,9 +38,9 @@ export default function ADDepartmentsTab({
           <div className="flex justify-between items-center mb-4">
             <div>
               <h3 className="font-bold text-gray-800 text-lg flex items-center gap-2">
-                <FiDatabase className="text-blue-500" /> وحدات التنظيم (OUs)
+                <FiDatabase className="text-blue-500" /> {t('adDepartments.ousTitle')}
               </h3>
-              <p className="text-sm text-gray-500">الهيكل التنظيمي للدومين</p>
+              <p className="text-sm text-gray-500">{t('adDepartments.ousSubtitle')}</p>
             </div>
             <div className="flex gap-2">
               {ousList.length > 0 && selectedOUs.length > 0 && (
@@ -46,13 +48,13 @@ export default function ADDepartmentsTab({
                   disabled={syncingDepts}
                   className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-bold hover:bg-emerald-700 disabled:opacity-60 transition-colors shadow-sm">
                   {syncingDepts ? <FiRefreshCw className="animate-spin" /> : <FiCheck />}
-                  مزامنة المحدد ({selectedOUs.length})
+                  {t('adDepartments.syncSelected')} ({selectedOUs.length})
                 </button>
               )}
               <button onClick={handleFetchOUs} disabled={fetchingOUs}
                 className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-bold hover:bg-blue-700 disabled:opacity-60 transition-colors shadow-sm">
                 {fetchingOUs ? <FiRefreshCw className="animate-spin" /> : <FiRefreshCw />}
-                جلب OUs
+                {t('adDepartments.fetchOUs')}
               </button>
             </div>
           </div>
@@ -60,7 +62,7 @@ export default function ADDepartmentsTab({
           {ousList.length === 0 ? (
             <div className="text-center py-12 bg-white rounded-xl border border-gray-100 shadow-sm">
               <FiDatabase className="w-12 h-12 mx-auto mb-3 text-gray-300" />
-              <p className="text-gray-500 font-medium">اضغط "جلب OUs" لعرض الوحدات المتوفرة من السيرفر</p>
+              <p className="text-gray-500 font-medium">{t('adDepartments.ousEmpty')}</p>
             </div>
           ) : (
             <>
@@ -71,7 +73,7 @@ export default function ADDepartmentsTab({
                     checked={selectedOUs.length === ousList.length}
                     onChange={() => setSelectedOUs(selectedOUs.length === ousList.length ? [] : ousList.map((_, i) => i))}
                     className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 w-4 h-4" />
-                  تحديد الكل ({ousList.length})
+                  {t('adDepartments.selectAll')} ({ousList.length})
                 </label>
               </div>
 
@@ -120,7 +122,7 @@ export default function ADDepartmentsTab({
                         disabled={syncingDepts}
                         className="flex-1 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1"
                       >
-                         <FiPlus size={14} /> مزامنة كقسم
+                         <FiPlus size={14} /> {t('adDepartments.syncAsDept')}
                       </button>
                     </div>
                   </motion.div>
@@ -137,9 +139,9 @@ export default function ADDepartmentsTab({
           <div className="flex justify-between items-center mb-4">
              <div>
               <h3 className="font-bold text-gray-800 text-lg flex items-center gap-2">
-                <FiShield className="text-purple-500" /> مجموعات AD (Groups)
+                <FiShield className="text-purple-500" /> {t('adDepartments.groupsTitle')}
               </h3>
-              <p className="text-sm text-gray-500">مجموعات الدومين المستخدمة</p>
+              <p className="text-sm text-gray-500">{t('adDepartments.groupsSubtitle')}</p>
             </div>
             <div className="flex gap-2">
               {groupsList.length > 0 && selectedGroups.length > 0 && (
@@ -147,13 +149,13 @@ export default function ADDepartmentsTab({
                   disabled={syncingDepts}
                   className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-bold hover:bg-emerald-700 disabled:opacity-60 transition-colors shadow-sm">
                   {syncingDepts ? <FiRefreshCw className="animate-spin" /> : <FiCheck />}
-                   مزامنة المحدد ({selectedGroups.length})
+                   {t('adDepartments.syncSelected')} ({selectedGroups.length})
                 </button>
               )}
               <button onClick={handleFetchGroups} disabled={fetchingGroups}
                 className="flex items-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg text-sm font-bold hover:bg-purple-700 disabled:opacity-60 transition-colors shadow-sm">
                 {fetchingGroups ? <FiRefreshCw className="animate-spin" /> : <FiRefreshCw />}
-                جلب Groups
+                {t('adDepartments.fetchGroups')}
               </button>
             </div>
           </div>
@@ -161,7 +163,7 @@ export default function ADDepartmentsTab({
           {groupsList.length === 0 ? (
             <div className="text-center py-12 bg-white rounded-xl border border-gray-100 shadow-sm">
               <FiShield className="w-12 h-12 mx-auto mb-3 text-gray-300" />
-              <p className="text-gray-500 font-medium">اضغط "جلب Groups" لعرض المجموعات</p>
+              <p className="text-gray-500 font-medium">{t('adDepartments.groupsEmpty')}</p>
             </div>
           ) : (
              <>
@@ -171,7 +173,7 @@ export default function ADDepartmentsTab({
                     checked={selectedGroups.length === groupsList.length}
                     onChange={() => setSelectedGroups(selectedGroups.length === groupsList.length ? [] : groupsList.map((_, i) => i))}
                     className="rounded border-gray-300 text-purple-600 focus:ring-purple-500 w-4 h-4" />
-                  تحديد الكل ({groupsList.length})
+                  {t('adDepartments.selectAll')} ({groupsList.length})
                 </label>
               </div>
 
@@ -209,7 +211,7 @@ export default function ADDepartmentsTab({
                          {grp.distinguished_name}
                        </div>
                        <div className="flex items-center gap-1 text-xs text-gray-500">
-                          <span className="font-bold text-purple-600">{grp.member_count || 0}</span> عضو
+                          <span className="font-bold text-purple-600">{grp.member_count || 0}</span> {t('adDepartments.member')}
                        </div>
                     </div>
 
@@ -222,7 +224,7 @@ export default function ADDepartmentsTab({
                         disabled={syncingDepts}
                         className="flex-1 py-1.5 bg-purple-50 text-purple-700 hover:bg-purple-100 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1"
                       >
-                         <FiPlus size={14} /> مزامنة كقسم
+                         <FiPlus size={14} /> {t('adDepartments.syncAsDept')}
                       </button>
                     </div>
                   </motion.div>
@@ -238,19 +240,19 @@ export default function ADDepartmentsTab({
         <>
           <div className="flex justify-between items-center mb-4">
             <h3 className="font-bold text-gray-800 text-lg flex items-center gap-2">
-              <FiLink className="text-emerald-500" /> الأقسام المربوطة بـ AD
+              <FiLink className="text-emerald-500" /> {t('adDepartments.syncedTitle')}
             </h3>
             <button onClick={fetchSyncedDepts}
               className="text-sm text-blue-600 hover:text-blue-700 flex items-center gap-1 font-bold bg-blue-50 px-3 py-1.5 rounded-lg hover:bg-blue-100 transition">
-              <FiRefreshCw size={14} /> تحديث القائمة
+              <FiRefreshCw size={14} /> {t('adDepartments.refreshList')}
             </button>
           </div>
 
           {syncedDepts.length === 0 ? (
             <div className="text-center py-12 bg-white rounded-xl border border-gray-100 shadow-sm">
               <FiLink className="w-12 h-12 mx-auto mb-3 text-gray-300" />
-              <p className="text-gray-500 font-medium mb-1">لا توجد أقسام مربوطة بعد</p>
-              <p className="text-sm text-gray-400">يمكنك جلب OUs أو Groups ثم تحويلها لأقسام</p>
+              <p className="text-gray-500 font-medium mb-1">{t('adDepartments.syncedEmpty')}</p>
+              <p className="text-sm text-gray-400">{t('adDepartments.syncedEmptyHint')}</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -288,11 +290,11 @@ export default function ADDepartmentsTab({
                     {item.dept_name ? (
                       <div className="flex items-center gap-2 text-emerald-600 bg-emerald-50 px-3 py-2 rounded-lg border border-emerald-100">
                         <FiCheck size={14} className="flex-shrink-0" />
-                        <span className="text-xs font-bold truncate">مربوط: {item.dept_name}</span>
+                        <span className="text-xs font-bold truncate">{t('adDepartments.linkedTo').replace('{name}', item.dept_name)}</span>
                       </div>
                     ) : (
                        <div className="text-xs text-red-500 bg-red-50 px-3 py-2 rounded-lg border border-red-100 text-center font-bold">
-                         غير مربوط بقسم
+                         {t('adDepartments.notLinked')}
                        </div>
                     )}
                 </motion.div>

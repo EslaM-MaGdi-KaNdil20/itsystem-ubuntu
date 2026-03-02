@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 import { apiGet, apiPost } from '../utils/api';
+import { useLang } from '../contexts/LanguageContext';
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
 const SendIcon = () => (
@@ -33,11 +34,11 @@ const CheckIcon = () => (
 
 // ─── Template definitions ─────────────────────────────────────────────────────
 const TEMPLATES = [
-  { id: 'general',     label: 'إشعار رسمي',        icon: '📋', color: '#1e40af', labelBg: '#eff6ff', labelColor: '#1d4ed8', borderTop: '#1e40af', desc: 'إشعارات ومراسلات عامة' },
-  { id: 'maintenance', label: 'إشعار صيانة',        icon: '🔩', color: '#92400e', labelBg: '#fffbeb', labelColor: '#92400e', borderTop: '#d97706', desc: 'توقف أو صيانة مجدولة' },
-  { id: 'alert',       label: 'تنبيه عاجل',          icon: '🔴', color: '#991b1b', labelBg: '#fff1f2', labelColor: '#be123c', borderTop: '#dc2626', desc: 'تنبيهات أمنية أو عاجلة' },
-  { id: 'update',      label: 'تحديث النظام',         icon: '🔵', color: '#0c4a6e', labelBg: '#f0f9ff', labelColor: '#0369a1', borderTop: '#0284c7', desc: 'إصدارات وتحديثات' },
-  { id: 'success',     label: 'إشعار إيجابي',         icon: '🟢', color: '#14532d', labelBg: '#f0fdf4', labelColor: '#15803d', borderTop: '#16a34a', desc: 'إنجازات وأخبار إيجابية' },
+  { id: 'general',     labelKey: 'tplGeneral',     descKey: 'tplGeneralDesc',     icon: '📋', color: '#1e40af', labelBg: '#eff6ff', labelColor: '#1d4ed8', borderTop: '#1e40af' },
+  { id: 'maintenance', labelKey: 'tplMaintenance', descKey: 'tplMaintenanceDesc', icon: '🔩', color: '#92400e', labelBg: '#fffbeb', labelColor: '#92400e', borderTop: '#d97706' },
+  { id: 'alert',       labelKey: 'tplAlert',       descKey: 'tplAlertDesc',       icon: '🔴', color: '#991b1b', labelBg: '#fff1f2', labelColor: '#be123c', borderTop: '#dc2626' },
+  { id: 'update',      labelKey: 'tplUpdate',      descKey: 'tplUpdateDesc',      icon: '🔵', color: '#0c4a6e', labelBg: '#f0f9ff', labelColor: '#0369a1', borderTop: '#0284c7' },
+  { id: 'success',     labelKey: 'tplSuccess',     descKey: 'tplSuccessDesc',     icon: '🟢', color: '#14532d', labelBg: '#f0fdf4', labelColor: '#15803d', borderTop: '#16a34a' },
 ];
 
 // ─── Bold/Italic helpers ──────────────────────────────────────────────────────
@@ -55,6 +56,8 @@ const wrapSelection = (text, before, after, setFn, ref) => {
 };
 
 export default function EmailBroadcast() {
+  const { t, lang } = useLang();
+  const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
   const [tab, setTab] = useState('compose'); // compose | history
   const [template, setTemplate] = useState('general');
   const [subject, setSubject] = useState('');
@@ -71,7 +74,7 @@ export default function EmailBroadcast() {
   const [historyLoading, setHistoryLoading] = useState(false);
   const bodyRef = { current: null };
 
-  const tpl = TEMPLATES.find(t => t.id === template) || TEMPLATES[0];
+  const tpl = TEMPLATES.find(item => item.id === template) || TEMPLATES[0];
 
   // Load departments once
   useEffect(() => {
@@ -104,7 +107,7 @@ export default function EmailBroadcast() {
       const data = await apiGet('/email-broadcast/history');
       setHistory(data);
     } catch {
-      toast.error('تعذر جلب السجل');
+      toast.error(t('emailBroadcast.fetchHistoryError'));
     } finally {
       setHistoryLoading(false);
     }
@@ -115,9 +118,9 @@ export default function EmailBroadcast() {
   }, [tab]);
 
   const handleSend = async () => {
-    if (!subject.trim()) { toast.error('أدخل موضوع الرسالة'); return; }
-    if (!body.trim()) { toast.error('أدخل محتوى الرسالة'); return; }
-    if (recipients.length === 0) { toast.error('لا يوجد مستلمون'); return; }
+    if (!subject.trim()) { toast.error(t('emailBroadcast.subjectRequired')); return; }
+    if (!body.trim()) { toast.error(t('emailBroadcast.bodyRequired')); return; }
+    if (recipients.length === 0) { toast.error(t('emailBroadcast.noRecipients')); return; }
 
     setSending(true);
     try {
@@ -128,12 +131,12 @@ export default function EmailBroadcast() {
         department_id: deptFilter || null,
         status_filter: statusFilter,
       });
-      toast.success(`✅ تم الإرسال لـ ${res.sent} مستلم${res.failed > 0 ? ` (${res.failed} فشل)` : ''}`);
+      toast.success(t('emailBroadcast.sendSuccess').replace('{sent}', res.sent) + (res.failed > 0 ? t('emailBroadcast.sendSuccessWithFailed').replace('{failed}', res.failed) : ''));
       setSubject('');
       setBody('');
       setTemplate('general');
     } catch (err) {
-      toast.error(err?.message || 'حدث خطأ أثناء الإرسال');
+      toast.error(err?.message || t('emailBroadcast.sendError'));
     } finally {
       setSending(false);
     }
@@ -153,21 +156,21 @@ export default function EmailBroadcast() {
       {/* ── Page Header ─────────────────────────────────────────────────── */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold text-slate-900">📧 البريد الجماعي</h1>
-          <p className="text-slate-500 mt-1">إرسال رسائل منسقة وإشعارات رسمية لجميع الموظفين أو قسم محدد</p>
+          <h1 className="text-3xl font-extrabold text-slate-900">{t('emailBroadcast.pageTitle')}</h1>
+          <p className="text-slate-500 mt-1">{t('emailBroadcast.pageSubtitle')}</p>
         </div>
         <div className="flex gap-2">
-          {['compose', 'history'].map(t => (
+          {['compose', 'history'].map(tabKey => (
             <button
-              key={t}
-              onClick={() => setTab(t)}
+              key={tabKey}
+              onClick={() => setTab(tabKey)}
               className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition-all ${
-                tab === t
+                tab === tabKey
                   ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-200'
                   : 'bg-white text-slate-600 border border-slate-200 hover:border-indigo-300'
               }`}
             >
-              {t === 'compose' ? <><SendIcon /> إنشاء رسالة</> : <><HistoryIcon /> سجل الإرسال</>}
+              {tabKey === 'compose' ? <><SendIcon /> {t('emailBroadcast.compose')}</> : <><HistoryIcon /> {t('emailBroadcast.historyTab')}</>}
             </button>
           ))}
         </div>
@@ -191,30 +194,30 @@ export default function EmailBroadcast() {
 
               {/* Template Picker */}
               <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
-                <h2 className="text-base font-bold text-slate-700 mb-4">🎨 اختر قالب الرسالة</h2>
+                <h2 className="text-base font-bold text-slate-700 mb-4">{t('emailBroadcast.templatePickerTitle')}</h2>
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                  {TEMPLATES.map(t => (
+                  {TEMPLATES.map(tplItem => (
                     <button
-                      key={t.id}
-                      onClick={() => setTemplate(t.id)}
+                      key={tplItem.id}
+                      onClick={() => setTemplate(tplItem.id)}
                       className={`flex flex-col items-start gap-1.5 rounded-xl p-3.5 border-2 transition-all text-right ${
-                        template === t.id ? 'shadow-md scale-[1.02]' : 'border-slate-100 hover:border-slate-300'
+                        template === tplItem.id ? 'shadow-md scale-[1.02]' : 'border-slate-100 hover:border-slate-300'
                       }`}
-                      style={template === t.id ? { borderColor: t.borderTop, background: t.labelBg } : {}}
+                      style={template === tplItem.id ? { borderColor: tplItem.borderTop, background: tplItem.labelBg } : {}}
                     >
                       <div className="w-full flex items-center justify-between">
                         <span
                           className="w-3 h-3 rounded-full flex-shrink-0"
-                          style={{ background: t.borderTop }}
+                          style={{ background: tplItem.borderTop }}
                         />
-                        {template === t.id && (
-                          <span className="w-4 h-4 rounded-full flex items-center justify-center text-white" style={{ background: t.borderTop }}>
+                        {template === tplItem.id && (
+                          <span className="w-4 h-4 rounded-full flex items-center justify-center text-white" style={{ background: tplItem.borderTop }}>
                             <CheckIcon />
                           </span>
                         )}
                       </div>
-                      <span className="text-xs font-bold text-slate-800 leading-tight">{t.label}</span>
-                      <span className="text-[10px] text-slate-400 leading-tight">{t.desc}</span>
+                      <span className="text-xs font-bold text-slate-800 leading-tight">{t('emailBroadcast.' + tplItem.labelKey)}</span>
+                      <span className="text-[10px] text-slate-400 leading-tight">{t('emailBroadcast.' + tplItem.descKey)}</span>
                     </button>
                   ))}
                 </div>
@@ -222,11 +225,11 @@ export default function EmailBroadcast() {
 
               {/* Subject */}
               <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
-                <label className="block text-sm font-bold text-slate-700 mb-2">موضوع الرسالة *</label>
+                <label className="block text-sm font-bold text-slate-700 mb-2">{t('emailBroadcast.subjectLabel')}</label>
                 <input
                   value={subject}
                   onChange={e => setSubject(e.target.value)}
-                  placeholder="مثال: إشعار بصيانة مجدولة يوم الجمعة"
+                  placeholder={t('emailBroadcast.subjectPlaceholder')}
                   className="w-full border border-slate-200 rounded-xl px-4 py-3 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-transparent transition-all text-base"
                 />
               </div>
@@ -234,7 +237,7 @@ export default function EmailBroadcast() {
               {/* Body */}
               <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
                 <div className="flex items-center justify-between mb-3">
-                  <label className="text-sm font-bold text-slate-700">محتوى الرسالة *</label>
+                  <label className="text-sm font-bold text-slate-700">{t('emailBroadcast.bodyLabel')}</label>
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => wrapSelection(body, '**', '**', setBody, bodyRef)}
@@ -244,7 +247,7 @@ export default function EmailBroadcast() {
                       onClick={() => wrapSelection(body, '*', '*', setBody, bodyRef)}
                       className="px-2 py-1 rounded-lg border border-slate-200 text-xs italic text-slate-600 hover:bg-slate-50 transition"
                     >I</button>
-                    <span className="text-xs text-slate-400">**عريض** • *مائل*</span>
+                    <span className="text-xs text-slate-400">{t('emailBroadcast.boldItalicHint')}</span>
                   </div>
                 </div>
                 <textarea
@@ -252,10 +255,10 @@ export default function EmailBroadcast() {
                   value={body}
                   onChange={e => setBody(e.target.value)}
                   rows={10}
-                  placeholder={`اكتب محتوى الرسالة هنا...\n\nيمكنك استخدام:\n**نص عريض**\n*نص مائل*`}
+                  placeholder={t('emailBroadcast.bodyPlaceholder')}
                   className="w-full border border-slate-200 rounded-xl px-4 py-3 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-transparent transition-all resize-none font-sans text-sm leading-relaxed"
                 />
-                <p className="text-xs text-slate-400 mt-2">{body.length} حرف</p>
+                <p className="text-xs text-slate-400 mt-2">{t('emailBroadcast.charCount').replace('{count}', body.length)}</p>
               </div>
 
               {/* Preview Toggle */}
@@ -265,7 +268,7 @@ export default function EmailBroadcast() {
                     onClick={() => setPreview(p => !p)}
                     className="w-full flex items-center justify-between px-6 py-4 text-sm font-bold text-slate-700 hover:bg-slate-50 transition"
                   >
-                    <span className="flex items-center gap-2"><EyeIcon /> معاينة الرسالة كما ستبدو في البريد</span>
+                    <span className="flex items-center gap-2"><EyeIcon /> {t('emailBroadcast.previewToggle')}</span>
                     <svg className={`w-4 h-4 transition-transform ${preview ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                     </svg>
@@ -284,8 +287,8 @@ export default function EmailBroadcast() {
                             <div className="px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center gap-3">
                               <div className="w-8 h-8 rounded flex items-center justify-center text-white text-xs font-bold" style={{ background: tpl.borderTop }}>IT</div>
                               <div>
-                                <p className="text-xs font-bold text-slate-700">إدارة تكنولوجيا المعلومات</p>
-                                <p className="text-xs text-slate-400">إلى: الموظفون المحددون</p>
+                                <p className="text-xs font-bold text-slate-700">{t('emailBroadcast.itDepartment')}</p>
+                                <p className="text-xs text-slate-400">{t('emailBroadcast.toRecipients')}</p>
                               </div>
                             </div>
                             {/* Fake email body */}
@@ -296,10 +299,10 @@ export default function EmailBroadcast() {
                                 {/* header row */}
                                 <div style={{ background: '#fff', padding: '20px 28px 16px', borderRight: '1px solid #e5e7eb', borderLeft: '1px solid #e5e7eb', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
                                   <div>
-                                    <p style={{ margin: '0 0 2px', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', color: '#9ca3af', textTransform: 'uppercase' }}>إدارة تكنولوجيا المعلومات</p>
-                                    <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#111827' }}>{subject || '(الموضوع)'}</p>
+                                    <p style={{ margin: '0 0 2px', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', color: '#9ca3af', textTransform: 'uppercase' }}>{t('emailBroadcast.itDepartment')}</p>
+                                    <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#111827' }}>{subject || t('emailBroadcast.subjectFallback')}</p>
                                   </div>
-                                  <span style={{ display: 'inline-block', background: tpl.labelBg, color: tpl.labelColor, border: `1px solid ${tpl.labelColor}44`, borderRadius: 4, padding: '3px 10px', fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap' }}>{tpl.label}</span>
+                                  <span style={{ display: 'inline-block', background: tpl.labelBg, color: tpl.labelColor, border: `1px solid ${tpl.labelColor}44`, borderRadius: 4, padding: '3px 10px', fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap' }}>{t('emailBroadcast.' + tpl.labelKey)}</span>
                                 </div>
                                 {/* divider */}
                                 <div style={{ background: '#fff', borderRight: '1px solid #e5e7eb', borderLeft: '1px solid #e5e7eb' }}>
@@ -307,19 +310,19 @@ export default function EmailBroadcast() {
                                 </div>
                                 {/* body */}
                                 <div style={{ background: '#fff', padding: '20px 28px', borderRight: '1px solid #e5e7eb', borderLeft: '1px solid #e5e7eb', fontSize: 13, lineHeight: 1.85, color: '#374151' }}
-                                  dangerouslySetInnerHTML={{ __html: renderPreview(body) || '<span style="color:#9ca3af">محتوى الرسالة...</span>' }}
+                                  dangerouslySetInnerHTML={{ __html: renderPreview(body) || `<span style="color:#9ca3af">${t('emailBroadcast.bodyFallback')}</span>` }}
                                 />
                                 {/* sender */}
                                 <div style={{ background: '#f9fafb', padding: '14px 28px', borderRight: '1px solid #e5e7eb', borderLeft: '1px solid #e5e7eb', borderTop: '1px solid #f3f4f6', display: 'flex', justifyContent: 'space-between' }}>
                                   <div>
-                                    <p style={{ margin: '0 0 1px', fontSize: 10, color: '#9ca3af' }}>صادر عن</p>
-                                    <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#111827' }}>قسم تكنولوجيا المعلومات</p>
+                                    <p style={{ margin: '0 0 1px', fontSize: 10, color: '#9ca3af' }}>{t('emailBroadcast.sentFrom')}</p>
+                                    <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#111827' }}>{t('emailBroadcast.itDeptShort')}</p>
                                   </div>
-                                  <p style={{ margin: 0, fontSize: 10, color: '#9ca3af', alignSelf: 'flex-end' }}>{new Date().toLocaleDateString('ar-EG')}</p>
+                                  <p style={{ margin: 0, fontSize: 10, color: '#9ca3af', alignSelf: 'flex-end' }}>{new Date().toLocaleDateString(locale)}</p>
                                 </div>
                                 {/* footer */}
                                 <div style={{ background: '#f3f4f6', padding: '12px 28px', borderRadius: '0 0 4px 4px', border: '1px solid #e5e7eb', borderTop: 'none' }}>
-                                  <p style={{ margin: 0, fontSize: 10, color: '#9ca3af', lineHeight: 1.6 }}>هذه رسالة رسمية صادرة تلقائياً — يُرجى عدم الرد على هذا البريد مباشرةً</p>
+                                  <p style={{ margin: 0, fontSize: 10, color: '#9ca3af', lineHeight: 1.6 }}>{t('emailBroadcast.emailDisclaimer')}</p>
                                 </div>
                               </div>
                             </div>
@@ -337,16 +340,16 @@ export default function EmailBroadcast() {
 
               {/* Filters */}
               <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-4">
-                <h2 className="text-base font-bold text-slate-700">🎯 فلترة المستلمين</h2>
+                <h2 className="text-base font-bold text-slate-700">{t('emailBroadcast.filterTitle')}</h2>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">القسم</label>
+                  <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">{t('emailBroadcast.departmentLabel')}</label>
                   <select
                     value={deptFilter}
                     onChange={e => setDeptFilter(e.target.value)}
                     className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-400"
                   >
-                    <option value="">كل الأقسام</option>
+                    <option value="">{t('emailBroadcast.allDepartments')}</option>
                     {departments.map(d => (
                       <option key={d.id} value={d.id}>{d.name} ({d.employee_count})</option>
                     ))}
@@ -354,9 +357,9 @@ export default function EmailBroadcast() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">الحالة الوظيفية</label>
+                  <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">{t('emailBroadcast.statusLabel')}</label>
                   <div className="flex rounded-xl overflow-hidden border border-slate-200">
-                    {[['active', 'نشط'], ['inactive', 'غير نشط'], ['', 'الكل']].map(([val, lbl]) => (
+                    {[['active', t('emailBroadcast.statusActive')], ['inactive', t('emailBroadcast.statusInactive')], ['', t('emailBroadcast.statusAll')]].map(([val, lbl]) => (
                       <button
                         key={val}
                         onClick={() => setStatusFilter(val)}
@@ -375,12 +378,12 @@ export default function EmailBroadcast() {
               <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="text-base font-bold text-slate-700 flex items-center gap-2">
-                    <UsersIcon /> المستلمون
+                    <UsersIcon /> {t('emailBroadcast.recipientsTitle')}
                   </h2>
                   <button
                     onClick={() => setShowRecipients(p => !p)}
                     className="text-xs text-indigo-600 font-bold hover:underline"
-                  >{showRecipients ? 'إخفاء' : 'عرض الكل'}</button>
+                  >{showRecipients ? t('emailBroadcast.hideAll') : t('emailBroadcast.showAll')}</button>
                 </div>
 
                 {recipientsLoading ? (
@@ -394,8 +397,8 @@ export default function EmailBroadcast() {
                         {recipients.length}
                       </div>
                       <div>
-                        <p className="font-bold text-indigo-800 text-lg">{recipients.length} مستلم</p>
-                        <p className="text-xs text-indigo-500">سيصلهم الإيميل</p>
+                        <p className="font-bold text-indigo-800 text-lg">{t('emailBroadcast.recipientCount').replace('{count}', recipients.length)}</p>
+                        <p className="text-xs text-indigo-500">{t('emailBroadcast.willReceive')}</p>
                       </div>
                     </div>
 
@@ -415,7 +418,7 @@ export default function EmailBroadcast() {
                               </div>
                             ))}
                             {recipients.length === 0 && (
-                              <p className="text-sm text-slate-400 text-center py-3">لا يوجد مستلمون</p>
+                              <p className="text-sm text-slate-400 text-center py-3">{t('emailBroadcast.noRecipientsMsg')}</p>
                             )}
                           </div>
                         </motion.div>
@@ -437,23 +440,23 @@ export default function EmailBroadcast() {
                 {sending ? (
                   <>
                     <div className="w-5 h-5 rounded-full border-2 border-white border-t-transparent animate-spin" />
-                    جاري الإرسال...
+                    {t('emailBroadcast.sending')}
                   </>
                 ) : (
                   <>
                     <SendIcon />
-                    إرسال لـ {recipients.length} مستلم
+                    {t('emailBroadcast.sendTo').replace('{count}', recipients.length)}
                   </>
                 )}
               </motion.button>
 
               {/* Tips */}
               <div className="bg-amber-50 border border-amber-100 rounded-2xl p-4 text-xs text-amber-700 space-y-1.5">
-                <p className="font-bold text-amber-800 mb-2">💡 نصائح</p>
-                <p>• استخدم **نص** لتسميك الكلمات</p>
-                <p>• استخدم *نص* للمائل</p>
-                <p>• اضغط "معاينة" قبل الإرسال</p>
-                <p>• الرسائل تُرسل على دفعات لتجنب الحظر</p>
+                <p className="font-bold text-amber-800 mb-2">{t('emailBroadcast.tipsTitle')}</p>
+                <p>{t('emailBroadcast.tip1')}</p>
+                <p>{t('emailBroadcast.tip2')}</p>
+                <p>{t('emailBroadcast.tip3')}</p>
+                <p>{t('emailBroadcast.tip4')}</p>
               </div>
             </div>
           </motion.div>
@@ -476,13 +479,13 @@ export default function EmailBroadcast() {
             ) : history.length === 0 ? (
               <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-16 text-center">
                 <p className="text-5xl mb-4">📭</p>
-                <h3 className="text-lg font-bold text-slate-700">لا يوجد سجل إرسال بعد</h3>
-                <p className="text-slate-400 mt-1">ابدأ بإرسال أول رسالة جماعية</p>
+                <h3 className="text-lg font-bold text-slate-700">{t('emailBroadcast.noHistory')}</h3>
+                <p className="text-slate-400 mt-1">{t('emailBroadcast.noHistoryHint')}</p>
               </div>
             ) : (
               <div className="space-y-4">
                 {history.map(h => {
-                  const t = TEMPLATES.find(t => t.id === h.template) || TEMPLATES[0];
+                  const htpl = TEMPLATES.find(item => item.id === h.template) || TEMPLATES[0];
                   return (
                     <motion.div
                       key={h.id}
@@ -492,7 +495,7 @@ export default function EmailBroadcast() {
                     >
                       <div
                         className="w-12 h-12 rounded-lg flex items-center justify-center text-white text-sm font-extrabold shrink-0"
-                        style={{ background: t.borderTop }}
+                        style={{ background: htpl.borderTop }}
                       >
                         IT
                       </div>
@@ -501,17 +504,17 @@ export default function EmailBroadcast() {
                           <h3 className="font-bold text-slate-800 text-base truncate">{h.subject}</h3>
                           <span
                             className="text-xs font-bold px-3 py-1 rounded border shrink-0"
-                            style={{ background: t.labelBg, color: t.labelColor, borderColor: t.labelColor + '33' }}
-                          >{t.label}</span>
+                            style={{ background: htpl.labelBg, color: htpl.labelColor, borderColor: htpl.labelColor + '33' }}
+                          >{t('emailBroadcast.' + htpl.labelKey)}</span>
                         </div>
                         <p className="text-sm text-slate-500 mt-1 line-clamp-2">{h.body}</p>
                         <div className="flex items-center gap-4 mt-2 text-xs text-slate-400 flex-wrap">
                           <span className="flex items-center gap-1">
                             <UsersIcon />
-                            {h.recipients_count} مستلم
+                            {t('emailBroadcast.recipientCountLabel').replace('{count}', h.recipients_count)}
                           </span>
-                          <span>بواسطة: <span className="text-slate-600 font-bold">{h.sent_by}</span></span>
-                          <span>{new Date(h.created_at).toLocaleDateString('ar-EG', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+                          <span>{t('emailBroadcast.sentByLabel')} <span className="text-slate-600 font-bold">{h.sent_by}</span></span>
+                          <span>{new Date(h.created_at).toLocaleDateString(locale, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
                         </div>
                       </div>
                     </motion.div>

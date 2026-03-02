@@ -1,10 +1,12 @@
 import { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
+import { useLang } from '../contexts/LanguageContext';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 
 export default function ImportDevicesModal({ isOpen, onClose, onSuccess }) {
+  const { t, lang } = useLang();
   const [step, setStep] = useState(1); // 1: upload, 2: preview, 3: result
   const [file, setFile] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -22,7 +24,7 @@ export default function ImportDevicesModal({ isOpen, onClose, onSuccess }) {
 
   const downloadTemplate = async () => {
     try {
-      toast.loading('جاري تحميل القالب...', { id: 'template' });
+      toast.loading(t('importDevices.downloadingTemplate'), { id: 'template' });
       const token = localStorage.getItem('token');
       const response = await fetch(`${API_URL}/devices/import/template`, {
         headers: { Authorization: `Bearer ${token}` }
@@ -37,10 +39,10 @@ export default function ImportDevicesModal({ isOpen, onClose, onSuccess }) {
       a.click();
       window.URL.revokeObjectURL(url);
       a.remove();
-      toast.success('تم تحميل القالب بنجاح', { id: 'template' });
+      toast.success(t('importDevices.templateDownloaded'), { id: 'template' });
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ في تحميل القالب', { id: 'template' });
+      toast.error(t('importDevices.templateError'), { id: 'template' });
     }
   };
 
@@ -55,12 +57,12 @@ export default function ImportDevicesModal({ isOpen, onClose, onSuccess }) {
     if (f && (f.name.endsWith('.xlsx') || f.name.endsWith('.xls') || f.name.endsWith('.csv'))) {
       setFile(f);
     } else {
-      toast.error('يرجى رفع ملف Excel أو CSV');
+      toast.error(t('importDevices.invalidFileType'));
     }
   };
 
   const handlePreview = async () => {
-    if (!file) { toast.error('يرجى اختيار ملف أولاً'); return; }
+    if (!file) { toast.error(t('importDevices.selectFileFirst')); return; }
     setLoading(true);
     try {
       const token = localStorage.getItem('token');
@@ -72,7 +74,7 @@ export default function ImportDevicesModal({ isOpen, onClose, onSuccess }) {
         body: formData
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'حدث خطأ في معالجة الملف');
+      if (!response.ok) throw new Error(data.error || t('importDevices.processError'));
       setPreviewData(data);
       setStep(2);
     } catch (error) {
@@ -95,7 +97,7 @@ export default function ImportDevicesModal({ isOpen, onClose, onSuccess }) {
         body: formData
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'حدث خطأ في استيراد البيانات');
+      if (!response.ok) throw new Error(data.error || t('importDevices.importError'));
       setImportResult(data);
       setStep(3);
       toast.success(data.message);
@@ -127,11 +129,11 @@ export default function ImportDevicesModal({ isOpen, onClose, onSuccess }) {
           <div className="bg-gradient-to-r from-purple-600 to-purple-700 text-white p-6">
             <div className="flex justify-between items-center">
               <div>
-                <h2 className="text-xl font-bold">استيراد الأجهزة من Excel</h2>
+                <h2 className="text-xl font-bold">{t('importDevices.title')}</h2>
                 <p className="text-purple-100 text-sm mt-1">
-                  {step === 1 && 'الخطوة 1: رفع الملف'}
-                  {step === 2 && 'الخطوة 2: معاينة البيانات'}
-                  {step === 3 && 'الخطوة 3: نتيجة الاستيراد'}
+                  {step === 1 && t('importDevices.step1')}
+                  {step === 2 && t('importDevices.step2')}
+                  {step === 3 && t('importDevices.step3')}
                 </p>
               </div>
               <button
@@ -175,9 +177,9 @@ export default function ImportDevicesModal({ isOpen, onClose, onSuccess }) {
                       </svg>
                     </div>
                     <div className="flex-1">
-                      <h3 className="font-semibold text-purple-900">تحميل القالب</h3>
+                      <h3 className="font-semibold text-purple-900">{t('importDevices.downloadTemplateTitle')}</h3>
                       <p className="text-sm text-purple-700">
-                        قم بتحميل قالب Excel — يحتوي على أنواع الأجهزة والتعليمات
+                        {t('importDevices.downloadTemplateDesc')}
                       </p>
                     </div>
                     <button
@@ -191,9 +193,9 @@ export default function ImportDevicesModal({ isOpen, onClose, onSuccess }) {
 
                 {/* Info box */}
                 <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 text-sm text-yellow-800">
-                  <p className="font-semibold mb-1">الحقول المطلوبة:</p>
-                  <p>الماركة (Brand) · الموديل (Model) · نوع الجهاز (Device Type)</p>
-                  <p className="mt-1 font-semibold">إذا كان رقم الأصل (Asset Tag) موجود مسبقاً، سيتم تحديث الجهاز.</p>
+                  <p className="font-semibold mb-1">{t('importDevices.requiredFieldsTitle')}</p>
+                  <p>{t('importDevices.requiredFieldsDesc')}</p>
+                  <p className="mt-1 font-semibold">{t('importDevices.assetTagNote')}</p>
                 </div>
 
                 {/* File Upload Area */}
@@ -234,7 +236,7 @@ export default function ImportDevicesModal({ isOpen, onClose, onSuccess }) {
                         </svg>
                       </div>
                       <div>
-                        <p className="text-gray-600">اسحب الملف هنا أو</p>
+                        <p className="text-gray-600">{t('importDevices.dragFile')}</p>
                         <button
                           onClick={() => fileInputRef.current?.click()}
                           className="text-purple-600 font-semibold hover:underline"
@@ -242,7 +244,7 @@ export default function ImportDevicesModal({ isOpen, onClose, onSuccess }) {
                           اختر ملف من جهازك
                         </button>
                       </div>
-                      <p className="text-sm text-gray-500">يدعم: Excel (.xlsx, .xls) و CSV</p>
+                      <p className="text-sm text-gray-500">{t('importDevices.supportedFormats')}</p>
                     </div>
                   )}
                 </div>
@@ -256,19 +258,19 @@ export default function ImportDevicesModal({ isOpen, onClose, onSuccess }) {
                 <div className="grid grid-cols-4 gap-4">
                   <div className="bg-gray-50 rounded-xl p-4 text-center">
                     <div className="text-2xl font-bold text-gray-700">{previewData.summary.total}</div>
-                    <div className="text-sm text-gray-500">إجمالي الصفوف</div>
+                    <div className="text-sm text-gray-500">{t('importDevices.totalRows')}</div>
                   </div>
                   <div className="bg-green-50 rounded-xl p-4 text-center">
                     <div className="text-2xl font-bold text-green-600">{previewData.summary.valid}</div>
-                    <div className="text-sm text-green-600">جهاز جديد</div>
+                    <div className="text-sm text-green-600">{t('importDevices.newDevice')}</div>
                   </div>
                   <div className="bg-blue-50 rounded-xl p-4 text-center">
                     <div className="text-2xl font-bold text-blue-600">{previewData.summary.updates}</div>
-                    <div className="text-sm text-blue-600">تحديث</div>
+                    <div className="text-sm text-blue-600">{t('importDevices.update')}</div>
                   </div>
                   <div className="bg-red-50 rounded-xl p-4 text-center">
                     <div className="text-2xl font-bold text-red-600">{previewData.summary.invalid}</div>
-                    <div className="text-sm text-red-600">أخطاء</div>
+                    <div className="text-sm text-red-600">{t('importDevices.errors')}</div>
                   </div>
                 </div>
 
@@ -276,17 +278,17 @@ export default function ImportDevicesModal({ isOpen, onClose, onSuccess }) {
                 {previewData.valid.length > 0 && (
                   <div className="bg-green-50 border border-green-200 rounded-xl p-4">
                     <h3 className="font-semibold text-green-800 mb-3">
-                      ✓ سيتم إضافة ({previewData.valid.length})
+                      {t('importDevices.willAdd').replace('{count}', previewData.valid.length)}
                     </h3>
                     <div className="max-h-48 overflow-y-auto">
                       <table className="w-full text-sm">
                         <thead className="text-green-700 sticky top-0 bg-green-50">
                           <tr>
                             <th className="text-right p-2">Asset Tag</th>
-                            <th className="text-right p-2">الماركة</th>
-                            <th className="text-right p-2">الموديل</th>
-                            <th className="text-right p-2">النوع</th>
-                            <th className="text-right p-2">الحالة</th>
+                            <th className="text-right p-2">{t('importDevices.brand')}</th>
+                            <th className="text-right p-2">{t('importDevices.model')}</th>
+                            <th className="text-right p-2">{t('importDevices.type')}</th>
+                            <th className="text-right p-2">{t('importDevices.status')}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -309,16 +311,16 @@ export default function ImportDevicesModal({ isOpen, onClose, onSuccess }) {
                 {previewData.updates.length > 0 && (
                   <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
                     <h3 className="font-semibold text-blue-800 mb-3">
-                      ↻ سيتم تحديث ({previewData.updates.length})
+                      {t('importDevices.willUpdate').replace('{count}', previewData.updates.length)}
                     </h3>
                     <div className="max-h-48 overflow-y-auto">
                       <table className="w-full text-sm">
                         <thead className="text-blue-700 sticky top-0 bg-blue-50">
                           <tr>
                             <th className="text-right p-2">Asset Tag</th>
-                            <th className="text-right p-2">الماركة</th>
-                            <th className="text-right p-2">الموديل</th>
-                            <th className="text-right p-2">النوع</th>
+                            <th className="text-right p-2">{t('importDevices.brand')}</th>
+                            <th className="text-right p-2">{t('importDevices.model')}</th>
+                            <th className="text-right p-2">{t('importDevices.type')}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -340,15 +342,15 @@ export default function ImportDevicesModal({ isOpen, onClose, onSuccess }) {
                 {previewData.invalid.length > 0 && (
                   <div className="bg-red-50 border border-red-200 rounded-xl p-4">
                     <h3 className="font-semibold text-red-800 mb-3">
-                      ✗ أخطاء - سيتم تجاهلها ({previewData.invalid.length})
+                      {t('importDevices.willSkip').replace('{count}', previewData.invalid.length)}
                     </h3>
                     <div className="max-h-48 overflow-y-auto">
                       <table className="w-full text-sm">
                         <thead className="text-red-700 sticky top-0 bg-red-50">
                           <tr>
-                            <th className="text-right p-2">الصف</th>
-                            <th className="text-right p-2">الماركة / الموديل</th>
-                            <th className="text-right p-2">الأخطاء</th>
+                            <th className="text-right p-2">{t('importDevices.row')}</th>
+                            <th className="text-right p-2">{t('importDevices.brandModel')}</th>
+                            <th className="text-right p-2">{t('importDevices.errorsCol')}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -356,7 +358,7 @@ export default function ImportDevicesModal({ isOpen, onClose, onSuccess }) {
                             <tr key={i} className="border-t border-red-200">
                               <td className="p-2">{d.row}</td>
                               <td className="p-2">{[d.brand, d.model].filter(Boolean).join(' ') || '-'}</td>
-                              <td className="p-2 text-red-600">{d.errors.join('، ')}</td>
+                              <td className="p-2 text-red-600">{d.errors.join(lang === 'ar' ? '، ' : ', ')}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -377,31 +379,31 @@ export default function ImportDevicesModal({ isOpen, onClose, onSuccess }) {
                 </div>
 
                 <div>
-                  <h3 className="text-xl font-bold text-gray-800">تم الاستيراد بنجاح!</h3>
+                  <h3 className="text-xl font-bold text-gray-800">{t('importDevices.importSuccess')}</h3>
                   <p className="text-gray-600 mt-2">{importResult.message}</p>
                 </div>
 
                 <div className="grid grid-cols-3 gap-4 max-w-md mx-auto">
                   <div className="bg-green-50 rounded-xl p-4">
                     <div className="text-2xl font-bold text-green-600">{importResult.results.inserted}</div>
-                    <div className="text-sm text-green-600">تمت الإضافة</div>
+                    <div className="text-sm text-green-600">{t('importDevices.added')}</div>
                   </div>
                   <div className="bg-blue-50 rounded-xl p-4">
                     <div className="text-2xl font-bold text-blue-600">{importResult.results.updated}</div>
-                    <div className="text-sm text-blue-600">تم التحديث</div>
+                    <div className="text-sm text-blue-600">{t('importDevices.updated')}</div>
                   </div>
                   <div className="bg-gray-50 rounded-xl p-4">
                     <div className="text-2xl font-bold text-gray-600">{importResult.results.skipped}</div>
-                    <div className="text-sm text-gray-600">تم التجاهل</div>
+                    <div className="text-sm text-gray-600">{t('importDevices.skipped')}</div>
                   </div>
                 </div>
 
                 {importResult.results.errors.length > 0 && (
                   <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 text-right">
-                    <h4 className="font-semibold text-yellow-800 mb-2">تحذيرات:</h4>
+                    <h4 className="font-semibold text-yellow-800 mb-2">{t('importDevices.warnings')}</h4>
                     <ul className="text-sm text-yellow-700 list-disc list-inside">
                       {importResult.results.errors.map((err, i) => (
-                        <li key={i}>صف {err.row}: {err.error}</li>
+                        <li key={i}>{t('importDevices.rowError').replace('{row}', err.row).replace('{error}', err.error)}</li>
                       ))}
                     </ul>
                   </div>
@@ -417,7 +419,7 @@ export default function ImportDevicesModal({ isOpen, onClose, onSuccess }) {
               className="px-6 py-2 text-gray-600 hover:text-gray-800 transition"
               disabled={loading || step === 3}
             >
-              {step === 1 ? 'إلغاء' : step === 3 ? '' : 'السابق'}
+              {step === 1 ? t('importDevices.cancel') : step === 3 ? '' : t('importDevices.previous')}
             </button>
 
             {step === 1 && (

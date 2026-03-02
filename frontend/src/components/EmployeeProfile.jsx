@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { useLang } from '../contexts/LanguageContext';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 
@@ -21,16 +22,18 @@ const statusColors = {
   urgent: 'bg-red-100 text-red-700',
 };
 
-const statusLabels = {
-  active: 'نشط', maintenance: 'صيانة', retired: 'متقاعد',
-  todo: 'للتنفيذ', in_progress: 'قيد العمل', review: 'مراجعة', done: 'منجز',
-  open: 'مفتوحة', resolved: 'محلولة', closed: 'مغلقة',
-  low: 'منخفضة', medium: 'متوسطة', high: 'عالية', urgent: 'عاجلة',
+const statusLabelKeys = {
+  active: 'employeeProfile.sActive', maintenance: 'employeeProfile.sMaintenance', retired: 'employeeProfile.sRetired',
+  todo: 'employeeProfile.sTodo', in_progress: 'employeeProfile.sInProgress', review: 'employeeProfile.sReview', done: 'employeeProfile.sDone',
+  open: 'employeeProfile.sOpen', resolved: 'employeeProfile.sResolved', closed: 'employeeProfile.sClosed',
+  low: 'employeeProfile.sLow', medium: 'employeeProfile.sMedium', high: 'employeeProfile.sHigh', urgent: 'employeeProfile.sUrgent',
 };
 
 export default function EmployeeProfile() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { t, lang } = useLang();
+  const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('devices');
@@ -61,9 +64,9 @@ export default function EmployeeProfile() {
 
   if (!profile?.employee) return (
     <div className="flex flex-col items-center justify-center h-screen gap-4">
-      <p className="text-gray-500 text-lg">الموظف غير موجود</p>
+      <p className="text-gray-500 text-lg">{t('employeeProfile.notFound')}</p>
       <button onClick={() => navigate('/employees')} className="px-4 py-2 bg-indigo-600 text-white rounded-xl">
-        العودة للموظفين
+        {t('employeeProfile.backToEmployees')}
       </button>
     </div>
   );
@@ -75,19 +78,19 @@ export default function EmployeeProfile() {
   const historyDevices = profile.devices.filter(d => !d.is_current);
 
   const tabs = [
-    { key: 'devices', label: 'الأجهزة', count: profile.devices.length },
-    { key: 'tasks', label: 'المهام', count: profile.tasks.length },
-    { key: 'tickets', label: 'التذاكر', count: profile.tickets.length },
+    { key: 'devices', label: t('employeeProfile.devicesTab'), count: profile.devices.length },
+    { key: 'tasks', label: t('employeeProfile.tasksTab'), count: profile.tasks.length },
+    { key: 'tickets', label: t('employeeProfile.ticketsTab'), count: profile.tickets.length },
   ];
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6" dir="rtl">
+    <div className="p-6 max-w-5xl mx-auto space-y-6" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       {/* Back */}
       <button
         onClick={() => navigate('/employees')}
         className="flex items-center gap-2 text-gray-500 hover:text-gray-800 text-sm font-medium"
       >
-        ← العودة لقائمة الموظفين
+        {t('employeeProfile.backToList')}
       </button>
 
       {/* Profile Header */}
@@ -128,7 +131,7 @@ export default function EmployeeProfile() {
               )}
               {emp.extension && (
                 <span className="bg-white/15 px-3 py-1 rounded-full">
-                  تحويلة: {emp.extension}
+                  {t('employeeProfile.extension').replace('{ext}', emp.extension)}
                 </span>
               )}
             </div>
@@ -137,11 +140,11 @@ export default function EmployeeProfile() {
           <div className="flex flex-col gap-3 text-sm shrink-0">
             <div className="bg-white/15 rounded-2xl p-4 text-center">
               <div className="text-3xl font-bold">{currentDevices.length}</div>
-              <div className="text-indigo-200 text-xs mt-1">جهاز حالي</div>
+              <div className="text-indigo-200 text-xs mt-1">{t('employeeProfile.currentDevice')}</div>
             </div>
             <div className="bg-white/15 rounded-2xl p-4 text-center">
               <div className="text-3xl font-bold">{profile.maintenance_count}</div>
-              <div className="text-indigo-200 text-xs mt-1">صيانة</div>
+              <div className="text-indigo-200 text-xs mt-1">{t('employeeProfile.maintenanceCount')}</div>
             </div>
           </div>
         </div>
@@ -149,19 +152,19 @@ export default function EmployeeProfile() {
         {/* Extra Info Row */}
         <div className="mt-6 pt-6 border-t border-white/20 grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
           <div>
-            <div className="text-indigo-300 mb-1 text-xs uppercase tracking-wider">تاريخ التوظيف</div>
-            <div className="font-semibold">{emp.hire_date ? new Date(emp.hire_date).toLocaleDateString('ar-EG') : '—'}</div>
+            <div className="text-indigo-300 mb-1 text-xs uppercase tracking-wider">{t('employeeProfile.hireDate')}</div>
+            <div className="font-semibold">{emp.hire_date ? new Date(emp.hire_date).toLocaleDateString(locale) : '—'}</div>
           </div>
           <div>
-            <div className="text-indigo-300 mb-1 text-xs uppercase tracking-wider">الحالة</div>
-            <div className="font-semibold">{emp.is_active ? '✅ نشط' : '❌ غير نشط'}</div>
+            <div className="text-indigo-300 mb-1 text-xs uppercase tracking-wider">{t('employeeProfile.status')}</div>
+            <div className="font-semibold">{emp.is_active ? t('employeeProfile.activeStatus') : t('employeeProfile.inactiveStatus')}</div>
           </div>
           <div>
-            <div className="text-indigo-300 mb-1 text-xs uppercase tracking-wider">إجمالي أجهزة (تاريخي)</div>
+            <div className="text-indigo-300 mb-1 text-xs uppercase tracking-wider">{t('employeeProfile.totalDevicesHistory')}</div>
             <div className="font-semibold">{profile.devices.length}</div>
           </div>
           <div>
-            <div className="text-indigo-300 mb-1 text-xs uppercase tracking-wider">ملاحظات</div>
+            <div className="text-indigo-300 mb-1 text-xs uppercase tracking-wider">{t('employeeProfile.notesLabel')}</div>
             <div className="font-semibold truncate">{emp.notes || '—'}</div>
           </div>
         </div>
@@ -197,7 +200,7 @@ export default function EmployeeProfile() {
               {/* Current */}
               {currentDevices.length > 0 && (
                 <div>
-                  <h4 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-3">الأجهزة الحالية</h4>
+                  <h4 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-3">{t('employeeProfile.currentDevices')}</h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {currentDevices.map(d => <DeviceCard key={d.assignment_id} device={d} onNavigate={() => navigate(`/devices`)} />)}
                   </div>
@@ -207,7 +210,7 @@ export default function EmployeeProfile() {
               {/* History */}
               {historyDevices.length > 0 && (
                 <div>
-                  <h4 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-3">تاريخ الأجهزة</h4>
+                  <h4 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-3">{t('employeeProfile.deviceHistory')}</h4>
                   <div className="space-y-2">
                     {historyDevices.map(d => (
                       <div key={d.assignment_id} className="flex items-center justify-between p-3 bg-gray-50 rounded-xl text-sm opacity-70">
@@ -216,7 +219,7 @@ export default function EmployeeProfile() {
                           <span className="text-gray-400">{d.asset_tag}</span>
                         </div>
                         <span className="text-gray-400 text-xs">
-                          {new Date(d.assigned_date).toLocaleDateString('ar-EG')} → {d.returned_date ? new Date(d.returned_date).toLocaleDateString('ar-EG') : '—'}
+                          {new Date(d.assigned_date).toLocaleDateString(locale)} → {d.returned_date ? new Date(d.returned_date).toLocaleDateString(locale) : '—'}
                         </span>
                       </div>
                     ))}
@@ -227,7 +230,7 @@ export default function EmployeeProfile() {
               {profile.devices.length === 0 && (
                 <div className="text-center py-12 text-gray-400">
                   <div className="text-5xl mb-3">💻</div>
-                  <p>لا توجد أجهزة مسلمة لهذا الموظف</p>
+                  <p>{t('employeeProfile.noDevices')}</p>
                 </div>
               )}
             </div>
@@ -239,24 +242,24 @@ export default function EmployeeProfile() {
               {profile.tasks.length === 0 ? (
                 <div className="text-center py-12 text-gray-400">
                   <div className="text-5xl mb-3">✅</div>
-                  <p>لا توجد مهام مرتبطة بهذا الموظف</p>
+                  <p>{t('employeeProfile.noTasks')}</p>
                 </div>
-              ) : profile.tasks.map(t => (
-                <div key={t.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-2xl">
+              ) : profile.tasks.map(tk => (
+                <div key={tk.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-2xl">
                   <div className="flex-1 min-w-0">
-                    <div className="font-semibold text-gray-800 truncate">{t.title}</div>
-                    {t.due_date && (
+                    <div className="font-semibold text-gray-800 truncate">{tk.title}</div>
+                    {tk.due_date && (
                       <div className="text-xs text-gray-400 mt-0.5">
-                        موعد: {new Date(t.due_date).toLocaleDateString('ar-EG')}
+                        {t('employeeProfile.dueDate').replace('{date}', new Date(tk.due_date).toLocaleDateString(locale))}
                       </div>
                     )}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className={`text-xs px-2 py-1 rounded-full font-semibold ${statusColors[t.priority] || ''}`}>
-                      {statusLabels[t.priority] || t.priority}
+                    <span className={`text-xs px-2 py-1 rounded-full font-semibold ${statusColors[tk.priority] || ''}`}>
+                      {t(statusLabelKeys[tk.priority] || tk.priority)}
                     </span>
-                    <span className={`text-xs px-2 py-1 rounded-full font-semibold ${statusColors[t.status] || ''}`}>
-                      {statusLabels[t.status] || t.status}
+                    <span className={`text-xs px-2 py-1 rounded-full font-semibold ${statusColors[tk.status] || ''}`}>
+                      {t(statusLabelKeys[tk.status] || tk.status)}
                     </span>
                   </div>
                 </div>
@@ -270,24 +273,24 @@ export default function EmployeeProfile() {
               {profile.tickets.length === 0 ? (
                 <div className="text-center py-12 text-gray-400">
                   <div className="text-5xl mb-3">🎫</div>
-                  <p>لا توجد تذاكر دعم لهذا الموظف</p>
+                  <p>{t('employeeProfile.noTickets')}</p>
                 </div>
-              ) : profile.tickets.map(t => (
-                <div key={t.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-2xl">
+              ) : profile.tickets.map(tk => (
+                <div key={tk.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-2xl">
                   <div className="flex-1 min-w-0">
-                    <div className="font-semibold text-gray-800 truncate">{t.title}</div>
+                    <div className="font-semibold text-gray-800 truncate">{tk.title}</div>
                     <div className="text-xs text-gray-400 mt-0.5">
-                      {new Date(t.created_at).toLocaleDateString('ar-EG')} · {t.category || ''}
+                      {new Date(tk.created_at).toLocaleDateString(locale)} · {tk.category || ''}
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    {t.priority && (
-                      <span className={`text-xs px-2 py-1 rounded-full font-semibold ${statusColors[t.priority] || ''}`}>
-                        {statusLabels[t.priority] || t.priority}
+                    {tk.priority && (
+                      <span className={`text-xs px-2 py-1 rounded-full font-semibold ${statusColors[tk.priority] || ''}`}>
+                        {t(statusLabelKeys[tk.priority] || tk.priority)}
                       </span>
                     )}
-                    <span className={`text-xs px-2 py-1 rounded-full font-semibold ${statusColors[t.status] || 'bg-gray-100 text-gray-600'}`}>
-                      {statusLabels[t.status] || t.status}
+                    <span className={`text-xs px-2 py-1 rounded-full font-semibold ${statusColors[tk.status] || 'bg-gray-100 text-gray-600'}`}>
+                      {t(statusLabelKeys[tk.status] || tk.status)}
                     </span>
                   </div>
                 </div>
@@ -314,7 +317,7 @@ function DeviceCard({ device: d, onNavigate }) {
           d.status === 'maintenance' ? 'bg-amber-100 text-amber-700' :
           'bg-gray-100 text-gray-600'
         }`}>
-          {d.status === 'active' ? 'نشط' : d.status === 'maintenance' ? 'صيانة' : d.status}
+          {d.status === 'active' ? t('employeeProfile.sActive') : d.status === 'maintenance' ? t('employeeProfile.sMaintenance') : d.status}
         </span>
       </div>
       <div className="grid grid-cols-2 gap-2 text-xs text-gray-600">
@@ -322,7 +325,7 @@ function DeviceCard({ device: d, onNavigate }) {
         {d.os && <div><span className="text-gray-400">OS:</span> {d.os}</div>}
         {d.windows_username && <div><span className="text-gray-400">Windows:</span> {d.windows_username}</div>}
         {d.assigned_date && (
-          <div><span className="text-gray-400">تسليم:</span> {new Date(d.assigned_date).toLocaleDateString('ar-EG')}</div>
+          <div><span className="text-gray-400">{t('employeeProfile.delivery')}</span> {new Date(d.assigned_date).toLocaleDateString(locale)}</div>
         )}
       </div>
     </div>

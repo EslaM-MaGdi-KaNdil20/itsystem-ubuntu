@@ -2,10 +2,12 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
 import ImportDepartmentsModal from './ImportDepartmentsModal';
+import { useLang } from '../contexts/LanguageContext';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 
 export default function Departments() {
+  const { t, lang } = useLang();
   const [departments, setDepartments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -79,21 +81,21 @@ export default function Departments() {
         fetchDepartments();
         setShowDeleteModal(false);
         setDeptToDelete(null);
-        toast.success('تم حذف القسم بنجاح');
+        toast.success(t('departments.deleted_success'));
       } else {
         const error = await res.json();
-        toast.error(error.error || 'حدث خطأ أثناء الحذف');
+        toast.error(error.error || t('departments.delete_error'));
       }
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ غير متوقع');
+      toast.error(t('departments.unexpected_error'));
     }
   };
 
   // Export to Excel
   const exportToExcel = async () => {
     try {
-      toast.loading('جاري تحميل الملف...', { id: 'export' });
+      toast.loading(t('departments.downloading'), { id: 'export' });
       const response = await fetch(`${API_URL}/departments/export/excel`);
       if (!response.ok) throw new Error('Export failed');
       const blob = await response.blob();
@@ -105,10 +107,10 @@ export default function Departments() {
       a.click();
       window.URL.revokeObjectURL(url);
       a.remove();
-      toast.success('تم تحميل الملف بنجاح', { id: 'export' });
+      toast.success(t('departments.download_success'), { id: 'export' });
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ في تصدير الملف', { id: 'export' });
+      toast.error(t('departments.export_error'), { id: 'export' });
     }
   };
 
@@ -161,8 +163,8 @@ export default function Departments() {
       {/* Header */}
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">الأقسام</h1>
-          <p className="text-gray-600 mt-1">إدارة أقسام الشركة</p>
+          <h1 className="text-2xl font-bold text-gray-800">{t('departments.title')}</h1>
+          <p className="text-gray-600 mt-1">{t('departments.subtitle')}</p>
         </div>
         <div className="flex gap-2">
           <button
@@ -172,7 +174,7 @@ export default function Departments() {
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
             </svg>
-            استيراد من Excel
+            {t('departments.import_excel')}
           </button>
           <button
             onClick={exportToExcel}
@@ -181,7 +183,7 @@ export default function Departments() {
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
-            تصدير Excel
+            {t('departments.export_excel')}
           </button>
           <button
             onClick={() => openModal()}
@@ -190,7 +192,7 @@ export default function Departments() {
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
-            إضافة قسم
+            {t('departments.add_department')}
           </button>
         </div>
       </div>
@@ -265,7 +267,7 @@ export default function Departments() {
 
             <div className="pt-2 border-t border-gray-100">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] text-gray-500">عدد الموظفين</span>
+                <span className="text-[10px] text-gray-500">{t('departments.employee_count')}</span>
                 <span className="bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-full text-[10px] font-bold">
                   {dept.employee_count || 0}
                 </span>
@@ -280,12 +282,12 @@ export default function Departments() {
           <svg className="w-16 h-16 mx-auto text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
           </svg>
-          <p className="text-gray-500">لا توجد أقسام</p>
+          <p className="text-gray-500">{t('departments.no_departments')}</p>
           <button
             onClick={() => openModal()}
             className="mt-4 text-blue-600 hover:text-blue-700"
           >
-            إضافة قسم جديد
+            {t('departments.add_new_department')}
           </button>
         </div>
       )}
@@ -308,13 +310,13 @@ export default function Departments() {
             >
               <div className="p-6 border-b border-gray-100">
                 <h2 className="text-xl font-bold text-gray-800">
-                  {editingDept ? 'تعديل القسم' : 'إضافة قسم جديد'}
+                  {editingDept ? t('departments.edit_department') : t('departments.add_new_department')}
                 </h2>
               </div>
 
               <form onSubmit={handleSubmit} className="p-6 space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">اسم القسم *</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('departments.department_name')}</label>
                   <input
                     type="text"
                     value={formData.name}
@@ -325,29 +327,29 @@ export default function Departments() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">كود القسم</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('departments.department_code')}</label>
                   <input
                     type="text"
                     value={formData.code}
                     onChange={(e) => setFormData({ ...formData, code: e.target.value })}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    placeholder="مثال: IT, HR, FIN"
+                    placeholder={t('departments.code_placeholder')}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">الموقع</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('departments.location')}</label>
                   <input
                     type="text"
                     value={formData.location}
                     onChange={(e) => setFormData({ ...formData, location: e.target.value })}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    placeholder="مثال: الطابق الثاني - مبنى A"
+                    placeholder={t('departments.location_placeholder')}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">مدير القسم</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('departments.manager')}</label>
                   <input
                     type="text"
                     value={formData.manager_name}
@@ -357,7 +359,7 @@ export default function Departments() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">رقم الهاتف</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('departments.phone')}</label>
                   <input
                     type="text"
                     value={formData.phone}
@@ -372,14 +374,14 @@ export default function Departments() {
                     type="submit"
                     className="flex-1 bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition"
                   >
-                    {editingDept ? 'تحديث' : 'إضافة'}
+                    {editingDept ? t('departments.update') : t('departments.add')}
                   </button>
                   <button
                     type="button"
                     onClick={closeModal}
                     className="flex-1 bg-gray-100 text-gray-700 py-2 rounded-lg hover:bg-gray-200 transition"
                   >
-                    إلغاء
+                    {t('departments.cancel')}
                   </button>
                 </div>
               </form>
@@ -408,22 +410,22 @@ export default function Departments() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                   </svg>
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2">تأكيد الحذف</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-2">{t('departments.confirm_delete')}</h3>
                 <p className="text-gray-500 mb-6">
-                  هل أنت متأكد من حذف هذا القسم؟ لا يمكن التراجع عن هذا الإجراء.
+                  {t('departments.confirm_delete_msg')}
                 </p>
                 <div className="flex gap-3 w-full">
                   <button
                     onClick={confirmDelete}
                     className="flex-1 bg-red-600 text-white py-2 rounded-lg hover:bg-red-700 transition font-medium"
                   >
-                    نعم، احذف
+                    {t('departments.yes_delete')}
                   </button>
                   <button
                     onClick={() => setShowDeleteModal(false)}
                     className="flex-1 bg-gray-100 text-gray-700 py-2 rounded-lg hover:bg-gray-200 transition font-medium"
                   >
-                    إلغاء
+                    {t('departments.cancel')}
                   </button>
                 </div>
               </div>

@@ -1,8 +1,11 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
+import { useLang } from '../contexts/LanguageContext';
 
 function Inventory() {
+  const { t, lang } = useLang();
+  const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
   const [movements, setMovements] = useState([]);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -26,7 +29,7 @@ function Inventory() {
       }
     } catch (error) {
       console.error('Error fetching movements:', error);
-      toast.error('حدث خطأ في جلب الحركات');
+      toast.error(t('inventory.fetchError'));
     } finally {
       setLoading(false);
     }
@@ -45,7 +48,7 @@ function Inventory() {
   };
 
   const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleString('ar-EG', {
+    return new Date(dateString).toLocaleString(locale, {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
@@ -59,8 +62,8 @@ function Inventory() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-slate-800 tracking-tight">حركات المخزن</h1>
-          <p className="text-slate-500 mt-2 text-lg">عرض وإدارة جميع حركات الإضافة والسحب من المخزن</p>
+          <h1 className="text-3xl font-bold text-slate-800 tracking-tight">{t('inventory.title')}</h1>
+          <p className="text-slate-500 mt-2 text-lg">{t('inventory.subtitle')}</p>
         </div>
         <button
           onClick={() => setShowMovementModal(true)}
@@ -69,14 +72,14 @@ function Inventory() {
           <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
           </svg>
-          <span>تسجيل حركة جديدة</span>
+          <span>{t('inventory.newMovement')}</span>
         </button>
       </div>
 
       {/* Filter and Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="md:col-span-2 bg-white rounded-2xl border border-slate-100 p-6 shadow-sm">
-          <label className="block text-sm font-semibold text-slate-700 mb-4">تصفية حسب النوع</label>
+          <label className="block text-sm font-semibold text-slate-700 mb-4">{t('inventory.filterByType')}</label>
           <div className="flex flex-wrap gap-3">
             <button
               onClick={() => setFilterType('')}
@@ -86,7 +89,7 @@ function Inventory() {
                   : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200'
               }`}
             >
-              الكل
+              {t('inventory.all')}
             </button>
             <button
               onClick={() => setFilterType('in')}
@@ -97,7 +100,7 @@ function Inventory() {
               }`}
             >
               <svg className="w-4 h-4 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M7 11l5-5m0 0l5 5m-5-5v12" /></svg>
-              <span>وارد (إضافة)</span>
+              <span>{t('inventory.incoming')}</span>
             </button>
             <button
               onClick={() => setFilterType('out')}
@@ -108,7 +111,7 @@ function Inventory() {
               }`}
             >
               <svg className="w-4 h-4 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M17 13l-5 5m0 0l-5-5m5 5V6" /></svg>
-              <span>صادر (سحب)</span>
+              <span>{t('inventory.outgoing')}</span>
             </button>
           </div>
         </div>
@@ -119,7 +122,7 @@ function Inventory() {
         {loading ? (
           <div className="flex flex-col items-center justify-center p-20 space-y-4">
             <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-emerald-600"></div>
-            <p className="text-slate-400 text-sm">جاري تحميل سجل الحركات...</p>
+            <p className="text-slate-400 text-sm">{t('inventory.loadingMovements')}</p>
           </div>
         ) : movements.length === 0 ? (
           <div className="flex flex-col items-center justify-center p-20 space-y-6">
@@ -128,7 +131,7 @@ function Inventory() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
               </svg>
             </div>
-            <p className="text-slate-500 text-lg font-medium">لا توجد حركات مسجلة</p>
+            <p className="text-slate-500 text-lg font-medium">{t('inventory.noMovements')}</p>
           </div>
         ) : (
           <div className="divide-y divide-slate-100">
@@ -143,10 +146,10 @@ function Inventory() {
                 {/* Time & Date */}
                 <div className="flex flex-col items-center justify-center sm:w-32 flex-shrink-0">
                    <div className="text-sm font-bold text-slate-700 bg-slate-100 px-3 py-1 rounded-full mb-1">
-                      {new Date(movement.created_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}
+                      {new Date(movement.created_at).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}
                    </div>
                    <div className="text-xs text-slate-400 font-medium">
-                      {new Date(movement.created_at).toLocaleDateString('ar-EG')}
+                      {new Date(movement.created_at).toLocaleDateString(locale)}
                    </div>
                 </div>
 
@@ -185,7 +188,7 @@ function Inventory() {
                           movement.movement_type === 'in' ? 'text-emerald-600' : 'text-rose-600'
                         }`}>
                         {movement.movement_type === 'in' ? '+' : '-'}{movement.quantity}
-                        <span className="text-xs text-slate-400 font-normal mr-2">وحدة</span>
+                        <span className="text-xs text-slate-400 font-normal mr-2">{t('inventory.unit')}</span>
                       </div>
                    </div>
                 </div>
@@ -225,6 +228,7 @@ function Inventory() {
 
 // Movement Modal Component
 function MovementModal({ onClose, onSuccess, products }) {
+  const { t } = useLang();
   const [formData, setFormData] = useState({
     product_id: '',
     movement_type: 'in', // 'in' or 'out'
@@ -249,13 +253,13 @@ function MovementModal({ onClose, onSuccess, products }) {
       const data = await response.json();
 
       if (data.success) {
-        toast.success('تم تسجيل الحركة بنجاح');
+        toast.success(t('inventory.movementSuccess'));
         onSuccess();
       } else {
         toast.error(data.message);
       }
     } catch (error) {
-      toast.error('حدث خطأ في تسجيل الحركة');
+      toast.error(t('inventory.movementError'));
     } finally {
       setLoading(false);
     }
@@ -272,7 +276,7 @@ function MovementModal({ onClose, onSuccess, products }) {
         className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-slate-100"
       >
         <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
-          <h2 className="text-xl font-bold text-slate-800">تسجيل حركة جديدة</h2>
+          <h2 className="text-xl font-bold text-slate-800">{t('inventory.modalTitle')}</h2>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-600 transition-colors">
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -293,7 +297,7 @@ function MovementModal({ onClose, onSuccess, products }) {
                 }`}
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M7 11l5-5m0 0l5 5m-5-5v12" /></svg>
-                <span>إضافة للمخزن</span>
+                <span>{t('inventory.addToStock')}</span>
               </button>
               <button
                 type="button"
@@ -305,14 +309,14 @@ function MovementModal({ onClose, onSuccess, products }) {
                 }`}
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M17 13l-5 5m0 0l-5-5m5 5V6" /></svg>
-                <span>سحب من المخزن</span>
+                <span>{t('inventory.withdrawFromStock')}</span>
               </button>
           </div>
 
           {/* Product Selection */}
           <div className="space-y-4">
              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">المنتج</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">{t('inventory.product')}</label>
                 <div className="relative">
                   <select
                     required
@@ -320,10 +324,10 @@ function MovementModal({ onClose, onSuccess, products }) {
                     onChange={(e) => setFormData({...formData, product_id: e.target.value})}
                     className="w-full appearance-none bg-slate-50 border border-slate-200 text-slate-800 rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all cursor-pointer"
                   >
-                    <option value="">اختر المنتج...</option>
+                    <option value="">{t('inventory.selectProduct')}</option>
                     {products.map(product => (
                       <option key={product.id} value={product.id}>
-                        {product.name} (الكود: {product.code})
+                        {product.name} ({t('inventory.productCode')} {product.code})
                       </option>
                     ))}
                   </select>
@@ -348,7 +352,7 @@ function MovementModal({ onClose, onSuccess, products }) {
                               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
                            </div>
                            <div>
-                              <p className="text-xs text-blue-500 font-bold uppercase tracking-wider">المخزون الحالي</p>
+                              <p className="text-xs text-blue-500 font-bold uppercase tracking-wider">{t('inventory.currentStock')}</p>
                               <p className="text-sm text-slate-600 font-medium">{selectedProduct.name}</p>
                            </div>
                         </div>
@@ -363,7 +367,7 @@ function MovementModal({ onClose, onSuccess, products }) {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1.5">الكمية</label>
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">{t('inventory.quantity')}</label>
               <input
                 type="number"
                 required
@@ -376,26 +380,26 @@ function MovementModal({ onClose, onSuccess, products }) {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1.5">السبب</label>
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">{t('inventory.reason')}</label>
               <input
                 type="text"
                 required
                 value={formData.reason}
                 onChange={(e) => setFormData({...formData, reason: e.target.value})}
                 className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
-                placeholder="مثال: شراء، تالف..."
+                placeholder={t('inventory.reasonPlaceholder')}
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1.5">ملاحظات (اختياري)</label>
+            <label className="block text-sm font-medium text-slate-700 mb-1.5">{t('inventory.notesOptional')}</label>
             <textarea
               value={formData.notes}
               onChange={(e) => setFormData({...formData, notes: e.target.value})}
               rows="2"
               className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all resize-none"
-              placeholder="أي تفاصيل إضافية..."
+              placeholder={t('inventory.notesPlaceholder')}
             ></textarea>
           </div>
 
@@ -406,7 +410,7 @@ function MovementModal({ onClose, onSuccess, products }) {
               onClick={onClose}
               className="flex-1 px-4 py-3.5 border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 font-bold transition-colors"
             >
-              إلغاء
+              {t('inventory.cancel')}
             </button>
             <button
               type="submit"
@@ -417,7 +421,7 @@ function MovementModal({ onClose, onSuccess, products }) {
                  : 'bg-rose-600 hover:bg-rose-700 shadow-rose-200'
               }`}
             >
-              {loading ? 'جاري الحفظ...' : (formData.movement_type === 'in' ? 'تأكيد الإضافة' : 'تأكيد السحب')}
+              {loading ? t('inventory.saving') : (formData.movement_type === 'in' ? t('inventory.confirmAdd') : t('inventory.confirmWithdraw'))}
             </button>
           </div>
         </form>

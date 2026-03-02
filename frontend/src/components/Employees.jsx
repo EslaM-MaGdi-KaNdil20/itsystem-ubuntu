@@ -4,9 +4,11 @@ import { toast, Toaster } from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import ImportEmployeesModal from './ImportEmployeesModal';
 import { apiGet, apiPost, apiPut, apiDelete } from '../utils/api';
+import { useLang } from '../contexts/LanguageContext';
 
 export default function Employees() {
   const navigate = useNavigate();
+  const { t, lang } = useLang();
   const [employees, setEmployees] = useState([]);
   const [departments, setDepartments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -67,10 +69,10 @@ export default function Employees() {
 
       fetchEmployees();
       closeModal();
-      toast.success(editingEmp ? 'تم التحديث بنجاح' : 'تمت الإضافة بنجاح');
+      toast.success(editingEmp ? t('employees.updated_success') : t('employees.added_success'));
     } catch (error) {
       console.error('Error:', error);
-      toast.error(error.message || 'حدث خطأ');
+      toast.error(error.message || t('employees.error_occurred'));
     }
   };
 
@@ -80,12 +82,12 @@ export default function Employees() {
     try {
       await apiDelete(`/employees/${employeeToDelete.id}`);
       fetchEmployees();
-      toast.success('تم حذف الموظف بنجاح');
+      toast.success(t('employees.deleted_success'));
       setShowDeleteModal(false);
       setEmployeeToDelete(null);
     } catch (error) {
       console.error('Error:', error);
-      toast.error(error.message || 'حدث خطأ أثناء الحذف');
+      toast.error(error.message || t('employees.delete_error'));
     }
   };
 
@@ -97,7 +99,7 @@ export default function Employees() {
   // Export to Excel
   const exportToExcel = async () => {
     try {
-      toast.loading('جاري تحميل الملف...', { id: 'export' });
+      toast.loading(t('employees.downloading_file'), { id: 'export' });
       const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/employees/export/excel`);
       if (!response.ok) throw new Error('Export failed');
       const blob = await response.blob();
@@ -109,17 +111,17 @@ export default function Employees() {
       a.click();
       window.URL.revokeObjectURL(url);
       a.remove();
-      toast.success('تم تحميل الملف بنجاح', { id: 'export' });
+      toast.success(t('employees.file_downloaded'), { id: 'export' });
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ في تصدير الملف', { id: 'export' });
+      toast.error(t('employees.export_error'), { id: 'export' });
     }
   };
 
   // Export to PDF
   const exportToPDF = async () => {
     try {
-      toast.loading('جاري إنشاء التقرير...', { id: 'export-pdf' });
+      toast.loading(t('employees.generating_report'), { id: 'export-pdf' });
       const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/employees/export/pdf`);
       if (!response.ok) throw new Error('PDF export failed');
       const blob = await response.blob();
@@ -131,10 +133,10 @@ export default function Employees() {
       a.click();
       window.URL.revokeObjectURL(url);
       a.remove();
-      toast.success('تم تحميل التقرير بنجاح', { id: 'export-pdf' });
+      toast.success(t('employees.report_downloaded'), { id: 'export-pdf' });
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ في إنشاء التقرير', { id: 'export-pdf' });
+      toast.error(t('employees.report_error'), { id: 'export-pdf' });
     }
   };
 
@@ -194,8 +196,8 @@ export default function Employees() {
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">الموظفين</h1>
-          <p className="text-gray-600 mt-1">إدارة بيانات الموظفين</p>
+          <h1 className="text-2xl font-bold text-gray-800">{t('employees.title')}</h1>
+          <p className="text-gray-600 mt-1">{t('employees.manage_employees')}</p>
         </div>
         <div className="flex gap-2">
           <button
@@ -205,7 +207,7 @@ export default function Employees() {
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
             </svg>
-            استيراد من Excel
+            {t('employees.import_excel')}
           </button>
           <button
             onClick={exportToExcel}
@@ -214,7 +216,7 @@ export default function Employees() {
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
-            تصدير Excel
+            {t('employees.export_excel')}
           </button>
           <button
             onClick={exportToPDF}
@@ -223,7 +225,7 @@ export default function Employees() {
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
             </svg>
-            تصدير PDF
+            {t('employees.export_pdf')}
           </button>
           <button
             onClick={() => openModal()}
@@ -232,7 +234,7 @@ export default function Employees() {
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
-            إضافة موظف
+            {t('employees.add_employee')}
           </button>
         </div>
       </div>
@@ -242,7 +244,7 @@ export default function Employees() {
         <div className="flex-1">
           <input
             type="text"
-            placeholder="بحث بالاسم أو الكود أو البريد..."
+            placeholder={t('employees.search_placeholder')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -253,7 +255,7 @@ export default function Employees() {
           onChange={(e) => setFilterDept(e.target.value)}
           className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
         >
-          <option value="">كل الأقسام</option>
+          <option value="">{t('employees.all_departments')}</option>
           {departments.map(dept => (
             <option key={dept.id} value={dept.id}>{dept.name}</option>
           ))}
@@ -266,13 +268,13 @@ export default function Employees() {
           <table className="w-full">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">الكود</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">الاسم</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">القسم</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">المسمى الوظيفي</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">التحويلة</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">الأجهزة</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">الإجراءات</th>
+                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('employees.code')}</th>
+                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('employees.name')}</th>
+                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('employees.department')}</th>
+                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('employees.position')}</th>
+                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('employees.extension')}</th>
+                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('employees.devices')}</th>
+                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('employees.actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -314,7 +316,7 @@ export default function Employees() {
                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${
                       emp.device_count > 0 ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'
                     }`}>
-                      {emp.device_count || 0} جهاز
+                      {emp.device_count || 0} {t('employees.device')}
                     </span>
                   </td>
                   <td className="px-4 py-3">
@@ -322,7 +324,7 @@ export default function Employees() {
                       <button
                         onClick={() => navigate(`/employees/${emp.id}`)}
                         className="p-1.5 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded"
-                        title="ملف الموظف"
+                        title={t('employees.employee_profile')}
                       >
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
@@ -331,7 +333,7 @@ export default function Employees() {
                       <button
                         onClick={() => openModal(emp)}
                         className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded"
-                        title="تعديل"
+                        title={t('employees.edit')}
                       >
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
@@ -340,7 +342,7 @@ export default function Employees() {
                       <button
                         onClick={() => openDeleteModal(emp)}
                         className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded"
-                        title="حذف"
+                        title={t('employees.delete')}
                       >
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -359,7 +361,7 @@ export default function Employees() {
             <svg className="w-16 h-16 mx-auto text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
             </svg>
-            <p className="text-gray-500">لا يوجد موظفين</p>
+            <p className="text-gray-500">{t('employees.no_employees')}</p>
           </div>
         )}
       </div>
@@ -382,14 +384,14 @@ export default function Employees() {
             >
               <div className="p-6 border-b border-gray-100 sticky top-0 bg-white">
                 <h2 className="text-xl font-bold text-gray-800">
-                  {editingEmp ? 'تعديل الموظف' : 'إضافة موظف جديد'}
+                  {editingEmp ? t('employees.edit_employee') : t('employees.add_new_employee')}
                 </h2>
               </div>
 
               <form onSubmit={handleSubmit} className="p-6 space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">كود الموظف</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('employees.employee_code')}</label>
                     <input
                       type="text"
                       value={formData.employee_code}
@@ -398,7 +400,7 @@ export default function Employees() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">الاسم الكامل *</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('employees.full_name')} *</label>
                     <input
                       type="text"
                       value={formData.full_name}
@@ -411,20 +413,20 @@ export default function Employees() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">القسم</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('employees.department')}</label>
                     <select
                       value={formData.department_id}
                       onChange={(e) => setFormData({ ...formData, department_id: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     >
-                      <option value="">اختر القسم</option>
+                      <option value="">{t('employees.select_department')}</option>
                       {departments.map(dept => (
                         <option key={dept.id} value={dept.id}>{dept.name}</option>
                       ))}
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">المسمى الوظيفي</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('employees.position')}</label>
                     <input
                       type="text"
                       value={formData.job_title}
@@ -435,7 +437,7 @@ export default function Employees() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">البريد الإلكتروني</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('employees.email')}</label>
                   <input
                     type="email"
                     value={formData.email}
@@ -447,7 +449,7 @@ export default function Employees() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">رقم الهاتف</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('employees.phone')}</label>
                     <input
                       type="text"
                       value={formData.phone}
@@ -457,7 +459,7 @@ export default function Employees() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">التحويلة</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('employees.extension')}</label>
                     <input
                       type="text"
                       value={formData.extension}
@@ -469,7 +471,7 @@ export default function Employees() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">تاريخ التعيين</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('employees.hire_date')}</label>
                   <input
                     type="date"
                     value={formData.hire_date}
@@ -479,7 +481,7 @@ export default function Employees() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">ملاحظات</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('employees.notes')}</label>
                   <textarea
                     value={formData.notes}
                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
@@ -493,14 +495,14 @@ export default function Employees() {
                     type="submit"
                     className="flex-1 bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition"
                   >
-                    {editingEmp ? 'تحديث' : 'إضافة'}
+                    {editingEmp ? t('employees.update') : t('employees.add')}
                   </button>
                   <button
                     type="button"
                     onClick={closeModal}
                     className="flex-1 bg-gray-100 text-gray-700 py-2 rounded-lg hover:bg-gray-200 transition"
                   >
-                    إلغاء
+                    {t('employees.cancel')}
                   </button>
                 </div>
               </form>
@@ -531,26 +533,26 @@ export default function Employees() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                   </svg>
                 </div>
-                <h3 className="text-xl font-bold text-gray-800 mb-2">تأكيد الحذف</h3>
+                <h3 className="text-xl font-bold text-gray-800 mb-2">{t('employees.confirm_delete')}</h3>
                 <p className="text-gray-600 mb-6">
-                  هل أنت متأكد من حذف الموظف 
+                  {t('employees.confirm_delete_msg')}
                   <span className="font-bold text-gray-800 px-1">
                     {employeeToDelete?.full_name}
                   </span>
-                  ؟ لا يمكن التراجع عن هذا الإجراء.
+                  {t('employees.confirm_delete_warn')}
                 </p>
                 <div className="flex gap-3 justify-center">
                   <button
                     onClick={() => setShowDeleteModal(false)}
                     className="px-6 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition font-medium"
                   >
-                    إلغاء
+                    {t('employees.cancel')}
                   </button>
                   <button
                     onClick={confirmDelete}
                     className="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition font-medium"
                   >
-                    حذف الموظف
+                    {t('employees.delete_employee')}
                   </button>
                 </div>
               </div>

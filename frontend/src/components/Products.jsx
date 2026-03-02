@@ -3,9 +3,12 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
+import { useLang } from '../contexts/LanguageContext';
 
 function Products() {
   const navigate = useNavigate();
+  const { t, lang } = useLang();
+  const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -36,7 +39,7 @@ function Products() {
       }
     } catch (error) {
       console.error('Error fetching products:', error);
-      toast.error('حدث خطأ في جلب المنتجات');
+      toast.error(t('products.fetchError'));
     } finally {
       setLoading(false);
     }
@@ -74,7 +77,7 @@ function Products() {
       const data = await response.json();
       
       if (data.success) {
-        toast.success('تم حذف المنتج بنجاح');
+        toast.success(t('products.deleteSuccess'));
         fetchProducts();
         setShowDeleteModal(false);
         setProductToDelete(null);
@@ -82,7 +85,7 @@ function Products() {
         toast.error(data.message);
       }
     } catch (error) {
-      toast.error('حدث خطأ في حذف المنتج');
+      toast.error(t('products.deleteError'));
     }
   };
 
@@ -96,7 +99,7 @@ function Products() {
 
   const exportToExcel = async () => {
     try {
-      toast.loading('جاري تحميل الملف...', { id: 'export' });
+      toast.loading(t('products.exportLoading'), { id: 'export' });
       
       const params = new URLSearchParams();
       if (selectedCategory) params.append('category', selectedCategory);
@@ -117,10 +120,10 @@ function Products() {
       window.URL.revokeObjectURL(url);
       a.remove();
       
-      toast.success('تم تحميل الملف بنجاح', { id: 'export' });
+      toast.success(t('products.exportSuccess'), { id: 'export' });
     } catch (error) {
       console.error('Error exporting:', error);
-      toast.error('حدث خطأ في تصدير الملف', { id: 'export' });
+      toast.error(t('products.exportError'), { id: 'export' });
     }
   };
 
@@ -130,9 +133,9 @@ function Products() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-slate-200/60">
         <div>
           <h1 className="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-slate-800 to-slate-600 tracking-tight mb-2">
-            إدارة المنتجات
+            {t('products.title')}
           </h1>
-          <p className="text-slate-500 text-lg font-medium">نظرة عامة وإدارة شاملة للمخزون</p>
+          <p className="text-slate-500 text-lg font-medium">{t('products.subtitle')}</p>
         </div>
         <div className="flex items-center space-x-4 space-x-reverse">
           <button
@@ -142,7 +145,7 @@ function Products() {
             <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
             </svg>
-            <span>تقرير الجرد</span>
+            <span>{t('products.inventoryReport')}</span>
           </button>
           <button
             onClick={exportToExcel}
@@ -151,7 +154,7 @@ function Products() {
             <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
-            <span>تصدير Excel</span>
+            <span>{t('products.exportExcel')}</span>
           </button>
           <button
             onClick={() => setShowMovementModal(true)}
@@ -160,7 +163,7 @@ function Products() {
             <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M7 11l5-5m0 0l5 5m-5-5v12" />
             </svg>
-            <span>حركة سريعة</span>
+            <span>{t('products.quickMovement')}</span>
           </button>
           <button
             onClick={() => setShowAddModal(true)}
@@ -169,7 +172,7 @@ function Products() {
             <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
             </svg>
-            <span>منتج جديد</span>
+            <span>{t('products.newProduct')}</span>
           </button>
         </div>
       </div>
@@ -178,13 +181,13 @@ function Products() {
       <div className="bg-white rounded-2xl border border-slate-100 p-1 shadow-sm">
         <div className="flex flex-col md:flex-row gap-4 p-4">
           <div className="flex-1">
-            <label className="block text-xs font-bold text-slate-500 uppercase mb-2 mr-1">البحث</label>
+            <label className="block text-xs font-bold text-slate-500 uppercase mb-2 mr-1">{t('products.search')}</label>
             <div className="relative group">
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="ابحث باسم المنتج أو الكود..."
+                placeholder={t('products.searchPlaceholder')}
                 className="w-full bg-slate-50 border-0 ring-1 ring-slate-200 text-slate-800 rounded-xl px-4 py-3 pr-11 focus:ring-2 focus:ring-blue-500 focus:bg-white outline-none transition-all placeholder:text-slate-400 font-medium"
               />
               <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
@@ -196,14 +199,14 @@ function Products() {
           </div>
           
           <div className="md:w-1/3">
-            <label className="block text-xs font-bold text-slate-500 uppercase mb-2 mr-1">تصفية بالفئة</label>
+            <label className="block text-xs font-bold text-slate-500 uppercase mb-2 mr-1">{t('products.filterByCategory')}</label>
             <div className="relative group">
               <select
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
                 className="w-full appearance-none bg-slate-50 border-0 ring-1 ring-slate-200 text-slate-800 rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:bg-white outline-none transition-all cursor-pointer font-medium"
               >
-                <option value="">جميع الفئات</option>
+                <option value="">{t('products.allCategories')}</option>
                 {categories.map(cat => (
                   <option key={cat.id} value={cat.id}>{cat.name}</option>
                 ))}
@@ -223,7 +226,7 @@ function Products() {
         {loading ? (
           <div className="col-span-full flex flex-col items-center justify-center p-20 space-y-4">
             <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600"></div>
-            <p className="text-slate-400 text-sm">جاري تحميل البيانات...</p>
+            <p className="text-slate-400 text-sm">{t('products.loading')}</p>
           </div>
         ) : products.length === 0 ? (
           <div className="col-span-full flex flex-col items-center justify-center p-20 space-y-6">
@@ -232,7 +235,7 @@ function Products() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
               </svg>
             </div>
-            <p className="text-slate-500 text-lg font-medium">لا توجد منتجات مسجلة</p>
+            <p className="text-slate-500 text-lg font-medium">{t('products.noProducts')}</p>
           </div>
         ) : (
           products.map((product, index) => (
@@ -257,7 +260,7 @@ function Products() {
                       ? 'bg-amber-50 text-amber-600 ring-1 ring-amber-100'
                       : 'bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100'
                   }`}>
-                    {product.current_stock <= product.min_stock_alert ? 'منخفض' : 'متوفر'}
+                    {product.current_stock <= product.min_stock_alert ? t('products.lowStock') : t('products.available')}
                   </div>
                 </div>
 
@@ -276,7 +279,7 @@ function Products() {
                 {/* Stock & Price */}
                 <div className="flex items-end justify-between pt-4 border-t border-slate-50">
                   <div>
-                    <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1">المخزون</p>
+                    <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1">{t('products.stock')}</p>
                     <div className={`flex items-baseline gap-1 ${
                       product.current_stock <= product.min_stock_alert 
                         ? 'text-red-600' 
@@ -285,18 +288,18 @@ function Products() {
                         : 'text-emerald-600'
                     }`}>
                       <span className="text-2xl font-bold font-mono tracking-tight">
-                        {product.current_stock.toLocaleString('en-US')}
+                        {product.current_stock.toLocaleString(locale)}
                       </span>
                       <span className="text-xs font-medium text-slate-400">{product.unit}</span>
                     </div>
                   </div>
                   <div className="text-left">
-                    <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1">السعر</p>
+                    <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1">{t('products.price')}</p>
                     <div className="flex items-baseline gap-1 text-slate-800">
                       <span className="text-lg font-bold">
                         {parseFloat(product.unit_price).toFixed(2)}
                       </span>
-                      <span className="text-xs text-slate-400">ج.م</span>
+                      <span className="text-xs text-slate-400">{t('products.currency')}</span>
                     </div>
                   </div>
                 </div>
@@ -304,7 +307,7 @@ function Products() {
                 {/* Category & Actions */}
                 <div className="mt-4 pt-3 border-t border-slate-50 flex items-center justify-between">
                   <span className="inline-flex items-center px-2 py-1 bg-slate-50 text-slate-600 rounded-lg text-[10px] font-bold border border-slate-100">
-                    {product.category_name || 'بدون فئة'}
+                    {product.category_name || t('products.noCategory')}
                   </span>
                   
                   <div className="flex items-center space-x-1 space-x-reverse opacity-0 group-hover:opacity-100 transition-all">
@@ -314,7 +317,7 @@ function Products() {
                         openEditModal(product);
                       }}
                       className="p-2 hover:bg-blue-50 text-blue-600 rounded-lg transition-colors"
-                      title="تعديل"
+                      title={t('products.edit')}
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -326,7 +329,7 @@ function Products() {
                         confirmDelete(product);
                       }}
                       className="p-2 hover:bg-red-50 text-red-500 rounded-lg transition-colors"
-                      title="حذف"
+                      title={t('products.delete')}
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -407,12 +410,13 @@ function Products() {
 
 // Add Product Modal Component
 function AddProductModal({ onClose, onSuccess, categories, onCategoryAdded }) {
+  const { t } = useLang();
   const [formData, setFormData] = useState({
     code: '',
     name: '',
     description: '',
     category_id: '',
-    unit: 'قطعة',
+    unit: t('products.defaultUnit'),
     unit_price: '',
     min_stock_alert: 10
   });
@@ -432,13 +436,13 @@ function AddProductModal({ onClose, onSuccess, categories, onCategoryAdded }) {
       const data = await response.json();
 
       if (data.success) {
-        toast.success('تم إضافة المنتج بنجاح');
+        toast.success(t('products.addSuccess'));
         onSuccess();
       } else {
         toast.error(data.message);
       }
     } catch (error) {
-      toast.error('حدث خطأ في إضافة المنتج');
+      toast.error(t('products.addError'));
     } finally {
       setLoading(false);
     }
@@ -463,8 +467,8 @@ function AddProductModal({ onClose, onSuccess, categories, onCategoryAdded }) {
                   </svg>
                 </div>
                 <div>
-                   <h2 className="text-2xl font-bold tracking-tight">إضافة منتج جديد</h2>
-                   <p className="text-blue-100 text-sm font-medium opacity-90">أدخل تفاصيل المنتج الجديد بدقة</p>
+                   <h2 className="text-2xl font-bold tracking-tight">{t('products.addTitle')}</h2>
+                   <p className="text-blue-100 text-sm font-medium opacity-90">{t('products.addSubtitle')}</p>
                 </div>
               </div>
               <button 
@@ -482,14 +486,14 @@ function AddProductModal({ onClose, onSuccess, categories, onCategoryAdded }) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
               <label className="text-sm font-bold text-slate-700 flex items-center">
-                كود المنتج
+                {t('products.productCode')}
                 <span className="text-red-500 mr-1">*</span>
               </label>
               <div className="relative group">
                  <input
                   type="text"
                   required
-                  placeholder="مثال: P-1001"
+                  placeholder={t('products.codePlaceholder')}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 pl-10 focus:ring-2 focus:ring-blue-500 focus:bg-white focus:border-transparent outline-none transition-all font-mono text-slate-800 placeholder:text-slate-400"
                   value={formData.code}
                   onChange={(e) => setFormData({...formData, code: e.target.value})}
@@ -502,8 +506,8 @@ function AddProductModal({ onClose, onSuccess, categories, onCategoryAdded }) {
 
             <div className="space-y-2">
               <label className="text-sm font-bold text-slate-700 flex items-center">
-                الفئة
-                <span className="text-slate-400 text-xs mr-2">(اختياري)</span>
+                {t('products.category')}
+                <span className="text-slate-400 text-xs mr-2">{t('products.optional')}</span>
               </label>
               <CategorySelect
                 categories={categories}
@@ -516,13 +520,13 @@ function AddProductModal({ onClose, onSuccess, categories, onCategoryAdded }) {
 
           <div className="space-y-2">
             <label className="text-sm font-bold text-slate-700 flex items-center">
-              اسم المنتج
+              {t('products.productName')}
               <span className="text-red-500 mr-1">*</span>
             </label>
             <input
               type="text"
               required
-              placeholder="اسم المنتج كاملاً..."
+              placeholder={t('products.productNamePlaceholder')}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:bg-white focus:border-transparent outline-none transition-all text-slate-800 placeholder:text-slate-400"
               value={formData.name}
               onChange={(e) => setFormData({...formData, name: e.target.value})}
@@ -530,11 +534,11 @@ function AddProductModal({ onClose, onSuccess, categories, onCategoryAdded }) {
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-bold text-slate-700">الوصف</label>
+            <label className="text-sm font-bold text-slate-700">{t('products.description')}</label>
             <textarea
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:bg-white focus:border-transparent outline-none transition-all text-slate-800 placeholder:text-slate-400 min-h-[80px] resize-none"
               rows="3"
-              placeholder="تفاصيل إضافية عن المنتج..."
+              placeholder={t('products.descriptionPlaceholder')}
               value={formData.description}
               onChange={(e) => setFormData({...formData, description: e.target.value})}
             ></textarea>
@@ -542,18 +546,18 @@ function AddProductModal({ onClose, onSuccess, categories, onCategoryAdded }) {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="space-y-2">
-              <label className="text-sm font-bold text-slate-700 flex items-center">الوحدة</label>
+              <label className="text-sm font-bold text-slate-700 flex items-center">{t('products.unit')}</label>
               <input
                 type="text"
                 required
-                placeholder="قطعة، كجم..."
+                placeholder={t('products.unitPlaceholder')}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:bg-white focus:border-transparent outline-none transition-all text-slate-800"
                 value={formData.unit}
                 onChange={(e) => setFormData({...formData, unit: e.target.value})}
               />
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-bold text-slate-700 flex items-center">السعر</label>
+              <label className="text-sm font-bold text-slate-700 flex items-center">{t('products.price')}</label>
               <div className="relative">
                  <input
                   type="number"
@@ -565,12 +569,12 @@ function AddProductModal({ onClose, onSuccess, categories, onCategoryAdded }) {
                   onChange={(e) => setFormData({...formData, unit_price: e.target.value})}
                 />
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500 text-sm font-bold">
-                   ج.م
+                   {t('products.currency')}
                 </div>
               </div>
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-bold text-slate-700 flex items-center">تنبيه المخزون</label>
+              <label className="text-sm font-bold text-slate-700 flex items-center">{t('products.stockAlert')}</label>
               <input
                 type="number"
                 required
@@ -587,7 +591,7 @@ function AddProductModal({ onClose, onSuccess, categories, onCategoryAdded }) {
               onClick={onClose}
               className="flex-1 px-6 py-4 border border-slate-200 text-slate-600 rounded-xl hover:bg-slate-50 hover:text-slate-800 font-bold transition-all text-base"
             >
-              إلغاء
+              {t('products.cancel')}
             </button>
             <button
               type="submit"
@@ -597,12 +601,12 @@ function AddProductModal({ onClose, onSuccess, categories, onCategoryAdded }) {
               {loading ? (
                 <>
                   <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                  <span>جاري الحفظ...</span>
+                  <span>{t('products.saving')}</span>
                 </>
               ) : (
                 <>
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
-                  <span>حفظ المنتج الجديد</span>
+                  <span>{t('products.saveNewProduct')}</span>
                 </>
               )}
             </button>
@@ -615,11 +619,12 @@ function AddProductModal({ onClose, onSuccess, categories, onCategoryAdded }) {
 
 // Edit Product Modal Component
 function EditProductModal({ onClose, onSuccess, categories, product }) {
+  const { t } = useLang();
   const [formData, setFormData] = useState({
     name: product.name || '',
     description: product.description || '',
     category_id: product.category_id || '',
-    unit: product.unit || 'قطعة',
+    unit: product.unit || t('products.defaultUnit'),
     unit_price: product.unit_price || '',
     min_stock_alert: product.min_stock_alert || 10
   });
@@ -639,13 +644,13 @@ function EditProductModal({ onClose, onSuccess, categories, product }) {
       const data = await response.json();
 
       if (data.success) {
-        toast.success('تم تحديث بيانات المنتج بنجاح');
+        toast.success(t('products.updateSuccess'));
         onSuccess();
       } else {
         toast.error(data.message);
       }
     } catch (error) {
-      toast.error('حدث خطأ في تحديث المنتج');
+      toast.error(t('products.updateError'));
     } finally {
       setLoading(false);
     }
@@ -672,9 +677,9 @@ function EditProductModal({ onClose, onSuccess, categories, product }) {
                    </svg>
                 </div>
                 <div>
-                  <h2 className="text-3xl font-bold text-white tracking-tight">تعديل المنتج</h2>
+                  <h2 className="text-3xl font-bold text-white tracking-tight">{t('products.editTitle')}</h2>
                   <p className="text-blue-100 text-sm mt-1 font-medium bg-blue-800/30 inline-block px-3 py-1 rounded-full backdrop-blur-sm border border-blue-400/30">
-                     كود المنتج: <span className="font-mono font-bold tracking-wider">{product.code}</span>
+                     {t('products.productCodeLabel')} <span className="font-mono font-bold tracking-wider">{product.code}</span>
                   </p>
                 </div>
               </div>
@@ -694,7 +699,7 @@ function EditProductModal({ onClose, onSuccess, categories, product }) {
            <div className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2 col-span-2 md:col-span-1">
-                  <label className="text-sm font-bold text-slate-700">اسم المنتج <span className="text-red-500">*</span></label>
+                  <label className="text-sm font-bold text-slate-700">{t('products.productName')} <span className="text-red-500">*</span></label>
                   <input
                     type="text"
                     required
@@ -705,7 +710,7 @@ function EditProductModal({ onClose, onSuccess, categories, product }) {
                 </div>
 
                 <div className="space-y-2 col-span-2 md:col-span-1">
-                   <label className="text-sm font-bold text-slate-700">الفئة <span className="text-red-500">*</span></label>
+                   <label className="text-sm font-bold text-slate-700">{t('products.category')} <span className="text-red-500">*</span></label>
                    <div className="relative group">
                       <select
                         required
@@ -713,7 +718,7 @@ function EditProductModal({ onClose, onSuccess, categories, product }) {
                         onChange={(e) => setFormData({...formData, category_id: e.target.value})}
                         className="w-full appearance-none bg-slate-50 border border-slate-200 text-slate-800 rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all cursor-pointer font-medium"
                       >
-                        <option value="">اختر الفئة...</option>
+                        <option value="">{t('products.selectCategory')}</option>
                         {categories.map(cat => (
                           <option key={cat.id} value={cat.id}>{cat.name}</option>
                         ))}
@@ -726,7 +731,7 @@ function EditProductModal({ onClose, onSuccess, categories, product }) {
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-bold text-slate-700">الوصف</label>
+                <label className="text-sm font-bold text-slate-700">{t('products.description')}</label>
                 <textarea
                   value={formData.description}
                   onChange={(e) => setFormData({...formData, description: e.target.value})}
@@ -741,21 +746,21 @@ function EditProductModal({ onClose, onSuccess, categories, product }) {
            {/* Pricing & Inventory Section */}
            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="space-y-2">
-                <label className="text-sm font-bold text-slate-700">وحدة القياس <span className="text-red-500">*</span></label>
+                <label className="text-sm font-bold text-slate-700">{t('products.measureUnit')} <span className="text-red-500">*</span></label>
                 <div className="relative">
                    <input
                     type="text"
                     required
                     value={formData.unit}
                     onChange={(e) => setFormData({...formData, unit: e.target.value})}
-                    placeholder="قطعة، كجم، ..."
+                    placeholder={t('products.unitPlaceholderEdit')}
                     className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all font-medium"
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-bold text-slate-700">سعر الوحدة</label>
+                <label className="text-sm font-bold text-slate-700">{t('products.unitPrice')}</label>
                 <div className="relative">
                   <input
                     type="number"
@@ -766,13 +771,13 @@ function EditProductModal({ onClose, onSuccess, categories, product }) {
                     className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all pl-12 font-mono font-bold"
                   />
                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <span className="text-slate-400 text-sm font-bold">ل.س</span>
+                    <span className="text-slate-400 text-sm font-bold">{t('products.currencyLS')}</span>
                   </div>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-bold text-slate-700">حد التنبيه <span className="text-amber-500 text-xs">(Low Stock)</span></label>
+                <label className="text-sm font-bold text-slate-700">{t('products.alertThreshold')} <span className="text-amber-500 text-xs">(Low Stock)</span></label>
                 <input
                   type="number"
                   required
@@ -790,7 +795,7 @@ function EditProductModal({ onClose, onSuccess, categories, product }) {
               onClick={onClose}
               className="flex-1 px-6 py-4 border border-slate-200 text-slate-600 rounded-xl hover:bg-slate-50 hover:text-slate-800 font-bold transition-all text-base"
             >
-              إلغاء التعديلات
+              {t('products.cancelEdit')}
             </button>
             <button
               type="submit"
@@ -800,12 +805,12 @@ function EditProductModal({ onClose, onSuccess, categories, product }) {
               {loading ? (
                 <>
                   <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                  <span>جاري الحفظ...</span>
+                  <span>{t('products.saving')}</span>
                 </>
               ) : (
                 <>
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>
-                  <span>حفظ التعديلات</span>
+                  <span>{t('products.saveChanges')}</span>
                 </>
               )}
             </button>
@@ -818,6 +823,7 @@ function EditProductModal({ onClose, onSuccess, categories, product }) {
 
 // Delete Confirmation Modal
 function DeleteConfirmationModal({ onClose, onConfirm, itemName }) {
+  const { t } = useLang();
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
       <motion.div 
@@ -832,10 +838,10 @@ function DeleteConfirmationModal({ onClose, onConfirm, itemName }) {
               <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
             </svg>
           </div>
-          <h3 className="text-2xl font-bold text-slate-800 mb-2">تأكيد الحذف</h3>
+          <h3 className="text-2xl font-bold text-slate-800 mb-2">{t('products.confirmDeleteTitle')}</h3>
           <p className="text-slate-500 mb-8 text-lg leading-relaxed">
-            هل أنت متأكد من حذف <br/><span className="font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded mx-1">"{itemName}"</span>؟ <br/>
-            <span className="text-sm text-red-500 font-bold mt-2 block">لا يمكن التراجع عن هذا الإجراء!</span>
+            {t('products.confirmDeleteMsg')} <br/><span className="font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded mx-1">"{itemName}"</span>؟ <br/>
+            <span className="text-sm text-red-500 font-bold mt-2 block">{t('products.cannotUndo')}</span>
           </p>
           
           <div className="flex gap-4">
@@ -843,13 +849,13 @@ function DeleteConfirmationModal({ onClose, onConfirm, itemName }) {
               onClick={onClose}
               className="flex-1 px-6 py-3.5 border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 font-bold transition-colors text-base"
             >
-              إلغاء
+              {t('products.cancel')}
             </button>
             <button
               onClick={onConfirm}
               className="flex-1 px-6 py-3.5 bg-red-500 hover:bg-red-600 text-white rounded-xl font-bold hover:shadow-xl hover:shadow-red-500/20 transition-all text-base active:scale-[0.98]"
             >
-              نعم، حذف
+              {t('products.yesDelete')}
             </button>
            </div>
         </div>
@@ -860,6 +866,8 @@ function DeleteConfirmationModal({ onClose, onConfirm, itemName }) {
 
 // Movement Modal Component
 function MovementModal({ onClose, onSuccess, products }) {
+  const { t, lang } = useLang();
+  const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
   const [formData, setFormData] = useState({
     product_id: '',
     movement_type: 'in',
@@ -884,13 +892,13 @@ function MovementModal({ onClose, onSuccess, products }) {
       const data = await response.json();
 
       if (data.success) {
-        toast.success(formData.movement_type === 'in' ? 'تم إضافة الكمية للمخزون' : 'تم سحب الكمية من المخزون');
+        toast.success(formData.movement_type === 'in' ? t('products.stockInSuccess') : t('products.stockOutSuccess'));
         onSuccess();
       } else {
         toast.error(data.message);
       }
     } catch (error) {
-      toast.error('حدث خطأ في تسجيل الحركة');
+      toast.error(t('products.movementError'));
     } finally {
       setLoading(false);
     }
@@ -925,10 +933,10 @@ function MovementModal({ onClose, onSuccess, products }) {
                 </div>
                 <div>
                    <h2 className="text-2xl font-bold tracking-tight">
-                     {formData.movement_type === 'in' ? 'إضافة مخزون' : 'صرف مخزون'}
+                     {formData.movement_type === 'in' ? t('products.addStock') : t('products.withdrawStock')}
                    </h2>
                    <p className="text-white/80 text-sm font-medium opacity-90">
-                     {formData.movement_type === 'in' ? 'تسجيل واردات جديدة' : 'تسجيل صادرات أو استهلاك'}
+                     {formData.movement_type === 'in' ? t('products.registerImports') : t('products.registerExports')}
                    </p>
                 </div>
               </div>
@@ -956,7 +964,7 @@ function MovementModal({ onClose, onSuccess, products }) {
                 }`}
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M7 11l5-5m0 0l5 5m-5-5v12" /></svg>
-                <span>إضافة للمخزن (وارد)</span>
+                <span>{t('products.addToWarehouse')}</span>
               </button>
               <button
                 type="button"
@@ -968,13 +976,13 @@ function MovementModal({ onClose, onSuccess, products }) {
                 }`}
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M17 13l-5 5m0 0l-5-5m5 5V6" /></svg>
-                <span>سحب من المخزن (صادر)</span>
+                <span>{t('products.withdrawFromWarehouse')}</span>
               </button>
           </div>
 
           {/* Product Selection */}
           <div className="space-y-2">
-             <label className="text-sm font-bold text-slate-700">المنتج</label>
+             <label className="text-sm font-bold text-slate-700">{t('products.product')}</label>
              <div className="relative group">
                 <select
                   required
@@ -982,7 +990,7 @@ function MovementModal({ onClose, onSuccess, products }) {
                   onChange={(e) => setFormData({...formData, product_id: e.target.value})}
                   className="w-full appearance-none bg-slate-50 border border-slate-200 text-slate-800 rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all cursor-pointer font-medium"
                 >
-                  <option value="">اختر المنتج...</option>
+                  <option value="">{t('products.selectProduct')}</option>
                   {products.map(product => (
                     <option key={product.id} value={product.id}>
                       {product.name} — {product.code}
@@ -1018,13 +1026,13 @@ function MovementModal({ onClose, onSuccess, products }) {
                        <div>
                           <p className={`text-xs font-bold uppercase tracking-wider ${
                              formData.movement_type === 'in' ? 'text-emerald-600' : 'text-rose-600'
-                          }`}>المخزون الحالي</p>
+                          }`}>{t('products.currentStock')}</p>
                           <p className="text-sm text-slate-700 font-bold">{selectedProduct.name}</p>
                        </div>
                     </div>
                     <div className="text-right">
                        <div className="text-2xl font-bold text-slate-800 font-mono tracking-tight">
-                         {selectedProduct.current_stock.toLocaleString('en-US')}
+                         {selectedProduct.current_stock.toLocaleString(locale)}
                        </div>
                        <div className="text-xs text-slate-400 font-medium">{selectedProduct.unit}</div>
                     </div>
@@ -1035,7 +1043,7 @@ function MovementModal({ onClose, onSuccess, products }) {
 
           <div className="grid grid-cols-2 gap-6">
             <div className="space-y-2">
-              <label className="text-sm font-bold text-slate-700">الكمية</label>
+              <label className="text-sm font-bold text-slate-700">{t('products.quantity')}</label>
               <input
                 type="number"
                 required
@@ -1048,26 +1056,26 @@ function MovementModal({ onClose, onSuccess, products }) {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-bold text-slate-700">السبب</label>
+              <label className="text-sm font-bold text-slate-700">{t('products.reason')}</label>
               <input
                 type="text"
                 required
                 value={formData.reason}
                 onChange={(e) => setFormData({...formData, reason: e.target.value})}
                 className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
-                placeholder="مثال: فاتورة شراء، تالف..."
+                placeholder={t('products.reasonPlaceholder')}
               />
             </div>
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-bold text-slate-700">ملاحظات (اختياري)</label>
+            <label className="text-sm font-bold text-slate-700">{t('products.notesOptional')}</label>
             <textarea
               value={formData.notes}
               onChange={(e) => setFormData({...formData, notes: e.target.value})}
               rows="2"
               className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all resize-none"
-              placeholder="أي تفاصيل إضافية..."
+              placeholder={t('products.notesPlaceholder')}
             ></textarea>
           </div>
 
@@ -1078,7 +1086,7 @@ function MovementModal({ onClose, onSuccess, products }) {
               onClick={onClose}
               className="flex-1 px-6 py-4 border border-slate-200 text-slate-600 rounded-xl hover:bg-slate-50 hover:text-slate-800 font-bold transition-all text-base"
             >
-              إلغاء
+              {t('products.cancel')}
             </button>
             <button
               type="submit"
@@ -1092,7 +1100,7 @@ function MovementModal({ onClose, onSuccess, products }) {
               {loading ? (
                 <>
                    <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                  <span>جاري الحفظ...</span>
+                  <span>{t('products.saving')}</span>
                 </>
               ) : (
                 <>
@@ -1101,7 +1109,7 @@ function MovementModal({ onClose, onSuccess, products }) {
                    ) : (
                       <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 5l7 7-7 7M5 5l7 7-7 7" /></svg>
                    )}
-                   <span>{formData.movement_type === 'in' ? 'تأكيد إضافة المخزون' : 'تأكيد صرف المخزون'}</span>
+                   <span>{formData.movement_type === 'in' ? t('products.confirmAddStock') : t('products.confirmWithdrawStock')}</span>
                 </>
               )}
             </button>

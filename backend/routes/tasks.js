@@ -1,9 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const tasksController = require('../controllers/tasksController');
-const { authenticateToken } = require('../middleware/auth');
+const { requireAuth } = require('../middleware/auth');
 
-router.use(authenticateToken);
+router.use(requireAuth);
 
 // Users list for assign dropdown
 router.get('/users-list', tasksController.getUsersList);

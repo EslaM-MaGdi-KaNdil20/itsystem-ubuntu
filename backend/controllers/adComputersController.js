@@ -440,7 +440,13 @@ exports.fetchComputers = async (req, res) => {
 // ───── Assign Employee to Computer ─────
 exports.assignEmployee = async (req, res) => {
   try {
-    const { computer_name, employee_id } = req.body;
+    const { computer_name } = req.body;
+    // Normalize employee_id: treat '', 0, null, undefined all as "unlink"
+    const employee_id = req.body.employee_id && parseInt(req.body.employee_id) > 0
+      ? parseInt(req.body.employee_id)
+      : null;
+
+    console.log('[assignEmployee]', { computer_name, employee_id, raw: req.body.employee_id });
 
     // Ensure table exists
     await pool.query(`
@@ -462,12 +468,76 @@ exports.assignEmployee = async (req, res) => {
         DO UPDATE SET assigned_employee_id = $2, updated_at = NOW()
       `, [computer_name, employee_id]);
     } else {
-      await pool.query(`
+      const delResult = await pool.query(`
         DELETE FROM ad_computers WHERE computer_name = $1
       `, [computer_name]);
+      console.log('[assignEmployee] DELETE result:', delResult.rowCount, 'rows deleted for', computer_name);
     }
 
-    res.json({ message: employee_id ? 'تم ربط الموظف بالجهاز' : 'تم إلغاء الربط' });
+    // Check if device exists in asset management (by serial_number OR asset_tag=computer_name)
+    let deviceInAssets = null;
+    let serialNumber = null;
+    let cacheSpecs = null;
+    let autoReturned = false;
+    try {
+      const cacheResult = await pool.query(
+        `SELECT serial_number, manufacturer, model, processor, ram_gb, os, ip_address, mac_address
+         FROM ad_computers_cache WHERE computer_name = $1`,
+        [computer_name]
+      );
+      if (cacheResult.rows.length > 0) {
+        cacheSpecs = cacheResult.rows[0];
+        serialNumber = cacheSpecs.serial_number;
+      }
+
+      // Search in devices by serial_number OR asset_tag (= computer_name)
+      let deviceResult;
+      if (serialNumber) {
+        deviceResult = await pool.query(
+          `SELECT id FROM devices WHERE (serial_number = $1 OR asset_tag = $2) AND is_active = true LIMIT 1`,
+          [serialNumber, computer_name]
+        );
+      } else {
+        deviceResult = await pool.query(
+          `SELECT id FROM devices WHERE asset_tag = $1 AND is_active = true LIMIT 1`,
+          [computer_name]
+        );
+      }
+
+      if (deviceResult.rows.length > 0) {
+        deviceInAssets = deviceResult.rows[0].id;
+
+        // If unassigning → auto-return the device in assets too
+        if (!employee_id) {
+          const assignmentResult = await pool.query(
+            `SELECT id FROM device_assignments WHERE device_id = $1 AND is_current = true LIMIT 1`,
+            [deviceInAssets]
+          );
+          if (assignmentResult.rows.length > 0) {
+            const assignmentId = assignmentResult.rows[0].id;
+            await pool.query(
+              `UPDATE device_assignments SET is_current = false, returned_date = CURRENT_DATE, updated_at = NOW() WHERE id = $1`,
+              [assignmentId]
+            );
+            await pool.query(
+              `UPDATE devices SET status = 'available', updated_at = NOW() WHERE id = $1`,
+              [deviceInAssets]
+            );
+            autoReturned = true;
+          }
+        }
+      } else {
+        deviceInAssets = false;
+      }
+    } catch (e) { console.error('Asset sync error:', e.message); }
+
+    res.json({
+      message: employee_id ? 'تم ربط الموظف بالجهاز' : 'تم إلغاء الربط' + (autoReturned ? ' وتم إرجاع الجهاز في إدارة الأصول' : ''),
+      device_in_assets: deviceInAssets,
+      serial_number: serialNumber,
+      specs: cacheSpecs,
+      auto_returned: autoReturned
+    });
   } catch (error) {
     console.error('Error assigning employee:', error);
     res.status(500).json({ error: 'حدث خطأ' });
@@ -503,23 +573,29 @@ exports.getComputerDetails = async (req, res) => {
 
     const comp = computers[0];
 
-    // Get all users to find who might be using this computer
-    const users = await searchAD(client, config.base_dn,
-      '(&(objectClass=user)(objectCategory=person))', [
-      'sAMAccountName', 'displayName', 'department', 'title',
-      'distinguishedName', 'mail', 'lastLogonTimestamp'
-    ]);
+    // Find managed by — only fetch the specific user instead of ALL users
+    let managedByUser = null;
+    if (comp.managedBy) {
+      try {
+        const managedByDN = comp.managedBy;
+        // Extract CN from DN for the filter
+        const cnMatch = managedByDN.match(/^CN=([^,]+)/);
+        if (cnMatch) {
+          const managedUsers = await searchAD(client, managedByDN,
+            '(objectClass=user)', [
+            'sAMAccountName', 'displayName', 'department', 'mail'
+          ]);
+          if (managedUsers.length > 0) {
+            const u = managedUsers[0];
+            managedByUser = { username: u.sAMAccountName, displayName: u.displayName, department: u.department, email: u.mail };
+          }
+        }
+      } catch (e) { /* managedBy lookup failed, not critical */ }
+    }
 
     client.unbind();
 
     const lastLogon = parseADTimestamp(comp.lastLogonTimestamp);
-
-    // Find managed by
-    let managedByUser = null;
-    if (comp.managedBy) {
-      const u = users.find(u => u.distinguishedName === comp.managedBy);
-      if (u) managedByUser = { username: u.sAMAccountName, displayName: u.displayName, department: u.department, email: u.mail };
-    }
 
     // Check DB assignment
     let assignedUser = null;

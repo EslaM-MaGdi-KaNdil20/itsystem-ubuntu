@@ -51,14 +51,35 @@ const agentRoutes = require('./routes/agent');
 const attendanceRoutes = require('./routes/attendance');
 const hostingRoutes = require('./routes/hosting');
 const voipRoutes = require('./routes/voip');
+const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 const { startHostingAutoSync } = require('./services/hostingSyncService');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Middleware - allow requests from any device on the network
-app.use(cors({ origin: '*' }));
-app.use(express.json());
+// Middleware - allow requests from internal network devices
+const allowedOrigins = [
+  'http://10.1.0.103:5173',   // Frontend dev server
+  'http://10.1.0.103:3000',   // Backend (same-origin)
+  'http://localhost:5173',     // Local dev
+  'http://localhost:3000',     // Local dev
+];
+app.use(cors({
+  origin: (origin, callback) => {
+    // Allow requests with no origin (mobile apps, curl, Postman, server-to-server)
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    // Allow any 10.x.x.x or 192.168.x.x internal network origin
+    if (/^https?:\/\/(10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+)(:\d+)?$/.test(origin)) {
+      return callback(null, true);
+    }
+    callback(new Error('Not allowed by CORS'));
+  },
+  credentials: true
+}));
+app.use(express.json({ limit: '10mb' }));
 
 // Routes
 app.get('/', (req, res) => {
@@ -109,6 +130,10 @@ app.use('/api/voip', voipRoutes);
 app.use('/uploads', express.static('uploads'));
 app.use('/assets', express.static('public/assets'));
 
+// ── Error Handling (MUST be after all routes) ──
+app.use(notFoundHandler);  // 404 for unmatched routes
+app.use(errorHandler);     // Global error catcher
+
 // Initialize database and start server
 async function startServer() {
   try {
@@ -138,6 +163,10 @@ async function startServer() {
     const { initAccessories, initITManagement } = require('./config/initDb');
     await initAccessories();
     await initITManagement();
+
+    // Create/verify performance indexes
+    const initIndexes = require('./config/initIndexes');
+    await initIndexes();
     
     // Test email connection
     console.log('\n📧 Testing email configuration...');

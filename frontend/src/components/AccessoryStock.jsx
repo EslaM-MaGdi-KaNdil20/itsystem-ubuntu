@@ -1,10 +1,13 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
+import { useLang } from '../contexts/LanguageContext';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 
 export default function AccessoryStock() {
+  const { t, lang } = useLang();
+  const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
   const [accessories, setAccessories] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [assignments, setAssignments] = useState([]);
@@ -72,7 +75,7 @@ export default function AccessoryStock() {
       setSummary(await summaryRes.json());
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ في جلب البيانات');
+      toast.error(t('accessoryStock.fetchError'));
     } finally {
       setLoading(false);
     }
@@ -102,16 +105,16 @@ export default function AccessoryStock() {
       const data = await res.json();
       
       if (res.ok) {
-        toast.success('تم تسليم الملحق بنجاح');
+        toast.success(t('accessoryStock.assignSuccess'));
         setShowAssignModal(false);
         resetAssignForm();
         fetchData();
       } else {
-        toast.error(data.error || 'حدث خطأ في التسليم');
+        toast.error(data.error || t('accessoryStock.assignError'));
       }
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ في الاتصال');
+      toast.error(t('accessoryStock.connectionError'));
     }
   };
 
@@ -133,11 +136,11 @@ export default function AccessoryStock() {
         setStockForm({ quantity: 0, type: 'add', notes: '', created_by: '' });
         fetchData();
       } else {
-        toast.error(data.error || 'حدث خطأ في تحديث المخزون');
+        toast.error(data.error || t('accessoryStock.stockUpdateError'));
       }
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ في الاتصال');
+      toast.error(t('accessoryStock.connectionError'));
     }
   };
 
@@ -151,18 +154,18 @@ export default function AccessoryStock() {
       });
       
       if (res.ok) {
-        toast.success('تم استرجاع الملحق بنجاح');
+        toast.success(t('accessoryStock.returnSuccess'));
         setShowReturnModal(false);
         setSelectedAssignment(null);
         setReturnForm({ returned_condition: 'good', return_notes: '' });
         fetchData();
       } else {
         const data = await res.json();
-        toast.error(data.error || 'حدث خطأ في الاسترجاع');
+        toast.error(data.error || t('accessoryStock.returnError'));
       }
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ في الاتصال');
+      toast.error(t('accessoryStock.connectionError'));
     }
   };
 
@@ -201,16 +204,16 @@ export default function AccessoryStock() {
       });
       const data = await res.json();
       if (res.ok) {
-        toast.success('تم إضافة الملحق بنجاح');
+        toast.success(t('accessoryStock.addSuccess'));
         setShowAddModal(false);
         resetAccessoryForm();
         fetchData();
       } else {
-        toast.error(data.error || 'حدث خطأ');
+        toast.error(data.error || t('accessoryStock.error'));
       }
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ في الاتصال');
+      toast.error(t('accessoryStock.connectionError'));
     }
   };
 
@@ -224,17 +227,17 @@ export default function AccessoryStock() {
       });
       const data = await res.json();
       if (res.ok) {
-        toast.success('تم تحديث الملحق بنجاح');
+        toast.success(t('accessoryStock.updateSuccess'));
         setShowEditModal(false);
         setSelectedAccessory(null);
         resetAccessoryForm();
         fetchData();
       } else {
-        toast.error(data.error || 'حدث خطأ');
+        toast.error(data.error || t('accessoryStock.error'));
       }
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ في الاتصال');
+      toast.error(t('accessoryStock.connectionError'));
     }
   };
 
@@ -245,16 +248,16 @@ export default function AccessoryStock() {
       });
       const data = await res.json();
       if (res.ok) {
-        toast.success('تم حذف الملحق بنجاح');
+        toast.success(t('accessoryStock.deleteSuccess'));
         setShowDeleteConfirm(false);
         setSelectedAccessory(null);
         fetchData();
       } else {
-        toast.error(data.error || 'حدث خطأ');
+        toast.error(data.error || t('accessoryStock.error'));
       }
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ في الاتصال');
+      toast.error(t('accessoryStock.connectionError'));
     }
   };
 
@@ -316,13 +319,13 @@ export default function AccessoryStock() {
   }
 
   return (
-    <div className="p-6 bg-gray-50 min-h-screen font-sans" dir="rtl">
+    <div className="p-6 bg-gray-50 min-h-screen font-sans" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       <Toaster position="top-center" />
       
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-800 mb-2">إدارة مخزون الملحقات</h1>
-        <p className="text-gray-500">تتبع المخزون وتسليم الملحقات للموظفين</p>
+        <h1 className="text-3xl font-bold text-gray-800 mb-2">{t('accessoryStock.title')}</h1>
+        <p className="text-gray-500">{t('accessoryStock.subtitle')}</p>
       </div>
 
       {/* Summary Cards */}
@@ -338,7 +341,7 @@ export default function AccessoryStock() {
                 <span className="text-2xl">📦</span>
               </div>
               <div>
-                <p className="text-sm text-gray-500">أنواع الملحقات</p>
+                <p className="text-sm text-gray-500">{t('accessoryStock.totalTypes')}</p>
                 <p className="text-2xl font-bold text-gray-800">{summary.total_types}</p>
               </div>
             </div>
@@ -355,7 +358,7 @@ export default function AccessoryStock() {
                 <span className="text-2xl">✅</span>
               </div>
               <div>
-                <p className="text-sm text-gray-500">إجمالي المخزون</p>
+                <p className="text-sm text-gray-500">{t('accessoryStock.totalStock')}</p>
                 <p className="text-2xl font-bold text-green-600">{summary.total_in_stock || 0}</p>
               </div>
             </div>
@@ -372,7 +375,7 @@ export default function AccessoryStock() {
                 <span className="text-2xl">⚠️</span>
               </div>
               <div>
-                <p className="text-sm text-gray-500">مخزون منخفض</p>
+                <p className="text-sm text-gray-500">{t('accessoryStock.lowStock')}</p>
                 <p className="text-2xl font-bold text-amber-600">{summary.low_stock_count || 0}</p>
               </div>
             </div>
@@ -389,7 +392,7 @@ export default function AccessoryStock() {
                 <span className="text-2xl">❌</span>
               </div>
               <div>
-                <p className="text-sm text-gray-500">نفذ من المخزون</p>
+                <p className="text-sm text-gray-500">{t('accessoryStock.outOfStock')}</p>
                 <p className="text-2xl font-bold text-red-600">{summary.out_of_stock_count || 0}</p>
               </div>
             </div>
@@ -406,7 +409,7 @@ export default function AccessoryStock() {
                 <span className="text-2xl">👤</span>
               </div>
               <div>
-                <p className="text-sm text-gray-500">ملحقات مسلمة</p>
+                <p className="text-sm text-gray-500">{t('accessoryStock.activeAssignments')}</p>
                 <p className="text-2xl font-bold text-purple-600">{summary.active_assignments || 0}</p>
               </div>
             </div>
@@ -423,7 +426,7 @@ export default function AccessoryStock() {
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
           </svg>
-          تسليم ملحق لموظف
+          {t('accessoryStock.assignToEmployee')}
         </button>
         <button
           onClick={() => setShowAddModal(true)}
@@ -432,7 +435,7 @@ export default function AccessoryStock() {
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
           </svg>
-          إضافة ملحق جديد
+          {t('accessoryStock.addNew')}
         </button>
         
         {/* Export Buttons */}
@@ -443,7 +446,7 @@ export default function AccessoryStock() {
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
           </svg>
-          تصدير Excel
+          {t('accessoryStock.exportExcel')}
         </button>
         <button
           onClick={() => window.open(`${API_URL}/accessory-stock/export/pdf`, '_blank')}
@@ -452,7 +455,7 @@ export default function AccessoryStock() {
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
           </svg>
-          تصدير PDF
+          {t('accessoryStock.exportPdf')}
         </button>
       </div>
 
@@ -466,7 +469,7 @@ export default function AccessoryStock() {
               : 'text-gray-600 hover:bg-gray-100'
           }`}
         >
-          المخزون
+          {t('accessoryStock.stockTab')}
         </button>
         <button
           onClick={() => setActiveTab('assignments')}
@@ -476,7 +479,7 @@ export default function AccessoryStock() {
               : 'text-gray-600 hover:bg-gray-100'
           }`}
         >
-          التسليمات الحالية
+          {t('accessoryStock.assignmentsTab')}
         </button>
         <button
           onClick={() => { setActiveTab('movements'); fetchMovements(); }}
@@ -486,7 +489,7 @@ export default function AccessoryStock() {
               : 'text-gray-600 hover:bg-gray-100'
           }`}
         >
-          سجل الحركات
+          {t('accessoryStock.movementsTab')}
         </button>
       </div>
 
@@ -497,14 +500,14 @@ export default function AccessoryStock() {
             <table className="w-full">
               <thead className="bg-gray-50 border-b border-gray-100">
                 <tr>
-                  <th className="text-right py-4 px-6 font-semibold text-gray-600">الملحق</th>
-                  <th className="text-center py-4 px-4 font-semibold text-gray-600">التصنيف</th>
-                  <th className="text-center py-4 px-4 font-semibold text-gray-600">المخزون</th>
-                  <th className="text-center py-4 px-4 font-semibold text-gray-600">الحد الأدنى</th>
-                  <th className="text-center py-4 px-4 font-semibold text-gray-600">مسلم (مع أجهزة)</th>
-                  <th className="text-center py-4 px-4 font-semibold text-gray-600">مسلم (منفرد)</th>
-                  <th className="text-center py-4 px-4 font-semibold text-gray-600">الحالة</th>
-                  <th className="text-center py-4 px-4 font-semibold text-gray-600">إجراءات</th>
+                  <th className="text-right py-4 px-6 font-semibold text-gray-600">{t('accessoryStock.accessory')}</th>
+                  <th className="text-center py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.category')}</th>
+                  <th className="text-center py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.stock')}</th>
+                  <th className="text-center py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.minLevel')}</th>
+                  <th className="text-center py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.assignedWithDevices')}</th>
+                  <th className="text-center py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.assignedStandalone')}</th>
+                  <th className="text-center py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.status')}</th>
+                  <th className="text-center py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -546,11 +549,11 @@ export default function AccessoryStock() {
                     </td>
                     <td className="text-center py-4 px-4">
                       {acc.stock_quantity === 0 ? (
-                        <span className="px-3 py-1 rounded-full text-xs font-medium bg-red-100 text-red-600">نفذ</span>
+                        <span className="px-3 py-1 rounded-full text-xs font-medium bg-red-100 text-red-600">{t('accessoryStock.outOfStockLabel')}</span>
                       ) : acc.stock_quantity <= acc.min_stock_level ? (
-                        <span className="px-3 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-600">منخفض</span>
+                        <span className="px-3 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-600">{t('accessoryStock.lowLabel')}</span>
                       ) : (
-                        <span className="px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-600">متوفر</span>
+                        <span className="px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-600">{t('accessoryStock.availableLabel')}</span>
                       )}
                     </td>
                     <td className="text-center py-4 px-4">
@@ -559,19 +562,19 @@ export default function AccessoryStock() {
                           onClick={() => openStockModal(acc)}
                           className="px-3 py-1.5 bg-blue-50 text-blue-600 rounded-lg text-sm font-medium hover:bg-blue-100 transition-colors"
                         >
-                          المخزون
+                          {t('accessoryStock.stockBtn')}
                         </button>
                         <button
                           onClick={() => openEditModal(acc)}
                           className="px-3 py-1.5 bg-amber-50 text-amber-600 rounded-lg text-sm font-medium hover:bg-amber-100 transition-colors"
                         >
-                          تعديل
+                          {t('accessoryStock.editBtn')}
                         </button>
                         <button
                           onClick={() => openDeleteConfirm(acc)}
                           className="px-3 py-1.5 bg-red-50 text-red-600 rounded-lg text-sm font-medium hover:bg-red-100 transition-colors"
                         >
-                          حذف
+                          {t('accessoryStock.deleteBtn')}
                         </button>
                       </div>
                     </td>
@@ -589,20 +592,20 @@ export default function AccessoryStock() {
           {assignments.length === 0 ? (
             <div className="text-center py-16">
               <span className="text-6xl mb-4 block">📭</span>
-              <p className="text-gray-500">لا توجد تسليمات حالية</p>
+              <p className="text-gray-500">{t('accessoryStock.noAssignments')}</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead className="bg-gray-50 border-b border-gray-100">
                   <tr>
-                    <th className="text-right py-4 px-6 font-semibold text-gray-600">الملحق</th>
-                    <th className="text-right py-4 px-4 font-semibold text-gray-600">الموظف</th>
-                    <th className="text-center py-4 px-4 font-semibold text-gray-600">القسم</th>
-                    <th className="text-center py-4 px-4 font-semibold text-gray-600">الكمية</th>
-                    <th className="text-center py-4 px-4 font-semibold text-gray-600">تاريخ التسليم</th>
-                    <th className="text-center py-4 px-4 font-semibold text-gray-600">الحالة</th>
-                    <th className="text-center py-4 px-4 font-semibold text-gray-600">إجراءات</th>
+                    <th className="text-right py-4 px-6 font-semibold text-gray-600">{t('accessoryStock.accessory')}</th>
+                    <th className="text-right py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.employee')}</th>
+                    <th className="text-center py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.department')}</th>
+                    <th className="text-center py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.quantity')}</th>
+                    <th className="text-center py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.assignDate')}</th>
+                    <th className="text-center py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.status')}</th>
+                    <th className="text-center py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -638,11 +641,11 @@ export default function AccessoryStock() {
                         </span>
                       </td>
                       <td className="text-center py-4 px-4 text-gray-500 text-sm">
-                        {new Date(assignment.assigned_date).toLocaleDateString('ar-SA')}
+                        {new Date(assignment.assigned_date).toLocaleDateString(locale)}
                       </td>
                       <td className="text-center py-4 px-4">
                         <span className="px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-600">
-                          {assignment.condition === 'new' ? 'جديد' : assignment.condition}
+                          {assignment.condition === 'new' ? t('accessoryStock.conditionNew') : assignment.condition}
                         </span>
                       </td>
                       <td className="text-center py-4 px-4">
@@ -650,7 +653,7 @@ export default function AccessoryStock() {
                           onClick={() => openReturnModal(assignment)}
                           className="px-3 py-1.5 bg-amber-50 text-amber-600 rounded-lg text-sm font-medium hover:bg-amber-100 transition-colors"
                         >
-                          استرجاع
+                          {t('accessoryStock.returnBtn')}
                         </button>
                       </td>
                     </motion.tr>
@@ -668,19 +671,19 @@ export default function AccessoryStock() {
           {movements.length === 0 ? (
             <div className="text-center py-16">
               <span className="text-6xl mb-4 block">📋</span>
-              <p className="text-gray-500">لا توجد حركات مسجلة</p>
+              <p className="text-gray-500">{t('accessoryStock.noMovements')}</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead className="bg-gray-50 border-b border-gray-100">
                   <tr>
-                    <th className="text-right py-4 px-6 font-semibold text-gray-600">التاريخ</th>
-                    <th className="text-right py-4 px-4 font-semibold text-gray-600">الملحق</th>
-                    <th className="text-center py-4 px-4 font-semibold text-gray-600">نوع الحركة</th>
-                    <th className="text-center py-4 px-4 font-semibold text-gray-600">الكمية</th>
-                    <th className="text-right py-4 px-4 font-semibold text-gray-600">ملاحظات</th>
-                    <th className="text-right py-4 px-4 font-semibold text-gray-600">بواسطة</th>
+                    <th className="text-right py-4 px-6 font-semibold text-gray-600">{t('accessoryStock.date')}</th>
+                    <th className="text-right py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.accessory')}</th>
+                    <th className="text-center py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.movementType')}</th>
+                    <th className="text-center py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.quantity')}</th>
+                    <th className="text-right py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.notes')}</th>
+                    <th className="text-right py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.byLabel')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -693,9 +696,9 @@ export default function AccessoryStock() {
                       className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors"
                     >
                       <td className="py-4 px-6 text-sm text-gray-500">
-                        {new Date(movement.created_at).toLocaleDateString('ar-SA')}
+                        {new Date(movement.created_at).toLocaleDateString(locale)}
                         <br />
-                        <span className="text-xs">{new Date(movement.created_at).toLocaleTimeString('ar-SA')}</span>
+                        <span className="text-xs">{new Date(movement.created_at).toLocaleTimeString(locale)}</span>
                       </td>
                       <td className="py-4 px-4 font-medium text-gray-800">
                         {movement.accessory_name}
@@ -707,10 +710,10 @@ export default function AccessoryStock() {
                           movement.movement_type === 'return' ? 'bg-blue-100 text-blue-600' :
                           'bg-gray-100 text-gray-600'
                         }`}>
-                          {movement.movement_type === 'in' ? '⬆️ وارد' :
-                           movement.movement_type === 'out' ? '⬇️ صادر' :
-                           movement.movement_type === 'return' ? '↩️ مرتجع' :
-                           '⚙️ تعديل'}
+                          {movement.movement_type === 'in' ? `⬆️ ${t('accessoryStock.movementIn')}` :
+                           movement.movement_type === 'out' ? `⬇️ ${t('accessoryStock.movementOut')}` :
+                           movement.movement_type === 'return' ? `↩️ ${t('accessoryStock.movementReturn')}` :
+                           `⚙️ ${t('accessoryStock.movementAdjust')}`}
                         </span>
                       </td>
                       <td className="text-center py-4 px-4">
@@ -760,8 +763,8 @@ export default function AccessoryStock() {
                     <span className="text-2xl">📦</span>
                   </div>
                   <div>
-                    <h2 className="text-xl font-bold">تسليم ملحق لموظف</h2>
-                    <p className="text-blue-100 text-sm">تسليم ملحق منفرد بدون جهاز</p>
+                    <h2 className="text-xl font-bold">{t('accessoryStock.assignTitle')}</h2>
+                    <p className="text-blue-100 text-sm">{t('accessoryStock.assignSubtitle')}</p>
                   </div>
                 </div>
               </div>
@@ -769,31 +772,31 @@ export default function AccessoryStock() {
               <form onSubmit={handleAssign} className="p-6 space-y-5">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="col-span-2">
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">الملحق</label>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">{t('accessoryStock.accessoryLabel')}</label>
                     <select
                       value={assignForm.accessory_id}
                       onChange={(e) => setAssignForm({ ...assignForm, accessory_id: e.target.value })}
                       className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                       required
                     >
-                      <option value="">اختر الملحق</option>
+                      <option value="">{t('accessoryStock.selectAccessory')}</option>
                       {accessories.filter(a => a.stock_quantity > 0).map(acc => (
                         <option key={acc.id} value={acc.id}>
-                          {acc.name_ar} (متوفر: {acc.stock_quantity})
+                          {acc.name_ar} ({t('accessoryStock.availableCount').replace('{count}', acc.stock_quantity)})
                         </option>
                       ))}
                     </select>
                   </div>
 
                   <div className="col-span-2">
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">الموظف</label>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">{t('accessoryStock.employeeLabel')}</label>
                     <select
                       value={assignForm.employee_id}
                       onChange={(e) => setAssignForm({ ...assignForm, employee_id: e.target.value })}
                       className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                       required
                     >
-                      <option value="">اختر الموظف</option>
+                      <option value="">{t('accessoryStock.selectEmployee')}</option>
                       {employees.map(emp => (
                         <option key={emp.id} value={emp.id}>
                           {emp.full_name} {emp.department_name ? `- ${emp.department_name}` : ''}
@@ -803,7 +806,7 @@ export default function AccessoryStock() {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">الكمية</label>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">{t('accessoryStock.quantityLabel')}</label>
                     <input
                       type="number"
                       min="1"
@@ -815,37 +818,37 @@ export default function AccessoryStock() {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">الحالة</label>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">{t('accessoryStock.conditionLabel')}</label>
                     <select
                       value={assignForm.condition}
                       onChange={(e) => setAssignForm({ ...assignForm, condition: e.target.value })}
                       className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                     >
-                      <option value="new">جديد</option>
-                      <option value="good">جيد</option>
-                      <option value="used">مستعمل</option>
+                      <option value="new">{t('accessoryStock.conditionNew')}</option>
+                      <option value="good">{t('accessoryStock.conditionGood')}</option>
+                      <option value="used">{t('accessoryStock.conditionUsed')}</option>
                     </select>
                   </div>
 
                   <div className="col-span-2">
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">تم التسليم بواسطة</label>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">{t('accessoryStock.assignedByLabel')}</label>
                     <input
                       type="text"
                       value={assignForm.assigned_by}
                       onChange={(e) => setAssignForm({ ...assignForm, assigned_by: e.target.value })}
                       className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                      placeholder="اسم الموظف المسؤول"
+                      placeholder={t('accessoryStock.assignedByPlaceholder')}
                     />
                   </div>
 
                   <div className="col-span-2">
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">ملاحظات</label>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">{t('accessoryStock.notesLabel')}</label>
                     <textarea
                       value={assignForm.notes}
                       onChange={(e) => setAssignForm({ ...assignForm, notes: e.target.value })}
                       className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                       rows="2"
-                      placeholder="ملاحظات إضافية..."
+                      placeholder={t('accessoryStock.notesPlaceholder')}
                     />
                   </div>
                 </div>
@@ -856,13 +859,13 @@ export default function AccessoryStock() {
                     onClick={() => { setShowAssignModal(false); resetAssignForm(); }}
                     className="flex-1 px-4 py-3 bg-gray-100 text-gray-700 rounded-xl font-medium hover:bg-gray-200 transition-colors"
                   >
-                    إلغاء
+                    {t('accessoryStock.cancel')}
                   </button>
                   <button
                     type="submit"
                     className="flex-[2] px-4 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl font-medium hover:from-blue-700 hover:to-indigo-700 transition-all"
                   >
-                    تأكيد التسليم
+                    {t('accessoryStock.confirmAssign')}
                   </button>
                 </div>
               </form>
@@ -893,7 +896,7 @@ export default function AccessoryStock() {
                     <span className="text-2xl">{getCategoryIcon(selectedAccessory.category)}</span>
                   </div>
                   <div>
-                    <h2 className="text-xl font-bold">تعديل المخزون</h2>
+                    <h2 className="text-xl font-bold">{t('accessoryStock.stockModalTitle')}</h2>
                     <p className="text-emerald-100 text-sm">{selectedAccessory.name_ar}</p>
                   </div>
                 </div>
@@ -901,17 +904,17 @@ export default function AccessoryStock() {
 
               <form onSubmit={handleUpdateStock} className="p-6 space-y-5">
                 <div className="bg-gray-50 rounded-xl p-4 text-center">
-                  <p className="text-sm text-gray-500 mb-1">المخزون الحالي</p>
+                  <p className="text-sm text-gray-500 mb-1">{t('accessoryStock.currentStock')}</p>
                   <p className="text-3xl font-bold text-gray-800">{selectedAccessory.stock_quantity || 0}</p>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">نوع العملية</label>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">{t('accessoryStock.operationType')}</label>
                   <div className="grid grid-cols-3 gap-2">
                     {[
-                      { value: 'add', label: 'إضافة', icon: '➕', color: 'green' },
-                      { value: 'subtract', label: 'سحب', icon: '➖', color: 'red' },
-                      { value: 'set', label: 'تعيين', icon: '✏️', color: 'blue' }
+                      { value: 'add', label: t('accessoryStock.opAdd'), icon: '➕', color: 'green' },
+                      { value: 'subtract', label: t('accessoryStock.opSubtract'), icon: '➖', color: 'red' },
+                      { value: 'set', label: t('accessoryStock.opSet'), icon: '✏️', color: 'blue' }
                     ].map(option => (
                       <button
                         key={option.value}
@@ -931,7 +934,7 @@ export default function AccessoryStock() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">الكمية</label>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">{t('accessoryStock.quantityLabel')}</label>
                   <input
                     type="number"
                     min="0"
@@ -943,24 +946,24 @@ export default function AccessoryStock() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">بواسطة</label>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">{t('accessoryStock.responsibleLabel')}</label>
                   <input
                     type="text"
                     value={stockForm.created_by}
                     onChange={(e) => setStockForm({ ...stockForm, created_by: e.target.value })}
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
-                    placeholder="اسم المسؤول"
+                    placeholder={t('accessoryStock.responsiblePlaceholder')}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">ملاحظات</label>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">{t('accessoryStock.notesLabel')}</label>
                   <input
                     type="text"
                     value={stockForm.notes}
                     onChange={(e) => setStockForm({ ...stockForm, notes: e.target.value })}
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
-                    placeholder="سبب التعديل..."
+                    placeholder={t('accessoryStock.editReasonPlaceholder')}
                   />
                 </div>
 
@@ -970,13 +973,13 @@ export default function AccessoryStock() {
                     onClick={() => setShowStockModal(false)}
                     className="flex-1 px-4 py-3 bg-gray-100 text-gray-700 rounded-xl font-medium hover:bg-gray-200 transition-colors"
                   >
-                    إلغاء
+                    {t('accessoryStock.cancel')}
                   </button>
                   <button
                     type="submit"
                     className="flex-[2] px-4 py-3 bg-gradient-to-r from-teal-600 to-emerald-600 text-white rounded-xl font-medium hover:from-teal-700 hover:to-emerald-700 transition-all"
                   >
-                    حفظ التعديل
+                    {t('accessoryStock.saveStockEdit')}
                   </button>
                 </div>
               </form>
@@ -1007,7 +1010,7 @@ export default function AccessoryStock() {
                     <span className="text-2xl">↩️</span>
                   </div>
                   <div>
-                    <h2 className="text-xl font-bold">استرجاع ملحق</h2>
+                    <h2 className="text-xl font-bold">{t('accessoryStock.returnTitle')}</h2>
                     <p className="text-amber-100 text-sm">{selectedAssignment.accessory_name_ar}</p>
                   </div>
                 </div>
@@ -1017,43 +1020,43 @@ export default function AccessoryStock() {
                 <div className="bg-gray-50 rounded-xl p-4">
                   <div className="grid grid-cols-2 gap-4 text-sm">
                     <div>
-                      <p className="text-gray-500">الموظف</p>
+                      <p className="text-gray-500">{t('accessoryStock.employee')}</p>
                       <p className="font-semibold text-gray-800">{selectedAssignment.employee_name}</p>
                     </div>
                     <div>
-                      <p className="text-gray-500">الكمية</p>
+                      <p className="text-gray-500">{t('accessoryStock.quantity')}</p>
                       <p className="font-semibold text-gray-800">{selectedAssignment.quantity}</p>
                     </div>
                     <div>
-                      <p className="text-gray-500">تاريخ التسليم</p>
+                      <p className="text-gray-500">{t('accessoryStock.assignDate')}</p>
                       <p className="font-semibold text-gray-800">
-                        {new Date(selectedAssignment.assigned_date).toLocaleDateString('ar-SA')}
+                        {new Date(selectedAssignment.assigned_date).toLocaleDateString(locale)}
                       </p>
                     </div>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">حالة الملحق عند الاسترجاع</label>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">{t('accessoryStock.returnConditionLabel')}</label>
                   <select
                     value={returnForm.returned_condition}
                     onChange={(e) => setReturnForm({ ...returnForm, returned_condition: e.target.value })}
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
                   >
-                    <option value="good">جيد - يعود للمخزون</option>
-                    <option value="damaged">تالف - لا يعود للمخزون</option>
-                    <option value="lost">مفقود - لا يعود للمخزون</option>
+                    <option value="good">{t('accessoryStock.conditionGoodReturn')}</option>
+                    <option value="damaged">{t('accessoryStock.conditionDamaged')}</option>
+                    <option value="lost">{t('accessoryStock.conditionLost')}</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">ملاحظات</label>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">{t('accessoryStock.notesLabel')}</label>
                   <textarea
                     value={returnForm.return_notes}
                     onChange={(e) => setReturnForm({ ...returnForm, return_notes: e.target.value })}
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
                     rows="2"
-                    placeholder="ملاحظات عن حالة الملحق..."
+                    placeholder={t('accessoryStock.returnNotesPlaceholder')}
                   />
                 </div>
 
@@ -1063,13 +1066,13 @@ export default function AccessoryStock() {
                     onClick={() => setShowReturnModal(false)}
                     className="flex-1 px-4 py-3 bg-gray-100 text-gray-700 rounded-xl font-medium hover:bg-gray-200 transition-colors"
                   >
-                    إلغاء
+                    {t('accessoryStock.cancel')}
                   </button>
                   <button
                     type="submit"
                     className="flex-[2] px-4 py-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white rounded-xl font-medium hover:from-amber-600 hover:to-orange-700 transition-all"
                   >
-                    تأكيد الاسترجاع
+                    {t('accessoryStock.confirmReturn')}
                   </button>
                 </div>
               </form>
@@ -1096,13 +1099,13 @@ export default function AccessoryStock() {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="bg-gradient-to-r from-green-500 to-emerald-600 p-6 text-white">
-                <h3 className="text-xl font-bold">إضافة ملحق جديد</h3>
-                <p className="text-green-100 mt-1">أضف نوع جديد من الملحقات للمخزون</p>
+                <h3 className="text-xl font-bold">{t('accessoryStock.addTitle')}</h3>
+                <p className="text-green-100 mt-1">{t('accessoryStock.addSubtitle')}</p>
               </div>
               <form onSubmit={handleAddAccessory} className="p-6 space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">الاسم (إنجليزي) *</label>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">{t('accessoryStock.nameEnLabel')}</label>
                     <input
                       type="text"
                       value={accessoryForm.name}
@@ -1113,7 +1116,7 @@ export default function AccessoryStock() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">الاسم (عربي) *</label>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">{t('accessoryStock.nameArLabel')}</label>
                     <input
                       type="text"
                       value={accessoryForm.name_ar}
@@ -1126,28 +1129,28 @@ export default function AccessoryStock() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">التصنيف *</label>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">{t('accessoryStock.categoryLabel')}</label>
                   <select
                     value={accessoryForm.category}
                     onChange={(e) => setAccessoryForm({ ...accessoryForm, category: e.target.value })}
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-green-500"
                     required
                   >
-                    <option value="">اختر التصنيف</option>
-                    <option value="input">أجهزة إدخال</option>
-                    <option value="display">شاشات</option>
-                    <option value="cable">كابلات</option>
-                    <option value="power">طاقة</option>
-                    <option value="audio">صوتيات</option>
-                    <option value="video">فيديو</option>
-                    <option value="accessory">ملحقات</option>
-                    <option value="general">عام</option>
+                    <option value="">{t('accessoryStock.selectCategory')}</option>
+                    <option value="input">{t('accessoryStock.catInput')}</option>
+                    <option value="display">{t('accessoryStock.catDisplay')}</option>
+                    <option value="cable">{t('accessoryStock.catCable')}</option>
+                    <option value="power">{t('accessoryStock.catPower')}</option>
+                    <option value="audio">{t('accessoryStock.catAudio')}</option>
+                    <option value="video">{t('accessoryStock.catVideo')}</option>
+                    <option value="accessory">{t('accessoryStock.catAccessory')}</option>
+                    <option value="general">{t('accessoryStock.catGeneral')}</option>
                   </select>
                 </div>
 
                 <div className="grid grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">الكمية *</label>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">{t('accessoryStock.stockQuantityLabel')}</label>
                     <input
                       type="number"
                       value={accessoryForm.stock_quantity}
@@ -1158,7 +1161,7 @@ export default function AccessoryStock() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">الحد الأدنى</label>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">{t('accessoryStock.minLevelLabel')}</label>
                     <input
                       type="number"
                       value={accessoryForm.min_stock_level}
@@ -1168,7 +1171,7 @@ export default function AccessoryStock() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">السعر</label>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">{t('accessoryStock.priceLabel')}</label>
                     <input
                       type="number"
                       value={accessoryForm.unit_price}
@@ -1186,13 +1189,13 @@ export default function AccessoryStock() {
                     onClick={() => setShowAddModal(false)}
                     className="flex-1 px-4 py-3 bg-gray-100 text-gray-700 rounded-xl font-medium hover:bg-gray-200 transition-colors"
                   >
-                    إلغاء
+                    {t('accessoryStock.cancel')}
                   </button>
                   <button
                     type="submit"
                     className="flex-[2] px-4 py-3 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-xl font-medium hover:from-green-600 hover:to-emerald-700 transition-all"
                   >
-                    إضافة الملحق
+                    {t('accessoryStock.addAccessoryBtn')}
                   </button>
                 </div>
               </form>
@@ -1219,13 +1222,13 @@ export default function AccessoryStock() {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="bg-gradient-to-r from-amber-500 to-orange-600 p-6 text-white">
-                <h3 className="text-xl font-bold">تعديل الملحق</h3>
-                <p className="text-amber-100 mt-1">تعديل بيانات الملحق</p>
+                <h3 className="text-xl font-bold">{t('accessoryStock.editTitle')}</h3>
+                <p className="text-amber-100 mt-1">{t('accessoryStock.editSubtitle')}</p>
               </div>
               <form onSubmit={handleEditAccessory} className="p-6 space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">الاسم (إنجليزي) *</label>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">{t('accessoryStock.nameEnLabel')}</label>
                     <input
                       type="text"
                       value={accessoryForm.name}
@@ -1235,7 +1238,7 @@ export default function AccessoryStock() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">الاسم (عربي) *</label>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">{t('accessoryStock.nameArLabel')}</label>
                     <input
                       type="text"
                       value={accessoryForm.name_ar}
@@ -1247,28 +1250,28 @@ export default function AccessoryStock() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">التصنيف *</label>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">{t('accessoryStock.categoryLabel')}</label>
                   <select
                     value={accessoryForm.category}
                     onChange={(e) => setAccessoryForm({ ...accessoryForm, category: e.target.value })}
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
                     required
                   >
-                    <option value="">اختر التصنيف</option>
-                    <option value="input">أجهزة إدخال</option>
-                    <option value="display">شاشات</option>
-                    <option value="cable">كابلات</option>
-                    <option value="power">طاقة</option>
-                    <option value="audio">صوتيات</option>
-                    <option value="video">فيديو</option>
-                    <option value="accessory">ملحقات</option>
-                    <option value="general">عام</option>
+                    <option value="">{t('accessoryStock.selectCategory')}</option>
+                    <option value="input">{t('accessoryStock.catInput')}</option>
+                    <option value="display">{t('accessoryStock.catDisplay')}</option>
+                    <option value="cable">{t('accessoryStock.catCable')}</option>
+                    <option value="power">{t('accessoryStock.catPower')}</option>
+                    <option value="audio">{t('accessoryStock.catAudio')}</option>
+                    <option value="video">{t('accessoryStock.catVideo')}</option>
+                    <option value="accessory">{t('accessoryStock.catAccessory')}</option>
+                    <option value="general">{t('accessoryStock.catGeneral')}</option>
                   </select>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">الحد الأدنى</label>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">{t('accessoryStock.minLevelLabel')}</label>
                     <input
                       type="number"
                       value={accessoryForm.min_stock_level}
@@ -1278,7 +1281,7 @@ export default function AccessoryStock() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">السعر</label>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">{t('accessoryStock.priceLabel')}</label>
                     <input
                       type="number"
                       value={accessoryForm.unit_price}
@@ -1296,13 +1299,13 @@ export default function AccessoryStock() {
                     onClick={() => setShowEditModal(false)}
                     className="flex-1 px-4 py-3 bg-gray-100 text-gray-700 rounded-xl font-medium hover:bg-gray-200 transition-colors"
                   >
-                    إلغاء
+                    {t('accessoryStock.cancel')}
                   </button>
                   <button
                     type="submit"
                     className="flex-[2] px-4 py-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white rounded-xl font-medium hover:from-amber-600 hover:to-orange-700 transition-all"
                   >
-                    حفظ التعديلات
+                    {t('accessoryStock.saveChanges')}
                   </button>
                 </div>
               </form>
@@ -1330,25 +1333,25 @@ export default function AccessoryStock() {
             >
               <div className="bg-gradient-to-r from-red-500 to-rose-600 p-6 text-white text-center">
                 <span className="text-5xl mb-2 block">⚠️</span>
-                <h3 className="text-xl font-bold">تأكيد الحذف</h3>
+                <h3 className="text-xl font-bold">{t('accessoryStock.deleteConfirmTitle')}</h3>
               </div>
               <div className="p-6 text-center">
-                <p className="text-gray-600 mb-2">هل أنت متأكد من حذف الملحق:</p>
+                <p className="text-gray-600 mb-2">{t('accessoryStock.deleteConfirmMsg')}</p>
                 <p className="text-lg font-bold text-gray-800">{selectedAccessory?.name_ar || selectedAccessory?.name}</p>
-                <p className="text-sm text-red-500 mt-4">⚠️ سيتم حذف جميع البيانات المرتبطة بهذا الملحق</p>
+                <p className="text-sm text-red-500 mt-4">⚠️ {t('accessoryStock.deleteWarning')}</p>
                 
                 <div className="flex gap-3 mt-6">
                   <button
                     onClick={() => setShowDeleteConfirm(false)}
                     className="flex-1 px-4 py-3 bg-gray-100 text-gray-700 rounded-xl font-medium hover:bg-gray-200 transition-colors"
                   >
-                    إلغاء
+                    {t('accessoryStock.cancel')}
                   </button>
                   <button
                     onClick={handleDeleteAccessory}
                     className="flex-1 px-4 py-3 bg-gradient-to-r from-red-500 to-rose-600 text-white rounded-xl font-medium hover:from-red-600 hover:to-rose-700 transition-all"
                   >
-                    حذف
+                    {t('accessoryStock.deleteBtn')}
                   </button>
                 </div>
               </div>

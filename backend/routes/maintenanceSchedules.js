@@ -1,9 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const ctrl = require('../controllers/maintenanceSchedulesController');
-const { authenticateToken } = require('../middleware/auth');
+const { requireAuth } = require('../middleware/auth');
 
-router.use(authenticateToken);
+router.use(requireAuth);
 
 router.get('/', ctrl.getAll);
 router.get('/:id', ctrl.getById);

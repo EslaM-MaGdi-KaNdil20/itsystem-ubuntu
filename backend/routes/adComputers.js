@@ -16,12 +16,12 @@ const agentOrUserAuth = async (req, res, next) => {
   return requireAuth(req, res, next);
 };
 
-router.get('/', authenticateToken, adComputersController.getCachedComputers);
-router.get('/fetch', authenticateToken, adComputersController.fetchComputers);
-router.get('/collector-script', authenticateToken, adComputersController.getCollectorScript);
-router.get('/gpo-script', authenticateToken, adComputersController.getGPOScript);
+router.get('/', requireAuth, adComputersController.getCachedComputers);
+router.get('/fetch', requireAuth, adComputersController.fetchComputers);
+router.get('/collector-script', requireAuth, adComputersController.getCollectorScript);
+router.get('/gpo-script', requireAuth, adComputersController.getGPOScript);
 router.post('/import-specs', agentOrUserAuth, adComputersController.importSpecs);
-router.get('/:name', authenticateToken, adComputersController.getComputerDetails);
-router.post('/assign', authenticateToken, adComputersController.assignEmployee);
+router.get('/:name', requireAuth, adComputersController.getComputerDetails);
+router.post('/assign', requireAuth, adComputersController.assignEmployee);
 
 module.exports = router;

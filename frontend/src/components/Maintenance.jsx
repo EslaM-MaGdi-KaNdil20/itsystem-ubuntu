@@ -2,27 +2,37 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
 import { apiGet, apiPost, apiPut, apiDelete } from '../utils/api';
+import { useLang } from '../contexts/LanguageContext';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 
 const statusColors = {
-  pending: { bg: 'bg-yellow-100', text: 'text-yellow-700', label: 'قيد الانتظار' },
-  in_progress: { bg: 'bg-blue-100', text: 'text-blue-700', label: 'جاري العمل' },
-  completed: { bg: 'bg-green-100', text: 'text-green-700', label: 'مكتمل' },
-  cancelled: { bg: 'bg-red-100', text: 'text-red-700', label: 'ملغي' }
+  pending: { bg: 'bg-yellow-100', text: 'text-yellow-700' },
+  in_progress: { bg: 'bg-blue-100', text: 'text-blue-700' },
+  completed: { bg: 'bg-green-100', text: 'text-green-700' },
+  cancelled: { bg: 'bg-red-100', text: 'text-red-700' }
 };
 
-const maintenanceTypes = [
-  'صيانة دورية',
-  'إصلاح عطل',
-  'تحديث برمجيات',
-  'استبدال قطع',
-  'تنظيف',
-  'فحص',
-  'أخرى'
-];
-
 export default function Maintenance() {
+  const { t, lang } = useLang();
+
+  const statusLabels = {
+    pending: t('maint.status_pending'),
+    in_progress: t('maint.status_in_progress'),
+    completed: t('maint.status_completed'),
+    cancelled: t('maint.status_cancelled'),
+  };
+
+  const maintenanceTypes = [
+    t('maint.type_periodic'),
+    t('maint.type_repair'),
+    t('maint.type_software_update'),
+    t('maint.type_parts_replacement'),
+    t('maint.type_cleaning'),
+    t('maint.type_inspection'),
+    t('maint.type_other'),
+  ];
+
   const [records, setRecords] = useState([]);
   const [devices, setDevices] = useState([]);
   const [stats, setStats] = useState(null);
@@ -94,10 +104,10 @@ export default function Maintenance() {
       fetchData();
       fetchStats();
       closeModal();
-      toast.success(editingRecord ? 'تم التحديث بنجاح' : 'تمت الإضافة بنجاح');
+      toast.success(editingRecord ? t('maint.updated_success') : t('maint.added_success'));
     } catch (error) {
       console.error('Error:', error);
-      toast.error(error.message || 'حدث خطأ');
+      toast.error(error.message || t('maint.error_occurred'));
     }
   };
 
@@ -113,12 +123,12 @@ export default function Maintenance() {
       await apiDelete(`/maintenance/${recordToDelete.id}`);
       fetchData();
       fetchStats();
-      toast.success('تم الحذف بنجاح');
+      toast.success(t('maint.deleted_success'));
       setShowDeleteModal(false);
       setRecordToDelete(null);
     } catch (error) {
       console.error('Error:', error);
-      toast.error(error.message || 'حدث خطأ');
+      toast.error(error.message || t('maint.error_occurred'));
     }
   };
 
@@ -161,7 +171,7 @@ export default function Maintenance() {
   // Export Maintenance Report PDF
   const exportMaintenancePDF = async () => {
     try {
-      toast.loading('جاري إنشاء تقرير الصيانة...', { id: 'pdf-export' });
+      toast.loading(t('maint.generating_report'), { id: 'pdf-export' });
       
       const queryParams = new URLSearchParams();
       if (filterStatus) queryParams.append('status', filterStatus);
@@ -171,7 +181,7 @@ export default function Maintenance() {
       const response = await fetch(`${API_URL}/maintenance/export/pdf?${queryParams.toString()}`);
       
       if (!response.ok) {
-        throw new Error('فشل في إنشاء التقرير');
+        throw new Error(t('maint.report_failed'));
       }
       
       const blob = await response.blob();
@@ -195,10 +205,10 @@ export default function Maintenance() {
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
       
-      toast.success('تم تنزيل التقرير بنجاح', { id: 'pdf-export' });
+      toast.success(t('maint.report_downloaded'), { id: 'pdf-export' });
     } catch (error) {
       console.error('Error exporting PDF:', error);
-      toast.error('حدث خطأ في إنشاء التقرير', { id: 'pdf-export' });
+      toast.error(t('maint.report_error'), { id: 'pdf-export' });
     }
   };
 
@@ -216,8 +226,8 @@ export default function Maintenance() {
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">سجل الصيانة</h1>
-          <p className="text-gray-600 mt-1">متابعة صيانة الأجهزة</p>
+          <h1 className="text-2xl font-bold text-gray-800">{t('maint.title')}</h1>
+          <p className="text-gray-600 mt-1">{t('maint.subtitle')}</p>
         </div>
         <div className="flex gap-2">
           <button
@@ -227,7 +237,7 @@ export default function Maintenance() {
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
             </svg>
-            تقرير PDF
+            {t('maint.pdf_report')}
           </button>
           <button
             onClick={() => openModal()}
@@ -236,7 +246,7 @@ export default function Maintenance() {
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
-            إضافة صيانة
+            {t('maint.add_maintenance')}
           </button>
         </div>
       </div>
@@ -246,23 +256,23 @@ export default function Maintenance() {
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
           <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
             <p className="text-2xl font-bold text-gray-800">{stats.totals?.total_records || 0}</p>
-            <p className="text-xs text-gray-500">إجمالي السجلات</p>
+            <p className="text-xs text-gray-500">{t('maint.total_records')}</p>
           </div>
           <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
             <p className="text-2xl font-bold text-yellow-600">{stats.totals?.pending || 0}</p>
-            <p className="text-xs text-gray-500">قيد الانتظار</p>
+            <p className="text-xs text-gray-500">{t('maint.status_pending')}</p>
           </div>
           <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
             <p className="text-2xl font-bold text-blue-600">{stats.totals?.in_progress || 0}</p>
-            <p className="text-xs text-gray-500">جاري العمل</p>
+            <p className="text-xs text-gray-500">{t('maint.status_in_progress')}</p>
           </div>
           <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
             <p className="text-2xl font-bold text-green-600">{stats.totals?.completed || 0}</p>
-            <p className="text-xs text-gray-500">مكتمل</p>
+            <p className="text-xs text-gray-500">{t('maint.status_completed')}</p>
           </div>
           <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
             <p className="text-2xl font-bold text-purple-600">{parseFloat(stats.totals?.total_cost || 0).toLocaleString()}</p>
-            <p className="text-xs text-gray-500">إجمالي التكلفة</p>
+            <p className="text-xs text-gray-500">{t('maint.total_cost')}</p>
           </div>
         </div>
       )}
@@ -271,21 +281,21 @@ export default function Maintenance() {
       <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100 mb-6">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">الحالة</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">{t('maint.status')}</label>
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             >
-              <option value="">كل الحالات</option>
+              <option value="">{t('maint.all_statuses')}</option>
               {Object.entries(statusColors).map(([key, value]) => (
-                <option key={key} value={key}>{value.label}</option>
+                <option key={key} value={key}>{statusLabels[key]}</option>
               ))}
             </select>
           </div>
           
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">من تاريخ</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">{t('maint.date_from')}</label>
             <input
               type="date"
               value={dateFrom}
@@ -295,7 +305,7 @@ export default function Maintenance() {
           </div>
           
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">إلى تاريخ</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">{t('maint.date_to')}</label>
             <input
               type="date"
               value={dateTo}
@@ -313,7 +323,7 @@ export default function Maintenance() {
               }}
               className="w-full px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition"
             >
-              مسح الفلتر
+              {t('maint.clear_filter')}
             </button>
           </div>
         </div>
@@ -356,14 +366,14 @@ export default function Maintenance() {
           <table className="w-full">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">الجهاز</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">نوع الصيانة</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">الوصف</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">التاريخ</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">الفني</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">التكلفة</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">الحالة</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">الإجراءات</th>
+                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('maint.device')}</th>
+                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('maint.type')}</th>
+                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('maint.description')}</th>
+                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('maint.date')}</th>
+                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('maint.technician')}</th>
+                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('maint.cost')}</th>
+                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('maint.status')}</th>
+                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('maint.actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -389,7 +399,7 @@ export default function Maintenance() {
                     <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
                       statusColors[record.status]?.bg
                     } ${statusColors[record.status]?.text}`}>
-                      {statusColors[record.status]?.label}
+                      {statusLabels[record.status]}
                     </span>
                   </td>
                   <td className="px-4 py-3">
@@ -424,7 +434,7 @@ export default function Maintenance() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
-            <p className="text-gray-500">لا توجد سجلات صيانة</p>
+            <p className="text-gray-500">{t('maint.no_records')}</p>
           </div>
         )}
       </div>
@@ -447,13 +457,13 @@ export default function Maintenance() {
             >
               <div className="p-6 border-b border-gray-100 sticky top-0 bg-white">
                 <h2 className="text-xl font-bold text-gray-800">
-                  {editingRecord ? 'تعديل سجل الصيانة' : 'إضافة صيانة جديدة'}
+                  {editingRecord ? t('maint.edit_record') : t('maint.add_new')}
                 </h2>
               </div>
 
               <form onSubmit={handleSubmit} className="p-6 space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">الجهاز *</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('maint.device_required')}</label>
                   <select
                     value={formData.device_id}
                     onChange={(e) => setFormData({ ...formData, device_id: e.target.value })}
@@ -461,23 +471,23 @@ export default function Maintenance() {
                     required
                     disabled={editingRecord}
                   >
-                    <option value="">اختر الجهاز</option>
+                    <option value="">{t('maint.select_device')}</option>
                     {devices.map(device => (
                       <option key={device.id} value={device.id}>
-                        {device.device_type_ar} - {device.brand} {device.model} ({device.asset_tag || 'بدون Asset Tag'})
+                        {device.device_type_ar} - {device.brand} {device.model} ({device.asset_tag || t('maint.no_asset_tag')})
                       </option>
                     ))}
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">نوع الصيانة</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('maint.type')}</label>
                   <select
                     value={formData.maintenance_type}
                     onChange={(e) => setFormData({ ...formData, maintenance_type: e.target.value })}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   >
-                    <option value="">اختر النوع</option>
+                    <option value="">{t('maint.select_type')}</option>
                     {maintenanceTypes.map(type => (
                       <option key={type} value={type}>{type}</option>
                     ))}
@@ -485,19 +495,19 @@ export default function Maintenance() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">الوصف</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('maint.description')}</label>
                   <textarea
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     rows="3"
-                    placeholder="وصف المشكلة أو العمل المطلوب..."
+                    placeholder={t('maint.description_placeholder')}
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">تاريخ البدء</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('maint.start_date')}</label>
                     <input
                       type="date"
                       value={formData.start_date}
@@ -506,7 +516,7 @@ export default function Maintenance() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">تاريخ الانتهاء</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('maint.end_date')}</label>
                     <input
                       type="date"
                       value={formData.end_date}
@@ -518,7 +528,7 @@ export default function Maintenance() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">الفني المسؤول</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('maint.technician_label')}</label>
                     <input
                       type="text"
                       value={formData.performed_by}
@@ -527,7 +537,7 @@ export default function Maintenance() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">التكلفة</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('maint.cost')}</label>
                     <input
                       type="number"
                       value={formData.cost}
@@ -539,20 +549,20 @@ export default function Maintenance() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">الحالة</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('maint.status')}</label>
                   <select
                     value={formData.status}
                     onChange={(e) => setFormData({ ...formData, status: e.target.value })}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   >
                     {Object.entries(statusColors).map(([key, value]) => (
-                      <option key={key} value={key}>{value.label}</option>
+                      <option key={key} value={key}>{statusLabels[key]}</option>
                     ))}
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">ملاحظات</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('maint.notes')}</label>
                   <textarea
                     value={formData.notes}
                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
@@ -566,7 +576,7 @@ export default function Maintenance() {
                     type="submit"
                     className="flex-1 bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition"
                   >
-                    {editingRecord ? 'تحديث' : 'إضافة'}
+                    {editingRecord ? t('maint.update') : t('maint.add')}
                   </button>
                   <button
                     type="button"
@@ -595,29 +605,29 @@ export default function Maintenance() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                   </svg>
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2">تأكيد الحذف</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-2">{t('maint.confirm_delete_title')}</h3>
                 <p className="text-gray-500 mb-6">
-                  هل أنت متأكد من حذف هذا السجل؟ لا يمكن التراجع عن هذا الإجراء.
+                  {t('maint.confirm_delete_message')}
                 </p>
                 <div className="flex gap-3 w-full">
                   <button
                     onClick={confirmDelete}
                     className="flex-1 bg-red-600 text-white py-2 rounded-lg hover:bg-red-700 transition font-medium"
                   >
-                    نعم، احذف
+                    {t('maint.yes_delete')}
                   </button>
                   <button
                     onClick={() => setShowDeleteModal(false)}
                     className="flex-1 bg-gray-100 text-gray-700 py-2 rounded-lg hover:bg-gray-200 transition font-medium"
                   >
-                    إلغاء
+                    {t('maint.cancel')}
                   </button>
                 </div>
               </div>
             </motion.div>
           </motion.div>
         )}
-                    إلغاء
+                    {t('maint.cancel')}
                   </button>
                 </div>
               </form>

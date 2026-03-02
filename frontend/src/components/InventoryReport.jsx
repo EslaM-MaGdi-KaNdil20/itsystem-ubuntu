@@ -1,8 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
+import { useLang } from '../contexts/LanguageContext';
 
 function InventoryReport() {
+  const { t, lang } = useLang();
+  const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   
@@ -17,18 +20,18 @@ function InventoryReport() {
   const [settings, setSettings] = useState({
     // Header
     companyLogo: '',
-    companyName: 'شركة تكنولوجيا المعلومات',
-    companySlogan: 'حلول تقنية متكاملة',
-    companyAddress: 'القاهرة - مصر',
+    companyName: t('inventoryReport.defaultCompanyName'),
+    companySlogan: t('inventoryReport.defaultSlogan'),
+    companyAddress: t('inventoryReport.defaultAddress'),
     companyPhone: '01234567890',
     companyEmail: 'info@company.com',
     companyWebsite: 'www.company.com',
-    reportTitle: 'تقرير جرد المخزون',
+    reportTitle: t('inventoryReport.defaultReportTitle'),
     showHeader: true,
     
     // Footer
-    footerLine1: 'هذا التقرير سري وللاستخدام الداخلي فقط',
-    footerLine2: 'تم إنشاء التقرير آلياً من نظام إدارة المخزون',
+    footerLine1: t('inventoryReport.defaultFooterLine1'),
+    footerLine2: t('inventoryReport.defaultFooterLine2'),
     footerPhone: '01234567890',
     footerEmail: 'inventory@company.com',
     showFooter: true,
@@ -57,7 +60,7 @@ function InventoryReport() {
   // Save settings to localStorage
   const saveSettings = () => {
     localStorage.setItem('inventoryReportSettings', JSON.stringify(settings));
-    toast.success('تم حفظ الإعدادات');
+    toast.success(t('inventoryReport.settingsSaved'));
   };
 
   const fetchProducts = async () => {
@@ -70,7 +73,7 @@ function InventoryReport() {
       const data = await response.json();
       if (data.success) setProducts(data.data);
     } catch (error) {
-      toast.error('حدث خطأ في جلب المنتجات');
+      toast.error(t('inventoryReport.fetchError'));
     } finally {
       setLoading(false);
     }
@@ -99,7 +102,7 @@ function InventoryReport() {
 
   const handlePrint = () => window.print();
 
-  const formatDate = () => new Date().toLocaleDateString('ar-EG', {
+  const formatDate = () => new Date().toLocaleDateString(locale, {
     year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'
   });
 
@@ -111,7 +114,7 @@ function InventoryReport() {
 
   // Group by category
   const groupedProducts = products.reduce((acc, product) => {
-    const cat = product.category_name || 'بدون فئة';
+    const cat = product.category_name || t('inventoryReport.noCategory');
     if (!acc[cat]) acc[cat] = [];
     acc[cat].push(product);
     return acc;
@@ -147,7 +150,7 @@ function InventoryReport() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
                 </svg>
               </button>
-              <h1 className="text-lg font-bold text-slate-800">تقرير الجرد</h1>
+              <h1 className="text-lg font-bold text-slate-800">{t('inventoryReport.reportTitle')}</h1>
             </div>
 
             <div className="flex items-center gap-3">
@@ -156,7 +159,7 @@ function InventoryReport() {
                 onChange={(e) => setSelectedCategory(e.target.value)}
                 className="px-3 py-1.5 text-sm border border-slate-300 rounded-lg"
               >
-                <option value="">جميع الفئات</option>
+                <option value="">{t('inventoryReport.allCategories')}</option>
                 {categories.map(cat => (
                   <option key={cat.id} value={cat.id}>{cat.name}</option>
                 ))}
@@ -172,7 +175,7 @@ function InventoryReport() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
-                إعدادات
+                {t('inventoryReport.settings')}
               </button>
               <button
                 onClick={handlePrint}
@@ -181,7 +184,7 @@ function InventoryReport() {
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                 </svg>
-                طباعة PDF
+                {t('inventoryReport.printPdf')}
               </button>
             </div>
           </div>
@@ -195,25 +198,25 @@ function InventoryReport() {
                   onClick={() => setActiveTab('header')}
                   className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${activeTab === 'header' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
                 >
-                  🏢 الهيدر
+                  {t('inventoryReport.headerTab')}
                 </button>
                 <button
                   onClick={() => setActiveTab('footer')}
                   className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${activeTab === 'footer' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
                 >
-                  📄 الفوتر
+                  {t('inventoryReport.footerTab')}
                 </button>
                 <button
                   onClick={() => setActiveTab('options')}
                   className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${activeTab === 'options' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
                 >
-                  ⚙️ خيارات
+                  {t('inventoryReport.optionsTab')}
                 </button>
                 <button
                   onClick={saveSettings}
                   className="mr-auto px-4 py-1.5 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700"
                 >
-                  💾 حفظ الإعدادات
+                  {t('inventoryReport.saveSettings')}
                 </button>
               </div>
 
@@ -221,14 +224,14 @@ function InventoryReport() {
               {activeTab === 'header' && (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   <div className="col-span-2 md:col-span-1">
-                    <label className="block text-xs font-medium text-slate-600 mb-1">لوجو الشركة</label>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">{t('inventoryReport.companyLogo')}</label>
                     <div className="flex items-center gap-2">
                       {settings.companyLogo && (
                         <img src={settings.companyLogo} alt="Logo" className="w-10 h-10 object-contain border rounded" />
                       )}
                       <label className="flex-1 cursor-pointer">
                         <span className="block px-3 py-2 text-sm border border-dashed border-slate-300 rounded-lg text-center hover:bg-slate-50">
-                          {settings.companyLogo ? 'تغيير اللوجو' : 'رفع لوجو'}
+                          {settings.companyLogo ? t('inventoryReport.changeLogo') : t('inventoryReport.uploadLogo')}
                         </span>
                         <input type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
                       </label>
@@ -238,31 +241,31 @@ function InventoryReport() {
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">اسم الشركة</label>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">{t('inventoryReport.companyName')}</label>
                     <input type="text" value={settings.companyName} onChange={(e) => setSettings({...settings, companyName: e.target.value})} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">شعار/وصف الشركة</label>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">{t('inventoryReport.companySlogan')}</label>
                     <input type="text" value={settings.companySlogan} onChange={(e) => setSettings({...settings, companySlogan: e.target.value})} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">عنوان التقرير</label>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">{t('inventoryReport.reportTitleLabel')}</label>
                     <input type="text" value={settings.reportTitle} onChange={(e) => setSettings({...settings, reportTitle: e.target.value})} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">العنوان</label>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">{t('inventoryReport.address')}</label>
                     <input type="text" value={settings.companyAddress} onChange={(e) => setSettings({...settings, companyAddress: e.target.value})} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">الهاتف</label>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">{t('inventoryReport.phone')}</label>
                     <input type="text" value={settings.companyPhone} onChange={(e) => setSettings({...settings, companyPhone: e.target.value})} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">البريد الإلكتروني</label>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">{t('inventoryReport.email')}</label>
                     <input type="text" value={settings.companyEmail} onChange={(e) => setSettings({...settings, companyEmail: e.target.value})} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">الموقع الإلكتروني</label>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">{t('inventoryReport.website')}</label>
                     <input type="text" value={settings.companyWebsite} onChange={(e) => setSettings({...settings, companyWebsite: e.target.value})} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
                   </div>
                 </div>
@@ -272,19 +275,19 @@ function InventoryReport() {
               {activeTab === 'footer' && (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   <div className="col-span-2">
-                    <label className="block text-xs font-medium text-slate-600 mb-1">السطر الأول</label>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">{t('inventoryReport.footerLine1')}</label>
                     <input type="text" value={settings.footerLine1} onChange={(e) => setSettings({...settings, footerLine1: e.target.value})} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
                   </div>
                   <div className="col-span-2">
-                    <label className="block text-xs font-medium text-slate-600 mb-1">السطر الثاني</label>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">{t('inventoryReport.footerLine2')}</label>
                     <input type="text" value={settings.footerLine2} onChange={(e) => setSettings({...settings, footerLine2: e.target.value})} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">هاتف الفوتر</label>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">{t('inventoryReport.footerPhone')}</label>
                     <input type="text" value={settings.footerPhone} onChange={(e) => setSettings({...settings, footerPhone: e.target.value})} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">بريد الفوتر</label>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">{t('inventoryReport.footerEmail')}</label>
                     <input type="text" value={settings.footerEmail} onChange={(e) => setSettings({...settings, footerEmail: e.target.value})} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
                   </div>
                 </div>
@@ -294,29 +297,29 @@ function InventoryReport() {
               {activeTab === 'options' && (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">أعده</label>
-                    <input type="text" value={settings.preparedBy} onChange={(e) => setSettings({...settings, preparedBy: e.target.value})} placeholder="اسم المُعد" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+                    <label className="block text-xs font-medium text-slate-600 mb-1">{t('inventoryReport.preparedBy')}</label>
+                    <input type="text" value={settings.preparedBy} onChange={(e) => setSettings({...settings, preparedBy: e.target.value})} placeholder={t('inventoryReport.preparedByPlaceholder')} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">اعتمده</label>
-                    <input type="text" value={settings.approvedBy} onChange={(e) => setSettings({...settings, approvedBy: e.target.value})} placeholder="اسم المُعتمد" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+                    <label className="block text-xs font-medium text-slate-600 mb-1">{t('inventoryReport.approvedBy')}</label>
+                    <input type="text" value={settings.approvedBy} onChange={(e) => setSettings({...settings, approvedBy: e.target.value})} placeholder={t('inventoryReport.approvedByPlaceholder')} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
                   </div>
                   <div className="col-span-2 flex items-center gap-4 pt-5">
                     <label className="flex items-center gap-2 cursor-pointer">
                       <input type="checkbox" checked={settings.showHeader} onChange={(e) => setSettings({...settings, showHeader: e.target.checked})} className="w-4 h-4 rounded" />
-                      <span className="text-sm">إظهار الهيدر</span>
+                      <span className="text-sm">{t('inventoryReport.showHeader')}</span>
                     </label>
                     <label className="flex items-center gap-2 cursor-pointer">
                       <input type="checkbox" checked={settings.showFooter} onChange={(e) => setSettings({...settings, showFooter: e.target.checked})} className="w-4 h-4 rounded" />
-                      <span className="text-sm">إظهار الفوتر</span>
+                      <span className="text-sm">{t('inventoryReport.showFooter')}</span>
                     </label>
                     <label className="flex items-center gap-2 cursor-pointer">
                       <input type="checkbox" checked={settings.showSummary} onChange={(e) => setSettings({...settings, showSummary: e.target.checked})} className="w-4 h-4 rounded" />
-                      <span className="text-sm">إظهار الملخص</span>
+                      <span className="text-sm">{t('inventoryReport.showSummary')}</span>
                     </label>
                     <label className="flex items-center gap-2 cursor-pointer">
                       <input type="checkbox" checked={settings.showPrices} onChange={(e) => setSettings({...settings, showPrices: e.target.checked})} className="w-4 h-4 rounded" />
-                      <span className="text-sm">إظهار الأسعار</span>
+                      <span className="text-sm">{t('inventoryReport.showPrices')}</span>
                     </label>
                   </div>
                 </div>
@@ -366,20 +369,20 @@ function InventoryReport() {
                 <div className={`grid ${settings.showPrices ? 'grid-cols-4' : 'grid-cols-3'} gap-3 mb-4 text-center`}>
                   <div className="bg-slate-100 rounded-lg p-3">
                     <div className="text-2xl font-bold text-slate-800">{totalProducts}</div>
-                    <div className="text-xs text-slate-600">إجمالي المنتجات</div>
+                    <div className="text-xs text-slate-600">{t('inventoryReport.totalProducts')}</div>
                   </div>
                   <div className="bg-blue-100 rounded-lg p-3">
-                    <div className="text-2xl font-bold text-blue-600">{totalStock.toLocaleString('ar-EG')}</div>
-                    <div className="text-xs text-blue-600">إجمالي المخزون</div>
+                    <div className="text-2xl font-bold text-blue-600">{totalStock.toLocaleString(locale)}</div>
+                    <div className="text-xs text-blue-600">{t('inventoryReport.totalStock')}</div>
                   </div>
                   <div className="bg-red-100 rounded-lg p-3">
                     <div className="text-2xl font-bold text-red-600">{lowStockCount}</div>
-                    <div className="text-xs text-red-600">مخزون منخفض</div>
+                    <div className="text-xs text-red-600">{t('inventoryReport.lowStock')}</div>
                   </div>
                   {settings.showPrices && (
                     <div className="bg-green-100 rounded-lg p-3">
-                      <div className="text-xl font-bold text-green-600">{totalValue.toLocaleString('ar-EG')}</div>
-                      <div className="text-xs text-green-600">القيمة الإجمالية</div>
+                      <div className="text-xl font-bold text-green-600">{totalValue.toLocaleString(locale)}</div>
+                      <div className="text-xs text-green-600">{t('inventoryReport.totalValue')}</div>
                     </div>
                   )}
                 </div>
@@ -390,19 +393,19 @@ function InventoryReport() {
                 <div key={categoryName} className="mb-4">
                   <div className="bg-slate-800 text-white px-3 py-2 rounded-t-lg font-bold text-sm flex justify-between">
                     <span>{categoryName}</span>
-                    <span className="bg-white/20 px-2 py-0.5 rounded text-xs">{categoryProducts.length} منتج</span>
+                    <span className="bg-white/20 px-2 py-0.5 rounded text-xs">{categoryProducts.length} {t('inventoryReport.productCount')}</span>
                   </div>
                   <table className="w-full text-sm border-collapse">
                     <thead>
                       <tr className="bg-slate-100">
                         <th className="border border-slate-300 px-2 py-1.5 text-right w-8">#</th>
-                        <th className="border border-slate-300 px-2 py-1.5 text-right">الكود</th>
-                        <th className="border border-slate-300 px-2 py-1.5 text-right">المنتج</th>
-                        <th className="border border-slate-300 px-2 py-1.5 text-center">الوحدة</th>
-                        {settings.showPrices && <th className="border border-slate-300 px-2 py-1.5 text-center">السعر</th>}
-                        <th className="border border-slate-300 px-2 py-1.5 text-center">المخزون</th>
-                        <th className="border border-slate-300 px-2 py-1.5 text-center">التنبيه</th>
-                        <th className="border border-slate-300 px-2 py-1.5 text-center">الحالة</th>
+                        <th className="border border-slate-300 px-2 py-1.5 text-right">{t('inventoryReport.colCode')}</th>
+                        <th className="border border-slate-300 px-2 py-1.5 text-right">{t('inventoryReport.colProduct')}</th>
+                        <th className="border border-slate-300 px-2 py-1.5 text-center">{t('inventoryReport.colUnit')}</th>
+                        {settings.showPrices && <th className="border border-slate-300 px-2 py-1.5 text-center">{t('inventoryReport.colPrice')}</th>}
+                        <th className="border border-slate-300 px-2 py-1.5 text-center">{t('inventoryReport.colStock')}</th>
+                        <th className="border border-slate-300 px-2 py-1.5 text-center">{t('inventoryReport.colAlert')}</th>
+                        <th className="border border-slate-300 px-2 py-1.5 text-center">{t('inventoryReport.colStatus')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -417,10 +420,10 @@ function InventoryReport() {
                             <td className="border border-slate-300 px-2 py-1.5 font-medium">{product.name}</td>
                             <td className="border border-slate-300 px-2 py-1.5 text-center text-slate-600">{product.unit}</td>
                             {settings.showPrices && (
-                              <td className="border border-slate-300 px-2 py-1.5 text-center">{(parseFloat(product.unit_price) || 0).toLocaleString('ar-EG')}</td>
+                              <td className="border border-slate-300 px-2 py-1.5 text-center">{(parseFloat(product.unit_price) || 0).toLocaleString(locale)}</td>
                             )}
                             <td className={`border border-slate-300 px-2 py-1.5 text-center font-bold ${isLow ? 'text-red-600 bg-red-50' : ''}`}>
-                              {stock.toLocaleString('ar-EG')}
+                              {stock.toLocaleString(locale)}
                             </td>
                             <td className="border border-slate-300 px-2 py-1.5 text-center text-slate-500">{minStock}</td>
                             <td className={`border border-slate-300 px-2 py-1.5 text-center font-bold ${isLow ? 'text-red-600' : 'text-green-600'}`}>
@@ -439,13 +442,13 @@ function InventoryReport() {
                 <div className="mt-6 pt-4 border-t-2 border-slate-200 grid grid-cols-2 gap-8">
                   {settings.preparedBy && (
                     <div className="text-center">
-                      <div className="text-sm text-slate-500 mb-6">أعده</div>
+                      <div className="text-sm text-slate-500 mb-6">{t('inventoryReport.preparedBy')}</div>
                       <div className="border-t-2 border-slate-400 pt-2 mx-12 font-bold">{settings.preparedBy}</div>
                     </div>
                   )}
                   {settings.approvedBy && (
                     <div className="text-center">
-                      <div className="text-sm text-slate-500 mb-6">اعتمده</div>
+                      <div className="text-sm text-slate-500 mb-6">{t('inventoryReport.approvedBy')}</div>
                       <div className="border-t-2 border-slate-400 pt-2 mx-12 font-bold">{settings.approvedBy}</div>
                     </div>
                   )}
@@ -463,7 +466,7 @@ function InventoryReport() {
                     <div className="text-xs text-slate-600 text-left space-y-1">
                       {settings.footerPhone && <div>📞 {settings.footerPhone}</div>}
                       {settings.footerEmail && <div>✉️ {settings.footerEmail}</div>}
-                      <div className="text-slate-400 mt-2">تاريخ الطباعة: {new Date().toLocaleDateString('ar-EG')}</div>
+                      <div className="text-slate-400 mt-2">{t('inventoryReport.printDate')} {new Date().toLocaleDateString(locale)}</div>
                     </div>
                   </div>
                 </div>

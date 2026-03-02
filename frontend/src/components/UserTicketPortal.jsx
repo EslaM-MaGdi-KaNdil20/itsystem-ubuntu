@@ -10,43 +10,59 @@ import {
 } from 'react-icons/fi';
 import { apiPost, apiGet } from '../utils/api';
 import { toast } from 'react-hot-toast';
+import { useLang } from '../contexts/LanguageContext';
 
 /* ═══════════════════════════════════════════════════════════════
    🏢 COMPANY CONFIG
    ═══════════════════════════════════════════════════════════════ */
-const COMPANY = {
-  name: 'بوابة الدعم الفني',
-  slogan: 'نحن هنا لمساعدتك، في أي وقت.',
-  description: 'قدم طلبك وسيقوم فريقنا المختص بمعالجته في أسرع وقت ممكن.',
+/* ═══════════════ STYLE CONSTANTS (no text) ═══════════════ */
+const CAT_META = {
+  hardware: { icon: FiMonitor, color: 'text-blue-500', bg: 'bg-blue-50', border: 'border-blue-200' },
+  software: { icon: FiCpu, color: 'text-purple-500', bg: 'bg-purple-50', border: 'border-purple-200' },
+  network: { icon: FiWifi, color: 'text-emerald-500', bg: 'bg-emerald-50', border: 'border-emerald-200' },
+  email: { icon: FiMail, color: 'text-amber-500', bg: 'bg-amber-50', border: 'border-amber-200' },
+  access: { icon: FiLock, color: 'text-rose-500', bg: 'bg-rose-50', border: 'border-rose-200' },
+  general: { icon: FiMoreHorizontal, color: 'text-slate-500', bg: 'bg-slate-50', border: 'border-slate-200' },
 };
 
-/* ═══════════════ CONSTANTS ═══════════════ */
-const CATEGORIES = [
-  { id: 'hardware', label: 'أجهزة ومعدات', desc: 'كمبيوتر، طابعة، شاشة', icon: FiMonitor, color: 'text-blue-500', bg: 'bg-blue-50', border: 'border-blue-200' },
-  { id: 'software', label: 'برامج وتطبيقات', desc: 'تثبيت، تحديث، أعطال', icon: FiCpu, color: 'text-purple-500', bg: 'bg-purple-50', border: 'border-purple-200' },
-  { id: 'network', label: 'شبكة وإنترنت', desc: 'اتصال، WiFi، بطء', icon: FiWifi, color: 'text-emerald-500', bg: 'bg-emerald-50', border: 'border-emerald-200' },
-  { id: 'email', label: 'بريد إلكتروني', desc: 'حساب، إرسال، استقبال', icon: FiMail, color: 'text-amber-500', bg: 'bg-amber-50', border: 'border-amber-200' },
-  { id: 'access', label: 'صلاحيات ودخول', desc: 'كلمة مرور، أذونات', icon: FiLock, color: 'text-rose-500', bg: 'bg-rose-50', border: 'border-rose-200' },
-  { id: 'general', label: 'استفسار عام', desc: 'طلبات أخرى متنوعة', icon: FiMoreHorizontal, color: 'text-slate-500', bg: 'bg-slate-50', border: 'border-slate-200' },
-];
+const PRIO_META = {
+  low: { color: 'text-slate-600', bg: 'bg-slate-100', border: 'border-slate-200' },
+  medium: { color: 'text-blue-600', bg: 'bg-blue-100', border: 'border-blue-200' },
+  high: { color: 'text-orange-600', bg: 'bg-orange-100', border: 'border-orange-200' },
+  urgent: { color: 'text-red-600', bg: 'bg-red-100', border: 'border-red-200' },
+};
 
-const PRIORITIES = [
-  { id: 'low', label: 'منخفضة', desc: 'غير عاجل', color: 'text-slate-600', bg: 'bg-slate-100', border: 'border-slate-200' },
-  { id: 'medium', label: 'متوسطة', desc: 'تأثير محدود', color: 'text-blue-600', bg: 'bg-blue-100', border: 'border-blue-200' },
-  { id: 'high', label: 'عالية', desc: 'تأثير كبير', color: 'text-orange-600', bg: 'bg-orange-100', border: 'border-orange-200' },
-  { id: 'urgent', label: 'عاجلة', desc: 'توقف كامل', color: 'text-red-600', bg: 'bg-red-100', border: 'border-red-200' },
-];
+const RESP_META = {
+  low: { color: 'text-slate-600', bg: 'bg-slate-50' },
+  medium: { color: 'text-blue-600', bg: 'bg-blue-50' },
+  high: { color: 'text-orange-600', bg: 'bg-orange-50' },
+  urgent: { color: 'text-red-600', bg: 'bg-red-50' },
+};
 
-const RESPONSE_TIMES = {
-  low: { time: 'خلال ٢٤ ساعة', label: 'منخفضة', color: 'text-slate-600', bg: 'bg-slate-50' },
-  medium: { time: 'خلال ٤ ساعات', label: 'متوسطة', color: 'text-blue-600', bg: 'bg-blue-50' },
-  high: { time: 'خلال ساعة واحدة', label: 'عالية', color: 'text-orange-600', bg: 'bg-orange-50' },
-  urgent: { time: 'فوراً (أقل من ١٥ دقيقة)', label: 'عاجلة', color: 'text-red-600', bg: 'bg-red-50' },
+const CAT_KEYS = ['hardware', 'software', 'network', 'email', 'access', 'general'];
+const PRIO_KEYS = ['low', 'medium', 'urgent', 'high'];
+const CAT_LABEL_MAP = {
+  hardware: 'catHardwareLabel', software: 'catSoftwareLabel', network: 'catNetworkLabel',
+  email: 'catEmailLabel', access: 'catAccessLabel', general: 'catGeneralLabel',
+};
+const CAT_DESC_MAP = {
+  hardware: 'catHardwareDesc', software: 'catSoftwareDesc', network: 'catNetworkDesc',
+  email: 'catEmailDesc', access: 'catAccessDesc', general: 'catGeneralDesc',
+};
+const PRIO_LABEL_MAP = {
+  low: 'prioLowLabel', medium: 'prioMediumLabel', high: 'prioHighLabel', urgent: 'prioUrgentLabel',
+};
+const PRIO_DESC_MAP = {
+  low: 'prioLowDesc', medium: 'prioMediumDesc', high: 'prioHighDesc', urgent: 'prioUrgentDesc',
+};
+const RESP_TIME_MAP = {
+  low: 'respLowTime', medium: 'respMediumTime', high: 'respHighTime', urgent: 'respUrgentTime',
 };
 
 /* ═══════════════ COMPONENTS ═══════════════ */
 
 const TrackModal = ({ isOpen, onClose }) => {
+  const { t, lang } = useLang();
   const [ticketNumber, setTicketNumber] = useState('');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
@@ -64,7 +80,7 @@ const TrackModal = ({ isOpen, onClose }) => {
       const data = await apiGet(`/tickets/track/${ticketNumber.trim().toUpperCase()}`);
       setResult(data);
     } catch (err) {
-      setError(err?.response?.data?.error || 'لم يتم العثور على تذكرة بهذا الرقم');
+      setError(err?.response?.data?.error || t('userTicketPortal.notFound'));
     } finally {
       setLoading(false);
     }
@@ -72,10 +88,10 @@ const TrackModal = ({ isOpen, onClose }) => {
 
   const getStatusBadge = (status) => {
     const badges = {
-      new: { label: 'جديدة', classes: 'bg-blue-100 text-blue-700' },
-      in_progress: { label: 'قيد التنفيذ', classes: 'bg-amber-100 text-amber-700' },
-      resolved: { label: 'تم الحل', classes: 'bg-emerald-100 text-emerald-700' },
-      closed: { label: 'مغلقة', classes: 'bg-slate-100 text-slate-700' }
+      new: { label: t('userTicketPortal.statusNew'), classes: 'bg-blue-100 text-blue-700' },
+      in_progress: { label: t('userTicketPortal.statusInProgress'), classes: 'bg-amber-100 text-amber-700' },
+      resolved: { label: t('userTicketPortal.statusResolved'), classes: 'bg-emerald-100 text-emerald-700' },
+      closed: { label: t('userTicketPortal.statusClosed'), classes: 'bg-slate-100 text-slate-700' }
     };
     const b = badges[status] || badges.new;
     return <span className={`px-3 py-1 rounded-full text-xs font-bold ${b.classes}`}>{b.label}</span>;
@@ -100,7 +116,7 @@ const TrackModal = ({ isOpen, onClose }) => {
             <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
               <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <FiSearch className="text-indigo-500" />
-                تتبع حالة التذكرة
+                {t('userTicketPortal.trackTitle')}
               </h3>
               <button onClick={onClose} className="text-slate-400 hover:text-slate-600 transition-colors p-2 rounded-full hover:bg-slate-100">
                 <FiX size={20} />
@@ -109,13 +125,13 @@ const TrackModal = ({ isOpen, onClose }) => {
 
             <div className="p-6">
               <form onSubmit={handleTrack} className="mb-6">
-                <label className="block text-sm font-medium text-slate-700 mb-2">رقم التذكرة</label>
+                <label className="block text-sm font-medium text-slate-700 mb-2">{t('userTicketPortal.ticketNumberLabel')}</label>
                 <div className="flex gap-3">
                   <input 
                     type="text" 
                     value={ticketNumber}
                     onChange={(e) => setTicketNumber(e.target.value)}
-                    placeholder="مثال: TKT-12345"
+                    placeholder={t('userTicketPortal.ticketPlaceholder')}
                     className="flex-1 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-left font-mono"
                     dir="ltr"
                   />
@@ -124,7 +140,7 @@ const TrackModal = ({ isOpen, onClose }) => {
                     disabled={loading || !ticketNumber.trim()}
                     className="px-6 py-3 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                   >
-                    {loading ? <FiClock className="animate-spin" /> : 'بحث'}
+                    {loading ? <FiClock className="animate-spin" /> : t('userTicketPortal.searchBtn')}
                   </button>
                 </div>
                 {error && <p className="mt-3 text-sm text-red-500 flex items-center gap-1"><FiAlertCircle /> {error}</p>}
@@ -142,16 +158,16 @@ const TrackModal = ({ isOpen, onClose }) => {
                   
                   <div className="space-y-3 text-sm">
                     <div className="flex justify-between py-2 border-b border-slate-200/60">
-                      <span className="text-slate-500">تاريخ الإنشاء</span>
+                      <span className="text-slate-500">{t('userTicketPortal.createdAt')}</span>
                       <span className="font-medium text-slate-700" dir="ltr">{new Date(result.created_at).toLocaleDateString('ar-EG')}</span>
                     </div>
                     <div className="flex justify-between py-2 border-b border-slate-200/60">
-                      <span className="text-slate-500">التصنيف</span>
-                      <span className="font-medium text-slate-700">{CATEGORIES.find(c => c.id === result.category)?.label || result.category}</span>
+                      <span className="text-slate-500">{t('userTicketPortal.categoryLabel')}</span>
+                      <span className="font-medium text-slate-700">{t('userTicketPortal.' + (CAT_LABEL_MAP[result.category] || 'catGeneralLabel')) || result.category}</span>
                     </div>
                     {result.assigned_to_name && (
                       <div className="flex justify-between py-2">
-                        <span className="text-slate-500">الموظف المسؤول</span>
+                        <span className="text-slate-500">{t('userTicketPortal.assignedTo')}</span>
                         <span className="font-medium text-slate-700">{result.assigned_to_name}</span>
                       </div>
                     )}
@@ -169,6 +185,7 @@ const TrackModal = ({ isOpen, onClose }) => {
 };
 
 export default function UserTicketPortal() {
+  const { t, lang } = useLang();
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [ticketNumber, setTicketNumber] = useState(null);
@@ -189,11 +206,11 @@ export default function UserTicketPortal() {
 
   const handleNext = () => {
     if (step === 1 && !form.category) {
-      toast.error('يرجى اختيار تصنيف المشكلة أولاً');
+      toast.error(t('userTicketPortal.selectCategoryFirst'));
       return;
     }
     if (step === 2 && (!form.title.trim() || !form.description.trim())) {
-      toast.error('يرجى إدخال عنوان ووصف المشكلة');
+      toast.error(t('userTicketPortal.enterTitleDesc'));
       return;
     }
     setStep(s => s + 1);
@@ -204,7 +221,7 @@ export default function UserTicketPortal() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.requester_name.trim() || !form.requester_email.trim() || !form.requester_department.trim()) {
-      toast.error('يرجى إكمال جميع البيانات المطلوبة');
+      toast.error(t('userTicketPortal.completeAllFields'));
       return;
     }
 
@@ -214,7 +231,7 @@ export default function UserTicketPortal() {
       setTicketNumber(res.ticket_number || res.data?.ticket_number);
       setStep(4); // Success step
     } catch (err) {
-      toast.error(err?.response?.data?.error || 'حدث خطأ أثناء إرسال الطلب');
+      toast.error(err?.response?.data?.error || t('userTicketPortal.submitError'));
     } finally {
       setLoading(false);
     }
@@ -230,7 +247,7 @@ export default function UserTicketPortal() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans selection:bg-indigo-100 selection:text-indigo-900" dir="rtl">
+    <div className="min-h-screen bg-slate-50 font-sans selection:bg-indigo-100 selection:text-indigo-900" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       {/* Navbar */}
       <nav className="fixed top-0 left-0 right-0 bg-white/80 backdrop-blur-md border-b border-slate-200/60 z-40">
         <div className="max-w-5xl mx-auto px-6 h-20 flex items-center justify-between">
@@ -239,8 +256,8 @@ export default function UserTicketPortal() {
               <FiMonitor className="text-white text-xl" />
             </div>
             <div>
-              <h1 className="font-bold text-slate-800 text-lg leading-tight">{COMPANY.name}</h1>
-              <p className="text-xs text-slate-500 font-medium">بوابة الخدمة الذاتية</p>
+              <h1 className="font-bold text-slate-800 text-lg leading-tight">{t('userTicketPortal.companyName')}</h1>
+              <p className="text-xs text-slate-500 font-medium">{t('userTicketPortal.selfServicePortal')}</p>
             </div>
           </div>
           <button 
@@ -248,7 +265,7 @@ export default function UserTicketPortal() {
             className="flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-all shadow-sm"
           >
             <FiSearch className="text-indigo-500" />
-            تتبع تذكرة
+            {t('userTicketPortal.trackTicket')}
           </button>
         </div>
       </nav>
@@ -267,19 +284,19 @@ export default function UserTicketPortal() {
                 className="inline-flex items-center gap-2 bg-indigo-50 border border-indigo-100 text-indigo-600 text-xs font-bold px-4 py-1.5 rounded-full mb-4 tracking-wide"
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse inline-block"></span>
-                فريق الدعم الفني متاح الآن
+                {t('userTicketPortal.supportAvailable')}
               </motion.div>
               <motion.h2
                 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }}
                 className="text-3xl md:text-4xl font-extrabold text-slate-900 mb-3 tracking-tight"
               >
-                كيف يمكننا مساعدتك اليوم؟
+                {t('userTicketPortal.howCanWeHelp')}
               </motion.h2>
               <motion.p
                 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16 }}
                 className="text-slate-400 text-base max-w-lg mx-auto leading-relaxed"
               >
-                {COMPANY.description}
+                {t('userTicketPortal.companyDesc')}
               </motion.p>
             </div>
           )}
@@ -300,9 +317,9 @@ export default function UserTicketPortal() {
               <div className="relative px-8 pt-10 pb-2 z-10">
                 <div className="flex items-center justify-between max-w-2xl mx-auto">
                   {[
-                    { num: 1, label: 'نوع المشكلة', icon: FiMonitor },
-                    { num: 2, label: 'التفاصيل', icon: FiFileText },
-                    { num: 3, label: 'بياناتك', icon: FiUser },
+                    { num: 1, label: t('userTicketPortal.step1Label'), icon: FiMonitor },
+                    { num: 2, label: t('userTicketPortal.step2Label'), icon: FiFileText },
+                    { num: 3, label: t('userTicketPortal.step3Label'), icon: FiUser },
                   ].map((s, idx) => {
                      const Icon = s.icon;
                      const isActive = step === s.num;
@@ -356,15 +373,16 @@ export default function UserTicketPortal() {
                     initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }}
                     className="space-y-6"
                   >
-                    <h3 className="text-xl font-bold text-slate-800 mb-6">1. حدد نوع المشكلة</h3>
+                    <h3 className="text-xl font-bold text-slate-800 mb-6">{t('userTicketPortal.step1Title')}</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {CATEGORIES.map((cat) => {
+                      {CAT_KEYS.map((catId) => {
+                        const cat = CAT_META[catId];
                         const Icon = cat.icon;
-                        const isSelected = form.category === cat.id;
+                        const isSelected = form.category === catId;
                         return (
                           <button
-                            key={cat.id}
-                            onClick={() => updateForm('category', cat.id)}
+                            key={catId}
+                            onClick={() => updateForm('category', catId)}
                             className={`flex items-start gap-4 p-5 rounded-2xl border-2 text-right transition-all duration-200 ${
                               isSelected 
                                 ? `border-indigo-600 bg-indigo-50/50 shadow-md shadow-indigo-100/50` 
@@ -375,8 +393,8 @@ export default function UserTicketPortal() {
                               <Icon size={24} />
                             </div>
                             <div>
-                              <h4 className={`font-bold text-base mb-1 ${isSelected ? 'text-indigo-900' : 'text-slate-800'}`}>{cat.label}</h4>
-                              <p className={`text-sm ${isSelected ? 'text-indigo-700/70' : 'text-slate-500'}`}>{cat.desc}</p>
+                              <h4 className={`font-bold text-base mb-1 ${isSelected ? 'text-indigo-900' : 'text-slate-800'}`}>{t('userTicketPortal.' + CAT_LABEL_MAP[catId])}</h4>
+                              <p className={`text-sm ${isSelected ? 'text-indigo-700/70' : 'text-slate-500'}`}>{t('userTicketPortal.' + CAT_DESC_MAP[catId])}</p>
                             </div>
                           </button>
                         );
@@ -392,48 +410,49 @@ export default function UserTicketPortal() {
                     initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }}
                     className="space-y-6"
                   >
-                    <h3 className="text-xl font-bold text-slate-800 mb-6">2. تفاصيل المشكلة</h3>
+                    <h3 className="text-xl font-bold text-slate-800 mb-6">{t('userTicketPortal.step2Title')}</h3>
                     
                     <div className="space-y-5">
                       <div>
-                        <label className="block text-sm font-bold text-slate-700 mb-2">عنوان المشكلة <span className="text-red-500">*</span></label>
+                        <label className="block text-sm font-bold text-slate-700 mb-2">{t('userTicketPortal.titleLabel')} <span className="text-red-500">*</span></label>
                         <input 
                           type="text"
                           value={form.title}
                           onChange={(e) => updateForm('title', e.target.value)}
-                          placeholder="مثال: الطابعة لا تعمل، لا أستطيع الدخول للبريد..."
+                          placeholder={t('userTicketPortal.titlePlaceholder')}
                           className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-sm font-bold text-slate-700 mb-2">وصف المشكلة <span className="text-red-500">*</span></label>
+                        <label className="block text-sm font-bold text-slate-700 mb-2">{t('userTicketPortal.descLabel')} <span className="text-red-500">*</span></label>
                         <textarea 
                           value={form.description}
                           onChange={(e) => updateForm('description', e.target.value)}
-                          placeholder="يرجى كتابة تفاصيل المشكلة بدقة لمساعدتنا في حلها بشكل أسرع..."
+                          placeholder={t('userTicketPortal.descPlaceholder')}
                           rows={4}
                           className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all resize-none"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-sm font-bold text-slate-700 mb-3">مستوى الأولوية</label>
+                        <label className="block text-sm font-bold text-slate-700 mb-3">{t('userTicketPortal.priorityLabel')}</label>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                          {PRIORITIES.map((p) => {
-                            const isSelected = form.priority === p.id;
+                          {PRIO_KEYS.map((pId) => {
+                            const p = PRIO_META[pId];
+                            const isSelected = form.priority === pId;
                             return (
                               <button
-                                key={p.id}
-                                onClick={() => updateForm('priority', p.id)}
+                                key={pId}
+                                onClick={() => updateForm('priority', pId)}
                                 className={`p-3 rounded-xl border-2 text-center transition-all ${
                                   isSelected 
                                     ? `${p.border} ${p.bg} shadow-sm` 
                                     : `border-slate-100 bg-white hover:bg-slate-50`
                                 }`}
                               >
-                                <span className={`block text-sm font-bold mb-1 ${isSelected ? p.color : 'text-slate-700'}`}>{p.label}</span>
-                                <span className={`block text-xs ${isSelected ? p.color : 'text-slate-400'}`}>{p.desc}</span>
+                                <span className={`block text-sm font-bold mb-1 ${isSelected ? p.color : 'text-slate-700'}`}>{t('userTicketPortal.' + PRIO_LABEL_MAP[pId])}</span>
+                                <span className={`block text-xs ${isSelected ? p.color : 'text-slate-400'}`}>{t('userTicketPortal.' + PRIO_DESC_MAP[pId])}</span>
                               </button>
                             );
                           })}
@@ -450,11 +469,11 @@ export default function UserTicketPortal() {
                     initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }}
                     className="space-y-6"
                   >
-                    <h3 className="text-xl font-bold text-slate-800 mb-6">3. بيانات التواصل</h3>
+                    <h3 className="text-xl font-bold text-slate-800 mb-6">{t('userTicketPortal.step3Title')}</h3>
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                       <div>
-                        <label className="block text-sm font-bold text-slate-700 mb-2">الاسم الكامل <span className="text-red-500">*</span></label>
+                        <label className="block text-sm font-bold text-slate-700 mb-2">{t('userTicketPortal.fullName')} <span className="text-red-500">*</span></label>
                         <div className="relative">
                           <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-slate-400">
                             <FiUser />
@@ -469,7 +488,7 @@ export default function UserTicketPortal() {
                       </div>
 
                       <div>
-                        <label className="block text-sm font-bold text-slate-700 mb-2">البريد الإلكتروني <span className="text-red-500">*</span></label>
+                        <label className="block text-sm font-bold text-slate-700 mb-2">{t('userTicketPortal.emailLabel')} <span className="text-red-500">*</span></label>
                         <div className="relative">
                           <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-slate-400">
                             <FiMail />
@@ -485,7 +504,7 @@ export default function UserTicketPortal() {
                       </div>
 
                       <div>
-                        <label className="block text-sm font-bold text-slate-700 mb-2">رقم الهاتف</label>
+                        <label className="block text-sm font-bold text-slate-700 mb-2">{t('userTicketPortal.phoneLabel')}</label>
                         <div className="relative">
                           <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-slate-400">
                             <FiPhone />
@@ -501,7 +520,7 @@ export default function UserTicketPortal() {
                       </div>
 
                       <div>
-                        <label className="block text-sm font-bold text-slate-700 mb-2">القسم / الإدارة <span className="text-red-500">*</span></label>
+                        <label className="block text-sm font-bold text-slate-700 mb-2">{t('userTicketPortal.departmentLabel')} <span className="text-red-500">*</span></label>
                         <div className="relative">
                           <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-slate-400">
                             <FiBriefcase />
@@ -528,17 +547,17 @@ export default function UserTicketPortal() {
                     <div className="w-24 h-24 bg-emerald-100 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg shadow-emerald-100/50">
                       <FiCheckCircle size={48} />
                     </div>
-                    <h2 className="text-3xl font-extrabold text-slate-800 mb-2">تم إرسال طلبك بنجاح!</h2>
-                    <p className="text-slate-500 mb-8">شكراً لك {form.requester_name.split(' ')[0]}، سيقوم فريقنا بمراجعة طلبك والرد عليك قريباً.</p>
+                    <h2 className="text-3xl font-extrabold text-slate-800 mb-2">{t('userTicketPortal.successTitle')}</h2>
+                    <p className="text-slate-500 mb-8">{t('userTicketPortal.thankYou').replace('{name}', form.requester_name.split(' ')[0])}</p>
                     
                     <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 max-w-sm mx-auto mb-8">
-                      <p className="text-sm font-bold text-slate-500 mb-2 uppercase tracking-widest">رقم التذكرة</p>
+                      <p className="text-sm font-bold text-slate-500 mb-2 uppercase tracking-widest">{t('userTicketPortal.ticketNumber')}</p>
                       <p className="text-4xl font-black text-indigo-600 font-mono tracking-wider">{ticketNumber}</p>
                       
                       <div className="mt-6 pt-6 border-t border-slate-200/60">
-                        <p className="text-sm text-slate-500 mb-1">الوقت المتوقع للرد</p>
-                        <p className={`font-bold ${RESPONSE_TIMES[form.priority]?.color}`}>
-                          {RESPONSE_TIMES[form.priority]?.time}
+                        <p className="text-sm text-slate-500 mb-1">{t('userTicketPortal.expectedResponse')}</p>
+                        <p className={`font-bold ${RESP_META[form.priority]?.color}`}>
+                          {t('userTicketPortal.' + RESP_TIME_MAP[form.priority])}
                         </p>
                       </div>
                     </div>
@@ -547,7 +566,7 @@ export default function UserTicketPortal() {
                       <button 
                         onClick={() => {
                           navigator.clipboard.writeText(ticketNumber);
-                          toast.success('تم نسخ رقم التذكرة');
+                          toast.success(t('userTicketPortal.copiedTicket'));
                         }}
                         className="px-6 py-3 bg-white border-2 border-slate-200 text-slate-700 rounded-xl font-bold hover:bg-slate-50 transition-colors"
                       >
@@ -575,7 +594,7 @@ export default function UserTicketPortal() {
                     className="px-6 py-3 text-slate-600 font-bold hover:bg-slate-200/50 rounded-xl transition-colors flex items-center gap-3"
                   >
                     <FiArrowRight className="text-xl shrink-0" />
-                    <span className="whitespace-nowrap">رجوع</span>
+                    <span className="whitespace-nowrap">{t('userTicketPortal.backBtn')}</span>
                   </button>
                 ) : <div />}
 
@@ -585,7 +604,7 @@ export default function UserTicketPortal() {
                     style={{ minWidth: 140, minHeight: 48 }}
                     className="px-10 py-3 bg-indigo-600 text-white rounded-xl text-base font-bold hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-200 inline-flex items-center justify-center gap-3"
                   >
-                    <span>التالي</span>
+                    <span>{t('userTicketPortal.nextBtn')}</span>
                     <FiArrowLeft size={20} />
                   </button>
                 ) : (
@@ -596,7 +615,7 @@ export default function UserTicketPortal() {
                     className="px-10 py-3 bg-emerald-500 text-white rounded-xl text-base font-bold hover:bg-emerald-600 transition-colors shadow-lg shadow-emerald-200 inline-flex items-center justify-center gap-3 disabled:opacity-70"
                   >
                     {loading ? <FiClock className="animate-spin" size={20} /> : <FiSend size={20} />}
-                    <span>إرسال الطلب</span>
+                    <span>{t('userTicketPortal.submitBtn')}</span>
                   </button>
                 )}
               </div>
@@ -617,10 +636,10 @@ export default function UserTicketPortal() {
                 <div className="w-10 h-10 bg-indigo-500 rounded-xl flex items-center justify-center text-white text-xl">
                     <FiMonitor />
                 </div>
-                <h3 className="text-xl font-bold text-white">{COMPANY.name}</h3>
+                <h3 className="text-xl font-bold text-white">{t('userTicketPortal.companyName')}</h3>
               </div>
               <p className="text-slate-400 text-sm leading-relaxed mb-6">
-                نقدم حلولاً تقنية متكاملة لضمان استمرارية أعمالك بكفاءة وأمان. فريقنا متواجد لخدمتكم على مدار الساعة.
+                {t('userTicketPortal.footerDesc')}
               </p>
               <div className="flex gap-4">
                  {[FiFacebook, FiTwitter, FiInstagram, FiLinkedin].map((Icon, i) => (
@@ -633,9 +652,9 @@ export default function UserTicketPortal() {
 
             {/* Quick Links */}
             <div>
-               <h4 className="text-white font-bold mb-6 text-lg">روابط سريعة</h4>
+               <h4 className="text-white font-bold mb-6 text-lg">{t('userTicketPortal.quickLinks')}</h4>
                <ul className="space-y-3 text-sm">
-                  {['الرئيسية', 'تقديم طلب جديد', 'تتبع حالة طلب', 'عن الشركة'].map((item) => (
+                  {[t('userTicketPortal.linkHome'), t('userTicketPortal.linkNewRequest'), t('userTicketPortal.linkTrackRequest'), t('userTicketPortal.linkAbout')].map((item) => (
                      <li key={item}>
                         <a href="#" className="hover:text-indigo-400 transition-colors flex items-center gap-2 group">
                            <FiArrowLeft size={16} className="opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -648,9 +667,9 @@ export default function UserTicketPortal() {
 
             {/* Support */}
              <div>
-               <h4 className="text-white font-bold mb-6 text-lg">مركز المساعدة</h4>
+               <h4 className="text-white font-bold mb-6 text-lg">{t('userTicketPortal.helpCenter')}</h4>
                <ul className="space-y-3 text-sm">
-                  {['الأسئلة الشائعة', 'سياسة الخصوصية', 'شروط الاستخدام', 'الإبلاغ عن مشكلة أمنية'].map((item) => (
+                  {[t('userTicketPortal.linkFAQ'), t('userTicketPortal.linkPrivacy'), t('userTicketPortal.linkTerms'), t('userTicketPortal.linkReportSecurity')].map((item) => (
                      <li key={item}>
                         <a href="#" className="hover:text-indigo-400 transition-colors flex items-center gap-2 group">
                            <FiShield size={16} className="opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -663,11 +682,11 @@ export default function UserTicketPortal() {
 
             {/* Contact */}
             <div>
-               <h4 className="text-white font-bold mb-6 text-lg">تواصل معنا</h4>
+               <h4 className="text-white font-bold mb-6 text-lg">{t('userTicketPortal.contactUs')}</h4>
                <div className="space-y-4 text-sm">
                   <div className="flex items-start gap-3">
                      <FiMapPin className="text-indigo-500 mt-1 shrink-0" size={18} />
-                     <span>المملكة العربية السعودية، الرياض، حي العليا، برج التقنية</span>
+                     <span>{t('userTicketPortal.address')}</span>
                   </div>
                   <div className="flex items-center gap-3">
                      <FiBriefcase className="text-indigo-500 shrink-0" size={18} />
@@ -683,10 +702,10 @@ export default function UserTicketPortal() {
           </div>
           
           <div className="border-t border-slate-800 pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-             <p>© 2026 جميع الحقوق محفوظة لـ شركة الحلول التقنية.</p>
+             <p>{t('userTicketPortal.copyright')}</p>
              <div className="flex items-center gap-6">
-                <a href="#" className="hover:text-white transition-colors">سياسة الخصوصية</a>
-                <a href="#" className="hover:text-white transition-colors">شروط الاستخدام</a>
+                <a href="#" className="hover:text-white transition-colors">{t('userTicketPortal.linkPrivacy')}</a>
+                <a href="#" className="hover:text-white transition-colors">{t('userTicketPortal.linkTerms')}</a>
              </div>
           </div>
         </div>

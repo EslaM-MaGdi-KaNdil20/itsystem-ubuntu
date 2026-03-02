@@ -9,6 +9,7 @@ import {
 } from 'react-icons/fi';
 import { apiGet, apiPost, apiPut, apiDelete } from '../utils/api';
 import { toast } from 'react-hot-toast';
+import { useLang } from '../contexts/LanguageContext';
 
 const Tickets = () => {
   const [tickets, setTickets] = useState([]);
@@ -41,29 +42,32 @@ const Tickets = () => {
     device_id: ''
   });
 
+  const { t, lang } = useLang();
+  const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
+
   const categories = [
-    { value: 'general', label: 'عام', icon: '📋' },
-    { value: 'hardware', label: 'أجهزة', icon: '💻' },
-    { value: 'software', label: 'برامج', icon: '💿' },
-    { value: 'network', label: 'شبكات', icon: '🌐' },
-    { value: 'email', label: 'بريد إلكتروني', icon: '📧' },
-    { value: 'printer', label: 'طابعات', icon: '🖨️' },
-    { value: 'access', label: 'صلاحيات', icon: '🔐' },
-    { value: 'other', label: 'أخرى', icon: '📌' }
+    { value: 'general', label: t('tickets.cat_general'), icon: '📋' },
+    { value: 'hardware', label: t('tickets.cat_hardware'), icon: '💻' },
+    { value: 'software', label: t('tickets.cat_software'), icon: '💿' },
+    { value: 'network', label: t('tickets.cat_network'), icon: '🌐' },
+    { value: 'email', label: t('tickets.cat_email'), icon: '📧' },
+    { value: 'printer', label: t('tickets.cat_printer'), icon: '🖨️' },
+    { value: 'access', label: t('tickets.cat_access'), icon: '🔐' },
+    { value: 'other', label: t('tickets.cat_other'), icon: '📌' }
   ];
 
   const priorities = [
-    { value: 'low', label: 'منخفضة', color: 'bg-gray-100 text-gray-700' },
-    { value: 'medium', label: 'متوسطة', color: 'bg-blue-100 text-blue-700' },
-    { value: 'high', label: 'عالية', color: 'bg-orange-100 text-orange-700' },
-    { value: 'urgent', label: 'عاجلة', color: 'bg-red-100 text-red-700' }
+    { value: 'low', label: t('tickets.low'), color: 'bg-gray-100 text-gray-700' },
+    { value: 'medium', label: t('tickets.medium'), color: 'bg-blue-100 text-blue-700' },
+    { value: 'high', label: t('tickets.high'), color: 'bg-orange-100 text-orange-700' },
+    { value: 'urgent', label: t('tickets.urgent'), color: 'bg-red-100 text-red-700' }
   ];
 
   const statuses = [
-    { value: 'new', label: 'جديد', color: 'bg-blue-100 text-blue-700', icon: FiAlertCircle },
-    { value: 'in_progress', label: 'قيد التنفيذ', color: 'bg-yellow-100 text-yellow-700', icon: FiLoader },
-    { value: 'resolved', label: 'تم الحل', color: 'bg-green-100 text-green-700', icon: FiCheckCircle },
-    { value: 'closed', label: 'مغلق', color: 'bg-gray-100 text-gray-700', icon: FiCheckCircle }
+    { value: 'new', label: t('tickets.status_new'), color: 'bg-blue-100 text-blue-700', icon: FiAlertCircle },
+    { value: 'in_progress', label: t('tickets.status_in_progress'), color: 'bg-yellow-100 text-yellow-700', icon: FiLoader },
+    { value: 'resolved', label: t('tickets.status_resolved'), color: 'bg-green-100 text-green-700', icon: FiCheckCircle },
+    { value: 'closed', label: t('tickets.status_closed'), color: 'bg-gray-100 text-gray-700', icon: FiCheckCircle }
   ];
 
   useEffect(() => {
@@ -145,11 +149,11 @@ const Tickets = () => {
         setSelectedTicket(data);
         setShowDetailModal(true);
       } else {
-        toast.error('لم يتم العثور على بيانات الطلب');
+        toast.error(t('tickets.ticket_not_found'));
       }
     } catch (error) {
       console.error('Error fetching ticket:', error);
-      toast.error('حدث خطأ في جلب تفاصيل الطلب');
+      toast.error(t('tickets.error_fetching'));
     }
   };
 
@@ -171,16 +175,16 @@ const Tickets = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!confirm('هل أنت متأكد من حذف هذا الطلب؟')) return;
+    if (!confirm(t('tickets.confirm_delete_ticket'))) return;
     try {
       await apiDelete(`/tickets/${id}`);
-      toast.success('تم حذف الطلب بنجاح');
+      toast.success(t('tickets.deleted_success'));
       fetchTickets();
       fetchStats();
       setShowDetailModal(false);
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ في حذف الطلب');
+      toast.error(t('tickets.error_deleting'));
     }
   };
 
@@ -190,14 +194,14 @@ const Tickets = () => {
         assigned_to: userId,
         assigned_to_name: userName
       });
-      toast.success(`تم إسناد الطلب إلى ${userName}`);
+      toast.success(t('tickets.assigned_success').replace('{name}', userName));
       fetchTickets();
       if (selectedTicket?.id === ticketId) {
         fetchTicketDetails(ticketId);
       }
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ في إسناد الطلب');
+      toast.error(t('tickets.error_assigning'));
     }
   };
 
@@ -207,8 +211,8 @@ const Tickets = () => {
         status: newStatus,
         resolution
       });
-      const statusLabels = { new: 'جديد', in_progress: 'قيد التنفيذ', resolved: 'تم الحل', closed: 'مغلق' };
-      toast.success(`تم تغيير الحالة إلى: ${statusLabels[newStatus]}`);
+      const statusLabels = { new: t('tickets.status_new'), in_progress: t('tickets.status_in_progress'), resolved: t('tickets.status_resolved'), closed: t('tickets.status_closed') };
+      toast.success(t('tickets.status_changed').replace('{status}', statusLabels[newStatus]));
       fetchTickets();
       fetchStats();
       if (selectedTicket?.id === ticketId) {
@@ -216,7 +220,7 @@ const Tickets = () => {
       }
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ في تغيير الحالة');
+      toast.error(t('tickets.error_status'));
     }
   };
 
@@ -226,12 +230,12 @@ const Tickets = () => {
       await apiPost(`/tickets/${selectedTicket.id}/comments`, {
         comment: newComment
       });
-      toast.success('تم إضافة التعليق');
+      toast.success(t('tickets.comment_added'));
       setNewComment('');
       fetchTicketDetails(selectedTicket.id);
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ في إضافة التعليق');
+      toast.error(t('tickets.error_comment'));
     }
   };
 
@@ -290,7 +294,7 @@ const Tickets = () => {
 
   const formatDate = (date) => {
     if (!date) return '-';
-    return new Date(date).toLocaleDateString('ar-SA', {
+    return new Date(date).toLocaleDateString(locale, {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -306,7 +310,7 @@ const Tickets = () => {
         <div className="flex items-center gap-3">
           <div>
             <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-              نظام الطلبات
+              {t('tickets.page_title')}
               <motion.span
                 animate={{ scale: [1, 1.2, 1], opacity: [1, 0.7, 1] }}
                 transition={{ repeat: Infinity, duration: 2 }}
@@ -316,7 +320,7 @@ const Tickets = () => {
                 Live
               </motion.span>
             </h1>
-            <p className="text-gray-500 text-sm mt-1">إدارة ومتابعة طلبات الدعم الفني • تحديث تلقائي كل 10 ثواني</p>
+            <p className="text-gray-500 text-sm mt-1">{t('tickets.page_subtitle')}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -325,7 +329,7 @@ const Tickets = () => {
             whileTap={{ scale: 0.95 }}
             onClick={() => { fetchTickets(); fetchStats(); }}
             className="p-3 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-100 transition-colors shadow-sm border border-blue-100"
-            title="تحديث البيانات"
+            title={t('tickets.refresh_data')}
           >
             <FiRefreshCw className="w-5 h-5" />
           </motion.button>
@@ -346,7 +350,7 @@ const Tickets = () => {
               </div>
               <div>
                 <p className="text-2xl font-bold text-gray-800">{stats.new_count}</p>
-                <p className="text-xs text-gray-500">جديد</p>
+                <p className="text-xs text-gray-500">{t('tickets.stat_new')}</p>
               </div>
             </div>
           </motion.div>
@@ -363,7 +367,7 @@ const Tickets = () => {
               </div>
               <div>
                 <p className="text-2xl font-bold text-gray-800">{stats.in_progress_count}</p>
-                <p className="text-xs text-gray-500">قيد التنفيذ</p>
+                <p className="text-xs text-gray-500">{t('tickets.stat_in_progress')}</p>
               </div>
             </div>
           </motion.div>
@@ -380,7 +384,7 @@ const Tickets = () => {
               </div>
               <div>
                 <p className="text-2xl font-bold text-gray-800">{stats.resolved_count}</p>
-                <p className="text-xs text-gray-500">تم الحل</p>
+                <p className="text-xs text-gray-500">{t('tickets.stat_resolved')}</p>
               </div>
             </div>
           </motion.div>
@@ -397,7 +401,7 @@ const Tickets = () => {
               </div>
               <div>
                 <p className="text-2xl font-bold text-gray-800">{stats.urgent_open || 0}</p>
-                <p className="text-xs text-gray-500">عاجل</p>
+                <p className="text-xs text-gray-500">{t('tickets.stat_urgent')}</p>
               </div>
             </div>
           </motion.div>
@@ -414,7 +418,7 @@ const Tickets = () => {
               </div>
               <div>
                 <p className="text-2xl font-bold text-gray-800">{stats.today_count}</p>
-                <p className="text-xs text-gray-500">اليوم</p>
+                <p className="text-xs text-gray-500">{t('tickets.stat_today')}</p>
               </div>
             </div>
           </motion.div>
@@ -431,7 +435,7 @@ const Tickets = () => {
               </div>
               <div>
                 <p className="text-2xl font-bold text-gray-800">{stats.total}</p>
-                <p className="text-xs text-gray-500">الإجمالي</p>
+                <p className="text-xs text-gray-500">{t('tickets.stat_total')}</p>
               </div>
             </div>
           </motion.div>
@@ -446,7 +450,7 @@ const Tickets = () => {
               <FiSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
                 type="text"
-                placeholder="بحث برقم الطلب أو العنوان..."
+                placeholder={t('tickets.search_placeholder')}
                 value={filters.search}
                 onChange={(e) => setFilters({ ...filters, search: e.target.value })}
                 className="w-full pr-10 pl-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -459,7 +463,7 @@ const Tickets = () => {
             onChange={(e) => setFilters({ ...filters, status: e.target.value })}
             className="px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500"
           >
-            <option value="">كل الحالات</option>
+            <option value="">{t('tickets.all_statuses')}</option>
             {statuses.map(s => (
               <option key={s.value} value={s.value}>{s.label}</option>
             ))}
@@ -470,7 +474,7 @@ const Tickets = () => {
             onChange={(e) => setFilters({ ...filters, priority: e.target.value })}
             className="px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500"
           >
-            <option value="">كل الأولويات</option>
+            <option value="">{t('tickets.all_priorities')}</option>
             {priorities.map(p => (
               <option key={p.value} value={p.value}>{p.label}</option>
             ))}
@@ -481,7 +485,7 @@ const Tickets = () => {
             onChange={(e) => setFilters({ ...filters, category: e.target.value })}
             className="px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500"
           >
-            <option value="">كل التصنيفات</option>
+            <option value="">{t('tickets.all_categories')}</option>
             {categories.map(c => (
               <option key={c.value} value={c.value}>{c.icon} {c.label}</option>
             ))}
@@ -501,15 +505,15 @@ const Tickets = () => {
         {loading ? (
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-12 text-center">
             <FiLoader className="animate-spin text-4xl text-blue-500 mx-auto mb-4" />
-            <p className="text-gray-500 text-lg">جاري تحميل الطلبات...</p>
+            <p className="text-gray-500 text-lg">{t('tickets.loading_tickets')}</p>
           </div>
         ) : tickets.length === 0 ? (
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-12 text-center">
             <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
               <FiMessageSquare className="text-4xl text-gray-300" />
             </div>
-            <h3 className="text-xl font-bold text-gray-800 mb-2">لا توجد طلبات</h3>
-            <p className="text-gray-500">لم يتم العثور على أي طلبات مطابقة للبحث</p>
+            <h3 className="text-xl font-bold text-gray-800 mb-2">{t('tickets.no_tickets_title')}</h3>
+            <p className="text-gray-500">{t('tickets.no_matching_tickets')}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -566,7 +570,7 @@ const Tickets = () => {
                             {categoryInfo.icon}
                           </div>
                           <div className="flex flex-col">
-                            <span className="text-[10px] text-slate-400 font-medium">التصنيف</span>
+                            <span className="text-[10px] text-slate-400 font-medium">{t('tickets.category_label')}</span>
                             <span className="text-xs text-slate-700 font-bold">{categoryInfo.label}</span>
                           </div>
                        </div>
@@ -576,8 +580,8 @@ const Tickets = () => {
                             <FiUser />
                           </div>
                           <div className="flex flex-col">
-                            <span className="text-[10px] text-slate-400 font-medium">مقدم الطلب</span>
-                            <span className="text-xs text-slate-700 font-bold truncate max-w-[80px]">{ticket.requester_name || 'غير محدد'}</span>
+                            <span className="text-[10px] text-slate-400 font-medium">{t('tickets.requester_label')}</span>
+                            <span className="text-xs text-slate-700 font-bold truncate max-w-[80px]">{ticket.requester_name || t('tickets.not_specified')}</span>
                           </div>
                        </div>
                     </div>
@@ -595,9 +599,9 @@ const Tickets = () => {
                           <div className="flex items-center gap-1.5 bg-red-50 border border-red-200 rounded-lg px-3 py-1.5 mb-2">
                             <FiAlertTriangle className="text-red-500 w-3.5 h-3.5 shrink-0" />
                             <span className="text-[10px] font-bold text-red-600">
-                              تجاوز SLA {isResponseBreached && !ticket.first_response_at ? '(استجابة)' : '(حل)'}
+                              {t('tickets.sla_breached')} {isResponseBreached && !ticket.first_response_at ? t('tickets.sla_response') : t('tickets.sla_resolution')}
                             </span>
-                            {isEscalated && <span className="text-[10px] font-bold text-amber-600 mr-1">⬆ تم التصعيد</span>}
+                            {isEscalated && <span className="text-[10px] font-bold text-amber-600 mr-1">{t('tickets.escalated')}</span>}
                           </div>
                         );
                       }
@@ -608,7 +612,7 @@ const Tickets = () => {
                           <div className="flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5 mb-2">
                             <FiClock className="text-amber-500 w-3.5 h-3.5 shrink-0 animate-pulse" />
                             <span className="text-[10px] font-bold text-amber-600">
-                              متبقي {Math.round(minLeft)} دقيقة {!ticket.first_response_at && responseLeft != null ? 'للاستجابة' : 'للحل'}
+                              {!ticket.first_response_at && responseLeft != null ? t('tickets.minutes_left_response').replace('{min}', Math.round(minLeft)) : t('tickets.minutes_left_resolution').replace('{min}', Math.round(minLeft))}
                             </span>
                           </div>
                         );
@@ -630,7 +634,7 @@ const Tickets = () => {
                             </div>
                           ) : (
                              <span className="text-xs text-slate-400 flex items-center gap-1 bg-slate-50 px-2 py-1 rounded-md">
-                               <FiUserCheck className="w-3 h-3" /> غير مسند
+                               <FiUserCheck className="w-3 h-3" /> {t('tickets.not_assigned')}
                              </span>
                           )}
                           
@@ -653,7 +657,7 @@ const Tickets = () => {
                            group-hover:translate-x-0
                         "
                       >
-                        عرض و تحكم <FiEdit2 className="w-3 h-3" />
+                        {t('tickets.view_control')} <FiEdit2 className="w-3 h-3" />
                       </button>
                     </div>
                   </div>
@@ -683,7 +687,7 @@ const Tickets = () => {
               <div className="p-6 border-b border-gray-100">
                 <div className="flex items-center justify-between">
                   <h2 className="text-xl font-bold text-gray-800">
-                    {editMode ? 'تعديل الطلب' : 'طلب جديد'}
+                    {editMode ? t('tickets.edit_ticket') : t('tickets.new_ticket_form')}
                   </h2>
                   <button
                     onClick={() => setShowModal(false)}
@@ -698,7 +702,7 @@ const Tickets = () => {
                 {/* Title */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    عنوان الطلب <span className="text-red-500">*</span>
+                    {t('tickets.ticket_title_label')} <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text"
@@ -706,28 +710,28 @@ const Tickets = () => {
                     value={formData.title}
                     onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                     className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500"
-                    placeholder="مثال: الكمبيوتر لا يعمل"
+                    placeholder={t('tickets.ticket_title_placeholder')}
                   />
                 </div>
 
                 {/* Description */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    وصف المشكلة
+                    {t('tickets.description_label')}
                   </label>
                   <textarea
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                     rows={3}
                     className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500"
-                    placeholder="اشرح المشكلة بالتفصيل..."
+                    placeholder={t('tickets.description_placeholder')}
                   />
                 </div>
 
                 {/* Category & Priority */}
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">التصنيف</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('tickets.category')}</label>
                     <select
                       value={formData.category}
                       onChange={(e) => setFormData({ ...formData, category: e.target.value })}
@@ -739,7 +743,7 @@ const Tickets = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">الأولوية</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('tickets.priority')}</label>
                     <select
                       value={formData.priority}
                       onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
@@ -754,19 +758,19 @@ const Tickets = () => {
 
                 {/* Requester Selection */}
                 <div className="border-t border-gray-100 pt-4">
-                  <h3 className="font-medium text-gray-800 mb-3">بيانات مقدم الطلب</h3>
+                  <h3 className="font-medium text-gray-800 mb-3">{t('tickets.requester_info')}</h3>
                   
                   <div className="mb-3">
-                    <label className="block text-sm font-medium text-gray-700 mb-1">اختيار موظف</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('tickets.select_employee')}</label>
                     <select
                       value={formData.requester_id}
                       onChange={(e) => handleEmployeeSelect(e.target.value)}
                       className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500"
                     >
-                      <option value="">-- اختر موظف أو أدخل البيانات يدوياً --</option>
+                      <option value="">{t('tickets.select_employee_placeholder')}</option>
                       {employees.map(emp => (
                         <option key={emp.id} value={emp.id}>
-                          {emp.full_name} - {emp.department_name || 'بدون قسم'}
+                          {emp.full_name} - {emp.department_name || t('tickets.no_department')}
                         </option>
                       ))}
                     </select>
@@ -774,7 +778,7 @@ const Tickets = () => {
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">الاسم</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">{t('tickets.name_label')}</label>
                       <input
                         type="text"
                         value={formData.requester_name}
@@ -783,7 +787,7 @@ const Tickets = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">القسم</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">{t('tickets.department_label')}</label>
                       <input
                         type="text"
                         value={formData.requester_department}
@@ -792,7 +796,7 @@ const Tickets = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">البريد الإلكتروني</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">{t('tickets.email_label')}</label>
                       <input
                         type="email"
                         value={formData.requester_email}
@@ -801,7 +805,7 @@ const Tickets = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">رقم الهاتف</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">{t('tickets.phone_label')}</label>
                       <input
                         type="tel"
                         value={formData.requester_phone}
@@ -814,13 +818,13 @@ const Tickets = () => {
 
                 {/* Device Selection */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">الجهاز المرتبط (اختياري)</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('tickets.device_optional')}</label>
                   <select
                     value={formData.device_id}
                     onChange={(e) => setFormData({ ...formData, device_id: e.target.value })}
                     className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500"
                   >
-                    <option value="">-- بدون جهاز --</option>
+                    <option value="">{t('tickets.no_device')}</option>
                     {devices.map(device => (
                       <option key={device.id} value={device.id}>
                         {device.name} - {device.serial_number}
@@ -835,14 +839,14 @@ const Tickets = () => {
                     type="submit"
                     className="flex-1 bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition-colors"
                   >
-                    {editMode ? 'حفظ التعديلات' : 'إنشاء الطلب'}
+                    {editMode ? t('tickets.save_changes') : t('tickets.create_ticket')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowModal(false)}
                     className="px-6 py-2 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
                   >
-                    إلغاء
+                    {t('tickets.cancel')}
                   </button>
                 </div>
               </form>
@@ -886,15 +890,15 @@ const Tickets = () => {
                     <button
                       onClick={() => handleDelete(selectedTicket.id)}
                       className="flex items-center gap-2 px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg transition-colors text-sm font-semibold border border-red-200 hover:border-red-300"
-                      title="حذف الطلب نهائياً"
+                      title={t('tickets.delete_ticket_title')}
                     >
                       <FiTrash2 className="w-4 h-4" />
-                      <span>حذف الطلب</span>
+                      <span>{t('tickets.delete_ticket')}</span>
                     </button>
                     <button
                       onClick={() => setShowDetailModal(false)}
                       className="p-2 hover:bg-gray-100 rounded-lg text-gray-600"
-                      title="إغلاق"
+                      title={t('common.close')}
                     >
                       <FiX className="w-5 h-5" />
                     </button>
@@ -907,16 +911,16 @@ const Tickets = () => {
                 <div className="col-span-2 space-y-6">
                   {/* Description */}
                   <div>
-                    <h3 className="font-medium text-gray-800 mb-2">الوصف</h3>
+                    <h3 className="font-medium text-gray-800 mb-2">{t('tickets.description_heading')}</h3>
                     <p className="text-gray-600 bg-gray-50 rounded-lg p-4">
-                      {selectedTicket.description || 'لا يوجد وصف'}
+                      {selectedTicket.description || t('tickets.no_description')}
                     </p>
                   </div>
 
                   {/* Resolution */}
                   {selectedTicket.resolution && (
                     <div>
-                      <h3 className="font-medium text-gray-800 mb-2">الحل</h3>
+                      <h3 className="font-medium text-gray-800 mb-2">{t('tickets.solution')}</h3>
                       <p className="text-gray-600 bg-green-50 rounded-lg p-4 border border-green-100">
                         {selectedTicket.resolution}
                       </p>
@@ -925,7 +929,7 @@ const Tickets = () => {
 
                   {/* Status Actions */}
                   <div className="bg-yellow-50 border-2 border-yellow-200 rounded-lg p-4">
-                    <h3 className="font-bold text-gray-800 mb-3 text-lg">⚡ تغيير حالة الطلب</h3>
+                    <h3 className="font-bold text-gray-800 mb-3 text-lg">{t('tickets.change_status')}</h3>
                     <div className="grid grid-cols-2 gap-2">
                       {statuses.map(s => {
                         const StatusIcon = s.icon;
@@ -950,7 +954,7 @@ const Tickets = () => {
 
                   {/* Comments */}
                   <div>
-                    <h3 className="font-medium text-gray-800 mb-3">التعليقات</h3>
+                    <h3 className="font-medium text-gray-800 mb-3">{t('tickets.comments')}</h3>
                     <div className="space-y-3 mb-4">
                       {selectedTicket.comments?.length > 0 ? (
                         selectedTicket.comments.map((comment) => (
@@ -966,7 +970,7 @@ const Tickets = () => {
                           </div>
                         ))
                       ) : (
-                        <p className="text-gray-400 text-sm">لا توجد تعليقات</p>
+                        <p className="text-gray-400 text-sm">{t('tickets.no_comments')}</p>
                       )}
                     </div>
 
@@ -976,17 +980,17 @@ const Tickets = () => {
                         type="text"
                         value={newComment}
                         onChange={(e) => setNewComment(e.target.value)}
-                        placeholder="💬 اكتب تعليقك هنا..."
+                        placeholder={t('tickets.comment_placeholder')}
                         className="flex-1 px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-medium"
                         onKeyPress={(e) => e.key === 'Enter' && handleAddComment()}
                       />
                       <button
                         onClick={handleAddComment}
                         className="px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg hover:from-blue-700 hover:to-blue-800 font-bold shadow-md hover:shadow-lg transition-all flex items-center gap-2"
-                        title="إرسال التعليق"
+                        title={t('tickets.send_comment')}
                       >
                         <FiSend className="w-4 h-4" />
-                        <span>إرسال</span>
+                        <span>{t('tickets.send')}</span>
                       </button>
                     </div>
                   </div>
@@ -996,11 +1000,11 @@ const Tickets = () => {
                 <div className="space-y-4">
                   {/* Requester Info */}
                   <div className="bg-gray-50 rounded-lg p-4">
-                    <h4 className="font-medium text-gray-800 mb-3">مقدم الطلب</h4>
+                    <h4 className="font-medium text-gray-800 mb-3">{t('tickets.requester_label')}</h4>
                     <div className="space-y-2 text-sm">
                       <div className="flex items-center gap-2">
                         <FiUser className="text-gray-400" />
-                        <span>{selectedTicket.requester_name || 'غير محدد'}</span>
+                        <span>{selectedTicket.requester_name || t('tickets.not_specified')}</span>
                       </div>
                       {selectedTicket.requester_department && (
                         <div className="flex items-center gap-2">
@@ -1027,7 +1031,7 @@ const Tickets = () => {
                   <div className="bg-blue-50 border-2 border-blue-200 rounded-lg p-4">
                     <h4 className="font-bold text-gray-800 mb-3 text-base flex items-center gap-2">
                       <FiUserCheck className="w-5 h-5 text-blue-600" />
-                      👤 إسناد الطلب
+                      {t('tickets.assign_ticket')}
                     </h4>
                     <select
                       value={selectedTicket.assigned_to || ''}
@@ -1039,7 +1043,7 @@ const Tickets = () => {
                       }}
                       className="w-full px-3 py-2.5 border-2 border-blue-300 rounded-lg text-sm font-medium bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
                     >
-                      <option value="">-- اختر موظف IT --</option>
+                      <option value="">{t('tickets.select_it_user')}</option>
                       {itUsers.map(user => (
                         <option key={user.id} value={user.id}>{user.full_name}</option>
                       ))}
@@ -1047,7 +1051,7 @@ const Tickets = () => {
                     {selectedTicket.assigned_to_name && (
                       <div className="mt-3 p-2 bg-white rounded border border-blue-200">
                         <p className="text-sm text-gray-600">
-                          معين لـ: <strong className="text-blue-600">{selectedTicket.assigned_to_name}</strong>
+                          {t('tickets.assigned_to_label')} <strong className="text-blue-600">{selectedTicket.assigned_to_name}</strong>
                         </p>
                       </div>
                     )}
@@ -1056,7 +1060,7 @@ const Tickets = () => {
                   {/* Device */}
                   {selectedTicket.device_name && (
                     <div className="bg-gray-50 rounded-lg p-4">
-                      <h4 className="font-medium text-gray-800 mb-3">الجهاز</h4>
+                      <h4 className="font-medium text-gray-800 mb-3">{t('tickets.device_heading')}</h4>
                       <div className="flex items-center gap-2 text-sm">
                         <FiMonitor className="text-gray-400" />
                         <span>{selectedTicket.device_name}</span>
@@ -1073,37 +1077,37 @@ const Tickets = () => {
                   {selectedTicket.sla_policy_id && (
                     <div className={`rounded-lg p-4 border ${selectedTicket.response_breached || selectedTicket.resolution_breached ? 'bg-red-50 border-red-200' : selectedTicket.escalated ? 'bg-amber-50 border-amber-200' : 'bg-emerald-50 border-emerald-200'}`}>
                       <h4 className="font-medium text-gray-800 mb-3 flex items-center gap-2">
-                        <FiShield className="text-indigo-500" /> حالة SLA
+                        <FiShield className="text-indigo-500" /> {t('tickets.sla_status')}
                       </h4>
                       <div className="space-y-2 text-sm">
                         <div className="flex justify-between items-center">
-                          <span className="text-gray-500">وقت الاستجابة:</span>
+                          <span className="text-gray-500">{t('tickets.response_time')}</span>
                           {selectedTicket.first_response_at ? (
                             <span className={`font-bold ${selectedTicket.response_breached ? 'text-red-600' : 'text-emerald-600'}`}>
-                              {selectedTicket.response_breached ? '❌ تم التجاوز' : '✅ في الوقت'}
+                              {selectedTicket.response_breached ? t('tickets.breached_marker') : t('tickets.on_time_marker')}
                             </span>
                           ) : selectedTicket.response_deadline ? (
                             <span className={`font-bold ${new Date(selectedTicket.response_deadline) < new Date() ? 'text-red-600' : 'text-amber-600'}`}>
-                              {new Date(selectedTicket.response_deadline) < new Date() ? '❌ منتهي' : `⏰ ${new Date(selectedTicket.response_deadline).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}`}
+                              {new Date(selectedTicket.response_deadline) < new Date() ? t('tickets.expired_marker') : `⏰ ${new Date(selectedTicket.response_deadline).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}`}
                             </span>
                           ) : <span>—</span>}
                         </div>
                         <div className="flex justify-between items-center">
-                          <span className="text-gray-500">وقت الحل:</span>
+                          <span className="text-gray-500">{t('tickets.resolution_time')}</span>
                           {selectedTicket.status === 'resolved' || selectedTicket.status === 'closed' ? (
                             <span className={`font-bold ${selectedTicket.resolution_breached ? 'text-red-600' : 'text-emerald-600'}`}>
-                              {selectedTicket.resolution_breached ? '❌ تم التجاوز' : '✅ في الوقت'}
+                              {selectedTicket.resolution_breached ? t('tickets.breached_marker') : t('tickets.on_time_marker')}
                             </span>
                           ) : selectedTicket.resolution_deadline ? (
                             <span className={`font-bold ${new Date(selectedTicket.resolution_deadline) < new Date() ? 'text-red-600' : 'text-blue-600'}`}>
-                              {new Date(selectedTicket.resolution_deadline) < new Date() ? '❌ منتهي' : `⏰ ${new Date(selectedTicket.resolution_deadline).toLocaleString('ar-EG', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`}
+                              {new Date(selectedTicket.resolution_deadline) < new Date() ? t('tickets.expired_marker') : `⏰ ${new Date(selectedTicket.resolution_deadline).toLocaleString(locale, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`}
                             </span>
                           ) : <span>—</span>}
                         </div>
                         {selectedTicket.escalated && (
                           <div className="flex justify-between items-center">
-                            <span className="text-gray-500">التصعيد:</span>
-                            <span className="font-bold text-amber-600">⬆ تم التصعيد</span>
+                            <span className="text-gray-500">{t('tickets.escalation_label')}</span>
+                            <span className="font-bold text-amber-600">{t('tickets.escalated_marker')}</span>
                           </div>
                         )}
                       </div>
@@ -1112,27 +1116,27 @@ const Tickets = () => {
 
                   {/* Dates */}
                   <div className="bg-gray-50 rounded-lg p-4">
-                    <h4 className="font-medium text-gray-800 mb-3">التواريخ</h4>
+                    <h4 className="font-medium text-gray-800 mb-3">{t('tickets.dates_heading')}</h4>
                     <div className="space-y-2 text-sm">
                       <div className="flex justify-between">
-                        <span className="text-gray-500">تم الإنشاء:</span>
+                        <span className="text-gray-500">{t('tickets.created_at')}</span>
                         <span>{formatDate(selectedTicket.created_at)}</span>
                       </div>
                       {selectedTicket.first_response_at && (
                         <div className="flex justify-between">
-                          <span className="text-gray-500">أول استجابة:</span>
+                          <span className="text-gray-500">{t('tickets.first_response_date')}</span>
                           <span>{formatDate(selectedTicket.first_response_at)}</span>
                         </div>
                       )}
                       {selectedTicket.resolved_at && (
                         <div className="flex justify-between">
-                          <span className="text-gray-500">تم الحل:</span>
+                          <span className="text-gray-500">{t('tickets.resolved_at')}</span>
                           <span>{formatDate(selectedTicket.resolved_at)}</span>
                         </div>
                       )}
                       {selectedTicket.closed_at && (
                         <div className="flex justify-between">
-                          <span className="text-gray-500">تم الإغلاق:</span>
+                          <span className="text-gray-500">{t('tickets.closed_at')}</span>
                           <span>{formatDate(selectedTicket.closed_at)}</span>
                         </div>
                       )}

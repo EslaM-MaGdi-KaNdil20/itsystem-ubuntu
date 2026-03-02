@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
+import { useLang } from '../contexts/LanguageContext';
 
 function Categories() {
+  const { t } = useLang();
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -22,7 +24,7 @@ function Categories() {
         setCategories(data.data);
       }
     } catch (error) {
-      toast.error('حدث خطأ في جلب الفئات');
+      toast.error(t('categories.fetchError'));
     } finally {
       setLoading(false);
     }
@@ -38,7 +40,7 @@ function Categories() {
       const data = await response.json();
       
       if (data.success) {
-        toast.success('تم حذف الفئة بنجاح');
+        toast.success(t('categories.deleteSuccess'));
         fetchCategories();
         setShowDeleteModal(false);
         setSelectedCategory(null);
@@ -46,7 +48,7 @@ function Categories() {
         toast.error(data.message);
       }
     } catch (error) {
-      toast.error('حدث خطأ في حذف الفئة');
+      toast.error(t('categories.deleteError'));
     }
   };
 
@@ -56,9 +58,9 @@ function Categories() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-slate-200/60">
         <div>
           <h1 className="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-slate-800 to-slate-600 tracking-tight mb-2">
-            إدارة الفئات
+            {t('categories.title')}
           </h1>
-          <p className="text-slate-500 text-lg font-medium">تنظيم وإدارة فئات المنتجات</p>
+          <p className="text-slate-500 text-lg font-medium">{t('categories.subtitle')}</p>
         </div>
         <button
           onClick={() => setShowAddModal(true)}
@@ -67,7 +69,7 @@ function Categories() {
           <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
           </svg>
-          <span>فئة جديدة</span>
+          <span>{t('categories.newCategory')}</span>
         </button>
       </div>
 
@@ -83,8 +85,8 @@ function Categories() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
             </svg>
           </div>
-          <h3 className="text-xl font-bold text-slate-700 mb-2">لا توجد فئات</h3>
-          <p className="text-slate-500">أضف فئة جديدة للبدء</p>
+          <h3 className="text-xl font-bold text-slate-700 mb-2">{t('categories.noCategories')}</h3>
+          <p className="text-slate-500">{t('categories.addToStart')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -107,7 +109,7 @@ function Categories() {
                       setShowEditModal(true);
                     }}
                     className="p-2 hover:bg-blue-50 text-blue-600 rounded-lg transition-colors"
-                    title="تعديل"
+                    title={t('categories.edit')}
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -119,7 +121,7 @@ function Categories() {
                       setShowDeleteModal(true);
                     }}
                     className="p-2 hover:bg-red-50 text-red-500 rounded-lg transition-colors"
-                    title="حذف"
+                    title={t('categories.delete')}
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -130,11 +132,11 @@ function Categories() {
               
               <h3 className="text-xl font-bold text-slate-800 mb-2">{category.name}</h3>
               <p className="text-slate-500 text-sm mb-4 line-clamp-2">
-                {category.description || 'لا يوجد وصف'}
+                {category.description || t('categories.noDescription')}
               </p>
               
               <div className="flex items-center justify-between pt-4 border-t border-slate-100">
-                <span className="text-sm text-slate-500">المنتجات</span>
+                <span className="text-sm text-slate-500">{t('categories.products')}</span>
                 <span className="px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-sm font-bold">
                   {category.products_count || 0}
                 </span>
@@ -190,9 +192,9 @@ function Categories() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                 </svg>
               </div>
-              <h3 className="text-xl font-bold text-slate-800 text-center mb-2">حذف الفئة</h3>
+              <h3 className="text-xl font-bold text-slate-800 text-center mb-2">{t('categories.deleteTitle')}</h3>
               <p className="text-slate-500 text-center mb-6">
-                هل أنت متأكد من حذف فئة "{selectedCategory.name}"؟
+                {t('categories.deleteConfirm').replace('{name}', selectedCategory.name)}
               </p>
               <div className="flex space-x-3 space-x-reverse">
                 <button
@@ -202,13 +204,13 @@ function Categories() {
                   }}
                   className="flex-1 px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition-colors"
                 >
-                  إلغاء
+                  {t('categories.cancel')}
                 </button>
                 <button
                   onClick={handleDelete}
                   className="flex-1 px-4 py-3 bg-red-500 hover:bg-red-600 text-white rounded-xl font-bold transition-colors"
                 >
-                  حذف
+                  {t('categories.delete')}
                 </button>
               </div>
             </motion.div>
@@ -221,6 +223,7 @@ function Categories() {
 
 // Category Modal (Add/Edit)
 function CategoryModal({ category, onClose, onSuccess }) {
+  const { t } = useLang();
   const [formData, setFormData] = useState({
     name: category?.name || '',
     description: category?.description || ''
@@ -246,13 +249,13 @@ function CategoryModal({ category, onClose, onSuccess }) {
       const data = await response.json();
 
       if (data.success) {
-        toast.success(isEdit ? 'تم تحديث الفئة بنجاح' : 'تم إضافة الفئة بنجاح');
+        toast.success(isEdit ? t('categories.updateSuccess') : t('categories.addSuccess'));
         onSuccess();
       } else {
         toast.error(data.message);
       }
     } catch (error) {
-      toast.error('حدث خطأ');
+      toast.error(t('categories.generalError'));
     } finally {
       setLoading(false);
     }
@@ -275,7 +278,7 @@ function CategoryModal({ category, onClose, onSuccess }) {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
                 </svg>
               </div>
-              <h2 className="text-xl font-bold">{isEdit ? 'تعديل الفئة' : 'فئة جديدة'}</h2>
+              <h2 className="text-xl font-bold">{isEdit ? t('categories.editCategory') : t('categories.newCategoryTitle')}</h2>
             </div>
             <button onClick={onClose} className="p-2 hover:bg-white/10 rounded-lg transition-colors">
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -288,12 +291,12 @@ function CategoryModal({ category, onClose, onSuccess }) {
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
           <div className="space-y-2">
             <label className="text-sm font-bold text-slate-700">
-              اسم الفئة <span className="text-red-500">*</span>
+              {t('categories.categoryName')} <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
               required
-              placeholder="مثال: إلكترونيات"
+              placeholder={t('categories.namePlaceholder')}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:bg-white focus:border-transparent outline-none transition-all"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -301,10 +304,10 @@ function CategoryModal({ category, onClose, onSuccess }) {
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-bold text-slate-700">الوصف</label>
+            <label className="text-sm font-bold text-slate-700">{t('categories.description')}</label>
             <textarea
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:bg-white focus:border-transparent outline-none transition-all min-h-[100px] resize-none"
-              placeholder="وصف مختصر للفئة..."
+              placeholder={t('categories.descPlaceholder')}
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
             ></textarea>
@@ -316,14 +319,14 @@ function CategoryModal({ category, onClose, onSuccess }) {
               onClick={onClose}
               className="flex-1 px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition-colors"
             >
-              إلغاء
+              {t('categories.cancel')}
             </button>
             <button
               type="submit"
               disabled={loading}
               className="flex-1 px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition-colors disabled:opacity-50"
             >
-              {loading ? 'جاري الحفظ...' : (isEdit ? 'تحديث' : 'إضافة')}
+              {loading ? t('categories.saving') : (isEdit ? t('categories.update') : t('categories.add'))}
             </button>
           </div>
         </form>

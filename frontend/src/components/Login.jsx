@@ -2,12 +2,16 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { toast } from 'react-hot-toast';
+import { useTheme } from '../contexts/ThemeContext';
+import { useLang } from '../contexts/LanguageContext';
 
 function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const { darkMode } = useTheme();
+  const { t, lang, toggleLang } = useLang();
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -38,21 +42,21 @@ function Login() {
       if (data.success) {
         localStorage.setItem('token', data.token);
         localStorage.setItem('user', JSON.stringify(data.user));
-        toast.success('تم تسجيل الدخول بنجاح');
+        toast.success(t('auth.login_success'));
         console.log('✅ Login successful, navigating to dashboard...');
         navigate('/dashboard');
       } else {
         if (data.errorType === 'USER_NOT_FOUND') {
-          toast.error('البريد الإلكتروني غير مسجل');
+          toast.error(t('auth.email_not_found'));
         } else if (data.errorType === 'WRONG_PASSWORD') {
-          toast.error('كلمة المرور غير صحيحة');
+          toast.error(t('auth.wrong_password'));
         } else {
-          toast.error(data.message || 'حدث خطأ في تسجيل الدخول');
+          toast.error(data.message || t('auth.login_error'));
         }
       }
     } catch (error) {
       console.error('❌ Login error:', error);
-      toast.error('حدث خطأ في الاتصال بالسيرفر');
+      toast.error(t('auth.server_error'));
     } finally {
       console.log('✅ Login process finished');
       setLoading(false);
@@ -60,7 +64,13 @@ function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+    <div className={`min-h-screen flex items-center justify-center p-4 relative overflow-hidden ${darkMode ? 'bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900' : 'bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50'}`} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+      {/* Language Toggle */}
+      <button onClick={toggleLang}
+        className={`absolute top-4 ${lang === 'ar' ? 'left-4' : 'right-4'} z-20 px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${darkMode ? 'bg-slate-700 text-slate-200 hover:bg-slate-600' : 'bg-white/80 text-slate-600 hover:bg-white'} backdrop-blur-sm border ${darkMode ? 'border-slate-600' : 'border-slate-200'}`}>
+        {lang === 'ar' ? 'EN' : 'عربي'}
+      </button>
+
       {/* Animated Background Blobs */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <motion.div
@@ -70,7 +80,7 @@ function Login() {
             borderRadius: ["30%", "50%", "30%"],
           }}
           transition={{ duration: 20, repeat: Infinity }}
-          className="absolute top-0 left-0 w-96 h-96 bg-gradient-to-br from-blue-300/20 to-cyan-300/20 blur-3xl"
+          className={`absolute top-0 left-0 w-96 h-96 blur-3xl ${darkMode ? 'bg-gradient-to-br from-blue-500/10 to-cyan-500/10' : 'bg-gradient-to-br from-blue-300/20 to-cyan-300/20'}`}
         />
         <motion.div
           animate={{
@@ -79,7 +89,7 @@ function Login() {
             borderRadius: ["40%", "60%", "40%"],
           }}
           transition={{ duration: 25, repeat: Infinity }}
-          className="absolute bottom-0 right-0 w-96 h-96 bg-gradient-to-br from-purple-300/20 to-pink-300/20 blur-3xl"
+          className={`absolute bottom-0 right-0 w-96 h-96 blur-3xl ${darkMode ? 'bg-gradient-to-br from-purple-500/10 to-pink-500/10' : 'bg-gradient-to-br from-purple-300/20 to-pink-300/20'}`}
         />
       </div>
 
@@ -89,7 +99,7 @@ function Login() {
         transition={{ duration: 0.5 }}
         className="w-full max-w-md relative z-10"
       >
-        <div className="bg-white/95 backdrop-blur-xl rounded-3xl border border-slate-200/50 p-8 shadow-2xl shadow-slate-300/50">
+        <div className={`backdrop-blur-xl rounded-3xl border p-8 shadow-2xl ${darkMode ? 'bg-slate-800/95 border-slate-700/50 shadow-slate-900/50' : 'bg-white/95 border-slate-200/50 shadow-slate-300/50'}`}>
           {/* Logo */}
           <div className="flex justify-center mb-8">
             <div className="w-20 h-20 bg-gradient-to-tr from-blue-600 to-cyan-500 rounded-2xl flex items-center justify-center shadow-lg shadow-blue-500/30">
@@ -101,33 +111,33 @@ function Login() {
 
           {/* Title */}
           <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold text-slate-900 mb-2">مرحباً بك</h1>
-            <p className="text-slate-600">سجل دخولك للنظام</p>
+            <h1 className={`text-3xl font-bold mb-2 ${darkMode ? 'text-white' : 'text-slate-900'}`}>{t('auth.welcome')}</h1>
+            <p className={darkMode ? 'text-slate-400' : 'text-slate-600'}>{t('auth.subtitle')}</p>
           </div>
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">البريد الإلكتروني أو اسم المستخدم</label>
+              <label className={`block text-sm font-medium mb-2 ${darkMode ? 'text-slate-300' : 'text-slate-700'}`}>{t('auth.email_or_username')}</label>
               <input
                 type="text"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-white border-2 border-slate-200 text-slate-900 rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
-                placeholder="example@itsystem.com أو اسم المستخدم AD"
+                className={`w-full border-2 rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all ${darkMode ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-400' : 'bg-white border-slate-200 text-slate-900'}`}
+                placeholder={t('auth.email_placeholder')}
                 dir="ltr"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">كلمة المرور</label>
+              <label className={`block text-sm font-medium mb-2 ${darkMode ? 'text-slate-300' : 'text-slate-700'}`}>{t('auth.password')}</label>
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-white border-2 border-slate-200 text-slate-900 rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                className={`w-full border-2 rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all ${darkMode ? 'bg-slate-700 border-slate-600 text-white placeholder-slate-400' : 'bg-white border-slate-200 text-slate-900'}`}
                 placeholder="••••••••"
                 dir="ltr"
               />
@@ -144,18 +154,18 @@ function Login() {
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                   </svg>
-                  <span>جاري تسجيل الدخول...</span>
+                  <span>{t('auth.logging_in')}</span>
                 </span>
               ) : (
-                'تسجيل الدخول'
+                t('auth.login_btn')
               )}
             </button>
           </form>
 
           {/* Demo Accounts */}
-          <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-xl">
-            <p className="text-xs text-slate-600 mb-2 font-semibold">حسابات تجريبية:</p>
-            <div className="text-xs text-slate-600 space-y-1">
+          <div className={`mt-6 p-4 rounded-xl border ${darkMode ? 'bg-blue-900/30 border-blue-800/50' : 'bg-blue-50 border-blue-200'}`}>
+            <p className={`text-xs mb-2 font-semibold ${darkMode ? 'text-slate-300' : 'text-slate-600'}`}>{t('auth.demo_accounts')}</p>
+            <div className={`text-xs space-y-1 ${darkMode ? 'text-slate-400' : 'text-slate-600'}`}>
               <p className="font-mono">super@itsystem.com / Super@123</p>
               <p className="font-mono">admin@itsystem.com / admin123</p>
             </div>

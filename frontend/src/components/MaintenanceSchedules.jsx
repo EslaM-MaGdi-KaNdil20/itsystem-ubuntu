@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
+import { useLang } from '../contexts/LanguageContext';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 const authHeaders = () => ({
@@ -8,15 +9,17 @@ const authHeaders = () => ({
   Authorization: `Bearer ${localStorage.getItem('token')}`,
 });
 
-const dueBadge = (days) => {
-  if (days < 0) return { text: `متأخر ${Math.abs(days)} يوم`, cls: 'bg-red-100 text-red-700' };
-  if (days === 0) return { text: 'اليوم', cls: 'bg-red-100 text-red-700' };
-  if (days <= 7) return { text: `${days} أيام`, cls: 'bg-orange-100 text-orange-700' };
-  if (days <= 30) return { text: `${days} يوم`, cls: 'bg-yellow-100 text-yellow-700' };
-  return { text: `${days} يوم`, cls: 'bg-emerald-100 text-emerald-700' };
+const dueBadge = (days, t) => {
+  if (days < 0) return { text: t('maintSchedules.overdueDays').replace('{n}', Math.abs(days)), cls: 'bg-red-100 text-red-700' };
+  if (days === 0) return { text: t('maintSchedules.today'), cls: 'bg-red-100 text-red-700' };
+  if (days <= 7) return { text: t('maintSchedules.daysPlural').replace('{n}', days), cls: 'bg-orange-100 text-orange-700' };
+  if (days <= 30) return { text: t('maintSchedules.daysSingular').replace('{n}', days), cls: 'bg-yellow-100 text-yellow-700' };
+  return { text: t('maintSchedules.daysSingular').replace('{n}', days), cls: 'bg-emerald-100 text-emerald-700' };
 };
 
 export default function MaintenanceSchedules() {
+  const { t, lang } = useLang();
+  const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
   const [schedules, setSchedules] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -38,7 +41,7 @@ export default function MaintenanceSchedules() {
       const data = await res.json();
       setSchedules(Array.isArray(data) ? data : []);
     } catch (err) {
-      toast.error('خطأ في تحميل جداول الصيانة');
+      toast.error(t('maintSchedules.loadError'));
     } finally {
       setLoading(false);
     }
@@ -61,12 +64,12 @@ export default function MaintenanceSchedules() {
   };
 
   const handleDelete = async (id) => {
-    if (!confirm('هل تريد حذف هذا الجدول؟')) return;
+    if (!confirm(t('maintSchedules.confirmDelete'))) return;
     try {
       await fetch(`${API_URL}/maintenance-schedules/${id}`, { method: 'DELETE', headers: authHeaders() });
-      toast.success('تم الحذف');
+      toast.success(t('maintSchedules.deleted'));
       fetchAll();
-    } catch (_) { toast.error('خطأ في الحذف'); }
+    } catch (_) { toast.error(t('maintSchedules.deleteError')); }
   };
 
   const handleMarkDone = async (id, formData) => {
@@ -77,10 +80,10 @@ export default function MaintenanceSchedules() {
         body: JSON.stringify(formData),
       });
       if (!res.ok) throw new Error();
-      toast.success('تم تسجيل الصيانة وتحديث الموعد القادم');
+      toast.success(t('maintSchedules.markDoneSuccess'));
       setDoneItem(null);
       fetchAll();
-    } catch (_) { toast.error('خطأ في التسجيل'); }
+    } catch (_) { toast.error(t('maintSchedules.markDoneError')); }
   };
 
   const filtered = schedules.filter(s => {
@@ -98,24 +101,24 @@ export default function MaintenanceSchedules() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold text-gray-900">الصيانة الدورية</h1>
-          <p className="text-gray-500 mt-1">جداول الصيانة المنتظمة للأجهزة مع تنبيهات وتتبع تلقائي</p>
+          <h1 className="text-3xl font-extrabold text-gray-900">{t('maintSchedules.pageTitle')}</h1>
+          <p className="text-gray-500 mt-1">{t('maintSchedules.subtitle')}</p>
         </div>
         <button
           onClick={() => { setEditItem(null); setShowModal(true); }}
           className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 text-white rounded-2xl font-semibold hover:bg-indigo-700 transition"
         >
-          + جدول صيانة جديد
+          {t('maintSchedules.newScheduleBtn')}
         </button>
       </div>
 
       {/* Filter Tabs */}
       <div className="flex gap-2 flex-wrap">
         {[
-          { key: 'all', label: 'الكل', count: schedules.filter(s => s.is_active).length },
-          { key: 'overdue', label: 'متأخرة', count: overdueCount, danger: true },
-          { key: 'soon', label: 'قريبًا (14 يوم)', count: soonCount, warn: true },
-          { key: 'inactive', label: 'غير نشطة', count: schedules.filter(s => !s.is_active).length },
+          { key: 'all', label: t('maintSchedules.filterAll'), count: schedules.filter(s => s.is_active).length },
+          { key: 'overdue', label: t('maintSchedules.filterOverdue'), count: overdueCount, danger: true },
+          { key: 'soon', label: t('maintSchedules.filterSoon'), count: soonCount, warn: true },
+          { key: 'inactive', label: t('maintSchedules.filterInactive'), count: schedules.filter(s => !s.is_active).length },
         ].map(f => (
           <button
             key={f.key}
@@ -144,12 +147,12 @@ export default function MaintenanceSchedules() {
       ) : filtered.length === 0 ? (
         <div className="text-center py-16 bg-white rounded-3xl border border-gray-100">
           <div className="text-5xl mb-3">🔧</div>
-          <p className="text-gray-400 font-medium">لا توجد جداول في هذه الفئة</p>
+          <p className="text-gray-400 font-medium">{t('maintSchedules.noSchedules')}</p>
           <button
             onClick={() => { setEditItem(null); setShowModal(true); }}
             className="mt-4 px-4 py-2 bg-indigo-600 text-white rounded-xl text-sm font-semibold"
           >
-            إضافة جدول صيانة
+            {t('maintSchedules.addSchedule')}
           </button>
         </div>
       ) : (
@@ -157,18 +160,18 @@ export default function MaintenanceSchedules() {
           <table className="w-full text-sm">
             <thead className="bg-gray-50 border-b border-gray-100">
               <tr>
-                <th className="text-right py-4 px-5 font-semibold text-gray-500">الجهاز</th>
-                <th className="text-right py-4 px-5 font-semibold text-gray-500">العنوان</th>
-                <th className="text-right py-4 px-5 font-semibold text-gray-500">الفترة</th>
-                <th className="text-right py-4 px-5 font-semibold text-gray-500">آخر صيانة</th>
-                <th className="text-right py-4 px-5 font-semibold text-gray-500">الموعد القادم</th>
-                <th className="text-right py-4 px-5 font-semibold text-gray-500">المسؤول</th>
-                <th className="text-right py-4 px-5 font-semibold text-gray-500">إجراءات</th>
+                <th className="text-right py-4 px-5 font-semibold text-gray-500">{t('maintSchedules.colDevice')}</th>
+                <th className="text-right py-4 px-5 font-semibold text-gray-500">{t('maintSchedules.colTitle')}</th>
+                <th className="text-right py-4 px-5 font-semibold text-gray-500">{t('maintSchedules.colPeriod')}</th>
+                <th className="text-right py-4 px-5 font-semibold text-gray-500">{t('maintSchedules.colLastMaint')}</th>
+                <th className="text-right py-4 px-5 font-semibold text-gray-500">{t('maintSchedules.colNextDue')}</th>
+                <th className="text-right py-4 px-5 font-semibold text-gray-500">{t('maintSchedules.colAssignee')}</th>
+                <th className="text-right py-4 px-5 font-semibold text-gray-500">{t('maintSchedules.colActions')}</th>
               </tr>
             </thead>
             <tbody>
               {filtered.map((s, i) => {
-                const badge = dueBadge(s.days_until_due);
+                const badge = dueBadge(s.days_until_due, t);
                 return (
                   <tr key={s.id} className={`border-b border-gray-50 hover:bg-gray-50/50 transition ${i % 2 === 0 ? '' : 'bg-gray-50/30'}`}>
                     <td className="py-4 px-5">
@@ -181,15 +184,15 @@ export default function MaintenanceSchedules() {
                     </td>
                     <td className="py-4 px-5">
                       <span className="bg-indigo-50 text-indigo-700 px-2 py-1 rounded-lg text-xs font-semibold">
-                        كل {s.interval_days} يوم
+                        {t('maintSchedules.everyXDays').replace('{n}', s.interval_days)}
                       </span>
                     </td>
                     <td className="py-4 px-5 text-gray-500 text-xs">
-                      {s.last_done ? new Date(s.last_done).toLocaleDateString('ar-EG') : '—'}
+                      {s.last_done ? new Date(s.last_done).toLocaleDateString(locale) : '—'}
                     </td>
                     <td className="py-4 px-5">
                       <div className="flex flex-col gap-1">
-                        <span className="text-gray-700 text-xs">{new Date(s.next_due).toLocaleDateString('ar-EG')}</span>
+                        <span className="text-gray-700 text-xs">{new Date(s.next_due).toLocaleDateString(locale)}</span>
                         <span className={`text-xs px-2 py-0.5 rounded-full font-bold w-fit ${badge.cls}`}>{badge.text}</span>
                       </div>
                     </td>
@@ -202,19 +205,19 @@ export default function MaintenanceSchedules() {
                           onClick={() => setDoneItem(s)}
                           className="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-xl text-xs font-semibold hover:bg-emerald-100 transition"
                         >
-                          ✅ تنجز
+                          {t('maintSchedules.btnMarkDone')}
                         </button>
                         <button
                           onClick={() => { setEditItem(s); setShowModal(true); }}
                           className="px-3 py-1.5 bg-indigo-50 text-indigo-700 rounded-xl text-xs font-semibold hover:bg-indigo-100 transition"
                         >
-                          تعديل
+                          {t('maintSchedules.btnEdit')}
                         </button>
                         <button
                           onClick={() => handleDelete(s.id)}
                           className="px-3 py-1.5 bg-red-50 text-red-600 rounded-xl text-xs font-semibold hover:bg-red-100 transition"
                         >
-                          حذف
+                          {t('maintSchedules.btnDelete')}
                         </button>
                       </div>
                     </td>
@@ -255,6 +258,7 @@ export default function MaintenanceSchedules() {
 
 // ── Schedule Create/Edit Modal ────────────────────────────────────────────────
 function ScheduleModal({ item, devices, users, onClose, onSave }) {
+  const { t } = useLang();
   const isEdit = !!item;
   const [form, setForm] = useState({
     device_id: item?.device_id || '',
@@ -283,10 +287,10 @@ function ScheduleModal({ item, devices, users, onClose, onSave }) {
         body: JSON.stringify({ ...form, device_id: parseInt(form.device_id) || undefined, assigned_to: form.assigned_to || null }),
       });
       if (!res.ok) throw new Error();
-      toast.success(isEdit ? 'تم التعديل' : 'تم الإضافة');
+      toast.success(isEdit ? t('maintSchedules.editSuccess') : t('maintSchedules.addSuccess'));
       onSave();
     } catch (_) {
-      toast.error('حدث خطأ');
+      toast.error(t('maintSchedules.error'));
     } finally {
       setSaving(false);
     }
@@ -307,18 +311,18 @@ function ScheduleModal({ item, devices, users, onClose, onSave }) {
         onClick={e => e.stopPropagation()}
       >
         <h2 className="text-2xl font-bold text-gray-900 mb-6">
-          {isEdit ? 'تعديل جدول الصيانة' : 'جدول صيانة جديد'}
+          {isEdit ? t('maintSchedules.editScheduleTitle') : t('maintSchedules.newScheduleTitle')}
         </h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1">الجهاز *</label>
+            <label className="block text-sm font-semibold text-gray-700 mb-1">{t('maintSchedules.deviceRequired')}</label>
             <select
               required
               value={form.device_id}
               onChange={e => setForm(f => ({ ...f, device_id: e.target.value }))}
               className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
-              <option value="">اختر الجهاز...</option>
+              <option value="">{t('maintSchedules.selectDevice')}</option>
               {devices.map(d => (
                 <option key={d.id} value={d.id}>{d.brand} {d.model} — {d.asset_tag}</option>
               ))}
@@ -326,11 +330,11 @@ function ScheduleModal({ item, devices, users, onClose, onSave }) {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1">العنوان *</label>
+            <label className="block text-sm font-semibold text-gray-700 mb-1">{t('maintSchedules.titleRequired')}</label>
             <input
               required
               type="text"
-              placeholder="مثال: صيانة دورية ربع سنوية"
+              placeholder={t('maintSchedules.titlePlaceholder')}
               value={form.title}
               onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
               className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -338,10 +342,10 @@ function ScheduleModal({ item, devices, users, onClose, onSave }) {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1">وصف</label>
+            <label className="block text-sm font-semibold text-gray-700 mb-1">{t('maintSchedules.description')}</label>
             <textarea
               rows={2}
-              placeholder="تفاصيل الصيانة المطلوبة..."
+              placeholder={t('maintSchedules.descPlaceholder')}
               value={form.description}
               onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
               className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
@@ -350,7 +354,7 @@ function ScheduleModal({ item, devices, users, onClose, onSave }) {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">فترة الصيانة (أيام) *</label>
+              <label className="block text-sm font-semibold text-gray-700 mb-1">{t('maintSchedules.intervalDays')}</label>
               <input
                 required
                 type="number"
@@ -361,7 +365,7 @@ function ScheduleModal({ item, devices, users, onClose, onSave }) {
               />
             </div>
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">الموعد القادم *</label>
+              <label className="block text-sm font-semibold text-gray-700 mb-1">{t('maintSchedules.nextDueRequired')}</label>
               <input
                 required
                 type="date"
@@ -374,20 +378,20 @@ function ScheduleModal({ item, devices, users, onClose, onSave }) {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">المسؤول</label>
+              <label className="block text-sm font-semibold text-gray-700 mb-1">{t('maintSchedules.assignee')}</label>
               <select
                 value={form.assigned_to}
                 onChange={e => setForm(f => ({ ...f, assigned_to: e.target.value }))}
                 className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               >
-                <option value="">غير محدد</option>
+                <option value="">{t('maintSchedules.unassigned')}</option>
                 {users.map(u => (
                   <option key={u.id} value={u.id}>{u.full_name}</option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">تنبيه قبل (أيام)</label>
+              <label className="block text-sm font-semibold text-gray-700 mb-1">{t('maintSchedules.notifyBefore')}</label>
               <input
                 type="number"
                 min={1}
@@ -399,7 +403,7 @@ function ScheduleModal({ item, devices, users, onClose, onSave }) {
           </div>
 
           <div className="flex items-center justify-between bg-gray-50 rounded-2xl p-4">
-            <label className="text-sm font-semibold text-gray-700">إنشاء مهمة تلقائياً قبل الموعد</label>
+            <label className="text-sm font-semibold text-gray-700">{t('maintSchedules.autoCreateTask')}</label>
             <button
               type="button"
               onClick={() => setForm(f => ({ ...f, auto_create_task: !f.auto_create_task }))}
@@ -415,14 +419,14 @@ function ScheduleModal({ item, devices, users, onClose, onSave }) {
               disabled={saving}
               className="flex-1 bg-indigo-600 text-white py-3 rounded-2xl font-semibold hover:bg-indigo-700 disabled:opacity-50 transition"
             >
-              {saving ? 'جاري الحفظ...' : isEdit ? 'حفظ التعديلات' : 'إضافة الجدول'}
+              {saving ? t('maintSchedules.saving') : isEdit ? t('maintSchedules.saveChanges') : t('maintSchedules.addScheduleBtn')}
             </button>
             <button
               type="button"
               onClick={onClose}
               className="flex-1 bg-gray-100 text-gray-700 py-3 rounded-2xl font-semibold hover:bg-gray-200 transition"
             >
-              إلغاء
+              {t('maintSchedules.cancel')}
             </button>
           </div>
         </form>
@@ -433,6 +437,7 @@ function ScheduleModal({ item, devices, users, onClose, onSave }) {
 
 // ── Mark Done Modal ───────────────────────────────────────────────────────────
 function MarkDoneModal({ item, onClose, onSave }) {
+  const { t } = useLang();
   const [form, setForm] = useState({
     done_date: new Date().toISOString().split('T')[0],
     notes: '',
@@ -458,18 +463,18 @@ function MarkDoneModal({ item, onClose, onSave }) {
         className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl"
         onClick={e => e.stopPropagation()}
       >
-        <h2 className="text-xl font-bold text-gray-900 mb-2">تسجيل إتمام الصيانة</h2>
+        <h2 className="text-xl font-bold text-gray-900 mb-2">{t('maintSchedules.markDoneTitle')}</h2>
         <p className="text-gray-500 text-sm mb-6">
           {item.device_name} — {item.title}
           <br />
           <span className="text-indigo-600 font-semibold">
-            الموعد القادم سيُحسَب تلقائياً: بعد {item.interval_days} يوم
+            {t('maintSchedules.nextDueAutoCalc').replace('{n}', item.interval_days)}
           </span>
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1">تاريخ الإتمام</label>
+            <label className="block text-sm font-semibold text-gray-700 mb-1">{t('maintSchedules.completionDate')}</label>
             <input
               type="date"
               value={form.done_date}
@@ -479,18 +484,18 @@ function MarkDoneModal({ item, onClose, onSave }) {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1">ملاحظات</label>
+            <label className="block text-sm font-semibold text-gray-700 mb-1">{t('maintSchedules.notes')}</label>
             <textarea
               rows={3}
               value={form.notes}
               onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
-              placeholder="تفاصيل ما تم..."
+              placeholder={t('maintSchedules.notesPlaceholder')}
               className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
             />
           </div>
 
           <div className="flex items-center justify-between bg-gray-50 rounded-2xl p-4">
-            <label className="text-sm font-semibold text-gray-700">إضافة لسجل الصيانة</label>
+            <label className="text-sm font-semibold text-gray-700">{t('maintSchedules.addToRecord')}</label>
             <button
               type="button"
               onClick={() => setForm(f => ({ ...f, create_maintenance_record: !f.create_maintenance_record }))}
@@ -505,14 +510,14 @@ function MarkDoneModal({ item, onClose, onSave }) {
               type="submit"
               className="flex-1 bg-emerald-600 text-white py-3 rounded-2xl font-semibold hover:bg-emerald-700 transition"
             >
-              ✅ تأكيد الإتمام
+              {t('maintSchedules.confirmDone')}
             </button>
             <button
               type="button"
               onClick={onClose}
               className="flex-1 bg-gray-100 text-gray-700 py-3 rounded-2xl font-semibold hover:bg-gray-200 transition"
             >
-              إلغاء
+              {t('maintSchedules.cancel')}
             </button>
           </div>
         </form>

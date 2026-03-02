@@ -1,10 +1,13 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
+import { useLang } from '../../contexts/LanguageContext';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 
 const PasswordVault = () => {
+  const { t, lang } = useLang();
+  const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
   const [passwords, setPasswords] = useState([]);
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -38,7 +41,7 @@ const PasswordVault = () => {
       setPasswords(data);
     } catch (error) {
       console.error('Error:', error);
-      toast.error('فشل في تحميل كلمات المرور');
+      toast.error(t('passwordVault.loadError'));
     } finally {
       setLoading(false);
     }
@@ -76,7 +79,7 @@ const PasswordVault = () => {
       });
 
       if (response.ok) {
-        toast.success(editingPassword ? 'تم تحديث كلمة المرور' : 'تم إضافة كلمة المرور');
+        toast.success(editingPassword ? t('passwordVault.passwordUpdated') : t('passwordVault.passwordAdded'));
         setShowAddModal(false);
         setShowEditModal(false);
         resetForm();
@@ -85,22 +88,22 @@ const PasswordVault = () => {
       }
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ');
+      toast.error(t('passwordVault.error'));
     }
   };
 
   const handleDelete = async (id) => {
-    if (!confirm('هل أنت متأكد من حذف كلمة المرور؟')) return;
+    if (!confirm(t('passwordVault.confirmDelete'))) return;
 
     try {
       const response = await fetch(`${API_URL}/password-vault/${id}`, { method: 'DELETE' });
       if (response.ok) {
-        toast.success('تم حذف كلمة المرور');
+        toast.success(t('passwordVault.passwordDeleted'));
         fetchPasswords();
         fetchStats();
       }
     } catch (error) {
-      toast.error('فشل في الحذف');
+      toast.error(t('passwordVault.deleteFailed'));
     }
   };
 
@@ -110,7 +113,7 @@ const PasswordVault = () => {
 
   const copyToClipboard = (text) => {
     navigator.clipboard.writeText(text);
-    toast.success('تم النسخ!');
+    toast.success(t('passwordVault.copied'));
   };
 
   const toggleFavorite = async (id) => {
@@ -118,7 +121,7 @@ const PasswordVault = () => {
       await fetch(`${API_URL}/password-vault/${id}/favorite`, { method: 'PUT' });
       fetchPasswords();
     } catch (error) {
-      toast.error('فشل في تحديث المفضلة');
+      toast.error(t('passwordVault.favoriteFailed'));
     }
   };
 
@@ -158,27 +161,27 @@ const PasswordVault = () => {
       <Toaster position="top-center" />
       
       <div className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-800 mb-2">🔐 خزنة كلمات المرور</h1>
-        <p className="text-gray-600">إدارة وحفظ كلمات المرور بشكل آمن</p>
+        <h1 className="text-3xl font-bold text-gray-800 mb-2">{t('passwordVault.title')}</h1>
+        <p className="text-gray-600">{t('passwordVault.subtitle')}</p>
       </div>
 
       {stats && (
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg p-6 text-white">
-            <div className="text-sm opacity-90">إجمالي كلمات المرور</div>
+            <div className="text-sm opacity-90">{t('passwordVault.totalPasswords')}</div>
             <div className="text-3xl font-bold mt-2">{stats.total_passwords}</div>
           </motion.div>
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="bg-gradient-to-r from-yellow-500 to-yellow-600 rounded-lg p-6 text-white">
-            <div className="text-sm opacity-90">المفضلة</div>
+            <div className="text-sm opacity-90">{t('passwordVault.favorites')}</div>
             <div className="text-3xl font-bold mt-2">{stats.favorite_passwords}</div>
           </motion.div>
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="bg-gradient-to-r from-purple-500 to-purple-600 rounded-lg p-6 text-white">
-            <div className="text-sm opacity-90">الفئات</div>
+            <div className="text-sm opacity-90">{t('passwordVault.categories')}</div>
             <div className="text-3xl font-bold mt-2">{stats.total_categories}</div>
           </motion.div>
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="bg-gradient-to-r from-green-500 to-green-600 rounded-lg p-6 text-white">
-            <div className="text-sm opacity-90">آخر تحديث</div>
-            <div className="text-lg font-bold mt-2">{stats.last_accessed ? new Date(stats.last_accessed).toLocaleDateString('ar-EG') : '-'}</div>
+            <div className="text-sm opacity-90">{t('passwordVault.lastUpdate')}</div>
+            <div className="text-lg font-bold mt-2">{stats.last_accessed ? new Date(stats.last_accessed).toLocaleDateString(locale) : '-'}</div>
           </motion.div>
         </div>
       )}
@@ -186,13 +189,13 @@ const PasswordVault = () => {
       <div className="bg-white rounded-lg shadow-md p-4 mb-6">
         <div className="flex flex-wrap gap-4 items-center justify-between">
           <div className="flex gap-4">
-            <input type="text" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="بحث..." className="px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500" />
+            <input type="text" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder={t('passwordVault.searchPlaceholder')} className="px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500" />
             <select value={filterCategory} onChange={(e) => setFilterCategory(e.target.value)} className="px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
-              <option value="">كل الفئات</option>
+              <option value="">{t('passwordVault.allCategories')}</option>
               {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
             </select>
           </div>
-          <button onClick={() => setShowAddModal(true)} className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700">+ إضافة كلمة مرور</button>
+          <button onClick={() => setShowAddModal(true)} className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700">{t('passwordVault.addPassword')}</button>
         </div>
       </div>
 
@@ -210,14 +213,14 @@ const PasswordVault = () => {
               
               <div className="space-y-2 mb-4">
                 <div className="flex items-center justify-between bg-gray-50 rounded p-2">
-                  <span className="text-sm text-gray-600">المستخدم:</span>
+                  <span className="text-sm text-gray-600">{t('passwordVault.userLabel')}</span>
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-sm">{item.username}</span>
                     <button onClick={() => copyToClipboard(item.username)} className="text-blue-500 hover:text-blue-700">📋</button>
                   </div>
                 </div>
                 <div className="flex items-center justify-between bg-gray-50 rounded p-2">
-                  <span className="text-sm text-gray-600">كلمة المرور:</span>
+                  <span className="text-sm text-gray-600">{t('passwordVault.passwordLabel')}</span>
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-sm">{visiblePasswords[item.id] ? item.password : '••••••••'}</span>
                     <button onClick={() => togglePasswordVisibility(item.id)} className="text-blue-500 hover:text-blue-700">{visiblePasswords[item.id] ? '🙈' : '👁️'}</button>
@@ -226,15 +229,15 @@ const PasswordVault = () => {
                 </div>
                 {item.url && (
                   <div className="flex items-center justify-between bg-gray-50 rounded p-2">
-                    <span className="text-sm text-gray-600">الرابط:</span>
+                    <span className="text-sm text-gray-600">{t('passwordVault.urlLabel')}</span>
                     <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline text-sm truncate max-w-[150px]">{item.url}</a>
                   </div>
                 )}
               </div>
 
               <div className="flex justify-end gap-2 pt-2 border-t">
-                <button onClick={() => openEditModal(item)} className="text-blue-600 hover:text-blue-800 text-sm">تعديل</button>
-                <button onClick={() => handleDelete(item.id)} className="text-red-600 hover:text-red-800 text-sm">حذف</button>
+                <button onClick={() => openEditModal(item)} className="text-blue-600 hover:text-blue-800 text-sm">{t('passwordVault.edit')}</button>
+                <button onClick={() => handleDelete(item.id)} className="text-red-600 hover:text-red-800 text-sm">{t('passwordVault.delete')}</button>
               </div>
             </motion.div>
           ))}
@@ -245,38 +248,38 @@ const PasswordVault = () => {
         {(showAddModal || showEditModal) && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
             <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} exit={{ scale: 0.9 }} onClick={(e) => e.stopPropagation()} className="bg-white rounded-lg p-6 max-w-md w-full">
-              <h2 className="text-2xl font-bold mb-6">{editingPassword ? 'تعديل' : 'إضافة كلمة مرور'}</h2>
+              <h2 className="text-2xl font-bold mb-6">{editingPassword ? t('passwordVault.editTitle') : t('passwordVault.addTitle')}</h2>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1">العنوان *</label>
+                  <label className="block text-sm font-medium mb-1">{t('passwordVault.titleLabel')}</label>
                   <input type="text" required value={formData.title} onChange={(e) => setFormData({...formData, title: e.target.value})} className="w-full px-4 py-2 border rounded-lg" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">اسم المستخدم *</label>
+                  <label className="block text-sm font-medium mb-1">{t('passwordVault.usernameLabel')}</label>
                   <input type="text" required value={formData.username} onChange={(e) => setFormData({...formData, username: e.target.value})} className="w-full px-4 py-2 border rounded-lg" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">كلمة المرور {!editingPassword && '*'}</label>
-                  <input type="password" required={!editingPassword} value={formData.password} onChange={(e) => setFormData({...formData, password: e.target.value})} className="w-full px-4 py-2 border rounded-lg" placeholder={editingPassword ? 'اتركه فارغ إذا لم تريد التغيير' : ''} />
+                  <label className="block text-sm font-medium mb-1">{t('passwordVault.passwordFieldLabel')} {!editingPassword && '*'}</label>
+                  <input type="password" required={!editingPassword} value={formData.password} onChange={(e) => setFormData({...formData, password: e.target.value})} className="w-full px-4 py-2 border rounded-lg" placeholder={editingPassword ? t('passwordVault.passwordKeepPlaceholder') : ''} />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">الرابط</label>
+                  <label className="block text-sm font-medium mb-1">{t('passwordVault.urlFieldLabel')}</label>
                   <input type="url" value={formData.url} onChange={(e) => setFormData({...formData, url: e.target.value})} className="w-full px-4 py-2 border rounded-lg" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">الفئة</label>
+                  <label className="block text-sm font-medium mb-1">{t('passwordVault.categoryLabel')}</label>
                   <select value={formData.category} onChange={(e) => setFormData({...formData, category: e.target.value})} className="w-full px-4 py-2 border rounded-lg">
-                    <option value="">اختر الفئة</option>
+                    <option value="">{t('passwordVault.selectCategory')}</option>
                     {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">ملاحظات</label>
+                  <label className="block text-sm font-medium mb-1">{t('passwordVault.notesLabel')}</label>
                   <textarea value={formData.notes} onChange={(e) => setFormData({...formData, notes: e.target.value})} className="w-full px-4 py-2 border rounded-lg" rows="2" />
                 </div>
                 <div className="flex justify-end gap-4 mt-6">
-                  <button type="button" onClick={() => { setShowAddModal(false); setShowEditModal(false); resetForm(); }} className="px-6 py-2 border rounded-lg">إلغاء</button>
-                  <button type="submit" className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">{editingPassword ? 'تحديث' : 'إضافة'}</button>
+                  <button type="button" onClick={() => { setShowAddModal(false); setShowEditModal(false); resetForm(); }} className="px-6 py-2 border rounded-lg">{t('passwordVault.cancel')}</button>
+                  <button type="submit" className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">{editingPassword ? t('passwordVault.update') : t('passwordVault.add')}</button>
                 </div>
               </form>
             </motion.div>

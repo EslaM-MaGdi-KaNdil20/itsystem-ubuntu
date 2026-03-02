@@ -1,13 +1,14 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
+import { useLang } from '../contexts/LanguageContext';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 
-const STATUS_MAP = {
-  available:   { label: 'متاح',       color: '#16a34a', bg: '#dcfce7' },
-  assigned:    { label: 'مُسلَّم',      color: '#2563eb', bg: '#dbeafe' },
-  maintenance: { label: 'صيانة',      color: '#d97706', bg: '#fef9c3' },
-  retired:     { label: 'خارج الخدمة', color: '#6b7280', bg: '#f3f4f6' },
+const STATUS_KEYS = {
+  available:   { key: 'devicePublic.statusAvailable', color: '#16a34a', bg: '#dcfce7' },
+  assigned:    { key: 'devicePublic.statusAssigned',  color: '#2563eb', bg: '#dbeafe' },
+  maintenance: { key: 'devicePublic.statusMaintenance', color: '#d97706', bg: '#fef9c3' },
+  retired:     { key: 'devicePublic.statusRetired',   color: '#6b7280', bg: '#f3f4f6' },
 };
 
 const TYPE_COLORS = {
@@ -16,11 +17,13 @@ const TYPE_COLORS = {
 };
 const TYPE_LABELS = {
   windows: 'Windows', office: 'Microsoft Office', server: 'Server',
-  antivirus: 'Antivirus', cad: 'CAD/Design', erp: 'ERP', other: 'أخرى',
+  antivirus: 'Antivirus', cad: 'CAD/Design', erp: 'ERP', other: 'Other',
 };
 
 export default function DevicePublicPage() {
   const { id } = useParams();
+  const { t, lang } = useLang();
+  const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
   const [device, setDevice] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -41,15 +44,15 @@ export default function DevicePublicPage() {
   if (error || !device) return (
     <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center">
       <div className="text-6xl mb-4">❌</div>
-      <h1 className="text-xl font-bold text-slate-800">الجهاز غير موجود</h1>
-      <p className="text-slate-500 mt-2 text-sm">تأكد من رقم الجهاز أو تواصل مع قسم IT</p>
+      <h1 className="text-xl font-bold text-slate-800">{t('devicePublic.deviceNotFound')}</h1>
+      <p className="text-slate-500 mt-2 text-sm">{t('devicePublic.checkDeviceId')}</p>
     </div>
   );
 
-  const status = STATUS_MAP[device.status] || STATUS_MAP.available;
+  const status = STATUS_KEYS[device.status] || STATUS_KEYS.available;
 
   return (
-    <div className="min-h-screen bg-slate-50" dir="rtl">
+    <div className="min-h-screen bg-slate-50" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       {/* Header */}
       <div className="bg-gradient-to-l from-indigo-700 to-slate-900 text-white px-5 pt-10 pb-6">
         <div className="flex items-center gap-3 mb-4">
@@ -72,7 +75,7 @@ export default function DevicePublicPage() {
           )}
           <span className="px-3 py-1 rounded-full text-xs font-bold"
             style={{ background: status.bg, color: status.color }}>
-            {status.label}
+            {t(status.key)}
           </span>
           <span className="bg-white/15 backdrop-blur px-3 py-1 rounded-full text-xs">
             {device.device_type_ar}
@@ -83,18 +86,18 @@ export default function DevicePublicPage() {
       <div className="px-4 py-5 space-y-4 max-w-lg mx-auto">
 
         {/* Device Info */}
-        <Section title="بيانات الجهاز" icon="🖥️">
-          <Row label="الماركة / الموديل" value={`${device.brand} ${device.model}`} />
+        <Section title={t('devicePublic.deviceInfo')} icon="🖥️">
+          <Row label={t('devicePublic.brandModel')} value={`${device.brand} ${device.model}`} />
           {device.serial_number && <Row label="Serial Number" value={device.serial_number} mono />}
           {device.asset_tag    && <Row label="Asset Tag"      value={device.asset_tag}     mono />}
-          {device.location     && <Row label="الموقع"         value={device.location} />}
+          {device.location     && <Row label={t('devicePublic.location')}         value={device.location} />}
           {device.purchase_date && (
-            <Row label="تاريخ الشراء" value={new Date(device.purchase_date).toLocaleDateString('ar-EG')} />
+            <Row label={t('devicePublic.purchaseDate')} value={new Date(device.purchase_date).toLocaleDateString(locale)} />
           )}
           {device.warranty_end && (
             <Row
-              label="نهاية الضمان"
-              value={new Date(device.warranty_end).toLocaleDateString('ar-EG')}
+              label={t('devicePublic.warrantyEnd')}
+              value={new Date(device.warranty_end).toLocaleDateString(locale)}
               highlight={new Date(device.warranty_end) < new Date() ? 'red' : new Date(device.warranty_end) < new Date(Date.now() + 30*24*60*60*1000) ? 'orange' : null}
             />
           )}
@@ -102,22 +105,22 @@ export default function DevicePublicPage() {
 
         {/* Current Assignment */}
         {device.current_assignment ? (
-          <Section title="المستلم الحالي" icon="👤" accentColor="#2563eb">
-            <Row label="الاسم"         value={device.current_assignment.employee_name} bold />
-            {device.current_assignment.job_title      && <Row label="المسمى الوظيفي" value={device.current_assignment.job_title} />}
-            {device.current_assignment.department_name && <Row label="القسم"          value={device.current_assignment.department_name} />}
+          <Section title={t('devicePublic.currentAssignee')} icon="👤" accentColor="#2563eb">
+            <Row label={t('devicePublic.name')}         value={device.current_assignment.employee_name} bold />
+            {device.current_assignment.job_title      && <Row label={t('devicePublic.jobTitle')} value={device.current_assignment.job_title} />}
+            {device.current_assignment.department_name && <Row label={t('devicePublic.dept')}          value={device.current_assignment.department_name} />}
             {device.current_assignment.windows_username && <Row label="Windows User"  value={device.current_assignment.windows_username} mono />}
-            <Row label="تاريخ الاستلام" value={new Date(device.current_assignment.assigned_date).toLocaleDateString('ar-EG')} />
+            <Row label={t('devicePublic.receiveDate')} value={new Date(device.current_assignment.assigned_date).toLocaleDateString(locale)} />
           </Section>
         ) : (
-          <Section title="المستلم الحالي" icon="👤" accentColor="#16a34a">
-            <p className="text-sm text-slate-500 py-1">الجهاز غير مُسلَّم حالياً</p>
+          <Section title={t('devicePublic.currentAssignee')} icon="👤" accentColor="#16a34a">
+            <p className="text-sm text-slate-500 py-1">{t('devicePublic.notAssigned')}</p>
           </Section>
         )}
 
         {/* Licenses */}
         {device.licenses?.length > 0 && (
-          <Section title={`الليسنز المُركَّبة (${device.licenses.length})`} icon="🔑" accentColor="#7c3aed">
+          <Section title={t('devicePublic.installedLicenses').replace('{count}', device.licenses.length)} icon="🔑" accentColor="#7c3aed">
             <div className="space-y-2 pt-1">
               {device.licenses.map((lic, i) => (
                 <div key={i} className="flex items-center gap-3 bg-slate-50 rounded-xl p-3 border border-slate-100">
@@ -140,14 +143,14 @@ export default function DevicePublicPage() {
 
         {/* Recent Maintenance */}
         {device.recent_maintenance?.length > 0 && (
-          <Section title="آخر الصيانات" icon="🔧" accentColor="#d97706">
+          <Section title={t('devicePublic.recentMaintenance')} icon="🔧" accentColor="#d97706">
             <div className="space-y-2 pt-1">
               {device.recent_maintenance.map((m, i) => (
                 <div key={i} className="flex items-center gap-3">
                   <span className={`w-2 h-2 rounded-full shrink-0 ${m.status === 'completed' ? 'bg-green-500' : 'bg-amber-500'}`} />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-slate-700 truncate">{m.description || m.type}</p>
-                    <p className="text-xs text-slate-400">{m.start_date ? new Date(m.start_date).toLocaleDateString('ar-EG') : ''}</p>
+                    <p className="text-xs text-slate-400">{m.start_date ? new Date(m.start_date).toLocaleDateString(locale) : ''}</p>
                   </div>
                 </div>
               ))}
@@ -157,14 +160,14 @@ export default function DevicePublicPage() {
 
         {/* Notes */}
         {device.notes && (
-          <Section title="ملاحظات" icon="📝">
+          <Section title={t('devicePublic.notes')} icon="📝">
             <p className="text-sm text-slate-600 leading-relaxed">{device.notes}</p>
           </Section>
         )}
 
         {/* Footer */}
         <div className="text-center py-4 text-xs text-slate-300">
-          <p>نظام إدارة أصول تقنية المعلومات</p>
+          <p>{t('devicePublic.itAssetSystem')}</p>
           <p className="mt-0.5 font-mono">Device ID: {device.id}</p>
         </div>
       </div>

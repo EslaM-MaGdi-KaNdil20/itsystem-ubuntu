@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
 import { apiGet, apiPost, apiPut } from '../utils/api';
 import ADDepartmentsTab from './ITManagement/ADDepartmentsTab';
+import { useLang } from '../contexts/LanguageContext';
 import {
   FiServer, FiUsers, FiRefreshCw, FiSearch, FiCheck,
   FiX, FiLink, FiUserPlus, FiSettings, FiActivity,
@@ -15,6 +16,8 @@ import {
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 
 export default function ActiveDirectory() {
+  const { t, lang } = useLang();
+  const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
   const [activeTab, setActiveTab] = useState('config');
   const [loading, setLoading] = useState(false);
 
@@ -88,7 +91,7 @@ export default function ActiveDirectory() {
       setAdUsers(data.users || []);
       setDepartments(data.departments || []);
     } catch (e) {
-      toast.error('خطأ في جلب المستخدمين');
+      toast.error(t('activeDirectory.errorFetchUsers'));
     } finally { setLoading(false); }
   }, [searchTerm, departmentFilter, syncFilter, enabledFilter]);
 
@@ -132,16 +135,16 @@ export default function ActiveDirectory() {
   // Save config
   const handleSaveConfig = async () => {
     if (!config.domain_name || !config.server_url || !config.base_dn || !config.bind_dn) {
-      toast.error('يرجى ملء جميع الحقول الأساسية');
+      toast.error(t('activeDirectory.fillRequiredFields'));
       return;
     }
     setSaving(true);
     try {
       await apiPost('/ad/config', config);
-      toast.success('تم حفظ الإعدادات بنجاح');
+      toast.success(t('activeDirectory.configSaved'));
       setConfigured(true);
     } catch (e) {
-      toast.error(e.message || 'خطأ في حفظ الإعدادات');
+      toast.error(e.message || t('activeDirectory.errorSaveConfig'));
     } finally { setSaving(false); }
   };
 
@@ -152,7 +155,7 @@ export default function ActiveDirectory() {
       const data = await apiPost('/ad/test-connection', config);
       toast.success(data.message, { duration: 5000 });
     } catch (e) {
-      toast.error(e.message || 'فشل الاتصال', { duration: 5000 });
+      toast.error(e.message || t('activeDirectory.connectionFailed'), { duration: 5000 });
     } finally { setTesting(false); }
   };
 
@@ -161,11 +164,11 @@ export default function ActiveDirectory() {
     setSyncing(true);
     try {
       const data = await apiPost('/ad/sync');
-      toast.success(`${data.message} — جديد: ${data.stats.new}, محدث: ${data.stats.updated}`, { duration: 5000 });
+      toast.success(`${data.message} — ${t('activeDirectory.logNew')}: ${data.stats.new}, ${t('activeDirectory.logUpdated')}: ${data.stats.updated}`, { duration: 5000 });
       fetchUsers();
       fetchStats();
     } catch (e) {
-      toast.error(e.message || 'خطأ في المزامنة');
+      toast.error(e.message || t('activeDirectory.syncError'));
     } finally { setSyncing(false); }
   };
 
@@ -183,7 +186,7 @@ export default function ActiveDirectory() {
 
   // Bulk create users
   const handleBulkCreateUsers = async () => {
-    if (selectedUsers.length === 0) { toast.error('يرجى اختيار مستخدمين أولاً'); return; }
+    if (selectedUsers.length === 0) { toast.error(t('activeDirectory.selectUsersFirst')); return; }
     setBulkProcessing(true);
     try {
       const data = await apiPost('/ad/bulk-create-users', {
@@ -197,13 +200,13 @@ export default function ActiveDirectory() {
       fetchUsers();
       fetchStats();
     } catch (e) {
-      toast.error(e.message || 'خطأ');
+      toast.error(e.message || t('activeDirectory.error'));
     } finally { setBulkProcessing(false); }
   };
 
   // Bulk create employees
   const handleBulkCreateEmployees = async () => {
-    if (selectedUsers.length === 0) { toast.error('يرجى اختيار مستخدمين أولاً'); return; }
+    if (selectedUsers.length === 0) { toast.error(t('activeDirectory.selectUsersFirst')); return; }
     setBulkProcessing(true);
     try {
       const data = await apiPost('/ad/bulk-create-employees', { ad_user_ids: selectedUsers });
@@ -213,7 +216,7 @@ export default function ActiveDirectory() {
       fetchUsers();
       fetchStats();
     } catch (e) {
-      toast.error(e.message || 'خطأ');
+      toast.error(e.message || t('activeDirectory.error'));
     } finally { setBulkProcessing(false); }
   };
 
@@ -224,7 +227,7 @@ export default function ActiveDirectory() {
       toast.success(data.message);
       fetchUsers();
       fetchStats();
-    } catch (e) { toast.error(e.message || 'خطأ'); }
+    } catch (e) { toast.error(e.message || t('activeDirectory.error')); }
   };
 
   const handleCreateEmployee = async (adUserId) => {
@@ -234,7 +237,7 @@ export default function ActiveDirectory() {
       const data = await apiGet(`/ad/preview-employee/${adUserId}`);
       setPreviewData({ ...data, ad_user_id: adUserId });
     } catch (e) {
-      toast.error(e.message || 'خطأ في جلب بيانات المعاينة');
+      toast.error(e.message || t('activeDirectory.previewError'));
     } finally {
       setPreviewLoading(false);
     }
@@ -249,13 +252,13 @@ export default function ActiveDirectory() {
       const empName = previewData.ad_user.display_name;
       
       // Build rich custom toast
-      toast.custom((t) => (
-        <div className={`${t.visible ? 'animate-enter' : 'animate-leave'} max-w-sm w-full bg-white shadow-2xl rounded-2xl pointer-events-auto border overflow-hidden`}>
+      toast.custom((toastRef) => (
+        <div className={`${toastRef.visible ? 'animate-enter' : 'animate-leave'} max-w-sm w-full bg-white shadow-2xl rounded-2xl pointer-events-auto border overflow-hidden`}>
           <div className={`px-4 py-3 ${isLink ? 'bg-gradient-to-r from-amber-500 to-orange-500' : 'bg-gradient-to-r from-emerald-500 to-teal-500'} text-white`}>
             <div className="flex items-center gap-2">
               <span className="text-xl">{isLink ? '🔗' : '✅'}</span>
               <div>
-                <p className="font-bold text-sm">{isLink ? 'تم الربط بنجاح' : 'تم إنشاء الموظف'}</p>
+                <p className="font-bold text-sm">{isLink ? t('activeDirectory.linkedSuccess') : t('activeDirectory.employeeCreated')}</p>
                 <p className="text-xs opacity-90">{empName}</p>
               </div>
             </div>
@@ -264,21 +267,21 @@ export default function ActiveDirectory() {
             {data.department && (
               <div className="flex items-center gap-2 text-sm">
                 <span className="w-6 h-6 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-xs">🏢</span>
-                <span className="text-gray-500">القسم:</span>
+                <span className="text-gray-500">{t('activeDirectory.departmentLabel')}</span>
                 <span className="font-semibold text-gray-800">{data.department}</span>
               </div>
             )}
             {data.autoLinked?.fingerprint && (
               <div className="flex items-center gap-2 text-sm">
                 <span className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-xs font-bold">{data.autoLinked.fingerprint.id}</span>
-                <span className="text-gray-500">البصمة:</span>
+                <span className="text-gray-500">{t('activeDirectory.fingerprintLabel')}</span>
                 <span className="font-semibold text-gray-800">{data.autoLinked.fingerprint.name || data.autoLinked.fingerprint.id}</span>
               </div>
             )}
             {data.autoLinked?.email && (
               <div className="flex items-center gap-2 text-sm">
                 <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs">📧</span>
-                <span className="text-gray-500">الإيميل:</span>
+                <span className="text-gray-500">{t('activeDirectory.emailLabel')}</span>
                 <span className="font-semibold text-gray-800 text-xs" dir="ltr">{data.autoLinked.email}</span>
               </div>
             )}
@@ -286,17 +289,17 @@ export default function ActiveDirectory() {
               <p className="text-sm text-gray-500">{data.message}</p>
             )}
           </div>
-          <button onClick={() => toast.dismiss(t.id)} className="w-full py-2 text-xs text-gray-400 hover:text-gray-600 hover:bg-gray-50 border-t transition-colors">
-            إغلاق
+          <button onClick={() => toast.dismiss(toastRef.id)} className="w-full py-2 text-xs text-gray-400 hover:text-gray-600 hover:bg-gray-50 border-t transition-colors">
+            {t('activeDirectory.closeBtn')}
           </button>
         </div>
-      ), { duration: 6000 });
+      ), { duration: 8000 });
 
       setPreviewData(null);
       fetchUsers();
       fetchStats();
     } catch (e) {
-      toast.error(e.message || 'خطأ');
+      toast.error(e.message || t('activeDirectory.error'));
     } finally {
       setCreatingEmployee(false);
     }
@@ -305,10 +308,10 @@ export default function ActiveDirectory() {
   const handleUnlink = async (adUserId, type) => {
     try {
       await apiPut(`/ad/unlink/${adUserId}`, { type });
-      toast.success('تم فك الربط');
+      toast.success(t('activeDirectory.unlinkSuccess'));
       fetchUsers();
       fetchStats();
-    } catch (e) { toast.error(e.message || 'خطأ'); }
+    } catch (e) { toast.error(e.message || t('activeDirectory.error')); }
   };
 
   const handleFetchOUs = async () => {
@@ -316,9 +319,9 @@ export default function ActiveDirectory() {
     try {
       const data = await apiGet('/ad/fetch-ous');
       setOusList(data.ous || []);
-      toast.success(`تم جلب ${data.count} OU من الـ AD`);
+      toast.success(t('activeDirectory.fetchedOUs').replace('{count}', data.count));
     } catch (e) {
-      toast.error(e.message || 'خطأ في جلب OUs');
+      toast.error(e.message || t('activeDirectory.errorFetchOUs'));
     } finally { setFetchingOUs(false); }
   };
 
@@ -327,14 +330,14 @@ export default function ActiveDirectory() {
     try {
       const data = await apiGet('/ad/fetch-groups');
       setGroupsList(data.groups || []);
-      toast.success(`تم جلب ${data.count} Group من الـ AD`);
+      toast.success(t('activeDirectory.fetchedGroups').replace('{count}', data.count));
     } catch (e) {
-      toast.error(e.message || 'خطأ في جلب Groups');
+      toast.error(e.message || t('activeDirectory.errorFetchGroups'));
     } finally { setFetchingGroups(false); }
   };
 
   const handleSyncAsDepts = async (items) => {
-    if (items.length === 0) { toast.error('اختر عناصر أولاً'); return; }
+    if (items.length === 0) { toast.error(t('activeDirectory.selectItemsFirst')); return; }
     setSyncingDepts(true);
     try {
       const data = await apiPost('/ad/sync-as-departments', { items });
@@ -343,20 +346,20 @@ export default function ActiveDirectory() {
       setSelectedGroups([]);
       fetchSyncedDepts();
     } catch (e) {
-      toast.error(e.message || 'خطأ في المزامنة');
+      toast.error(e.message || t('activeDirectory.syncError'));
     } finally { setSyncingDepts(false); }
   };
 
   const tabs = [
-    { id: 'overview', label: 'نظرة عامة', icon: FiActivity },
-    { id: 'config', label: 'الإعدادات', icon: FiSettings },
-    { id: 'users', label: 'مستخدمين AD', icon: FiUsers },
-    { id: 'departments', label: 'الأقسام & Groups', icon: FiDatabase },
-    { id: 'logs', label: 'سجل المزامنة', icon: FiClock },
+    { id: 'overview', label: t('activeDirectory.tabOverview'), icon: FiActivity },
+    { id: 'config', label: t('activeDirectory.tabConfig'), icon: FiSettings },
+    { id: 'users', label: t('activeDirectory.tabUsers'), icon: FiUsers },
+    { id: 'departments', label: t('activeDirectory.tabDepartments'), icon: FiDatabase },
+    { id: 'logs', label: t('activeDirectory.tabLogs'), icon: FiClock },
   ];
 
   return (
-    <div className="p-4 md:p-6 max-w-7xl mx-auto" dir="rtl">
+    <div className="p-4 md:p-6 max-w-7xl mx-auto" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       <Toaster position="top-center" />
 
       {/* Header */}
@@ -367,7 +370,7 @@ export default function ActiveDirectory() {
           </div>
           <div>
             <h1 className="text-2xl font-bold text-gray-800">Active Directory</h1>
-            <p className="text-gray-500 text-sm">إدارة وربط مستخدمين الدومين بالنظام</p>
+            <p className="text-gray-500 text-sm">{t('activeDirectory.pageSubtitle')}</p>
           </div>
         </div>
       </div>
@@ -402,10 +405,10 @@ export default function ActiveDirectory() {
                 <div className="w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4">
                   <FiServer className="w-10 h-10 text-blue-400" />
                 </div>
-                <h3 className="text-xl font-bold text-gray-800 mb-2">لم يتم المزامنة بعد</h3>
-                <p className="text-gray-500 mb-6">قم بإعداد اتصال Active Directory ثم اضغط "مزامنة" لجلب المستخدمين</p>
+                <h3 className="text-xl font-bold text-gray-800 mb-2">{t('activeDirectory.noSyncYet')}</h3>
+                <p className="text-gray-500 mb-6">{t('activeDirectory.noSyncDesc')}</p>
                 <button onClick={() => setActiveTab('config')} className="px-6 py-3 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 transition-colors">
-                  إعداد الاتصال
+                  {t('activeDirectory.setupConnection')}
                 </button>
               </div>
             ) : (
@@ -413,10 +416,10 @@ export default function ActiveDirectory() {
                 {/* Stats Cards */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   {[
-                    { label: 'إجمالي مستخدمين AD', value: stats.total, icon: FiUsers, color: 'blue', gradient: 'from-blue-500 to-blue-600' },
-                    { label: 'حسابات مفعلة', value: stats.enabled, icon: FiCheckCircle, color: 'emerald', gradient: 'from-emerald-500 to-emerald-600' },
-                    { label: 'مربوطين بالنظام', value: stats.syncedUsers, icon: FiLink, color: 'purple', gradient: 'from-purple-500 to-purple-600' },
-                    { label: 'مربوطين كموظفين', value: stats.syncedEmployees, icon: FiBriefcase, color: 'amber', gradient: 'from-amber-500 to-amber-600' },
+                    { label: t('activeDirectory.totalAdUsers'), value: stats.total, icon: FiUsers, color: 'blue', gradient: 'from-blue-500 to-blue-600' },
+                    { label: t('activeDirectory.enabledAccounts'), value: stats.enabled, icon: FiCheckCircle, color: 'emerald', gradient: 'from-emerald-500 to-emerald-600' },
+                    { label: t('activeDirectory.linkedToSystem'), value: stats.syncedUsers, icon: FiLink, color: 'purple', gradient: 'from-purple-500 to-purple-600' },
+                    { label: t('activeDirectory.linkedAsEmployees'), value: stats.syncedEmployees, icon: FiBriefcase, color: 'amber', gradient: 'from-amber-500 to-amber-600' },
                   ].map((card, i) => (
                     <motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}
                       className="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
@@ -435,22 +438,22 @@ export default function ActiveDirectory() {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
                     <div className="flex items-center gap-2 mb-3 text-gray-700 font-bold">
-                      <FiDatabase className="text-blue-500" /> معلومات المزامنة
+                      <FiDatabase className="text-blue-500" /> {t('activeDirectory.syncInfo')}
                     </div>
                     <div className="space-y-2 text-sm">
-                      <div className="flex justify-between"><span className="text-gray-500">آخر مزامنة:</span><span className="font-medium">{stats.lastSync ? new Date(stats.lastSync).toLocaleString('ar-EG') : 'لم تتم بعد'}</span></div>
-                      <div className="flex justify-between"><span className="text-gray-500">الحالة:</span><span className={`font-bold ${stats.lastSyncStatus === 'success' ? 'text-emerald-600' : 'text-amber-600'}`}>{stats.lastSyncStatus === 'success' ? '✅ ناجحة' : stats.lastSyncStatus || '—'}</span></div>
-                      <div className="flex justify-between"><span className="text-gray-500">أقسام AD:</span><span className="font-medium">{stats.departments}</span></div>
+                      <div className="flex justify-between"><span className="text-gray-500">{t('activeDirectory.lastSync')}</span><span className="font-medium">{stats.lastSync ? new Date(stats.lastSync).toLocaleString(locale) : t('activeDirectory.notSyncedYet')}</span></div>
+                      <div className="flex justify-between"><span className="text-gray-500">{t('activeDirectory.statusLabel')}</span><span className={`font-bold ${stats.lastSyncStatus === 'success' ? 'text-emerald-600' : 'text-amber-600'}`}>{stats.lastSyncStatus === 'success' ? t('activeDirectory.syncStatusSuccess') : stats.lastSyncStatus || '—'}</span></div>
+                      <div className="flex justify-between"><span className="text-gray-500">{t('activeDirectory.adDepartments')}</span><span className="font-medium">{stats.departments}</span></div>
                     </div>
                   </div>
 
                   <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
                     <div className="flex items-center gap-2 mb-3 text-gray-700 font-bold">
-                      <FiUserPlus className="text-purple-500" /> حالة الربط
+                      <FiUserPlus className="text-purple-500" /> {t('activeDirectory.linkStatus')}
                     </div>
                     <div className="space-y-2 text-sm">
-                      <div className="flex justify-between"><span className="text-gray-500">غير مربوطين كيوزر:</span><span className="font-bold text-amber-600">{stats.unsyncedUsers}</span></div>
-                      <div className="flex justify-between"><span className="text-gray-500">حسابات معطلة:</span><span className="font-bold text-red-600">{stats.disabled}</span></div>
+                      <div className="flex justify-between"><span className="text-gray-500">{t('activeDirectory.unlinkedUsers')}</span><span className="font-bold text-amber-600">{stats.unsyncedUsers}</span></div>
+                      <div className="flex justify-between"><span className="text-gray-500">{t('activeDirectory.disabledAccounts')}</span><span className="font-bold text-red-600">{stats.disabled}</span></div>
                     </div>
                   </div>
 
@@ -458,11 +461,11 @@ export default function ActiveDirectory() {
                     <button onClick={handleSync} disabled={syncing}
                       className="w-full py-3 bg-gradient-to-r from-blue-600 to-cyan-500 text-white rounded-lg font-bold hover:shadow-lg transition-all disabled:opacity-50 flex items-center justify-center gap-2">
                       <FiRefreshCw className={syncing ? 'animate-spin' : ''} />
-                      {syncing ? 'جاري المزامنة...' : 'مزامنة الآن'}
+                      {syncing ? t('activeDirectory.syncing') : t('activeDirectory.syncNow')}
                     </button>
                     <button onClick={() => setActiveTab('users')}
                       className="w-full py-3 bg-gray-100 text-gray-700 rounded-lg font-bold hover:bg-gray-200 transition-all flex items-center justify-center gap-2">
-                      <FiUsers /> عرض المستخدمين
+                      <FiUsers /> {t('activeDirectory.viewUsers')}
                     </button>
                   </div>
                 </div>
@@ -480,8 +483,8 @@ export default function ActiveDirectory() {
                   <FiSettings className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <h2 className="text-lg font-bold text-gray-800">إعدادات الاتصال بـ Active Directory</h2>
-                  <p className="text-sm text-gray-500">أدخل بيانات الدومين كونترولر للربط</p>
+                  <h2 className="text-lg font-bold text-gray-800">{t('activeDirectory.configTitle')}</h2>
+                  <p className="text-sm text-gray-500">{t('activeDirectory.configSubtitle')}</p>
                 </div>
               </div>
 
@@ -489,20 +492,20 @@ export default function ActiveDirectory() {
                 {/* Domain Name */}
                 <div>
                   <label className="block text-sm font-bold text-gray-700 mb-1.5">
-                    <FiGlobe className="inline ml-1 text-blue-500" /> اسم الدومين
+                    <FiGlobe className="inline ml-1 text-blue-500" /> {t('activeDirectory.domainName')}
                   </label>
                   <input type="text" value={config.domain_name} onChange={e => setConfig({ ...config, domain_name: e.target.value })}
                     placeholder="example.local" className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
-                  <p className="text-xs text-gray-400 mt-1">مثال: company.local أو domain.com</p>
+                  <p className="text-xs text-gray-400 mt-1">{t('activeDirectory.domainHint')}</p>
                 </div>
 
                 {/* Server URL */}
                 <div>
                   <label className="block text-sm font-bold text-gray-700 mb-1.5">
-                    <FiServer className="inline ml-1 text-blue-500" /> عنوان السيرفر (IP أو Hostname)
+                    <FiServer className="inline ml-1 text-blue-500" /> {t('activeDirectory.serverUrl')}
                   </label>
                   <input type="text" value={config.server_url} onChange={e => setConfig({ ...config, server_url: e.target.value })}
-                    placeholder="192.168.1.10 أو dc.example.local" className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
+                    placeholder={lang === 'ar' ? '192.168.1.10 أو dc.example.local' : '192.168.1.10 or dc.example.local'} className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
                 </div>
 
                 {/* Base DN */}
@@ -512,23 +515,23 @@ export default function ActiveDirectory() {
                   </label>
                   <input type="text" value={config.base_dn} onChange={e => setConfig({ ...config, base_dn: e.target.value })}
                     placeholder="DC=example,DC=local" className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono text-sm" />
-                  <p className="text-xs text-gray-400 mt-1">مثال: DC=company,DC=local</p>
+                  <p className="text-xs text-gray-400 mt-1">{lang === 'ar' ? 'مثال: DC=company,DC=local' : 'Example: DC=company,DC=local'}</p>
                 </div>
 
                 {/* Bind DN */}
                 <div>
                   <label className="block text-sm font-bold text-gray-700 mb-1.5">
-                    <FiUser className="inline ml-1 text-blue-500" /> Bind DN (حساب الربط)
+                    <FiUser className="inline ml-1 text-blue-500" /> {t('activeDirectory.bindDnLabel')}
                   </label>
                   <input type="text" value={config.bind_dn} onChange={e => setConfig({ ...config, bind_dn: e.target.value })}
                     placeholder="CN=Admin,CN=Users,DC=example,DC=local" className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono text-sm" />
-                  <p className="text-xs text-gray-400 mt-1">أو: admin@example.local</p>
+                  <p className="text-xs text-gray-400 mt-1">{t('activeDirectory.bindDnHint')}</p>
                 </div>
 
                 {/* Bind Password */}
                 <div>
                   <label className="block text-sm font-bold text-gray-700 mb-1.5">
-                    <FiLock className="inline ml-1 text-blue-500" /> كلمة مرور حساب الربط
+                    <FiLock className="inline ml-1 text-blue-500" /> {t('activeDirectory.bindPassword')}
                   </label>
                   <input type="password" value={config.bind_password} onChange={e => setConfig({ ...config, bind_password: e.target.value })}
                     placeholder="••••••••" className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
@@ -536,7 +539,7 @@ export default function ActiveDirectory() {
 
                 {/* Port */}
                 <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-1.5">المنفذ (Port)</label>
+                  <label className="block text-sm font-bold text-gray-700 mb-1.5">{t('activeDirectory.portLabel')}</label>
                   <input type="number" value={config.port} onChange={e => setConfig({ ...config, port: parseInt(e.target.value) })}
                     className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
                 </div>
@@ -547,13 +550,13 @@ export default function ActiveDirectory() {
                     <input type="checkbox" checked={config.use_ssl} onChange={e => setConfig({ ...config, use_ssl: e.target.checked, port: e.target.checked ? 636 : 389 })} className="sr-only peer" />
                     <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-100 rounded-full peer peer-checked:after:translate-x-full peer-checked:bg-blue-600 after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
                   </label>
-                  <span className="text-sm font-bold text-gray-700">استخدام SSL (LDAPS)</span>
+                  <span className="text-sm font-bold text-gray-700">{t('activeDirectory.useSSL')}</span>
                 </div>
 
                 {/* Search Filter */}
                 <div className="md:col-span-2">
                   <label className="block text-sm font-bold text-gray-700 mb-1.5">
-                    <FiFilter className="inline ml-1 text-blue-500" /> فلتر البحث (Search Filter)
+                    <FiFilter className="inline ml-1 text-blue-500" /> {t('activeDirectory.searchFilter')}
                   </label>
                   <input type="text" value={config.search_filter} onChange={e => setConfig({ ...config, search_filter: e.target.value })}
                     className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono text-sm" />
@@ -563,7 +566,7 @@ export default function ActiveDirectory() {
               {/* Auto-sync settings */}
               <div className="mt-6 pt-6 border-t">
                 <h3 className="font-bold text-gray-800 mb-4 flex items-center gap-2">
-                  <FiZap className="text-amber-500" /> إعدادات متقدمة
+                  <FiZap className="text-amber-500" /> {t('activeDirectory.advancedSettings')}
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="flex items-center gap-3">
@@ -571,7 +574,7 @@ export default function ActiveDirectory() {
                       <input type="checkbox" checked={config.auto_create_users} onChange={e => setConfig({ ...config, auto_create_users: e.target.checked })} className="sr-only peer" />
                       <div className="w-11 h-6 bg-gray-200 peer-focus:ring-4 peer-focus:ring-blue-100 rounded-full peer peer-checked:after:translate-x-full peer-checked:bg-blue-600 after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
                     </label>
-                    <span className="text-sm font-medium text-gray-700">إنشاء يوزر تلقائي عند تسجيل الدخول عبر AD</span>
+                    <span className="text-sm font-medium text-gray-700">{t('activeDirectory.autoCreateUser')}</span>
                   </div>
 
                   <div className="flex items-center gap-3">
@@ -579,16 +582,16 @@ export default function ActiveDirectory() {
                       <input type="checkbox" checked={config.sync_employees} onChange={e => setConfig({ ...config, sync_employees: e.target.checked })} className="sr-only peer" />
                       <div className="w-11 h-6 bg-gray-200 peer-focus:ring-4 peer-focus:ring-blue-100 rounded-full peer peer-checked:after:translate-x-full peer-checked:bg-blue-600 after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
                     </label>
-                    <span className="text-sm font-medium text-gray-700">مزامنة كموظفين أيضاً</span>
+                    <span className="text-sm font-medium text-gray-700">{t('activeDirectory.syncAsEmployees')}</span>
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">الصلاحية الافتراضية</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('activeDirectory.defaultRole')}</label>
                     <select value={config.default_role} onChange={e => setConfig({ ...config, default_role: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500">
-                      <option value="user">مستخدم عادي</option>
-                      <option value="support">دعم فني</option>
-                      <option value="admin">مدير</option>
+                      <option value="user">{t('activeDirectory.roleUser')}</option>
+                      <option value="support">{t('activeDirectory.roleSupport')}</option>
+                      <option value="admin">{t('activeDirectory.roleAdmin')}</option>
                     </select>
                   </div>
                 </div>
@@ -599,12 +602,12 @@ export default function ActiveDirectory() {
                 <button onClick={handleTestConnection} disabled={testing}
                   className="px-6 py-2.5 bg-amber-500 text-white rounded-lg font-bold hover:bg-amber-600 transition-all disabled:opacity-50 flex items-center gap-2">
                   <FiPlay className={testing ? 'animate-pulse' : ''} size={16} />
-                  {testing ? 'جاري الاختبار...' : 'اختبار الاتصال'}
+                  {testing ? t('activeDirectory.testingConnection') : t('activeDirectory.testConnection')}
                 </button>
                 <button onClick={handleSaveConfig} disabled={saving}
                   className="px-6 py-2.5 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 transition-all disabled:opacity-50 flex items-center gap-2">
                   <FiSave size={16} />
-                  {saving ? 'جاري الحفظ...' : 'حفظ الإعدادات'}
+                  {saving ? t('activeDirectory.savingConfig') : t('activeDirectory.saveConfig')}
                 </button>
               </div>
             </div>
@@ -622,53 +625,53 @@ export default function ActiveDirectory() {
                   <div className="relative flex-1 min-w-[200px]">
                     <FiSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
                     <input type="text" value={searchTerm} onChange={e => setSearchTerm(e.target.value)}
-                      placeholder="بحث بالاسم أو اليوزرنيم أو الإيميل..."
+                      placeholder={t('activeDirectory.searchPlaceholder')}
                       className="w-full pr-10 pl-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
                   </div>
 
                   {/* Filters */}
                   <select value={departmentFilter} onChange={e => setDepartmentFilter(e.target.value)}
                     className="px-3 py-2.5 border border-gray-200 rounded-lg text-sm">
-                    <option value="">كل الأقسام</option>
+                    <option value="">{t('activeDirectory.allDepartments')}</option>
                     {departments.map(d => <option key={d} value={d}>{d}</option>)}
                   </select>
 
                   <select value={syncFilter} onChange={e => setSyncFilter(e.target.value)}
                     className="px-3 py-2.5 border border-gray-200 rounded-lg text-sm">
-                    <option value="">كل الحالات</option>
-                    <option value="true">مربوط</option>
-                    <option value="false">غير مربوط</option>
+                    <option value="">{t('activeDirectory.allStatuses')}</option>
+                    <option value="true">{t('activeDirectory.linked')}</option>
+                    <option value="false">{t('activeDirectory.unlinked')}</option>
                   </select>
 
                   <select value={enabledFilter} onChange={e => setEnabledFilter(e.target.value)}
                     className="px-3 py-2.5 border border-gray-200 rounded-lg text-sm">
-                    <option value="">الكل</option>
-                    <option value="true">مفعل</option>
-                    <option value="false">معطل</option>
+                    <option value="">{t('activeDirectory.all')}</option>
+                    <option value="true">{t('activeDirectory.enabled')}</option>
+                    <option value="false">{t('activeDirectory.disabled')}</option>
                   </select>
 
                   {/* Sync button */}
                   <button onClick={handleSync} disabled={syncing}
                     className="px-4 py-2.5 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 disabled:opacity-50 flex items-center gap-2 text-sm">
                     <FiRefreshCw className={syncing ? 'animate-spin' : ''} size={14} />
-                    {syncing ? 'مزامنة...' : 'مزامنة'}
+                    {syncing ? t('activeDirectory.syncingBtn') : t('activeDirectory.syncBtn')}
                   </button>
                 </div>
 
                 {/* Bulk actions */}
                 {selectedUsers.length > 0 && (
                   <div className="mt-3 pt-3 border-t flex items-center gap-3 flex-wrap">
-                    <span className="text-sm font-bold text-blue-600">تم اختيار {selectedUsers.length} مستخدم</span>
+                    <span className="text-sm font-bold text-blue-600">{t('activeDirectory.selectedCount').replace('{count}', selectedUsers.length)}</span>
                     <button onClick={() => setBulkAction('users')}
                       className="px-4 py-2 bg-purple-600 text-white rounded-lg text-sm font-bold hover:bg-purple-700 flex items-center gap-1.5">
-                      <FiUserPlus size={14} /> إنشاء كيوزرات
+                      <FiUserPlus size={14} /> {t('activeDirectory.createUsers')}
                     </button>
                     <button onClick={() => setBulkAction('employees')}
                       className="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-bold hover:bg-emerald-700 flex items-center gap-1.5">
-                      <FiBriefcase size={14} /> إنشاء كموظفين
+                      <FiBriefcase size={14} /> {t('activeDirectory.createEmployees')}
                     </button>
                     <button onClick={() => setSelectedUsers([])} className="px-3 py-2 text-gray-500 hover:text-gray-700 text-sm">
-                      إلغاء التحديد
+                      {t('activeDirectory.deselectAll')}
                     </button>
                   </div>
                 )}
@@ -680,22 +683,22 @@ export default function ActiveDirectory() {
                   <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
                     className="bg-white rounded-xl shadow-lg border-2 border-blue-200 p-5 overflow-hidden">
                     <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
-                      {bulkAction === 'users' ? <><FiUserPlus className="text-purple-500" /> إنشاء يوزرات من AD</> : <><FiBriefcase className="text-emerald-500" /> إنشاء موظفين من AD</>}
+                      {bulkAction === 'users' ? <><FiUserPlus className="text-purple-500" /> {t('activeDirectory.bulkCreateUsers')}</> : <><FiBriefcase className="text-emerald-500" /> {t('activeDirectory.bulkCreateEmployees')}</>}
                     </h3>
                     {bulkAction === 'users' && (
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                         <div>
-                          <label className="block text-sm font-bold text-gray-700 mb-1">كلمة المرور الافتراضية</label>
+                          <label className="block text-sm font-bold text-gray-700 mb-1">{t('activeDirectory.defaultPassword')}</label>
                           <input type="text" value={bulkPassword} onChange={e => setBulkPassword(e.target.value)}
                             className="w-full px-3 py-2 border rounded-lg" />
                         </div>
                         <div>
-                          <label className="block text-sm font-bold text-gray-700 mb-1">الصلاحية</label>
+                          <label className="block text-sm font-bold text-gray-700 mb-1">{t('activeDirectory.roleLabel')}</label>
                           <select value={bulkRole} onChange={e => setBulkRole(e.target.value)}
                             className="w-full px-3 py-2 border rounded-lg">
-                            <option value="user">مستخدم عادي</option>
-                            <option value="support">دعم فني</option>
-                            <option value="admin">مدير</option>
+                            <option value="user">{t('activeDirectory.roleUser')}</option>
+                            <option value="support">{t('activeDirectory.roleSupport')}</option>
+                            <option value="admin">{t('activeDirectory.roleAdmin')}</option>
                           </select>
                         </div>
                       </div>
@@ -705,10 +708,10 @@ export default function ActiveDirectory() {
                         disabled={bulkProcessing}
                         className="px-6 py-2.5 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 disabled:opacity-50 flex items-center gap-2">
                         {bulkProcessing ? <FiRefreshCw className="animate-spin" /> : <FiCheck />}
-                        {bulkProcessing ? 'جاري المعالجة...' : `إنشاء ${selectedUsers.length} ${bulkAction === 'users' ? 'يوزر' : 'موظف'}`}
+                        {bulkProcessing ? t('activeDirectory.processing') : t('activeDirectory.createCount').replace('{count}', selectedUsers.length).replace('{type}', bulkAction === 'users' ? t('activeDirectory.userType') : t('activeDirectory.employeeType'))}
                       </button>
                       <button onClick={() => setBulkAction(null)} className="px-6 py-2.5 bg-gray-100 text-gray-700 rounded-lg font-bold hover:bg-gray-200">
-                        إلغاء
+                        {t('activeDirectory.cancel')}
                       </button>
                     </div>
                   </motion.div>
@@ -724,7 +727,7 @@ export default function ActiveDirectory() {
                 ) : adUsers.length === 0 ? (
                   <div className="text-center py-16">
                     <FiUsers className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-                    <p className="text-gray-500 font-medium">لا يوجد مستخدمين. قم بالمزامنة أولاً.</p>
+                    <p className="text-gray-500 font-medium">{t('activeDirectory.noUsersYet')}</p>
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
@@ -735,13 +738,13 @@ export default function ActiveDirectory() {
                             <input type="checkbox" checked={selectedUsers.length === adUsers.length && adUsers.length > 0}
                               onChange={toggleSelectAll} className="rounded border-gray-300" />
                           </th>
-                          <th className="px-4 py-3 text-right font-bold text-gray-600">المستخدم</th>
-                          <th className="px-4 py-3 text-right font-bold text-gray-600">البريد</th>
-                          <th className="px-4 py-3 text-right font-bold text-gray-600">القسم</th>
-                          <th className="px-4 py-3 text-right font-bold text-gray-600">المسمى</th>
-                          <th className="px-4 py-3 text-right font-bold text-gray-600">الحالة</th>
-                          <th className="px-4 py-3 text-right font-bold text-gray-600">الربط</th>
-                          <th className="px-4 py-3 text-right font-bold text-gray-600">إجراءات</th>
+                          <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.thUser')}</th>
+                          <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.thEmail')}</th>
+                          <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.thDepartment')}</th>
+                          <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.thTitle')}</th>
+                          <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.thStatus')}</th>
+                          <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.thLink')}</th>
+                          <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.thActions')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y">
@@ -767,48 +770,48 @@ export default function ActiveDirectory() {
                             <td className="px-4 py-3 text-gray-600">{user.title || '—'}</td>
                             <td className="px-4 py-3">
                               <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold ${user.is_enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
-                                {user.is_enabled ? <><FiCheckCircle size={10} /> مفعل</> : <><FiX size={10} /> معطل</>}
+                                {user.is_enabled ? <><FiCheckCircle size={10} /> {t('activeDirectory.statusEnabled')}</> : <><FiX size={10} /> {t('activeDirectory.statusDisabled')}</>}
                               </span>
                             </td>
                             <td className="px-4 py-3">
                               <div className="space-y-0.5">
                                 {user.is_synced_user && (
                                   <span className="flex items-center gap-1 text-xs text-purple-600 font-medium">
-                                    <FiLink size={10} /> يوزر: {user.local_user_name || user.local_user_email}
+                                    <FiLink size={10} /> {t('activeDirectory.userPrefix')} {user.local_user_name || user.local_user_email}
                                   </span>
                                 )}
                                 {user.is_synced_employee && (
                                   <span className="flex items-center gap-1 text-xs text-emerald-600 font-medium">
-                                    <FiLink size={10} /> موظف: {user.local_employee_name}
+                                    <FiLink size={10} /> {t('activeDirectory.employeePrefix')} {user.local_employee_name}
                                   </span>
                                 )}
                                 {!user.is_synced_user && !user.is_synced_employee && (
-                                  <span className="text-xs text-gray-400">غير مربوط</span>
+                                  <span className="text-xs text-gray-400">{t('activeDirectory.notLinked')}</span>
                                 )}
                               </div>
                             </td>
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-1">
                                 {!user.is_synced_user && (
-                                  <button onClick={() => handleCreateUser(user.id)} title="إنشاء يوزر"
+                                  <button onClick={() => handleCreateUser(user.id)} title={t('activeDirectory.createUserTitle')}
                                     className="p-1.5 text-purple-600 hover:bg-purple-50 rounded-lg transition-colors">
                                     <FiUserPlus size={14} />
                                   </button>
                                 )}
                                 {!user.is_synced_employee && (
-                                  <button onClick={() => handleCreateEmployee(user.id)} title="إنشاء موظف"
+                                  <button onClick={() => handleCreateEmployee(user.id)} title={t('activeDirectory.createEmployeeTitle')}
                                     className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors">
                                     <FiBriefcase size={14} />
                                   </button>
                                 )}
                                 {user.is_synced_user && (
-                                  <button onClick={() => handleUnlink(user.id, 'user')} title="فك ربط اليوزر"
+                                  <button onClick={() => handleUnlink(user.id, 'user')} title={t('activeDirectory.unlinkUserTitle')}
                                     className="p-1.5 text-red-400 hover:bg-red-50 rounded-lg transition-colors">
                                     <FiX size={14} />
                                   </button>
                                 )}
                                 {user.is_synced_employee && (
-                                  <button onClick={() => handleUnlink(user.id, 'employee')} title="فك ربط الموظف"
+                                  <button onClick={() => handleUnlink(user.id, 'employee')} title={t('activeDirectory.unlinkEmployeeTitle')}
                                     className="p-1.5 text-amber-400 hover:bg-amber-50 rounded-lg transition-colors">
                                     <FiX size={14} />
                                   </button>
@@ -823,7 +826,7 @@ export default function ActiveDirectory() {
                 )}
                 {adUsers.length > 0 && (
                   <div className="px-4 py-3 bg-gray-50 border-t text-sm text-gray-500">
-                    إجمالي: {adUsers.length} مستخدم
+                    {t('activeDirectory.totalUsers').replace('{count}', adUsers.length)}
                   </div>
                 )}
               </div>
@@ -837,42 +840,42 @@ export default function ActiveDirectory() {
             <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
               <div className="px-6 py-4 border-b flex items-center justify-between">
                 <h3 className="font-bold text-gray-800 flex items-center gap-2">
-                  <FiClock className="text-blue-500" /> سجل المزامنة
+                  <FiClock className="text-blue-500" /> {t('activeDirectory.syncLog')}
                 </h3>
                 <button onClick={fetchLogs} className="text-sm text-blue-600 hover:text-blue-700 flex items-center gap-1">
-                  <FiRefreshCw size={14} /> تحديث
+                  <FiRefreshCw size={14} /> {t('activeDirectory.refresh')}
                 </button>
               </div>
               {syncLogs.length === 0 ? (
                 <div className="text-center py-12 text-gray-400">
                   <FiClock className="w-10 h-10 mx-auto mb-2 opacity-40" />
-                  لا يوجد سجلات مزامنة بعد
+                  {t('activeDirectory.noLogsYet')}
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead className="bg-gray-50 border-b">
                       <tr>
-                        <th className="px-4 py-3 text-right font-bold text-gray-600">التاريخ</th>
-                        <th className="px-4 py-3 text-right font-bold text-gray-600">النوع</th>
-                        <th className="px-4 py-3 text-right font-bold text-gray-600">الحالة</th>
-                        <th className="px-4 py-3 text-right font-bold text-gray-600">إجمالي</th>
-                        <th className="px-4 py-3 text-right font-bold text-gray-600">جديد</th>
-                        <th className="px-4 py-3 text-right font-bold text-gray-600">محدث</th>
-                        <th className="px-4 py-3 text-right font-bold text-gray-600">أخطاء</th>
-                        <th className="px-4 py-3 text-right font-bold text-gray-600">المدة</th>
-                        <th className="px-4 py-3 text-right font-bold text-gray-600">بواسطة</th>
+                        <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.logDate')}</th>
+                        <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.logType')}</th>
+                        <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.logStatus')}</th>
+                        <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.logTotal')}</th>
+                        <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.logNew')}</th>
+                        <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.logUpdated')}</th>
+                        <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.logErrors')}</th>
+                        <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.logDuration')}</th>
+                        <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.logTriggeredBy')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y">
                       {syncLogs.map(log => (
                         <tr key={log.id} className="hover:bg-gray-50 transition-colors">
-                          <td className="px-4 py-3 text-gray-600">{new Date(log.created_at).toLocaleString('ar-EG')}</td>
+                          <td className="px-4 py-3 text-gray-600">{new Date(log.created_at).toLocaleString(locale)}</td>
                           <td className="px-4 py-3 text-gray-700 font-medium">{log.sync_type}</td>
                           <td className="px-4 py-3">
                             <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold ${log.status === 'success' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
                               {log.status === 'success' ? <FiCheckCircle size={10} /> : <FiAlertTriangle size={10} />}
-                              {log.status === 'success' ? 'ناجح' : 'جزئي'}
+                              {log.status === 'success' ? t('activeDirectory.logSuccess') : t('activeDirectory.logPartial')}
                             </span>
                           </td>
                           <td className="px-4 py-3 font-medium">{log.total_found}</td>
@@ -920,43 +923,43 @@ export default function ActiveDirectory() {
             >
               <div className={`px-6 py-4 ${previewData?.existing_employee ? 'bg-gradient-to-r from-amber-500 to-orange-500' : 'bg-gradient-to-r from-emerald-600 to-teal-600'}`}>
                 <h3 className="text-white font-bold text-lg flex items-center gap-2">
-                  <FiBriefcase /> {previewData?.existing_employee ? 'ربط بموظف موجود' : 'إنشاء موظف جديد'}
+                  <FiBriefcase /> {previewData?.existing_employee ? t('activeDirectory.linkExistingEmployee') : t('activeDirectory.createNewEmployee')}
                 </h3>
                 <p className={`text-sm mt-1 ${previewData?.existing_employee ? 'text-amber-100' : 'text-emerald-100'}`}>
                   {previewData?.existing_employee 
-                    ? `سيتم ربط يوزر AD بالموظف الموجود: ${previewData.existing_employee.full_name}`
-                    : 'معاينة البيانات التي سيتم ربطها تلقائياً'}
+                    ? t('activeDirectory.willLinkToExisting').replace('{name}', previewData.existing_employee.full_name)
+                    : t('activeDirectory.previewAutoLinkData')}
                 </p>
               </div>
 
               {previewLoading ? (
                 <div className="p-8 text-center">
                   <div className="animate-spin w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full mx-auto mb-3" />
-                  <p className="text-gray-500">جاري جلب البيانات...</p>
+                  <p className="text-gray-500">{t('activeDirectory.fetchingData')}</p>
                 </div>
               ) : previewData ? (
                 <div className="p-6 space-y-4">
                   {/* Existing Employee Banner */}
                   {previewData.existing_employee && (
                     <div className="bg-amber-50 rounded-xl p-4 border border-amber-200">
-                      <h4 className="font-bold text-amber-800 text-sm mb-2 flex items-center gap-1">⚡ موظف موجود في النظام</h4>
+                      <h4 className="font-bold text-amber-800 text-sm mb-2 flex items-center gap-1">⚡ {t('activeDirectory.existingInSystem')}</h4>
                       <div className="grid grid-cols-2 gap-2 text-sm">
-                        <div><span className="text-gray-500">الاسم:</span> <span className="font-medium text-gray-800">{previewData.existing_employee.full_name}</span></div>
-                        <div><span className="text-gray-500">الكود:</span> <span className="font-medium text-gray-800 font-mono">{previewData.existing_employee.employee_code}</span></div>
-                        {previewData.existing_employee.email && <div className="col-span-2"><span className="text-gray-500">الإيميل:</span> <span className="font-medium text-gray-800 text-xs">{previewData.existing_employee.email}</span></div>}
+                        <div><span className="text-gray-500">{t('activeDirectory.nameLabel')}</span> <span className="font-medium text-gray-800">{previewData.existing_employee.full_name}</span></div>
+                        <div><span className="text-gray-500">{t('activeDirectory.codeLabel')}</span> <span className="font-medium text-gray-800 font-mono">{previewData.existing_employee.employee_code}</span></div>
+                        {previewData.existing_employee.email && <div className="col-span-2"><span className="text-gray-500">{t('activeDirectory.emailLinkLabel')}</span> <span className="font-medium text-gray-800 text-xs">{previewData.existing_employee.email}</span></div>}
                       </div>
-                      <p className="text-xs text-amber-600 mt-2">سيتم ربط يوزر AD بهذا الموظف وتحديث البيانات الناقصة</p>
+                      <p className="text-xs text-amber-600 mt-2">{t('activeDirectory.willLinkAndUpdate')}</p>
                     </div>
                   )}
 
                   {/* AD User Info */}
                   <div className="bg-blue-50 rounded-xl p-4 border border-blue-100">
-                    <h4 className="font-bold text-blue-800 text-sm mb-2 flex items-center gap-1"><FiUser size={14} /> بيانات AD</h4>
+                    <h4 className="font-bold text-blue-800 text-sm mb-2 flex items-center gap-1"><FiUser size={14} /> {t('activeDirectory.adData')}</h4>
                     <div className="grid grid-cols-2 gap-2 text-sm">
-                      <div><span className="text-gray-500">الاسم:</span> <span className="font-medium text-gray-800">{previewData.ad_user.display_name}</span></div>
-                      <div><span className="text-gray-500">اليوزر:</span> <span className="font-medium text-gray-800 font-mono">{previewData.ad_user.sam_account_name}</span></div>
-                      {previewData.ad_user.title && <div><span className="text-gray-500">المسمى:</span> <span className="font-medium text-gray-800">{previewData.ad_user.title}</span></div>}
-                      {previewData.ad_user.email && <div><span className="text-gray-500">إيميل AD:</span> <span className="font-medium text-gray-800 text-xs">{previewData.ad_user.email}</span></div>}
+                      <div><span className="text-gray-500">{t('activeDirectory.nameLabel')}</span> <span className="font-medium text-gray-800">{previewData.ad_user.display_name}</span></div>
+                      <div><span className="text-gray-500">{t('activeDirectory.adUsername')}</span> <span className="font-medium text-gray-800 font-mono">{previewData.ad_user.sam_account_name}</span></div>
+                      {previewData.ad_user.title && <div><span className="text-gray-500">{t('activeDirectory.adTitle')}</span> <span className="font-medium text-gray-800">{previewData.ad_user.title}</span></div>}
+                      {previewData.ad_user.email && <div><span className="text-gray-500">{t('activeDirectory.adEmail')}</span> <span className="font-medium text-gray-800 text-xs">{previewData.ad_user.email}</span></div>}
                     </div>
                   </div>
 
@@ -968,9 +971,9 @@ export default function ActiveDirectory() {
                         <FiMapPin size={18} />
                       </div>
                       <div className="flex-1">
-                        <div className="text-xs text-gray-500 font-medium">القسم</div>
+                        <div className="text-xs text-gray-500 font-medium">{t('activeDirectory.department')}</div>
                         <div className={`font-bold ${previewData.auto_link.department ? 'text-purple-800' : 'text-gray-400'}`}>
-                          {previewData.auto_link.department ? previewData.auto_link.department.name : 'لم يتم العثور على قسم'}
+                          {previewData.auto_link.department ? previewData.auto_link.department.name : t('activeDirectory.noDepartmentFound')}
                         </div>
                       </div>
                       {previewData.auto_link.department && <FiCheckCircle className="text-purple-500" size={20} />}
@@ -987,17 +990,17 @@ export default function ActiveDirectory() {
                         {previewData.auto_link.fingerprint ? previewData.auto_link.fingerprint.id : '?'}
                       </div>
                       <div className="flex-1">
-                        <div className="text-xs text-gray-500 font-medium">رقم البصمة (Employee Code)</div>
+                        <div className="text-xs text-gray-500 font-medium">{t('activeDirectory.fingerprintCode')}</div>
                         {previewData.auto_link.fingerprint ? (
                           <div>
                             <span className="font-bold text-emerald-800 text-lg">{previewData.auto_link.fingerprint.id}</span>
                             <span className="text-emerald-600 text-sm mr-2">— {previewData.auto_link.fingerprint.name}</span>
                             {previewData.auto_link.fingerprint.status === 'already_linked' && (
-                              <span className="text-xs bg-teal-100 text-teal-700 px-2 py-0.5 rounded-full mr-1">مرتبط مسبقاً ✓</span>
+                              <span className="text-xs bg-teal-100 text-teal-700 px-2 py-0.5 rounded-full mr-1">{t('activeDirectory.alreadyLinked')}</span>
                             )}
                           </div>
                         ) : (
-                          <div className="text-gray-400 font-bold">لم يتم العثور على بصمة</div>
+                          <div className="text-gray-400 font-bold">{t('activeDirectory.noFingerprintFound')}</div>
                         )}
                       </div>
                       {previewData.auto_link.fingerprint && <FiCheckCircle className={`${previewData.auto_link.fingerprint.status === 'already_linked' ? 'text-teal-500' : 'text-emerald-500'}`} size={20} />}
@@ -1012,11 +1015,11 @@ export default function ActiveDirectory() {
                         <FiMail size={18} />
                       </div>
                       <div className="flex-1">
-                        <div className="text-xs text-gray-500 font-medium">البريد الإلكتروني (cPanel)</div>
+                        <div className="text-xs text-gray-500 font-medium">{t('activeDirectory.emailCpanel')}</div>
                         <div className={`font-bold ${previewData.auto_link.email ? 'text-blue-800' : 'text-gray-400'}`}>
-                          {previewData.auto_link.email ? previewData.auto_link.email.address : 'لم يتم العثور على إيميل'}
+                          {previewData.auto_link.email ? previewData.auto_link.email.address : t('activeDirectory.noEmailFound')}
                           {previewData.auto_link.email?.status === 'already_linked' && (
-                            <span className="text-xs bg-sky-100 text-sky-700 px-2 py-0.5 rounded-full mr-2 font-normal">مرتبط مسبقاً ✓</span>
+                            <span className="text-xs bg-sky-100 text-sky-700 px-2 py-0.5 rounded-full mr-2 font-normal">{t('activeDirectory.alreadyLinked')}</span>
                           )}
                         </div>
                       </div>
@@ -1029,7 +1032,7 @@ export default function ActiveDirectory() {
                         ID
                       </div>
                       <div className="flex-1">
-                        <div className="text-xs text-gray-500 font-medium">كود الموظف</div>
+                        <div className="text-xs text-gray-500 font-medium">{t('activeDirectory.employeeCode')}</div>
                         <div className="font-bold font-mono text-amber-800">{previewData.auto_link.employee_code}</div>
                       </div>
                     </div>
@@ -1047,11 +1050,11 @@ export default function ActiveDirectory() {
                       }`}
                     >
                       {creatingEmployee ? (
-                        <><div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full" /> جاري المعالجة...</>
+                        <><div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full" /> {t('activeDirectory.processing')}</>
                       ) : previewData.existing_employee ? (
-                        <><FiLink size={16} /> تأكيد الربط</>
+                        <><FiLink size={16} /> {t('activeDirectory.confirmLink')}</>
                       ) : (
-                        <><FiCheckCircle size={16} /> تأكيد الإنشاء</>
+                        <><FiCheckCircle size={16} /> {t('activeDirectory.confirmCreate')}</>
                       )}
                     </button>
                     <button
@@ -1059,7 +1062,7 @@ export default function ActiveDirectory() {
                       disabled={creatingEmployee}
                       className="px-6 py-3 bg-gray-100 text-gray-700 rounded-xl font-bold hover:bg-gray-200 transition-colors disabled:opacity-50"
                     >
-                      إلغاء
+                      {t('activeDirectory.cancel')}
                     </button>
                   </div>
                 </div>

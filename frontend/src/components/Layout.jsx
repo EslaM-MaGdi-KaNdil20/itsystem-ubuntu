@@ -4,42 +4,15 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 import { apiGet } from '../utils/api';
 import { usePermissions } from '../hooks/usePermissions';
-
-// Page titles mapping
-const pageTitles = {
-  '/dashboard': 'لوحة التحكم',
-  '/devices': 'إدارة الأجهزة',
-  '/assignments': 'التسليمات',
-  '/maintenance': 'الصيانة',
-  '/maintenance-schedules': 'الصيانة الدورية',
-  '/departments': 'الأقسام',
-  '/employees': 'الموظفين',
-  '/products': 'المنتجات',
-  '/categories': 'الفئات',
-  '/accessory-stock': 'مخزون الملحقات',
-  '/tickets': 'نظام الطلبات',
-  '/it/subscriptions': 'الاشتراكات',
-  '/it/servers': 'السيرفرات',
-  '/it/password-vault': 'خزنة كلمات المرور',
-  '/it/network-ips': 'عناوين IP',
-  '/it/email-accounts': 'حسابات البريد',
-  '/it/user-guides': 'أدلة المستخدم',
-  '/email-broadcast': 'البريد الجماعي',
-  '/licenses': 'إدارة الليسنز',
-  '/activity-logs': 'سجل النشاطات',
-  '/settings': 'الإعدادات',
-  '/profile': 'الملف الشخصي',
-  '/users': 'إدارة المستخدمين',
-  '/tasks': 'إدارة المهام',
-  '/attendance': 'الحضور والانصراف',
-  '/voip': 'نظام الهاتف (VoIP)',
-  '/ad-computers': 'أجهزة الكمبيوتر (AD)'
-};
+import { useTheme } from '../contexts/ThemeContext';
+import { useLang } from '../contexts/LanguageContext';
 
 export default function Layout({ children }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { can, canAny, isSuperAdmin } = usePermissions();
+  const { darkMode, toggleDarkMode } = useTheme();
+  const { t, toggleLang, lang, isRTL } = useLang();
   const [user, setUser] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [assetsOpen, setAssetsOpen] = useState(true);
@@ -54,7 +27,7 @@ export default function Layout({ children }) {
   const notifRef = useRef(null);
 
   const getCurrentDate = () => {
-    return new Date().toLocaleDateString('ar-EG', {
+    return new Date().toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', {
       weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
     });
   };
@@ -133,7 +106,7 @@ export default function Layout({ children }) {
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
-    toast.success('تم تسجيل الخروج بنجاح');
+    toast.success(t('auth.logout_success'));
     navigate('/login');
   };
 
@@ -142,19 +115,19 @@ export default function Layout({ children }) {
   const isActive = (path) => location.pathname === path || location.pathname.startsWith(path + '/');
 
   return (
-    <div className="flex h-screen bg-slate-50 text-slate-900 overflow-hidden font-sans" dir="rtl">
+    <div className={`flex h-screen overflow-hidden font-sans transition-colors duration-300 ${darkMode ? 'bg-slate-900 text-slate-100' : 'bg-slate-50 text-slate-900'}`} dir={isRTL ? 'rtl' : 'ltr'}>
       
       {/* ═══════════════════════ SIDEBAR ═══════════════════════ */}
       <motion.aside
         initial={false}
         animate={{ width: sidebarOpen ? 280 : 88 }}
-        className="bg-white flex flex-col transition-all duration-300 relative z-40 shadow-[4px_0_24px_-12px_rgba(0,0,0,0.1)] border-l border-slate-100"
+        className={`flex flex-col transition-all duration-300 relative z-40 ${darkMode ? 'bg-slate-800 shadow-[4px_0_24px_-12px_rgba(0,0,0,0.4)] border-slate-700' : 'bg-white shadow-[4px_0_24px_-12px_rgba(0,0,0,0.1)] border-slate-100'} ${isRTL ? 'border-l' : 'border-r'}`}
       >
         {/* Logo Area */}
-        <div className="h-20 flex items-center px-5 mb-4 border-b border-slate-100">
+        <div className={`h-20 flex items-center px-5 mb-4 border-b ${darkMode ? 'border-slate-700' : 'border-slate-100'}`}>
           <AnimatePresence>
             {sidebarOpen ? (
-              <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }}
+              <motion.div initial={{ opacity: 0, x: isRTL ? 20 : -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: isRTL ? 20 : -20 }}
                 className="flex items-center justify-between w-full">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-violet-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/30">
@@ -163,18 +136,18 @@ export default function Layout({ children }) {
                     </svg>
                   </div>
                   <div>
-                    <h1 className="font-bold text-lg text-slate-800 tracking-tight leading-tight">IT System</h1>
-                    <p className="text-[10px] text-indigo-600 font-semibold tracking-widest uppercase">Management</p>
+                    <h1 className={`font-bold text-lg tracking-tight leading-tight ${darkMode ? 'text-slate-100' : 'text-slate-800'}`}>{t('app.name')}</h1>
+                    <p className="text-[10px] text-indigo-500 font-semibold tracking-widest uppercase">{t('app.subtitle')}</p>
                   </div>
                 </div>
-                <button onClick={() => setSidebarOpen(false)} className="p-1.5 rounded-lg hover:bg-slate-50 text-slate-400 hover:text-slate-600 transition-colors">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+                <button onClick={() => setSidebarOpen(false)} className={`p-1.5 rounded-lg transition-colors ${darkMode ? 'hover:bg-slate-700 text-slate-400 hover:text-slate-200' : 'hover:bg-slate-50 text-slate-400 hover:text-slate-600'}`}>
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={isRTL ? "M15 19l-7-7 7-7" : "M9 5l7 7-7 7"} /></svg>
                 </button>
               </motion.div>
             ) : (
               <div className="w-full flex justify-center">
-                <button onClick={() => setSidebarOpen(true)} className="p-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 rounded-xl transition-colors">
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+                <button onClick={() => setSidebarOpen(true)} className={`p-2.5 rounded-xl transition-colors ${darkMode ? 'bg-indigo-900/40 hover:bg-indigo-900/60 text-indigo-400' : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-600'}`}>
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={isRTL ? "M9 5l7 7-7 7" : "M15 19l-7-7 7-7"} /></svg>
                 </button>
               </div>
             )}
@@ -184,14 +157,14 @@ export default function Layout({ children }) {
         {/* Navigation Items */}
         <nav className="flex-1 px-3 space-y-1 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-200 scrollbar-track-transparent pb-6">
           {can('dashboard') && (
-            <NavItem icon={DashboardIcon} label="لوحة التحكم" active={isActive('/dashboard')} onClick={() => navigate('/dashboard')} sidebarOpen={sidebarOpen} />
+            <NavItem icon={DashboardIcon} label={t('nav.dashboard')} active={isActive('/dashboard')} onClick={() => navigate('/dashboard')} sidebarOpen={sidebarOpen} darkMode={darkMode} />
           )}
 
           {/* IT Assets Section */}
           {sidebarOpen && canAny('devices_view','assignments_view','maintenance_view','departments_view','employees_view') && (
             <div className="pt-5 pb-1">
-              <button onClick={() => setAssetsOpen(!assetsOpen)} className="w-full flex items-center justify-between px-3 py-1 text-[11px] font-bold text-slate-400 uppercase tracking-wider hover:text-slate-600 transition-colors">
-                <span>إدارة الأصول</span>
+              <button onClick={() => setAssetsOpen(!assetsOpen)} className={`w-full flex items-center justify-between px-3 py-1 text-[11px] font-bold uppercase tracking-wider transition-colors ${darkMode ? 'text-slate-500 hover:text-slate-300' : 'text-slate-400 hover:text-slate-600'}`}>
+                <span>{t('nav.assets_section')}</span>
                 <svg className={`w-3.5 h-3.5 transition-transform ${assetsOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
               </button>
             </div>
@@ -200,12 +173,12 @@ export default function Layout({ children }) {
           <AnimatePresence>
             {(assetsOpen || !sidebarOpen) && (
               <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="space-y-1 overflow-hidden">
-                {can('devices_view') && <NavItem icon={ComputerIcon} label="الأجهزة" active={isActive('/devices')} onClick={() => navigate('/devices')} sidebarOpen={sidebarOpen} />}
-                {can('assignments_view') && <NavItem icon={AssignIcon} label="التسليمات" active={isActive('/assignments')} onClick={() => navigate('/assignments')} sidebarOpen={sidebarOpen} />}
-                {can('maintenance_view') && <NavItem icon={MaintenanceIcon} label="الصيانة" active={isActive('/maintenance')} onClick={() => navigate('/maintenance')} sidebarOpen={sidebarOpen} />}
-                {can('maintenance_view') && <NavItem icon={MaintenanceIcon} label="صيانة دورية" active={isActive('/maintenance-schedules')} onClick={() => navigate('/maintenance-schedules')} sidebarOpen={sidebarOpen} />}
-                {can('departments_view') && <NavItem icon={DepartmentIcon} label="الأقسام" active={isActive('/departments')} onClick={() => navigate('/departments')} sidebarOpen={sidebarOpen} />}
-                {can('employees_view') && <NavItem icon={EmployeeIcon} label="الموظفين" active={isActive('/employees')} onClick={() => navigate('/employees')} sidebarOpen={sidebarOpen} />}
+                {can('devices_view') && <NavItem icon={ComputerIcon} label={t('nav.devices')} active={isActive('/devices')} onClick={() => navigate('/devices')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+                {can('assignments_view') && <NavItem icon={AssignIcon} label={t('nav.assignments')} active={isActive('/assignments')} onClick={() => navigate('/assignments')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+                {can('maintenance_view') && <NavItem icon={MaintenanceIcon} label={t('nav.maintenance')} active={isActive('/maintenance')} onClick={() => navigate('/maintenance')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+                {can('maintenance_view') && <NavItem icon={MaintenanceIcon} label={t('nav.maintenance_schedules')} active={isActive('/maintenance-schedules')} onClick={() => navigate('/maintenance-schedules')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+                {can('departments_view') && <NavItem icon={DepartmentIcon} label={t('nav.departments')} active={isActive('/departments')} onClick={() => navigate('/departments')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+                {can('employees_view') && <NavItem icon={EmployeeIcon} label={t('nav.employees')} active={isActive('/employees')} onClick={() => navigate('/employees')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               </motion.div>
             )}
           </AnimatePresence>
@@ -213,8 +186,8 @@ export default function Layout({ children }) {
           {/* Inventory Section */}
           {sidebarOpen && canAny('products_view','categories_view','accessories_view') && (
             <div className="pt-5 pb-1">
-              <button onClick={() => setInventoryOpen(!inventoryOpen)} className="w-full flex items-center justify-between px-3 py-1 text-[11px] font-bold text-slate-400 uppercase tracking-wider hover:text-slate-600 transition-colors">
-                <span>المخزون</span>
+              <button onClick={() => setInventoryOpen(!inventoryOpen)} className={`w-full flex items-center justify-between px-3 py-1 text-[11px] font-bold uppercase tracking-wider transition-colors ${darkMode ? 'text-slate-500 hover:text-slate-300' : 'text-slate-400 hover:text-slate-600'}`}>
+                <span>{t('nav.inventory_section')}</span>
                 <svg className={`w-3.5 h-3.5 transition-transform ${inventoryOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
               </button>
             </div>
@@ -223,9 +196,9 @@ export default function Layout({ children }) {
           <AnimatePresence>
             {(inventoryOpen || !sidebarOpen) && (
               <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="space-y-1 overflow-hidden">
-                {can('products_view') && <NavItem icon={BoxIcon} label="المنتجات" active={isActive('/products')} onClick={() => navigate('/products')} sidebarOpen={sidebarOpen} />}
-                {can('categories_view') && <NavItem icon={CategoryIcon} label="الفئات" active={isActive('/categories')} onClick={() => navigate('/categories')} sidebarOpen={sidebarOpen} />}
-                {can('accessories_view') && <NavItem icon={AccessoryStockIcon} label="مخزون الملحقات" active={isActive('/accessory-stock')} onClick={() => navigate('/accessory-stock')} sidebarOpen={sidebarOpen} />}
+                {can('products_view') && <NavItem icon={BoxIcon} label={t('nav.products')} active={isActive('/products')} onClick={() => navigate('/products')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+                {can('categories_view') && <NavItem icon={CategoryIcon} label={t('nav.categories')} active={isActive('/categories')} onClick={() => navigate('/categories')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+                {can('accessories_view') && <NavItem icon={AccessoryStockIcon} label={t('nav.accessory_stock')} active={isActive('/accessory-stock')} onClick={() => navigate('/accessory-stock')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               </motion.div>
             )}
           </AnimatePresence>
@@ -233,8 +206,8 @@ export default function Layout({ children }) {
           {/* IT Management Section */}
           {sidebarOpen && canAny('it_subscriptions_view','it_servers_view','it_password_vault_view','it_network_ips_view','it_email_accounts_view','it_user_guides_view','email_broadcast','licenses_view') && (
             <div className="pt-5 pb-1">
-              <button onClick={() => setItOpen(!itOpen)} className="w-full flex items-center justify-between px-3 py-1 text-[11px] font-bold text-slate-400 uppercase tracking-wider hover:text-slate-600 transition-colors">
-                <span>إدارة IT</span>
+              <button onClick={() => setItOpen(!itOpen)} className={`w-full flex items-center justify-between px-3 py-1 text-[11px] font-bold uppercase tracking-wider transition-colors ${darkMode ? 'text-slate-500 hover:text-slate-300' : 'text-slate-400 hover:text-slate-600'}`}>
+                <span>{t('nav.it_section')}</span>
                 <svg className={`w-3.5 h-3.5 transition-transform ${itOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
               </button>
             </div>
@@ -243,42 +216,42 @@ export default function Layout({ children }) {
           <AnimatePresence>
             {(itOpen || !sidebarOpen) && (
               <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="space-y-1 overflow-hidden">
-                {can('it_subscriptions_view') && <NavItem icon={ITManagementIcon} label="الاشتراكات" active={isActive('/it/subscriptions')} onClick={() => navigate('/it/subscriptions')} sidebarOpen={sidebarOpen} />}
-                {can('it_servers_view') && <NavItem icon={ServerIcon} label="السيرفرات" active={isActive('/it/servers')} onClick={() => navigate('/it/servers')} sidebarOpen={sidebarOpen} />}
-                {can('it_password_vault_view') && <NavItem icon={KeyIcon} label="خزنة كلمات المرور" active={isActive('/it/password-vault')} onClick={() => navigate('/it/password-vault')} sidebarOpen={sidebarOpen} />}
-                {can('it_network_ips_view') && <NavItem icon={NetworkIcon} label="عناوين IP" active={isActive('/it/network-ips')} onClick={() => navigate('/it/network-ips')} sidebarOpen={sidebarOpen} />}
-                {can('it_email_accounts_view') && <NavItem icon={EmailIcon} label="حسابات البريد" active={isActive('/it/email-accounts')} onClick={() => navigate('/it/email-accounts')} sidebarOpen={sidebarOpen} />}
-                {can('it_user_guides_view') && <NavItem icon={GuidesIcon} label="أدلة المستخدم" active={isActive('/it/user-guides')} onClick={() => navigate('/it/user-guides')} sidebarOpen={sidebarOpen} />}
-                {can('email_broadcast') && <NavItem icon={BroadcastIcon} label="البريد الجماعي" active={isActive('/email-broadcast')} onClick={() => navigate('/email-broadcast')} sidebarOpen={sidebarOpen} />}
-                {can('licenses_view') && <NavItem icon={LicenseIcon} label="إدارة الليسنز" active={isActive('/licenses')} onClick={() => navigate('/licenses')} sidebarOpen={sidebarOpen} />}
+                {can('it_subscriptions_view') && <NavItem icon={ITManagementIcon} label={t('nav.subscriptions')} active={isActive('/it/subscriptions')} onClick={() => navigate('/it/subscriptions')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+                {can('it_servers_view') && <NavItem icon={ServerIcon} label={t('nav.servers')} active={isActive('/it/servers')} onClick={() => navigate('/it/servers')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+                {can('it_password_vault_view') && <NavItem icon={KeyIcon} label={t('nav.password_vault')} active={isActive('/it/password-vault')} onClick={() => navigate('/it/password-vault')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+                {can('it_network_ips_view') && <NavItem icon={NetworkIcon} label={t('nav.network_ips')} active={isActive('/it/network-ips')} onClick={() => navigate('/it/network-ips')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+                {can('it_email_accounts_view') && <NavItem icon={EmailIcon} label={t('nav.email_accounts')} active={isActive('/it/email-accounts')} onClick={() => navigate('/it/email-accounts')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+                {can('it_user_guides_view') && <NavItem icon={GuidesIcon} label={t('nav.user_guides')} active={isActive('/it/user-guides')} onClick={() => navigate('/it/user-guides')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+                {can('email_broadcast') && <NavItem icon={BroadcastIcon} label={t('nav.email_broadcast')} active={isActive('/email-broadcast')} onClick={() => navigate('/email-broadcast')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+                {can('licenses_view') && <NavItem icon={LicenseIcon} label={t('nav.licenses')} active={isActive('/licenses')} onClick={() => navigate('/licenses')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               </motion.div>
             )}
           </AnimatePresence>
 
           <div className="pt-5 pb-2">
-            <div className={`h-px bg-slate-100 mx-3 ${!sidebarOpen && 'hidden'}`}></div>
+            <div className={`h-px mx-3 ${!sidebarOpen && 'hidden'} ${darkMode ? 'bg-slate-700' : 'bg-slate-100'}`}></div>
           </div>
 
-          {can('tickets_view') && <NavItem icon={TicketIcon} label="نظام الطلبات" active={isActive('/tickets')} onClick={() => navigate('/tickets')} sidebarOpen={sidebarOpen} count={newTicketsCount} />}
-          <NavItem icon={TasksIcon} label="إدارة المهام" active={isActive('/tasks')} onClick={() => navigate('/tasks')} sidebarOpen={sidebarOpen} />
-          {can('activity_logs') && <NavItem icon={ActivityIcon} label="سجل النشاطات" active={isActive('/activity-logs')} onClick={() => navigate('/activity-logs')} sidebarOpen={sidebarOpen} />}
-          {can('settings') && <NavItem icon={SettingsIcon} label="الإعدادات" active={isActive('/settings')} onClick={() => navigate('/settings')} sidebarOpen={sidebarOpen} />}
-          {isSuperAdmin() && <NavItem icon={UsersIcon} label="إدارة المستخدمين" active={isActive('/users')} onClick={() => navigate('/users')} sidebarOpen={sidebarOpen} />}
-          {isSuperAdmin() && <NavItem icon={ServerIcon} label="Active Directory" active={isActive('/active-directory')} onClick={() => navigate('/active-directory')} sidebarOpen={sidebarOpen} />}
-          {isSuperAdmin() && <NavItem icon={ADComputerIcon} label="أجهزة الكمبيوتر" active={isActive('/ad-computers')} onClick={() => navigate('/ad-computers')} sidebarOpen={sidebarOpen} />}
-          {isSuperAdmin() && <NavItem icon={AttendanceIcon} label="الحضور والانصراف" active={isActive('/attendance')} onClick={() => navigate('/attendance')} sidebarOpen={sidebarOpen} />}
-          {isSuperAdmin() && <NavItem icon={PhoneIcon} label="نظام الهاتف" active={isActive('/voip')} onClick={() => navigate('/voip')} sidebarOpen={sidebarOpen} />}
+          {can('tickets_view') && <NavItem icon={TicketIcon} label={t('nav.tickets')} active={isActive('/tickets')} onClick={() => navigate('/tickets')} sidebarOpen={sidebarOpen} darkMode={darkMode} count={newTicketsCount} />}
+          <NavItem icon={TasksIcon} label={t('nav.tasks')} active={isActive('/tasks')} onClick={() => navigate('/tasks')} sidebarOpen={sidebarOpen} darkMode={darkMode} />
+          {can('activity_logs') && <NavItem icon={ActivityIcon} label={t('nav.activity_logs')} active={isActive('/activity-logs')} onClick={() => navigate('/activity-logs')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+          {can('settings') && <NavItem icon={SettingsIcon} label={t('nav.settings')} active={isActive('/settings')} onClick={() => navigate('/settings')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+          {isSuperAdmin() && <NavItem icon={UsersIcon} label={t('nav.user_management')} active={isActive('/users')} onClick={() => navigate('/users')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+          {isSuperAdmin() && <NavItem icon={ServerIcon} label={t('nav.active_directory')} active={isActive('/active-directory')} onClick={() => navigate('/active-directory')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+          {isSuperAdmin() && <NavItem icon={ADComputerIcon} label={t('nav.ad_computers')} active={isActive('/ad-computers')} onClick={() => navigate('/ad-computers')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+          {isSuperAdmin() && <NavItem icon={AttendanceIcon} label={t('nav.attendance')} active={isActive('/attendance')} onClick={() => navigate('/attendance')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+          {isSuperAdmin() && <NavItem icon={PhoneIcon} label={t('nav.voip')} active={isActive('/voip')} onClick={() => navigate('/voip')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
         </nav>
 
         {/* User Card (Bottom) */}
-        <div className="p-4 border-t border-slate-100 bg-slate-50/50">
+        <div className={`p-4 border-t ${darkMode ? 'border-slate-700 bg-slate-800/50' : 'border-slate-100 bg-slate-50/50'}`}>
           <div className={`flex items-center ${sidebarOpen ? 'justify-between' : 'justify-center'} group cursor-pointer`} onClick={() => navigate('/profile')}>
             <div className="flex items-center gap-3">
               <div className="relative">
                 {user?.avatar ? (
-                  <img src={`${window.location.protocol}//${window.location.hostname}:3000${user.avatar}`} alt="Avatar" className="w-10 h-10 rounded-xl object-cover border-2 border-white shadow-sm group-hover:border-indigo-500 transition-colors" />
+                  <img src={`${window.location.protocol}//${window.location.hostname}:3000${user.avatar}`} alt="Avatar" className={`w-10 h-10 rounded-xl object-cover border-2 shadow-sm group-hover:border-indigo-500 transition-colors ${darkMode ? 'border-slate-600' : 'border-white'}`} />
                 ) : (
-                  <div className="w-10 h-10 bg-slate-100 rounded-xl flex items-center justify-center text-indigo-600 font-bold border-2 border-white shadow-sm group-hover:border-indigo-500 transition-colors">
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-indigo-600 font-bold border-2 shadow-sm group-hover:border-indigo-500 transition-colors ${darkMode ? 'bg-slate-700 border-slate-600' : 'bg-slate-100 border-white'}`}>
                     {user?.full_name?.charAt(0) || 'U'}
                   </div>
                 )}
@@ -286,13 +259,13 @@ export default function Layout({ children }) {
               </div>
               {sidebarOpen && (
                 <div className="overflow-hidden">
-                  <p className="font-bold text-sm text-slate-800 truncate w-32 group-hover:text-indigo-600 transition-colors">{user?.full_name}</p>
-                  <p className="text-[11px] text-slate-500 font-medium truncate">{user?.email}</p>
+                  <p className={`font-bold text-sm truncate w-32 group-hover:text-indigo-500 transition-colors ${darkMode ? 'text-slate-200' : 'text-slate-800'}`}>{user?.full_name}</p>
+                  <p className={`text-[11px] font-medium truncate ${darkMode ? 'text-slate-500' : 'text-slate-500'}`}>{user?.email}</p>
                 </div>
               )}
             </div>
             {sidebarOpen && (
-              <button onClick={(e) => { e.stopPropagation(); handleLogout(); }} className="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-all" title="تسجيل الخروج">
+              <button onClick={(e) => { e.stopPropagation(); handleLogout(); }} className="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-lg transition-all" title={t('nav.logout')}>
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
               </button>
             )}
@@ -304,32 +277,51 @@ export default function Layout({ children }) {
       <div className="flex-1 flex flex-col overflow-hidden relative">
         
         {/* Top Header */}
-        <header className="h-16 bg-white/80 backdrop-blur-md border-b border-slate-200/60 flex items-center justify-between px-6 sticky top-0 z-30">
+        <header className={`h-16 backdrop-blur-md flex items-center justify-between px-6 sticky top-0 z-30 ${darkMode ? 'bg-slate-800/80 border-b border-slate-700/60' : 'bg-white/80 border-b border-slate-200/60'}`}>
           {/* Left side - Page title */}
           <div className="flex items-center gap-4">
             <div>
-              <h2 className="text-lg font-bold text-slate-800">
-                {pageTitles[location.pathname] ||
-                  (location.pathname.startsWith('/employees/') ? 'ملف الموظف' :
-                   location.pathname.startsWith('/products/') ? 'تفاصيل المنتج' :
-                   location.pathname.startsWith('/device/') ? 'معلومات الجهاز' : 'الرئيسية')}
+              <h2 className={`text-lg font-bold ${darkMode ? 'text-slate-100' : 'text-slate-800'}`}>
+                {t(`pages.${location.pathname}`) ||
+                  (location.pathname.startsWith('/employees/') ? t('pages.employee_profile') :
+                   location.pathname.startsWith('/products/') ? t('pages.product_details') :
+                   location.pathname.startsWith('/device/') ? t('pages.device_info') : t('pages.home'))}
               </h2>
-              <p className="text-[11px] text-slate-500 font-medium">{getCurrentDate()}</p>
+              <p className={`text-[11px] font-medium ${darkMode ? 'text-slate-500' : 'text-slate-500'}`}>{getCurrentDate()}</p>
             </div>
           </div>
 
           {/* Right side - Actions */}
           <div className="flex items-center gap-3 sm:gap-4">
+            {/* Language Toggle */}
+            <button onClick={toggleLang}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${darkMode ? 'bg-slate-700 text-slate-300 hover:bg-slate-600' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+              title={t('settings.language')}>
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" /></svg>
+              <span>{lang === 'ar' ? 'EN' : 'عربي'}</span>
+            </button>
+
+            {/* Dark Mode Toggle */}
+            <button onClick={toggleDarkMode}
+              className={`p-2 rounded-xl transition-all ${darkMode ? 'bg-yellow-500/20 text-yellow-400 hover:bg-yellow-500/30' : 'bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-700'}`}
+              title={darkMode ? t('settings.light_mode') : t('settings.dark_mode')}>
+              {darkMode ? (
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+              ) : (
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>
+              )}
+            </button>
+
             {/* Submit Ticket Button */}
             <button onClick={() => window.open('/submit-ticket', '_blank')}
               className="hidden sm:flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-xl hover:from-indigo-700 hover:to-violet-700 transition-all shadow-md shadow-indigo-500/20 font-semibold text-sm">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
-              <span>طلب دعم</span>
+              <span>{t('nav.submit_ticket')}</span>
             </button>
 
             {/* Notifications */}
             <div className="relative" ref={notifRef}>
-              <button onClick={openNotifications} className="relative p-2.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all">
+              <button onClick={openNotifications} className={`relative p-2.5 rounded-xl transition-all ${darkMode ? 'text-slate-400 hover:text-indigo-400 hover:bg-slate-700' : 'text-slate-500 hover:text-indigo-600 hover:bg-indigo-50'}`}>
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
                 {unreadCount > 0 && (
                   <span className="absolute top-1.5 right-1.5 min-w-[16px] h-[16px] bg-rose-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center px-1 ring-2 ring-white">
@@ -342,26 +334,26 @@ export default function Layout({ children }) {
               <AnimatePresence>
                 {notifOpen && (
                   <motion.div initial={{ opacity: 0, y: 10, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.95 }} transition={{ duration: 0.15 }}
-                    className="absolute left-0 mt-3 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-100 z-50 overflow-hidden" dir="rtl">
-                    <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50/50">
+                    className={`absolute ${isRTL ? 'left-0' : 'right-0'} mt-3 w-80 sm:w-96 rounded-2xl shadow-2xl border z-50 overflow-hidden ${darkMode ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100'}`} dir={isRTL ? 'rtl' : 'ltr'}>
+                    <div className={`flex items-center justify-between px-4 py-3 border-b ${darkMode ? 'border-slate-700 bg-slate-800/50' : 'border-slate-100 bg-slate-50/50'}`}>
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-slate-800 text-sm">التنبيهات</span>
+                        <span className={`font-bold text-sm ${darkMode ? 'text-slate-200' : 'text-slate-800'}`}>{t('notifications.title')}</span>
                         {notifications.filter(n => !n.is_read).length > 0 && (
-                          <span className="bg-indigo-100 text-indigo-700 text-[10px] font-bold px-2 py-0.5 rounded-full">
-                            {notifications.filter(n => !n.is_read).length} جديد
+                          <span className="bg-indigo-100 text-indigo-700 text-[10px] font-bold px-2 py-0.5 rounded-full dark:bg-indigo-900/40 dark:text-indigo-400">
+                            {notifications.filter(n => !n.is_read).length} {t('notifications.new')}
                           </span>
                         )}
                       </div>
                       <div className="flex items-center gap-3">
-                        {notifications.some(n => !n.is_read) && <button onClick={markAllRead} className="text-xs text-indigo-600 hover:text-indigo-700 font-semibold">قراءة الكل</button>}
-                        {notifications.some(n => n.is_read) && <button onClick={clearRead} className="text-xs text-slate-400 hover:text-slate-600">حذف المقروء</button>}
+                        {notifications.some(n => !n.is_read) && <button onClick={markAllRead} className="text-xs text-indigo-600 hover:text-indigo-700 font-semibold dark:text-indigo-400">{t('notifications.read_all')}</button>}
+                        {notifications.some(n => n.is_read) && <button onClick={clearRead} className="text-xs text-slate-400 hover:text-slate-600">{t('notifications.delete_read')}</button>}
                       </div>
                     </div>
                     <div className="max-h-[400px] overflow-y-auto scrollbar-thin scrollbar-thumb-slate-200">
                       {notifications.length === 0 ? (
                         <div className="py-10 text-center">
-                          <div className="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl">🔕</div>
-                          <p className="text-sm text-slate-500 font-medium">لا توجد تنبيهات حالياً</p>
+                          <div className="w-12 h-12 bg-slate-50 dark:bg-slate-700 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl">🔕</div>
+                          <p className={`text-sm font-medium ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>{t('notifications.empty')}</p>
                         </div>
                       ) : (
                         notifications.map(n => {
@@ -369,15 +361,15 @@ export default function Layout({ children }) {
                           const isAlert = n.title.includes('🔴') || n.title.includes('عاجل');
                           return (
                             <button key={n.id} onClick={() => handleNotifClick(n)}
-                              className={`w-full text-right px-4 py-3 flex items-start gap-3 hover:bg-slate-50 transition-colors border-b border-slate-50 last:border-0 ${!n.is_read ? 'bg-indigo-50/30' : ''}`}>
+                              className={`w-full text-start px-4 py-3 flex items-start gap-3 transition-colors border-b last:border-0 ${darkMode ? 'hover:bg-slate-700 border-slate-700' : 'hover:bg-slate-50 border-slate-50'} ${!n.is_read ? (darkMode ? 'bg-indigo-900/20' : 'bg-indigo-50/30') : ''}`}>
                               <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${isAlert ? 'bg-rose-100 text-rose-600' : 'bg-indigo-100 text-indigo-600'}`}>
                                 <span className="text-sm">{icon}</span>
                               </div>
                               <div className="flex-1 min-w-0">
-                                <p className={`text-sm font-bold truncate ${isAlert ? 'text-rose-600' : 'text-slate-800'}`}>{n.title.replace(/🔴|🟠|🟡/g, '')}</p>
-                                <p className="text-xs text-slate-500 mt-0.5 line-clamp-2 leading-relaxed">{n.message}</p>
-                                <p className="text-[10px] text-slate-400 mt-1.5 font-medium">
-                                  {new Date(n.created_at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                                <p className={`text-sm font-bold truncate ${isAlert ? 'text-rose-600' : (darkMode ? 'text-slate-200' : 'text-slate-800')}`}>{n.title.replace(/🔴|🟠|🟡/g, '')}</p>
+                                <p className={`text-xs mt-0.5 line-clamp-2 leading-relaxed ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>{n.message}</p>
+                                <p className={`text-[10px] mt-1.5 font-medium ${darkMode ? 'text-slate-500' : 'text-slate-400'}`}>
+                                  {new Date(n.created_at).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
                                 </p>
                               </div>
                               {!n.is_read && <span className="w-2 h-2 bg-indigo-500 rounded-full mt-2 shrink-0 shadow-sm shadow-indigo-200" />}
@@ -391,47 +383,47 @@ export default function Layout({ children }) {
               </AnimatePresence>
             </div>
 
-            <div className="h-6 w-px bg-slate-200 mx-1"></div>
+            <div className={`h-6 w-px mx-1 ${darkMode ? 'bg-slate-700' : 'bg-slate-200'}`}></div>
 
             {/* User Menu */}
             <div className="relative" ref={userMenuRef}>
-              <button onClick={() => setUserMenuOpen(!userMenuOpen)} className="flex items-center gap-2 p-1.5 rounded-xl hover:bg-slate-100 transition-all">
+              <button onClick={() => setUserMenuOpen(!userMenuOpen)} className={`flex items-center gap-2 p-1.5 rounded-xl transition-all ${darkMode ? 'hover:bg-slate-700' : 'hover:bg-slate-100'}`}>
                 {user?.avatar ? (
-                  <img src={`${window.location.protocol}//${window.location.hostname}:3000${user.avatar}`} alt="Avatar" className="w-8 h-8 rounded-lg object-cover border border-slate-200" />
+                  <img src={`${window.location.protocol}//${window.location.hostname}:3000${user.avatar}`} alt="Avatar" className={`w-8 h-8 rounded-lg object-cover border ${darkMode ? 'border-slate-600' : 'border-slate-200'}`} />
                 ) : (
                   <div className="w-8 h-8 bg-gradient-to-br from-indigo-500 to-violet-600 rounded-lg flex items-center justify-center text-white font-bold text-xs shadow-sm">
                     {user?.full_name?.charAt(0) || 'U'}
                   </div>
                 )}
-                <svg className={`w-4 h-4 text-slate-400 transition-transform ${userMenuOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+                <svg className={`w-4 h-4 transition-transform ${userMenuOpen ? 'rotate-180' : ''} ${darkMode ? 'text-slate-500' : 'text-slate-400'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
               </button>
 
               <AnimatePresence>
                 {userMenuOpen && (
                   <motion.div initial={{ opacity: 0, y: 10, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.95 }} transition={{ duration: 0.15 }}
-                    className="absolute left-0 mt-3 w-56 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-50">
-                    <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/50">
-                      <p className="font-bold text-slate-800 text-sm truncate">{user?.full_name}</p>
+                    className={`absolute ${isRTL ? 'left-0' : 'right-0'} mt-3 w-56 rounded-2xl shadow-xl border py-2 z-50 ${darkMode ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100'}`}>
+                    <div className={`px-4 py-3 border-b ${darkMode ? 'border-slate-700 bg-slate-800/50' : 'border-slate-100 bg-slate-50/50'}`}>
+                      <p className={`font-bold text-sm truncate ${darkMode ? 'text-slate-200' : 'text-slate-800'}`}>{user?.full_name}</p>
                       <p className="text-xs text-slate-500 truncate mt-0.5">{user?.email}</p>
                     </div>
                     <div className="py-1.5">
                       {[
-                        { icon: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z', label: 'الملف الشخصي', path: '/profile' },
-                        { icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z', label: 'سجل نشاطاتي', path: '/activity-logs' },
-                        { icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z', label: 'الإعدادات', path: '/settings' },
+                        { icon: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z', label: t('nav.profile'), path: '/profile' },
+                        { icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z', label: t('nav.my_activity'), path: '/activity-logs' },
+                        { icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z', label: t('nav.settings'), path: '/settings' },
                       ].map(item => (
                         <button key={item.label} onClick={() => { navigate(item.path); setUserMenuOpen(false); }}
-                          className="w-full flex items-center gap-3 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50 hover:text-indigo-600 transition-colors">
+                          className={`w-full flex items-center gap-3 px-4 py-2 text-sm transition-colors ${darkMode ? 'text-slate-400 hover:bg-slate-700 hover:text-indigo-400' : 'text-slate-600 hover:bg-slate-50 hover:text-indigo-600'}`}>
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={item.icon} /></svg>
                           <span className="font-medium">{item.label}</span>
                         </button>
                       ))}
                     </div>
-                    <div className="border-t border-slate-100 pt-1.5 mt-1.5">
+                    <div className={`border-t pt-1.5 mt-1.5 ${darkMode ? 'border-slate-700' : 'border-slate-100'}`}>
                       <button onClick={() => { handleLogout(); setUserMenuOpen(false); }}
-                        className="w-full flex items-center gap-3 px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 transition-colors font-medium">
+                        className="w-full flex items-center gap-3 px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/30 transition-colors font-medium">
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
-                        <span>تسجيل الخروج</span>
+                        <span>{t('nav.logout')}</span>
                       </button>
                     </div>
                   </motion.div>
@@ -442,7 +434,7 @@ export default function Layout({ children }) {
         </header>
 
         {/* Main Content Area */}
-        <main className="flex-1 overflow-y-auto bg-slate-50/50">
+        <main className={`flex-1 overflow-y-auto ${darkMode ? 'bg-slate-900' : 'bg-slate-50/50'}`}>
           {children}
         </main>
       </div>
@@ -451,20 +443,22 @@ export default function Layout({ children }) {
 }
 
 // ═══════════════════════ NAV ITEM COMPONENT ═══════════════════════
-function NavItem({ icon: Icon, label, active, onClick, sidebarOpen, count }) {
+function NavItem({ icon: Icon, label, active, onClick, sidebarOpen, count, darkMode }) {
   return (
     <button onClick={onClick}
       className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-300 group relative mb-1 ${
         active
           ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-500/25'
-          : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
+          : darkMode
+            ? 'text-slate-400 hover:bg-slate-700/60 hover:text-slate-200'
+            : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
       } ${!sidebarOpen && 'justify-center'}`}
     >
-      <span className={`flex items-center justify-center transition-colors ${active ? 'text-white' : 'text-slate-400 group-hover:text-indigo-600'}`}>
+      <span className={`flex items-center justify-center transition-colors ${active ? 'text-white' : darkMode ? 'text-slate-500 group-hover:text-indigo-400' : 'text-slate-400 group-hover:text-indigo-600'}`}>
         <Icon className={`w-5 h-5 transition-transform duration-300 ${active ? '' : 'group-hover:scale-110'}`} />
       </span>
       
-      {sidebarOpen && <span className="font-semibold text-sm flex-1 text-right tracking-wide">{label}</span>}
+      {sidebarOpen && <span className="font-semibold text-sm flex-1 text-start tracking-wide">{label}</span>}
       
       {count > 0 && (
         <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }}

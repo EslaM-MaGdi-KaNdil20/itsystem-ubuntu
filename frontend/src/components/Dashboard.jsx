@@ -5,6 +5,8 @@ import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, PieChart, Pie, Cell, RadialBarChart, RadialBar
 } from 'recharts';
+import { useTheme } from '../contexts/ThemeContext';
+import { useLang } from '../contexts/LanguageContext';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 
@@ -30,6 +32,12 @@ const I = {
   Close: (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
   Dept: (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>,
   External: (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>,
+  Server: (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>,
+  Key: (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>,
+  Mail: (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>,
+  Globe: (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>,
+  Heart: (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>,
+  Activity: (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>,
 };
 
 /* ═══════════════════════ COLORS ═══════════════════════ */
@@ -37,14 +45,14 @@ const CHART_COLORS = ['#6366f1', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b', '#e
 const PIE_COLORS = ['#6366f1', '#22d3ee', '#f59e0b', '#ef4444', '#10b981', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316', '#64748b'];
 
 /* ═══════════════════════ CUSTOM TOOLTIP ═══════════════════════ */
-const CustomTooltip = ({ active, payload, label, suffix = '' }) => {
+const CustomTooltip = ({ active, payload, label, suffix = '', locale = 'ar-EG' }) => {
   if (!active || !payload?.length) return null;
   return (
     <div className="bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xl border border-slate-700/50 text-xs">
       <p className="text-slate-400 font-medium mb-1">{label}</p>
       {payload.map((p, i) => (
         <p key={i} className="font-semibold" style={{ color: p.color || '#fff' }}>
-          {p.name}: {typeof p.value === 'number' ? p.value.toLocaleString('ar-EG') : p.value} {suffix}
+          {p.name}: {typeof p.value === 'number' ? p.value.toLocaleString(locale) : p.value} {suffix}
         </p>
       ))}
     </div>
@@ -54,6 +62,9 @@ const CustomTooltip = ({ active, payload, label, suffix = '' }) => {
 /* ═══════════════════════ MAIN COMPONENT ═══════════════════════ */
 export default function Dashboard() {
   const navigate = useNavigate();
+  const { darkMode } = useTheme();
+  const { t, lang } = useLang();
+  const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isReportsModalOpen, setIsReportsModalOpen] = useState(false);
@@ -66,7 +77,11 @@ export default function Dashboard() {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 8000);
-      const res = await fetch(`${API_URL}/dashboard/stats`, { signal: controller.signal });
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_URL}/dashboard/stats`, {
+        signal: controller.signal,
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+      });
       clearTimeout(timeoutId);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setStats(await res.json());
@@ -80,10 +95,15 @@ export default function Dashboard() {
         assignments: { total_assignments: 0, active_assignments: 0 },
         subscriptions: { total_subscriptions: 0, active_subscriptions: 0, expiring_soon: 0, monthly_cost: 0, yearly_cost: 0 },
         inventory: { total_products: 0, total_quantity: 0, low_stock_items: 0 },
-        tickets: { total_tickets: 0, open_tickets: 0, in_progress_tickets: 0, resolved_tickets: 0, urgent_open: 0, today_tickets: 0, week_tickets: 0 },
+        tickets: { total_tickets: 0, open_tickets: 0, in_progress_tickets: 0, resolved_tickets: 0, urgent_open: 0, today_tickets: 0, week_tickets: 0, avg_resolution_hours: 0, recent: [] },
         tasks: { total: 0, todo: 0, in_progress: 0, review: 0, done: 0, overdue: 0 },
+        licenses: { total: 0, active: 0, expiring_soon: 0, expired: 0 },
+        servers: { total: 0, online: 0, offline: 0, maintenance: 0 },
+        email_accounts: { total: 0, active: 0, avg_usage_pct: 0, near_full: 0 },
+        network: { total: 0, active: 0, available: 0, reserved: 0 },
+        health_score: 100,
         recent_activities: [],
-        charts: { maintenance_monthly: [], devices_monthly: [], emp_by_dept: [], tickets_monthly: [], warranty_expiring: [] }
+        charts: { maintenance_monthly: [], devices_monthly: [], emp_by_dept: [], tickets_monthly: [], warranty_expiring: [], top_device_depts: [], sub_cost_breakdown: [] }
       });
     } finally {
       setLoading(false);
@@ -101,7 +121,7 @@ export default function Dashboard() {
     return Math.round((parseInt(stats.tickets.resolved_tickets || 0) / parseInt(stats.tickets.total_tickets)) * 100);
   }, [stats]);
 
-  const currentDate = new Date().toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  const currentDate = new Date().toLocaleDateString(locale, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
   /* ═══════════════ LOADING STATE ═══════════════ */
   if (loading) {
@@ -112,7 +132,7 @@ export default function Dashboard() {
             <div className="absolute inset-0 rounded-full border-4 border-indigo-100"></div>
             <div className="absolute inset-0 rounded-full border-4 border-transparent border-t-indigo-600 animate-spin"></div>
           </div>
-          <p className="text-slate-500 text-sm font-medium animate-pulse">جاري تحميل لوحة التحكم...</p>
+          <p className="text-slate-500 text-sm font-medium animate-pulse">{t('dashboard.loading_dashboard')}</p>
         </div>
       </div>
     );
@@ -123,40 +143,40 @@ export default function Dashboard() {
   /* ═══════════════ KPI CARDS DATA ═══════════════ */
   const kpiCards = [
     {
-      title: 'إجمالي الأجهزة', value: stats.devices?.total_devices || 0,
-      sub: `${stats.devices?.active_devices || 0} نشط`, subIcon: 'up',
+      title: t('dashboard.total_devices'), value: stats.devices?.total_devices || 0,
+      sub: `${stats.devices?.active_devices || 0} ${t('common.active')}`, subIcon: 'up',
       icon: I.Devices, gradient: 'from-indigo-500 to-indigo-600', light: 'bg-indigo-50 text-indigo-600',
       ring: 'ring-indigo-500/20', path: '/devices',
     },
     {
-      title: 'الموظفون', value: stats.employees?.total_employees || 0,
-      sub: `${stats.employees?.active_employees || 0} نشط`, subIcon: 'up',
+      title: t('dashboard.employees_title'), value: stats.employees?.total_employees || 0,
+      sub: `${stats.employees?.active_employees || 0} ${t('common.active')}`, subIcon: 'up',
       icon: I.Users, gradient: 'from-cyan-500 to-teal-500', light: 'bg-cyan-50 text-cyan-600',
       ring: 'ring-cyan-500/20', path: '/employees',
     },
     {
-      title: 'التذاكر المفتوحة', value: stats.tickets?.open_tickets || 0,
-      sub: stats.tickets?.urgent_open > 0 ? `${stats.tickets.urgent_open} عاجلة` : `${stats.tickets?.today_tickets || 0} اليوم`,
+      title: t('dashboard.open_tickets'), value: stats.tickets?.open_tickets || 0,
+      sub: stats.tickets?.urgent_open > 0 ? `${stats.tickets.urgent_open} ${t('dashboard.urgent')}` : `${stats.tickets?.today_tickets || 0} ${t('dashboard.today')}`,
       subIcon: stats.tickets?.urgent_open > 0 ? 'alert' : 'neutral',
       icon: I.Ticket, gradient: 'from-violet-500 to-purple-600', light: 'bg-violet-50 text-violet-600',
       ring: 'ring-violet-500/20', path: '/tickets',
     },
     {
-      title: 'طلبات الصيانة', value: (parseInt(stats.maintenance?.pending_maintenance || 0) + parseInt(stats.maintenance?.in_progress_maintenance || 0)),
-      sub: `${stats.maintenance?.completed_maintenance || 0} منجزة`, subIcon: 'neutral',
+      title: t('dashboard.maintenance_requests'), value: (parseInt(stats.maintenance?.pending_maintenance || 0) + parseInt(stats.maintenance?.in_progress_maintenance || 0)),
+      sub: `${stats.maintenance?.completed_maintenance || 0} ${t('dashboard.completed_count')}`, subIcon: 'neutral',
       icon: I.Wrench, gradient: 'from-amber-500 to-orange-500', light: 'bg-amber-50 text-amber-600',
       ring: 'ring-amber-500/20', path: '/maintenance',
     },
     {
-      title: 'الاشتراكات', value: stats.subscriptions?.active_subscriptions || 0,
-      sub: stats.subscriptions?.expiring_soon > 0 ? `${stats.subscriptions.expiring_soon} تنتهي قريباً` : 'الكل نشط',
+      title: t('dashboard.subscriptions_title'), value: stats.subscriptions?.active_subscriptions || 0,
+      sub: stats.subscriptions?.expiring_soon > 0 ? `${stats.subscriptions.expiring_soon} ${t('dashboard.expiring_soon')}` : t('dashboard.all_active'),
       subIcon: stats.subscriptions?.expiring_soon > 0 ? 'alert' : 'up',
       icon: I.Package, gradient: 'from-emerald-500 to-green-500', light: 'bg-emerald-50 text-emerald-600',
       ring: 'ring-emerald-500/20', path: '/it/subscriptions',
     },
     {
-      title: 'التكلفة الشهرية', value: `${Math.round(totalMonthlyCost).toLocaleString('ar-EG')}`,
-      sub: 'ج.م تقديري', subIcon: 'neutral',
+      title: t('dashboard.monthly_cost'), value: `${Math.round(totalMonthlyCost).toLocaleString(locale)}`,
+      sub: t('dashboard.egp_estimated'), subIcon: 'neutral',
       icon: I.Wallet, gradient: 'from-rose-500 to-pink-500', light: 'bg-rose-50 text-rose-600',
       ring: 'ring-rose-500/20', path: '/it/subscriptions',
     },
@@ -168,12 +188,12 @@ export default function Dashboard() {
   const taskPct = taskTotal > 0 ? Math.round((taskDone / taskTotal) * 100) : 0;
 
   return (
-    <div className="p-4 lg:p-6 space-y-6 max-w-[1800px] mx-auto min-h-screen bg-slate-50/80" dir="rtl">
+    <div className="p-4 lg:p-6 space-y-6 max-w-[1800px] mx-auto min-h-screen bg-slate-50/80" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
 
       {/* ═══════════════ HEADER ═══════════════ */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <div>
-          <h1 className="text-2xl lg:text-3xl font-bold text-slate-900">لوحة التحكم</h1>
+          <h1 className="text-2xl lg:text-3xl font-bold text-slate-900">{t('nav.dashboard')}</h1>
           <p className="text-slate-500 text-sm mt-0.5">{currentDate}</p>
         </div>
         <div className="flex items-center gap-2">
@@ -184,14 +204,14 @@ export default function Dashboard() {
             className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-xl shadow-sm hover:bg-slate-50 transition-all text-sm font-medium text-slate-600 disabled:opacity-50"
           >
             <I.Refresh className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-            تحديث
+            {t('common.refresh')}
           </motion.button>
           <button
             onClick={() => setIsReportsModalOpen(true)}
             className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-xl shadow-sm hover:bg-indigo-700 transition-all text-sm font-medium"
           >
             <I.Report className="w-4 h-4" />
-            التقارير
+            {t('dashboard.reports')}
           </button>
         </div>
       </div>
@@ -224,7 +244,7 @@ export default function Dashboard() {
                 {card.sub}
               </div>
             </div>
-            <div className="text-2xl font-bold text-slate-900">{typeof card.value === 'number' ? card.value.toLocaleString('ar-EG') : card.value}</div>
+            <div className="text-2xl font-bold text-slate-900">{typeof card.value === 'number' ? card.value.toLocaleString(locale) : card.value}</div>
             <div className="text-xs text-slate-500 font-medium mt-0.5">{card.title}</div>
           </motion.div>
         ))}
@@ -240,17 +260,17 @@ export default function Dashboard() {
                 <I.Ticket className="w-5 h-5 text-indigo-600" />
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-slate-800">معدل حل التذاكر</h3>
-                <p className="text-xs text-slate-400">{stats.tickets.resolved_tickets || 0} من {stats.tickets.total_tickets} تذكرة</p>
+                <h3 className="text-sm font-semibold text-slate-800">{t('dashboard.ticket_resolution')}</h3>
+                <p className="text-xs text-slate-400">{stats.tickets.resolved_tickets || 0} {t('dashboard.of_count')} {stats.tickets.total_tickets} {t('dashboard.ticket_unit')}</p>
               </div>
             </div>
             <div className="flex items-center gap-3 text-xs">
               {[
-                { l: 'مفتوحة', v: stats.tickets.open_tickets, c: 'text-amber-600 bg-amber-50' },
-                { l: 'جاري', v: stats.tickets.in_progress_tickets, c: 'text-blue-600 bg-blue-50' },
-                { l: 'محلولة', v: stats.tickets.resolved_tickets, c: 'text-emerald-600 bg-emerald-50' },
-              ].map(t => (
-                <span key={t.l} className={`${t.c} px-2.5 py-1 rounded-lg font-semibold`}>{t.l}: {t.v || 0}</span>
+                { l: t('dashboard.tickets_open'), v: stats.tickets.open_tickets, c: 'text-amber-600 bg-amber-50' },
+                { l: t('dashboard.tickets_in_progress'), v: stats.tickets.in_progress_tickets, c: 'text-blue-600 bg-blue-50' },
+                { l: t('dashboard.tickets_resolved'), v: stats.tickets.resolved_tickets, c: 'text-emerald-600 bg-emerald-50' },
+              ].map(item => (
+                <span key={item.l} className={`${item.c} px-2.5 py-1 rounded-lg font-semibold`}>{item.l}: {item.v || 0}</span>
               ))}
             </div>
           </div>
@@ -259,9 +279,91 @@ export default function Dashboard() {
               transition={{ duration: 1.2, ease: 'easeOut' }}
               className="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full" />
           </div>
-          <p className="text-left text-xs font-bold text-slate-600 mt-1.5">{ticketResolution}%</p>
+          <p className="text-end text-xs font-bold text-slate-600 mt-1.5">{ticketResolution}%</p>
         </motion.div>
       )}
+
+      {/* ═══════════════ SYSTEM HEALTH + IT INFRASTRUCTURE ═══════════════ */}
+      <div className="grid grid-cols-12 gap-4">
+        {/* Health Score */}
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}
+          className="col-span-12 sm:col-span-6 lg:col-span-3 bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+          <div className="flex items-center gap-2 mb-3">
+            <I.Activity className="w-4 h-4 text-slate-400" />
+            <h3 className="font-semibold text-slate-800 text-sm">{t('dashboard.system_health')}</h3>
+          </div>
+          <div className="flex items-center gap-4">
+            <div className="relative w-20 h-20 shrink-0">
+              <ResponsiveContainer width={80} height={80} minWidth={0}>
+                <RadialBarChart cx="50%" cy="50%" innerRadius="70%" outerRadius="100%" startAngle={90} endAngle={-270}
+                  data={[{ value: stats.health_score || 0, fill: (stats.health_score || 0) >= 80 ? '#10b981' : (stats.health_score || 0) >= 50 ? '#f59e0b' : '#ef4444' }]}>
+                  <RadialBar dataKey="value" cornerRadius={10} background={{ fill: '#e2e8f0' }} max={100} />
+                </RadialBarChart>
+              </ResponsiveContainer>
+              <div className="absolute inset-0 flex items-center justify-center">
+                <span className={`text-lg font-bold ${(stats.health_score || 0) >= 80 ? 'text-emerald-600' : (stats.health_score || 0) >= 50 ? 'text-amber-600' : 'text-red-600'}`}>
+                  {stats.health_score || 0}
+                </span>
+              </div>
+            </div>
+            <div className="text-xs text-slate-500 space-y-1">
+              <p className={`font-semibold text-sm ${(stats.health_score || 0) >= 80 ? 'text-emerald-600' : (stats.health_score || 0) >= 50 ? 'text-amber-600' : 'text-red-600'}`}>
+                {(stats.health_score || 0) >= 80 ? t('dashboard.excellent') : (stats.health_score || 0) >= 50 ? t('dashboard.needs_attention') : t('dashboard.critical')}
+              </p>
+              {stats.tickets?.urgent_open > 0 && <p>• {stats.tickets.urgent_open} {t('dashboard.urgent_ticket')}</p>}
+              {stats.servers?.offline > 0 && <p>• {stats.servers.offline} {t('dashboard.server_down')}</p>}
+              {stats.licenses?.expired > 0 && <p>• {stats.licenses.expired} {t('dashboard.license_expired')}</p>}
+              {(stats.health_score || 0) >= 80 && <p>{t('dashboard.all_systems_normal')}</p>}
+            </div>
+          </div>
+        </motion.div>
+
+        {/* IT Infrastructure mini cards */}
+        {[
+          {
+            title: t('dashboard.servers_label'), icon: I.Server, path: '/it/servers',
+            value: stats.servers?.total || 0,
+            sub: stats.servers?.online > 0 ? `${stats.servers.online} ${t('dashboard.connected')}` : t('dashboard.none_available'),
+            alert: stats.servers?.offline > 0 ? `${stats.servers.offline} ${t('dashboard.disconnected')}` : null,
+            gradient: 'from-blue-500 to-blue-600', light: 'bg-blue-50 text-blue-600',
+          },
+          {
+            title: t('dashboard.licenses_label'), icon: I.Key, path: '/licenses',
+            value: stats.licenses?.total || 0,
+            sub: `${stats.licenses?.active || 0} ${t('common.active')}`,
+            alert: stats.licenses?.expired > 0 ? `${stats.licenses.expired} ${t('dashboard.expired')}` : stats.licenses?.expiring_soon > 0 ? `${stats.licenses.expiring_soon} ${t('dashboard.expiring_soon_label')}` : null,
+            gradient: 'from-purple-500 to-purple-600', light: 'bg-purple-50 text-purple-600',
+          },
+          {
+            title: t('dashboard.email_label'), icon: I.Mail, path: '/it/email-accounts',
+            value: stats.email_accounts?.total || 0,
+            sub: `${stats.email_accounts?.active || 0} ${t('common.active')}`,
+            alert: stats.email_accounts?.near_full > 0 ? `${stats.email_accounts.near_full} ${t('dashboard.full')}` : null,
+            gradient: 'from-teal-500 to-teal-600', light: 'bg-teal-50 text-teal-600',
+          },
+        ].map((card, idx) => (
+          <motion.div key={card.title} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.15 + idx * 0.05 }}
+            onClick={() => navigate(card.path)}
+            className="col-span-12 sm:col-span-6 lg:col-span-3 bg-white rounded-2xl border border-slate-100 shadow-sm p-5 cursor-pointer hover:shadow-md hover:border-slate-200 transition-all group">
+            <div className="flex items-center justify-between mb-3">
+              <div className={`w-10 h-10 rounded-xl ${card.light} flex items-center justify-center transition-transform group-hover:scale-110`}>
+                <card.icon className="w-5 h-5" />
+              </div>
+              {card.alert && (
+                <span className="flex items-center gap-1 text-[11px] font-semibold text-red-600 bg-red-50 px-2 py-0.5 rounded-full">
+                  <I.Alert className="w-3 h-3" /> {card.alert}
+                </span>
+              )}
+            </div>
+            <div className="text-2xl font-bold text-slate-900">{card.value}</div>
+            <div className="flex items-center justify-between mt-0.5">
+              <span className="text-xs text-slate-500 font-medium">{card.title}</span>
+              <span className="text-xs text-emerald-600 font-medium">{card.sub}</span>
+            </div>
+          </motion.div>
+        ))}
+      </div>
 
       {/* ═══════════════ MAIN GRID ═══════════════ */}
       <div className="grid grid-cols-12 gap-4 lg:gap-6">
@@ -270,9 +372,9 @@ export default function Dashboard() {
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
           className="col-span-12 lg:col-span-4 bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold text-slate-800 text-sm">توزيع الأجهزة</h3>
+            <h3 className="font-semibold text-slate-800 text-sm">{t('dashboard.device_distribution')}</h3>
             <button onClick={() => navigate('/devices')} className="text-xs text-indigo-600 hover:text-indigo-700 font-medium flex items-center gap-1">
-              عرض الكل <I.External className="w-3 h-3" />
+              {t('dashboard.view_all')} <I.External className="w-3 h-3" />
             </button>
           </div>
 
@@ -286,7 +388,7 @@ export default function Dashboard() {
                       <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
                     ))}
                   </Pie>
-                  <Tooltip content={<CustomTooltip suffix="جهاز" />} />
+                  <Tooltip content={<CustomTooltip suffix={t('dashboard.device_unit')} locale={locale} />} />
                 </PieChart>
               </ResponsiveContainer>
               <div className="flex flex-wrap gap-x-4 gap-y-1.5 justify-center mt-2">
@@ -299,7 +401,7 @@ export default function Dashboard() {
               </div>
             </>
           ) : (
-            <div className="flex items-center justify-center h-48 text-slate-400 text-sm">لا توجد بيانات</div>
+            <div className="flex items-center justify-center h-48 text-slate-400 text-sm">{t('common.no_data')}</div>
           )}
         </motion.div>
 
@@ -309,12 +411,12 @@ export default function Dashboard() {
           
           {/* Device Status */}
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
-            <h3 className="font-semibold text-slate-800 text-sm mb-4">حالة الأجهزة</h3>
+            <h3 className="font-semibold text-slate-800 text-sm mb-4">{t('dashboard.device_status')}</h3>
             <div className="grid grid-cols-3 gap-3">
               {[
-                { label: 'نشط', value: stats.devices?.active_devices || 0, color: 'bg-emerald-500', bg: 'bg-emerald-50 text-emerald-700' },
-                { label: 'صيانة', value: stats.devices?.maintenance_devices || 0, color: 'bg-amber-500', bg: 'bg-amber-50 text-amber-700' },
-                { label: 'متقاعد', value: stats.devices?.retired_devices || 0, color: 'bg-slate-400', bg: 'bg-slate-50 text-slate-600' },
+                { label: t('dashboard.active_status'), value: stats.devices?.active_devices || 0, color: 'bg-emerald-500', bg: 'bg-emerald-50 text-emerald-700' },
+                { label: t('dashboard.maintenance_status'), value: stats.devices?.maintenance_devices || 0, color: 'bg-amber-500', bg: 'bg-amber-50 text-amber-700' },
+                { label: t('dashboard.retired'), value: stats.devices?.retired_devices || 0, color: 'bg-slate-400', bg: 'bg-slate-50 text-slate-600' },
               ].map(s => (
                 <div key={s.label} className={`${s.bg} rounded-xl p-3 text-center`}>
                   <div className="text-xl font-bold">{s.value}</div>
@@ -328,14 +430,14 @@ export default function Dashboard() {
           {/* Maintenance summary */}
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-semibold text-slate-800 text-sm">الصيانة</h3>
-              <button onClick={() => navigate('/maintenance')} className="text-xs text-indigo-600 hover:text-indigo-700 font-medium">سجل الصيانة</button>
+              <h3 className="font-semibold text-slate-800 text-sm">{t('dashboard.maintenance_title')}</h3>
+              <button onClick={() => navigate('/maintenance')} className="text-xs text-indigo-600 hover:text-indigo-700 font-medium">{t('dashboard.maintenance_log')}</button>
             </div>
             <div className="space-y-3">
               {[
-                { label: 'معلقة', value: stats.maintenance?.pending_maintenance || 0, color: 'bg-amber-500' },
-                { label: 'قيد التنفيذ', value: stats.maintenance?.in_progress_maintenance || 0, color: 'bg-blue-500' },
-                { label: 'مكتملة', value: stats.maintenance?.completed_maintenance || 0, color: 'bg-emerald-500' },
+                { label: t('dashboard.status_pending'), value: stats.maintenance?.pending_maintenance || 0, color: 'bg-amber-500' },
+                { label: t('dashboard.status_in_progress'), value: stats.maintenance?.in_progress_maintenance || 0, color: 'bg-blue-500' },
+                { label: t('dashboard.status_completed'), value: stats.maintenance?.completed_maintenance || 0, color: 'bg-emerald-500' },
               ].map(m => {
                 const total = parseInt(stats.maintenance?.total_maintenance || 1);
                 const pct = Math.round((parseInt(m.value) / total) * 100) || 0;
@@ -362,16 +464,16 @@ export default function Dashboard() {
           {/* Quick Actions */}
           <div className="bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 rounded-2xl p-5 text-white shadow-lg shadow-indigo-500/20">
             <h3 className="font-semibold text-sm mb-3 flex items-center gap-2 text-indigo-100">
-              <I.Trend className="w-4 h-4" /> وصول سريع
+              <I.Trend className="w-4 h-4" /> {t('dashboard.quick_access')}
             </h3>
             <div className="grid grid-cols-3 gap-2">
               {[
-                { icon: I.Plus, label: 'جهاز جديد', path: '/devices' },
-                { icon: I.Users, label: 'موظف جديد', path: '/employees' },
-                { icon: I.Wrench, label: 'طلب صيانة', path: '/maintenance' },
-                { icon: I.Box, label: 'المخزون', path: '/inventory' },
-                { icon: I.Report, label: 'التقارير', action: () => setIsReportsModalOpen(true) },
-                { icon: I.Settings, label: 'الإعدادات', path: '/settings' },
+                { icon: I.Plus, label: t('dashboard.new_device'), path: '/devices' },
+                { icon: I.Users, label: t('dashboard.new_employee'), path: '/employees' },
+                { icon: I.Wrench, label: t('dashboard.maintenance_request'), path: '/maintenance' },
+                { icon: I.Box, label: t('dashboard.inventory_btn'), path: '/inventory' },
+                { icon: I.Report, label: t('dashboard.reports_btn'), action: () => setIsReportsModalOpen(true) },
+                { icon: I.Settings, label: t('dashboard.settings_btn'), path: '/settings' },
               ].map(btn => (
                 <button key={btn.label} onClick={btn.action || (() => navigate(btn.path))}
                   className="flex flex-col items-center gap-1.5 p-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 transition-all text-center">
@@ -386,8 +488,8 @@ export default function Dashboard() {
           {stats.tasks && (
             <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
               <div className="flex items-center justify-between mb-3">
-                <h3 className="font-semibold text-slate-800 text-sm">المهام</h3>
-                <button onClick={() => navigate('/tasks')} className="text-xs text-indigo-600 hover:text-indigo-700 font-medium">عرض الكل</button>
+                <h3 className="font-semibold text-slate-800 text-sm">{t('dashboard.tasks_title')}</h3>
+                <button onClick={() => navigate('/tasks')} className="text-xs text-indigo-600 hover:text-indigo-700 font-medium">{t('dashboard.view_all')}</button>
               </div>
               <div className="flex items-center gap-4">
                 {/* Radial progress */}
@@ -404,14 +506,14 @@ export default function Dashboard() {
                 </div>
                 <div className="grid grid-cols-2 gap-2 flex-1">
                   {[
-                    { l: 'للتنفيذ', v: stats.tasks.todo, c: 'text-slate-600' },
-                    { l: 'قيد العمل', v: stats.tasks.in_progress, c: 'text-blue-600' },
-                    { l: 'مراجعة', v: stats.tasks.review, c: 'text-amber-600' },
-                    { l: 'منجزة', v: stats.tasks.done, c: 'text-emerald-600' },
-                  ].map(t => (
-                    <div key={t.l} className="text-center p-1.5 rounded-lg bg-slate-50">
-                      <div className={`text-base font-bold ${t.c}`}>{t.v}</div>
-                      <div className="text-[10px] text-slate-500 font-medium">{t.l}</div>
+                    { l: t('dashboard.todo'), v: stats.tasks.todo, c: 'text-slate-600' },
+                    { l: t('dashboard.in_progress'), v: stats.tasks.in_progress, c: 'text-blue-600' },
+                    { l: t('dashboard.review'), v: stats.tasks.review, c: 'text-amber-600' },
+                    { l: t('dashboard.done'), v: stats.tasks.done, c: 'text-emerald-600' },
+                  ].map(task => (
+                    <div key={task.l} className="text-center p-1.5 rounded-lg bg-slate-50">
+                      <div className={`text-base font-bold ${task.c}`}>{task.v}</div>
+                      <div className="text-[10px] text-slate-500 font-medium">{task.l}</div>
                     </div>
                   ))}
                 </div>
@@ -419,7 +521,7 @@ export default function Dashboard() {
               {stats.tasks.overdue > 0 && (
                 <div className="mt-3 flex items-center gap-2 p-2 bg-red-50 rounded-xl text-red-600 text-xs font-semibold border border-red-100">
                   <I.Alert className="w-3.5 h-3.5" />
-                  {stats.tasks.overdue} مهمة متأخرة
+                  {stats.tasks.overdue} {t('dashboard.overdue_task')}
                 </div>
               )}
             </div>
@@ -432,10 +534,10 @@ export default function Dashboard() {
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}
           className="col-span-12 lg:col-span-8 bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
           <div className="flex items-center justify-between mb-1">
-            <h3 className="font-semibold text-slate-800 text-sm">تذاكر الدعم الشهرية</h3>
+            <h3 className="font-semibold text-slate-800 text-sm">{t('dashboard.monthly_support_tickets')}</h3>
             <div className="flex gap-3 text-xs">
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-indigo-500" /> إجمالي</span>
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> محلولة</span>
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-indigo-500" /> {t('dashboard.total_label')}</span>
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> {t('dashboard.resolved_label')}</span>
             </div>
           </div>
           <ResponsiveContainer width="100%" height={260}>
@@ -453,9 +555,9 @@ export default function Dashboard() {
               <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
               <XAxis dataKey="month_label" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} allowDecimals={false} />
-              <Tooltip content={<CustomTooltip />} />
-              <Area type="monotone" dataKey="total" stroke="#6366f1" strokeWidth={2.5} fill="url(#gTickets)" name="إجمالي" dot={{ r: 3, fill: '#6366f1' }} activeDot={{ r: 5 }} />
-              <Area type="monotone" dataKey="resolved" stroke="#10b981" strokeWidth={2.5} fill="url(#gResolved)" name="محلولة" dot={{ r: 3, fill: '#10b981' }} activeDot={{ r: 5 }} />
+              <Tooltip content={<CustomTooltip locale={locale} />} />
+              <Area type="monotone" dataKey="total" stroke="#6366f1" strokeWidth={2.5} fill="url(#gTickets)" name={t('dashboard.total_label')} dot={{ r: 3, fill: '#6366f1' }} activeDot={{ r: 5 }} />
+              <Area type="monotone" dataKey="resolved" stroke="#10b981" strokeWidth={2.5} fill="url(#gResolved)" name={t('dashboard.resolved_label')} dot={{ r: 3, fill: '#10b981' }} activeDot={{ r: 5 }} />
             </AreaChart>
           </ResponsiveContainer>
         </motion.div>
@@ -464,7 +566,7 @@ export default function Dashboard() {
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}
           className="col-span-12 lg:col-span-4 bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
           <h3 className="font-semibold text-slate-800 text-sm mb-4 flex items-center gap-2">
-            <I.Clock className="w-4 h-4 text-slate-400" /> النشاط الأخير
+            <I.Clock className="w-4 h-4 text-slate-400" /> {t('dashboard.recent_activity')}
           </h3>
           <div className="space-y-0">
             {stats.recent_activities?.length > 0 ? stats.recent_activities.slice(0, 6).map((a, i) => (
@@ -482,12 +584,12 @@ export default function Dashboard() {
                 <div className="flex-1 min-w-0">
                   <p className="text-xs text-slate-700 font-medium leading-relaxed line-clamp-2">{a.description}</p>
                   <p className="text-[10px] text-slate-400 mt-1">
-                    {new Date(a.timestamp).toLocaleDateString('ar-EG')} • {new Date(a.timestamp).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}
+                    {new Date(a.timestamp).toLocaleDateString(locale)} • {new Date(a.timestamp).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}
                   </p>
                 </div>
               </div>
             )) : (
-              <p className="text-slate-400 text-xs text-center py-8">لا يوجد نشاط حديث</p>
+              <p className="text-slate-400 text-xs text-center py-8">{t('dashboard.no_recent_activity')}</p>
             )}
           </div>
         </motion.div>
@@ -495,7 +597,7 @@ export default function Dashboard() {
         {/* Devices Monthly (Bar) */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}
           className="col-span-12 lg:col-span-6 bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
-          <h3 className="font-semibold text-slate-800 text-sm mb-1">الأجهزة المضافة شهرياً</h3>
+          <h3 className="font-semibold text-slate-800 text-sm mb-1">{t('dashboard.devices_added_monthly')}</h3>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={stats.charts?.devices_monthly || []} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
               <defs>
@@ -507,8 +609,8 @@ export default function Dashboard() {
               <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
               <XAxis dataKey="month_label" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} allowDecimals={false} />
-              <Tooltip content={<CustomTooltip suffix="جهاز" />} />
-              <Bar dataKey="count" name="أجهزة" radius={[6, 6, 0, 0]} maxBarSize={40}>
+              <Tooltip content={<CustomTooltip suffix={t('dashboard.device_unit')} locale={locale} />} />
+              <Bar dataKey="count" name={t('dashboard.devices_count')} radius={[6, 6, 0, 0]} maxBarSize={40}>
                 {(stats.charts?.devices_monthly || []).map((_, i) => (
                   <Cell key={i} fill="url(#barGradient)" />
                 ))}
@@ -521,10 +623,10 @@ export default function Dashboard() {
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}
           className="col-span-12 lg:col-span-6 bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
           <div className="flex items-center justify-between mb-1">
-            <h3 className="font-semibold text-slate-800 text-sm">الصيانة الشهرية</h3>
+            <h3 className="font-semibold text-slate-800 text-sm">{t('dashboard.monthly_maintenance')}</h3>
             <div className="flex gap-3 text-xs">
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> طلبات</span>
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-amber-200" /> تكلفة</span>
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> {t('dashboard.requests_label')}</span>
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-amber-200" /> {t('dashboard.cost_label')}</span>
             </div>
           </div>
           <ResponsiveContainer width="100%" height={220}>
@@ -533,9 +635,9 @@ export default function Dashboard() {
               <XAxis dataKey="month_label" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
               <YAxis yAxisId="left" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} allowDecimals={false} />
               <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
-              <Tooltip content={<CustomTooltip />} />
-              <Bar yAxisId="left" dataKey="count" name="طلبات" fill="#f59e0b" radius={[6, 6, 0, 0]} maxBarSize={35} />
-              <Bar yAxisId="right" dataKey="cost" name="تكلفة (ج.م)" fill="#fde68a" radius={[6, 6, 0, 0]} maxBarSize={35} />
+              <Tooltip content={<CustomTooltip locale={locale} />} />
+              <Bar yAxisId="left" dataKey="count" name={t('dashboard.requests_label')} fill="#f59e0b" radius={[6, 6, 0, 0]} maxBarSize={35} />
+              <Bar yAxisId="right" dataKey="cost" name={t('dashboard.cost_egp')} fill="#fde68a" radius={[6, 6, 0, 0]} maxBarSize={35} />
             </BarChart>
           </ResponsiveContainer>
         </motion.div>
@@ -543,14 +645,14 @@ export default function Dashboard() {
         {/* Employees by Dept (Horizontal Bar) */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }}
           className="col-span-12 lg:col-span-6 bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
-          <h3 className="font-semibold text-slate-800 text-sm mb-1">الموظفون حسب القسم</h3>
+          <h3 className="font-semibold text-slate-800 text-sm mb-1">{t('dashboard.employees_by_dept')}</h3>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={stats.charts?.emp_by_dept || []} margin={{ top: 10, right: 10, left: -20, bottom: 40 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
               <XAxis dataKey="dept" tick={{ fontSize: 10, fill: '#475569' }} axisLine={false} tickLine={false} angle={-30} textAnchor="end" interval={0} />
               <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} allowDecimals={false} />
-              <Tooltip content={<CustomTooltip suffix="موظف" />} />
-              <Bar dataKey="count" name="موظفون" radius={[6, 6, 0, 0]} maxBarSize={36}>
+              <Tooltip content={<CustomTooltip suffix={t('dashboard.employee_unit')} locale={locale} />} />
+              <Bar dataKey="count" name={t('dashboard.employees_unit')} radius={[6, 6, 0, 0]} maxBarSize={36}>
                 {(stats.charts?.emp_by_dept || []).map((_, i) => (
                   <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
                 ))}
@@ -566,21 +668,21 @@ export default function Dashboard() {
           {/* Inventory */}
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="font-semibold text-slate-800 text-sm">المخزون</h3>
+              <h3 className="font-semibold text-slate-800 text-sm">{t('dashboard.inventory_title')}</h3>
               <span className={`text-xs font-semibold px-2.5 py-1 rounded-lg ${
                 stats.inventory?.low_stock_items > 0 ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'
               }`}>
-                {stats.inventory?.low_stock_items > 0 ? `${stats.inventory.low_stock_items} منخفض` : 'مخزون جيد ✓'}
+                {stats.inventory?.low_stock_items > 0 ? `${stats.inventory.low_stock_items} ${t('dashboard.low_stock')}` : t('dashboard.stock_good')}
               </span>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="bg-slate-50 rounded-xl p-3 text-center">
                 <div className="text-2xl font-bold text-slate-800">{stats.inventory?.total_products || 0}</div>
-                <div className="text-[11px] text-slate-500 font-medium">إجمالي المنتجات</div>
+                <div className="text-[11px] text-slate-500 font-medium">{t('dashboard.total_products')}</div>
               </div>
               <div className="bg-slate-50 rounded-xl p-3 text-center">
-                <div className="text-2xl font-bold text-slate-800">{parseInt(stats.inventory?.total_quantity || 0).toLocaleString('ar-EG')}</div>
-                <div className="text-[11px] text-slate-500 font-medium">الكمية الإجمالية</div>
+                <div className="text-2xl font-bold text-slate-800">{parseInt(stats.inventory?.total_quantity || 0).toLocaleString(locale)}</div>
+                <div className="text-[11px] text-slate-500 font-medium">{t('dashboard.total_quantity')}</div>
               </div>
             </div>
           </div>
@@ -589,7 +691,7 @@ export default function Dashboard() {
           {stats.charts?.warranty_expiring?.length > 0 && (
             <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
               <h3 className="font-semibold text-slate-800 text-sm mb-3 flex items-center gap-2">
-                <I.Shield className="w-4 h-4 text-amber-500" /> ضمانات تنتهي قريباً
+                <I.Shield className="w-4 h-4 text-amber-500" /> {t('dashboard.warranty_expiring')}
               </h3>
               <div className="space-y-2">
                 {stats.charts.warranty_expiring.map(d => (
@@ -603,7 +705,7 @@ export default function Dashboard() {
                       d.days_left <= 30 ? 'bg-amber-50 text-amber-600 ring-1 ring-amber-200' :
                       'bg-yellow-50 text-yellow-700 ring-1 ring-yellow-200'
                     }`}>
-                      {d.days_left} يوم
+                      {d.days_left} {t('dashboard.days')}
                     </span>
                   </div>
                 ))}
@@ -611,6 +713,112 @@ export default function Dashboard() {
             </div>
           )}
         </motion.div>
+
+        {/* ═══════════════ RECENT TICKETS ═══════════════ */}
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.55 }}
+          className="col-span-12 lg:col-span-6 bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
+              <I.Ticket className="w-4 h-4 text-violet-500" /> {t('dashboard.recent_tickets')}
+            </h3>
+            <div className="flex items-center gap-3">
+              {stats.tickets?.avg_resolution_hours > 0 && (
+                <span className="text-[11px] text-slate-500 flex items-center gap-1">
+                  <I.Clock className="w-3 h-3" /> {t('dashboard.avg_resolution')}: {stats.tickets.avg_resolution_hours} {t('dashboard.hours')}
+                </span>
+              )}
+              <button onClick={() => navigate('/tickets')} className="text-xs text-indigo-600 hover:text-indigo-700 font-medium flex items-center gap-1">
+                {t('dashboard.view_all')} <I.External className="w-3 h-3" />
+              </button>
+            </div>
+          </div>
+          <div className="space-y-2">
+            {stats.tickets?.recent?.length > 0 ? stats.tickets.recent.map(tk => {
+              const statusMap = {
+                new: { label: t('dashboard.status_new'), bg: 'bg-blue-50 text-blue-700' },
+                open: { label: t('dashboard.status_open'), bg: 'bg-amber-50 text-amber-700' },
+                in_progress: { label: t('dashboard.tickets_in_progress'), bg: 'bg-indigo-50 text-indigo-700' },
+                resolved: { label: t('dashboard.tickets_resolved'), bg: 'bg-emerald-50 text-emerald-700' },
+                closed: { label: t('dashboard.status_closed'), bg: 'bg-slate-100 text-slate-600' },
+              };
+              const priorityMap = {
+                urgent: { color: 'text-red-500' },
+                high: { color: 'text-orange-500' },
+                medium: { color: 'text-amber-500' },
+                low: { color: 'text-slate-400' },
+              };
+              const s = statusMap[tk.status] || { label: tk.status, bg: 'bg-slate-50 text-slate-600' };
+              const pr = priorityMap[tk.priority] || { color: 'text-slate-400' };
+              return (
+                <div key={tk.id} onClick={() => navigate('/tickets')} className="flex items-center justify-between p-3 bg-slate-50 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer group">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className={`text-xs font-mono font-bold ${pr.color}`}>#{tk.ticket_number}</span>
+                    <span className="text-xs font-medium text-slate-700 truncate max-w-[200px]">{tk.title}</span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-md ${s.bg}`}>{s.label}</span>
+                    <span className="text-[10px] text-slate-400">
+                      {new Date(tk.created_at).toLocaleDateString(locale, { month: 'short', day: 'numeric' })}
+                    </span>
+                  </div>
+                </div>
+              );
+            }) : (
+              <p className="text-slate-400 text-xs text-center py-6">{t('dashboard.no_tickets')}</p>
+            )}
+          </div>
+        </motion.div>
+
+        {/* ═══════════════ SUB COST BREAKDOWN + TOP DEVICE DEPTS ═══════════════ */}
+        {stats.charts?.sub_cost_breakdown?.length > 0 && (
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }}
+            className="col-span-12 lg:col-span-6 bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+            <h3 className="font-semibold text-slate-800 text-sm mb-1 flex items-center gap-2">
+              <I.Wallet className="w-4 h-4 text-rose-500" /> {t('dashboard.sub_cost_breakdown')}
+            </h3>
+            <ResponsiveContainer width="100%" height={220}>
+              <PieChart>
+                <Pie data={stats.charts.sub_cost_breakdown.map((s, i) => ({ name: s.name, value: parseFloat(s.total_cost), fill: PIE_COLORS[i % PIE_COLORS.length] }))}
+                  cx="50%" cy="50%" innerRadius={55} outerRadius={80} paddingAngle={3} dataKey="value" strokeWidth={0}>
+                  {stats.charts.sub_cost_breakdown.map((_, i) => (
+                    <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip content={<CustomTooltip suffix={t('dashboard.egp')} locale={locale} />} />
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="flex flex-wrap gap-x-4 gap-y-1.5 justify-center mt-2">
+              {stats.charts.sub_cost_breakdown.slice(0, 6).map((s, i) => (
+                <div key={i} className="flex items-center gap-1.5 text-xs text-slate-600">
+                  <span className="w-2.5 h-2.5 rounded-full" style={{ background: PIE_COLORS[i % PIE_COLORS.length] }} />
+                  {s.name} ({parseFloat(s.total_cost).toLocaleString(locale)} {t('dashboard.egp')})
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        )}
+
+        {stats.charts?.top_device_depts?.length > 0 && (
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.65 }}
+            className="col-span-12 lg:col-span-6 bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+            <h3 className="font-semibold text-slate-800 text-sm mb-1 flex items-center gap-2">
+              <I.Dept className="w-4 h-4 text-indigo-500" /> {t('dashboard.top_depts')}
+            </h3>
+            <ResponsiveContainer width="100%" height={220}>
+              <BarChart data={stats.charts.top_device_depts} layout="vertical" margin={{ top: 5, right: 30, left: 10, bottom: 5 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
+                <XAxis type="number" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} allowDecimals={false} />
+                <YAxis type="category" dataKey="dept" tick={{ fontSize: 11, fill: '#475569' }} axisLine={false} tickLine={false} width={100} />
+                <Tooltip content={<CustomTooltip suffix={t('dashboard.device_unit')} locale={locale} />} />
+                <Bar dataKey="device_count" name={t('dashboard.devices_count')} radius={[0, 6, 6, 0]} maxBarSize={24}>
+                  {stats.charts.top_device_depts.map((_, i) => (
+                    <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </motion.div>
+        )}
 
       </div>
 
@@ -622,7 +830,7 @@ export default function Dashboard() {
             <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
               className="bg-white rounded-2xl p-6 max-w-lg w-full shadow-2xl" onClick={e => e.stopPropagation()}>
               <div className="flex justify-between items-center mb-5">
-                <h2 className="text-lg font-bold text-slate-900">التقارير المتاحة</h2>
+                <h2 className="text-lg font-bold text-slate-900">{t('dashboard.reports_available')}</h2>
                 <button onClick={() => setIsReportsModalOpen(false)}
                   className="p-1.5 hover:bg-slate-100 rounded-lg transition-colors text-slate-400 hover:text-slate-600">
                   <I.Close className="w-5 h-5" />
@@ -630,12 +838,12 @@ export default function Dashboard() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 {[
-                  { title: 'جرد المخزون', desc: 'حالة المخزون', icon: I.Box, color: 'indigo', path: '/inventory-report' },
-                  { title: 'تقرير الأجهزة', desc: 'الأجهزة وحالتها', icon: I.Devices, color: 'cyan', path: '/devices' },
-                  { title: 'تقرير الموظفين', desc: 'بيانات الموظفين', icon: I.Users, color: 'emerald', path: '/employees' },
-                  { title: 'تقرير العهدة', desc: 'توزيع العهد', icon: I.Report, color: 'amber', path: '/assignments' },
-                  { title: 'سجل الصيانة', desc: 'تاريخ الإصلاحات', icon: I.Wrench, color: 'rose', path: '/maintenance' },
-                  { title: 'تقرير الأقسام', desc: 'الأقسام والتوزيع', icon: I.Dept, color: 'violet', path: '/departments' },
+                  { title: t('dashboard.report_inventory'), desc: t('dashboard.report_inventory_desc'), icon: I.Box, color: 'indigo', path: '/inventory-report' },
+                  { title: t('dashboard.report_devices'), desc: t('dashboard.report_devices_desc'), icon: I.Devices, color: 'cyan', path: '/devices' },
+                  { title: t('dashboard.report_employees'), desc: t('dashboard.report_employees_desc'), icon: I.Users, color: 'emerald', path: '/employees' },
+                  { title: t('dashboard.report_assignments'), desc: t('dashboard.report_assignments_desc'), icon: I.Report, color: 'amber', path: '/assignments' },
+                  { title: t('dashboard.report_maintenance'), desc: t('dashboard.report_maintenance_desc'), icon: I.Wrench, color: 'rose', path: '/maintenance' },
+                  { title: t('dashboard.report_departments'), desc: t('dashboard.report_departments_desc'), icon: I.Dept, color: 'violet', path: '/departments' },
                 ].map(r => {
                   const colorMap = {
                     indigo: 'bg-indigo-50 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white',
@@ -647,7 +855,7 @@ export default function Dashboard() {
                   };
                   return (
                     <button key={r.title} onClick={() => { setIsReportsModalOpen(false); navigate(r.path); }}
-                      className="flex items-center gap-3 p-3 rounded-xl border border-slate-100 hover:border-indigo-200 hover:shadow-sm transition-all text-right group">
+                      className="flex items-center gap-3 p-3 rounded-xl border border-slate-100 hover:border-indigo-200 hover:shadow-sm transition-all text-start group">
                       <div className={`p-2.5 rounded-xl transition-colors ${colorMap[r.color]}`}>
                         <r.icon className="w-5 h-5" />
                       </div>

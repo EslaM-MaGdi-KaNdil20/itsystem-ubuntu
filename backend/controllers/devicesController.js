@@ -145,9 +145,34 @@ exports.getById = async (req, res) => {
       WHERE device_id = $1
       ORDER BY start_date DESC
     `, [id]);
+
+    const deviceData = result.rows[0];
+
+    // Enrich with AD specs if cpu/ram not in devices table
+    let adSpecs = {};
+    if ((!deviceData.cpu || !deviceData.ram) && deviceData.serial_number) {
+      try {
+        const adResult = await pool.query(
+          `SELECT processor, ram_gb, os, ip_address, mac_address
+           FROM ad_computers_cache WHERE serial_number = $1 LIMIT 1`,
+          [deviceData.serial_number]
+        );
+        if (adResult.rows.length > 0) {
+          const r = adResult.rows[0];
+          adSpecs = {
+            cpu: deviceData.cpu || r.processor || null,
+            ram: deviceData.ram || (r.ram_gb ? `${r.ram_gb} GB` : null),
+            os: deviceData.os || r.os || null,
+            ip_address: deviceData.ip_address || r.ip_address || null,
+            mac_address: deviceData.mac_address || r.mac_address || null,
+          };
+        }
+      } catch (e) { /* ignore */ }
+    }
     
     res.json({
-      ...result.rows[0],
+      ...deviceData,
+      ...adSpecs,
       current_assignment: assignment.rows[0] || null,
       assignment_history: history.rows,
       maintenance_records: maintenance.rows
@@ -170,6 +195,42 @@ exports.create = async (req, res) => {
     
     if (!device_type_id) {
       return res.status(400).json({ error: 'نوع الجهاز مطلوب' });
+    }
+
+    // Check if a device with the same asset_tag or serial_number already exists (including soft-deleted)
+    let existing = null;
+    if (asset_tag) {
+      const r = await pool.query('SELECT * FROM devices WHERE asset_tag = $1', [asset_tag]);
+      if (r.rows.length > 0) existing = r.rows[0];
+    }
+    if (!existing && serial_number) {
+      const r = await pool.query('SELECT * FROM devices WHERE serial_number = $1', [serial_number]);
+      if (r.rows.length > 0) existing = r.rows[0];
+    }
+
+    // If found → reactivate & update instead of failing
+    if (existing) {
+      const result = await pool.query(
+        `UPDATE devices SET
+          device_type_id = $1, asset_tag = $2, brand = $3, model = $4, serial_number = $5,
+          cpu = $6, ram = $7, storage = $8, os = $9, ip_address = $10, mac_address = $11,
+          purchase_date = $12, warranty_end = $13, purchase_price = $14, supplier = $15,
+          status = $16, condition = $17, location = $18, notes = $19,
+          is_active = true, updated_at = NOW()
+        WHERE id = $20 RETURNING *`,
+        [
+          device_type_id, asset_tag, brand, model, serial_number,
+          cpu, ram, storage, os, ip_address, mac_address,
+          purchase_date || null, warranty_end || null, purchase_price || null, supplier,
+          status || 'available', condition || existing.condition || 'good', location, notes,
+          existing.id
+        ]
+      );
+      res.status(200).json(result.rows[0]);
+      logActivity(req, ACTIONS.CREATE, ENTITIES.DEVICE, existing.id,
+        `${brand || ''} ${model || ''} - ${asset_tag || 'بدون رقم'}`,
+        `تم إعادة تفعيل/تحديث جهاز موجود`);
+      return;
     }
     
     const result = await pool.query(

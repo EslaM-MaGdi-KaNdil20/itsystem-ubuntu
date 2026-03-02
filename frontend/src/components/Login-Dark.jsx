@@ -2,8 +2,10 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import { motion } from 'framer-motion';
+import { useLang } from '../contexts/LanguageContext';
 
 function Login() {
+  const { t } = useLang();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -37,7 +39,7 @@ function Login() {
         localStorage.setItem('token', data.token);
         localStorage.setItem('user', JSON.stringify(data.user));
         
-        toast.success(`أهلاً بك يا ${data.user.full_name}`, {
+        toast.success(t('loginDark.welcomeBack').replace('{name}', data.user.full_name), {
           duration: 2000,
           position: 'top-center',
           icon: '👏',
@@ -55,7 +57,7 @@ function Login() {
       } else {
         // فحص نوع الخطأ وعرض الرسالة المناسبة
         if (data.errorType === 'USER_NOT_FOUND') {
-          toast.error('عذراً، هذا المستخدم غير مسجل في النظام', {
+          toast.error(t('loginDark.userNotFound'), {
             duration: 4000,
             position: 'top-center',
             style: {
@@ -64,7 +66,7 @@ function Login() {
             },
           });
         } else if (data.errorType === 'WRONG_PASSWORD') {
-          toast.error('كلمة المرور غير صحيحة، حاول مرة أخرى', {
+          toast.error(t('loginDark.wrongPassword'), {
             duration: 4000,
             position: 'top-center',
             style: {
@@ -73,14 +75,14 @@ function Login() {
             },
           });
         } else {
-          toast.error(data.message || 'فشل تسجيل الدخول', {
+          toast.error(data.message || t('loginDark.loginFailed'), {
              position: 'top-center',
           });
         }
       }
     } catch (error) {
       console.error('Login error:', error);
-      toast.error('حدث خطأ في الاتصال بالخادم', {
+      toast.error(t('loginDark.connectionError'), {
         position: 'top-center',
       });
     } finally {
@@ -121,7 +123,7 @@ function Login() {
             </motion.div>
             <div>
               <h1 className="text-4xl font-bold text-white tracking-tight">IT System</h1>
-              <p className="text-slate-400 mt-2 text-lg">لوحة تحكم المسؤول</p>
+              <p className="text-slate-400 mt-2 text-lg">{t('loginDark.adminPanel')}</p>
             </div>
           </div>
 
@@ -189,10 +191,10 @@ function Login() {
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                   </svg>
-                  <span>جاري التحقق...</span>
+                  <span>{t('loginDark.loggingIn')}</span>
                 </div>
               ) : (
-                'تسجيل الدخول'
+                t('loginDark.loginBtn')
               )}
             </motion.button>
           </form>

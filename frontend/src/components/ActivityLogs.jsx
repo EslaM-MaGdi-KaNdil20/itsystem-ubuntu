@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiGet } from '../utils/api';
+import { useLang } from '../contexts/LanguageContext';
 
 // Icons
 const Icons = {
@@ -24,38 +25,6 @@ const Icons = {
   BarChart: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" x2="12" y1="20" y2="10"/><line x1="18" x2="18" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="16"/></svg>,
 };
 
-// Action translations
-const actionLabels = {
-  create: 'إنشاء',
-  update: 'تعديل',
-  delete: 'حذف',
-  view: 'عرض',
-  export: 'تصدير',
-  import: 'استيراد',
-  login: 'تسجيل دخول',
-  logout: 'تسجيل خروج',
-  assign: 'تسليم',
-  unassign: 'استلام'
-};
-
-// Entity translations
-const entityLabels = {
-  device: 'جهاز',
-  employee: 'موظف',
-  department: 'قسم',
-  maintenance: 'صيانة',
-  subscription: 'اشتراك',
-  server: 'خادم',
-  product: 'منتج',
-  inventory: 'مخزون',
-  password: 'كلمة مرور',
-  network_ip: 'عنوان IP',
-  email_account: 'حساب بريد',
-  user: 'مستخدم',
-  assignment: 'عهدة',
-  accessory: 'ملحق'
-};
-
 // Action icons and colors
 const actionStyles = {
   create: { icon: Icons.Plus, color: 'bg-emerald-100 text-emerald-600', badgeColor: 'bg-emerald-500' },
@@ -71,6 +40,39 @@ const actionStyles = {
 };
 
 export default function ActivityLogs() {
+  const { t, lang } = useLang();
+  const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
+
+  const actionLabels = {
+    create: t('activityLogs.actionCreate'),
+    update: t('activityLogs.actionUpdate'),
+    delete: t('activityLogs.actionDelete'),
+    view: t('activityLogs.actionView'),
+    export: t('activityLogs.actionExport'),
+    import: t('activityLogs.actionImport'),
+    login: t('activityLogs.actionLogin'),
+    logout: t('activityLogs.actionLogout'),
+    assign: t('activityLogs.actionAssign'),
+    unassign: t('activityLogs.actionUnassign'),
+  };
+
+  const entityLabels = {
+    device: t('activityLogs.entityDevice'),
+    employee: t('activityLogs.entityEmployee'),
+    department: t('activityLogs.entityDepartment'),
+    maintenance: t('activityLogs.entityMaintenance'),
+    subscription: t('activityLogs.entitySubscription'),
+    server: t('activityLogs.entityServer'),
+    product: t('activityLogs.entityProduct'),
+    inventory: t('activityLogs.entityInventory'),
+    password: t('activityLogs.entityPassword'),
+    network_ip: t('activityLogs.entityNetworkIp'),
+    email_account: t('activityLogs.entityEmailAccount'),
+    user: t('activityLogs.entityUser'),
+    assignment: t('activityLogs.entityAssignment'),
+    accessory: t('activityLogs.entityAccessory'),
+  };
+
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, totalItems: 0 });
@@ -139,7 +141,7 @@ export default function ActivityLogs() {
 
   const formatDate = (dateString) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('ar-EG', {
+    return date.toLocaleDateString(locale, {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -156,10 +158,10 @@ export default function ActivityLogs() {
     const hours = Math.floor(diff / 3600000);
     const days = Math.floor(diff / 86400000);
 
-    if (minutes < 1) return 'الآن';
-    if (minutes < 60) return `منذ ${minutes} دقيقة`;
-    if (hours < 24) return `منذ ${hours} ساعة`;
-    if (days < 7) return `منذ ${days} يوم`;
+    if (minutes < 1) return t('activityLogs.now');
+    if (minutes < 60) return t('activityLogs.minutesAgo').replace('{count}', minutes);
+    if (hours < 24) return t('activityLogs.hoursAgo').replace('{count}', hours);
+    if (days < 7) return t('activityLogs.daysAgo').replace('{count}', days);
     return formatDate(dateString);
   };
 
@@ -172,9 +174,9 @@ export default function ActivityLogs() {
             <div className="p-2 bg-indigo-100 text-indigo-600 rounded-xl">
               <Icons.Activity />
             </div>
-            سجل النشاطات
+            {t('activityLogs.pageTitle')}
           </h1>
-          <p className="text-gray-500 mt-1">متابعة جميع التعديلات والإجراءات في النظام</p>
+          <p className="text-gray-500 mt-1">{t('activityLogs.pageSubtitle')}</p>
         </div>
         
         <div className="flex gap-3">
@@ -185,7 +187,7 @@ export default function ActivityLogs() {
             }`}
           >
             <Icons.BarChart />
-            الإحصائيات
+            {t('activityLogs.statistics')}
           </button>
           <button
             onClick={() => setShowFilters(!showFilters)}
@@ -194,14 +196,14 @@ export default function ActivityLogs() {
             }`}
           >
             <Icons.Filter />
-            فلترة
+            {t('activityLogs.filter')}
           </button>
           <button
             onClick={fetchLogs}
             className="flex items-center gap-2 px-4 py-2 bg-white text-gray-700 rounded-xl border border-gray-200 hover:border-indigo-300 transition-all"
           >
             <Icons.Refresh />
-            تحديث
+            {t('activityLogs.refresh')}
           </button>
         </div>
       </div>
@@ -216,22 +218,22 @@ export default function ActivityLogs() {
             className="grid grid-cols-1 md:grid-cols-4 gap-4"
           >
             <StatCard 
-              title="إجمالي النشاطات" 
+              title={t('activityLogs.statTotal')} 
               value={pagination.totalItems} 
               color="indigo"
             />
             <StatCard 
-              title="عمليات الإنشاء" 
+              title={t('activityLogs.statCreate')} 
               value={stats.actionStats?.find(a => a.action === 'create')?.count || 0} 
               color="emerald"
             />
             <StatCard 
-              title="عمليات التعديل" 
+              title={t('activityLogs.statUpdate')} 
               value={stats.actionStats?.find(a => a.action === 'update')?.count || 0} 
               color="blue"
             />
             <StatCard 
-              title="عمليات الحذف" 
+              title={t('activityLogs.statDelete')} 
               value={stats.actionStats?.find(a => a.action === 'delete')?.count || 0} 
               color="red"
             />
@@ -250,13 +252,13 @@ export default function ActivityLogs() {
           >
             <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">بحث</label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">{t('activityLogs.searchLabel')}</label>
                 <div className="relative">
                   <input
                     type="text"
                     value={filters.search}
                     onChange={e => setFilters({ ...filters, search: e.target.value })}
-                    placeholder="اسم المستخدم أو التفاصيل..."
+                    placeholder={t('activityLogs.searchPlaceholder')}
                     className="w-full px-4 py-2 pr-10 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
                   />
                   <Icons.Search className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -264,13 +266,13 @@ export default function ActivityLogs() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">نوع العملية</label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">{t('activityLogs.actionTypeLabel')}</label>
                 <select
                   value={filters.action}
                   onChange={e => setFilters({ ...filters, action: e.target.value })}
                   className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
                 >
-                  <option value="">الكل</option>
+                  <option value="">{t('activityLogs.all')}</option>
                   {Object.entries(actionLabels).map(([key, label]) => (
                     <option key={key} value={key}>{label}</option>
                   ))}
@@ -278,13 +280,13 @@ export default function ActivityLogs() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">نوع العنصر</label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">{t('activityLogs.entityTypeLabel')}</label>
                 <select
                   value={filters.entity_type}
                   onChange={e => setFilters({ ...filters, entity_type: e.target.value })}
                   className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
                 >
-                  <option value="">الكل</option>
+                  <option value="">{t('activityLogs.all')}</option>
                   {Object.entries(entityLabels).map(([key, label]) => (
                     <option key={key} value={key}>{label}</option>
                   ))}
@@ -292,7 +294,7 @@ export default function ActivityLogs() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">من تاريخ</label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">{t('activityLogs.fromDate')}</label>
                 <input
                   type="date"
                   value={filters.start_date}
@@ -302,7 +304,7 @@ export default function ActivityLogs() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">إلى تاريخ</label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">{t('activityLogs.toDate')}</label>
                 <input
                   type="date"
                   value={filters.end_date}
@@ -317,13 +319,13 @@ export default function ActivityLogs() {
                 onClick={handleFilter}
                 className="px-6 py-2 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition-colors"
               >
-                تطبيق الفلتر
+                {t('activityLogs.applyFilter')}
               </button>
               <button
                 onClick={clearFilters}
                 className="px-6 py-2 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 transition-colors"
               >
-                مسح الفلتر
+                {t('activityLogs.clearFilter')}
               </button>
             </div>
           </motion.div>
@@ -339,7 +341,7 @@ export default function ActivityLogs() {
         ) : logs.length === 0 ? (
           <div className="text-center py-20 text-gray-500">
             <Icons.Activity className="mx-auto mb-4 opacity-50" />
-            <p>لا توجد نشاطات مسجلة</p>
+            <p>{t('activityLogs.noLogs')}</p>
           </div>
         ) : (
           <div className="divide-y divide-gray-50">
@@ -406,7 +408,7 @@ export default function ActivityLogs() {
         {pagination.totalPages > 1 && (
           <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100">
             <div className="text-sm text-gray-500">
-              صفحة {pagination.page} من {pagination.totalPages} ({pagination.totalItems} سجل)
+              {t('activityLogs.pageOf').replace('{page}', pagination.page).replace('{totalPages}', pagination.totalPages).replace('{totalItems}', pagination.totalItems)}
             </div>
             <div className="flex gap-2">
               <button

@@ -1,10 +1,13 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
+import { useLang } from '../contexts/LanguageContext';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 
 export default function DeviceAssignments() {
+  const { t, lang } = useLang();
+  const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
   const [devices, setDevices] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -112,16 +115,16 @@ export default function DeviceAssignments() {
           );
         }
 
-        toast.success('تم تسليم الجهاز بنجاح' + (selectedLicenses.length ? ` وتعيين ${selectedLicenses.length} ليسنز` : ''));
+        toast.success(t('assignments.assign_success') + (selectedLicenses.length ? ` ${t('assignments.assign_licenses_suffix').replace('{count}', selectedLicenses.length)}` : ''));
         fetchData();
         closeAssignModal();
       } else {
         const error = await res.json();
-        toast.error(error.error || 'حدث خطأ في التسليم');
+        toast.error(error.error || t('assignments.assign_error'));
       }
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ في الاتصال');
+      toast.error(t('assignments.connection_error'));
     }
   };
 
@@ -132,7 +135,7 @@ export default function DeviceAssignments() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           assignment_id: selectedAssignment.id,
-          notes: 'تم استرجاع الجهاز'
+          notes: t('assignments.return_note')
         })
       });
 
@@ -184,7 +187,7 @@ export default function DeviceAssignments() {
   // Export to Excel
   const exportToExcel = async () => {
     try {
-      toast.loading('جاري تحميل الملف...', { id: 'export' });
+      toast.loading(t('assignments.downloading_file'), { id: 'export' });
       const response = await fetch(`${API_URL}/assignments/export/excel`);
       if (!response.ok) throw new Error('Export failed');
       const blob = await response.blob();
@@ -196,17 +199,17 @@ export default function DeviceAssignments() {
       a.click();
       window.URL.revokeObjectURL(url);
       a.remove();
-      toast.success('تم تحميل الملف بنجاح', { id: 'export' });
+      toast.success(t('assignments.file_downloaded'), { id: 'export' });
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ في تصدير الملف', { id: 'export' });
+      toast.error(t('assignments.export_error'), { id: 'export' });
     }
   };
 
   // Export to PDF
   const exportToPDF = async () => {
     try {
-      toast.loading('جاري إنشاء التقرير...', { id: 'export-pdf' });
+      toast.loading(t('assignments.generating_report'), { id: 'export-pdf' });
       const response = await fetch(`${API_URL}/assignments/export/pdf`);
       if (!response.ok) throw new Error('PDF export failed');
       const blob = await response.blob();
@@ -218,10 +221,10 @@ export default function DeviceAssignments() {
       a.click();
       window.URL.revokeObjectURL(url);
       a.remove();
-      toast.success('تم تحميل التقرير بنجاح', { id: 'export-pdf' });
+      toast.success(t('assignments.report_downloaded'), { id: 'export-pdf' });
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ في إنشاء التقرير', { id: 'export-pdf' });
+      toast.error(t('assignments.report_error'), { id: 'export-pdf' });
     }
   };
 
@@ -245,7 +248,7 @@ export default function DeviceAssignments() {
 
   // Fallback Print Assignment Form
   const printAssignmentForm = (device, assignment) => {
-    const today = new Date().toLocaleDateString('ar-SA', {
+    const today = new Date().toLocaleDateString(locale, {
       year: 'numeric',
       month: 'long',
       day: 'numeric'
@@ -255,10 +258,10 @@ export default function DeviceAssignments() {
     
     printWindow.document.write(`
 <!DOCTYPE html>
-<html dir="rtl" lang="ar">
+<html dir="${lang === 'ar' ? 'rtl' : 'ltr'}" lang="${lang}">
 <head>
   <meta charset="UTF-8">
-  <title>أمر تسليم - ${assignment.employee_name || 'جهاز'}</title>
+  <title>${t('assignments.print_title_prefix')} - ${assignment.employee_name || t('assignments.print_device_fallback')}</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap');
     
@@ -475,48 +478,50 @@ export default function DeviceAssignments() {
 <body>
   <div class="page">
     <div class="header">
-      <h1>إدارة تقنية المعلومات</h1>
-      <p>نموذج تسليم جهاز / معدات تقنية</p>
+      <h1>${t('assignments.print_it_dept')}</h1>
+      <p>${t('assignments.print_form_subtitle')}</p>
     </div>
     
     <div class="meta-bar">
-      <div><strong>رقم النموذج:</strong> IT-ASN-${String(assignment.id || '000').padStart(4, '0')}</div>
-      <div><strong>التاريخ:</strong> ${assignment.assigned_date || today}</div>
+      <div><strong>${t('assignments.print_form_number')}</strong> IT-ASN-${String(assignment.id || '000').padStart(4, '0')}</div>
+      <div><strong>${t('assignments.print_date')}</strong> ${assignment.assigned_date || today}</div>
     </div>
     
     <!-- بيانات الموظف - مضغوطة في سطرين -->
     <div class="section">
-      <div class="section-header blue">👤 بيانات الموظف المستلم</div>
+      <div class="section-header blue">👤 ${t('assignments.print_employee_data')}</div>
       <div class="section-body">
         <div class="data-row">
-          <div class="data-item"><span class="label">الاسم:</span> <span class="value">${assignment.employee_name || '—'}</span></div>
-          <div class="data-item"><span class="label">القسم:</span> <span class="value">${assignment.department_name || '—'}</span></div>
-          <div class="data-item"><span class="label">الرقم الوظيفي:</span> <span class="value">${assignment.employee_id || '—'}</span></div>
-          <div class="data-item"><span class="label">تاريخ التسليم:</span> <span class="value">${assignment.assigned_date || today}</span></div>
+          <div class="data-item"><span class="label">${t('assignments.print_name')}</span> <span class="value">${assignment.employee_name || '—'}</span></div>
+          <div class="data-item"><span class="label">${t('assignments.print_department')}</span> <span class="value">${assignment.department_name || '—'}</span></div>
+          <div class="data-item"><span class="label">${t('assignments.print_emp_id')}</span> <span class="value">${assignment.employee_id || '—'}</span></div>
+          <div class="data-item"><span class="label">${t('assignments.print_assign_date')}</span> <span class="value">${assignment.assigned_date || today}</span></div>
         </div>
       </div>
     </div>
     
     <!-- بيانات الجهاز - مضغوطة -->
     <div class="section">
-      <div class="section-header green">💻 بيانات الجهاز / المعدات</div>
+      <div class="section-header green">💻 ${t('assignments.print_device_data')}</div>
       <div class="section-body">
         <div class="data-row">
-          <div class="data-item"><span class="label">النوع:</span> <span class="value">${device.device_type_ar || device.device_type_name || '—'}</span></div>
+          <div class="data-item"><span class="label">${t('assignments.print_type')}</span> <span class="value">${device.device_type_ar || device.device_type_name || '—'}</span></div>
           <div class="data-item"><span class="label">Asset Tag:</span> <span class="value ltr">${device.asset_tag || '—'}</span></div>
-          <div class="data-item"><span class="label">الشركة:</span> <span class="value">${device.brand || '—'}</span></div>
-          <div class="data-item"><span class="label">الموديل:</span> <span class="value">${device.model || '—'}</span></div>
+          <div class="data-item"><span class="label">${t('assignments.print_brand')}</span> <span class="value">${device.brand || '—'}</span></div>
+          <div class="data-item"><span class="label">${t('assignments.print_model')}</span> <span class="value">${device.model || '—'}</span></div>
         </div>
         <div class="data-row">
-          <div class="data-item"><span class="label">الرقم التسلسلي:</span> <span class="value ltr">${device.serial_number || '—'}</span></div>
-          <div class="data-item"><span class="label">الحالة:</span> <span class="status-badge">✓ صالح</span></div>
-          ${device.cpu ? `<div class="data-item"><span class="label">CPU:</span> <span class="value ltr">${device.cpu}</span></div>` : ''}
-          ${device.ram ? `<div class="data-item"><span class="label">RAM:</span> <span class="value">${device.ram}</span></div>` : ''}
+          <div class="data-item"><span class="label">${t('assignments.print_serial')}</span> <span class="value ltr">${device.serial_number || '—'}</span></div>
+          <div class="data-item"><span class="label">${t('assignments.print_condition')}</span> <span class="status-badge">${t('assignments.print_valid')}</span></div>
+          ${device.cpu ? `<div class="data-item"><span class="label">${t('assignments.print_cpu')}</span> <span class="value ltr">${device.cpu}</span></div>` : ''}
+          ${device.ram ? `<div class="data-item"><span class="label">${t('assignments.print_ram')}</span> <span class="value">${device.ram}</span></div>` : ''}
         </div>
-        ${(device.storage || device.ip_address) ? `
+        ${(device.storage || device.os || device.ip_address || device.mac_address) ? `
         <div class="data-row">
-          ${device.storage ? `<div class="data-item"><span class="label">التخزين:</span> <span class="value">${device.storage}</span></div>` : ''}
+          ${device.storage ? `<div class="data-item"><span class="label">${t('assignments.print_storage')}</span> <span class="value">${device.storage}</span></div>` : ''}
+          ${device.os ? `<div class="data-item"><span class="label">${t('assignments.print_os')}</span> <span class="value">${device.os}</span></div>` : ''}
           ${device.ip_address ? `<div class="data-item"><span class="label">IP:</span> <span class="value ltr">${device.ip_address}</span></div>` : ''}
+          ${device.mac_address ? `<div class="data-item"><span class="label">MAC:</span> <span class="value ltr">${device.mac_address}</span></div>` : ''}
         </div>
         ` : ''}
       </div>
@@ -525,14 +530,14 @@ export default function DeviceAssignments() {
     ${(assignment.windows_username || assignment.email_account) ? `
     <!-- بيانات الدخول - مضغوطة -->
     <div class="section">
-      <div class="section-header amber">🔐 بيانات الدخول</div>
+      <div class="section-header amber">🔐 ${t('assignments.print_credentials')}</div>
       <div class="section-body">
-        <div class="cred-warning">⚠️ بيانات سرية - يرجى عدم مشاركتها</div>
+        <div class="cred-warning">${t('assignments.print_cred_warning')}</div>
         <div class="cred-grid">
-          ${assignment.windows_username ? `<div class="cred-box"><div class="label">مستخدم Windows</div><div class="value">${assignment.windows_username}</div></div>` : ''}
-          ${assignment.windows_password ? `<div class="cred-box"><div class="label">كلمة مرور Windows</div><div class="value">${assignment.windows_password}</div></div>` : ''}
-          ${assignment.email_account ? `<div class="cred-box"><div class="label">البريد الإلكتروني</div><div class="value">${assignment.email_account}</div></div>` : ''}
-          ${assignment.email_password ? `<div class="cred-box"><div class="label">كلمة مرور البريد</div><div class="value">${assignment.email_password}</div></div>` : ''}
+          ${assignment.windows_username ? `<div class="cred-box"><div class="label">${t('assignments.print_win_user')}</div><div class="value">${assignment.windows_username}</div></div>` : ''}
+          ${assignment.windows_password ? `<div class="cred-box"><div class="label">${t('assignments.print_win_pass')}</div><div class="value">${assignment.windows_password}</div></div>` : ''}
+          ${assignment.email_account ? `<div class="cred-box"><div class="label">${t('assignments.print_email')}</div><div class="value">${assignment.email_account}</div></div>` : ''}
+          ${assignment.email_password ? `<div class="cred-box"><div class="label">${t('assignments.print_email_pass')}</div><div class="value">${assignment.email_password}</div></div>` : ''}
         </div>
       </div>
     </div>
@@ -540,14 +545,14 @@ export default function DeviceAssignments() {
     
     <!-- التعهدات - مضغوطة في عمودين -->
     <div class="section">
-      <div class="section-header pink">📋 التعهدات والشروط</div>
+      <div class="section-header pink">📋 ${t('assignments.print_terms_title')}</div>
       <div class="section-body">
         <ul class="terms-list">
-          <li>المحافظة على الجهاز واستخدامه للعمل فقط</li>
-          <li>عدم تثبيت برامج غير مرخصة</li>
-          <li>إبلاغ IT فوراً عند أي عطل</li>
-          <li>إعادة الجهاز عند انتهاء الخدمة</li>
-          <li>تحمل مسؤولية سوء الاستخدام</li>
+          <li>${t('assignments.print_term_1')}</li>
+          <li>${t('assignments.print_term_2')}</li>
+          <li>${t('assignments.print_term_3')}</li>
+          <li>${t('assignments.print_term_4')}</li>
+          <li>${t('assignments.print_term_5')}</li>
         </ul>
       </div>
     </div>
@@ -555,23 +560,23 @@ export default function DeviceAssignments() {
     <!-- التوقيعات -->
     <div class="signatures">
       <div class="signature-box">
-        <div class="signature-title">توقيع الموظف المستلم</div>
+        <div class="signature-title">${t('assignments.print_emp_signature')}</div>
         <div class="signature-line">
           <div class="signature-name">${assignment.employee_name || '.....................'}</div>
-          <div class="signature-date">التاريخ: ___/___/______</div>
+          <div class="signature-date">${t('assignments.print_date_line')}</div>
         </div>
       </div>
       <div class="signature-box">
-        <div class="signature-title">توقيع مسؤول IT</div>
+        <div class="signature-title">${t('assignments.print_it_signature')}</div>
         <div class="signature-line">
           <div class="signature-name">${assignment.assigned_by || '.....................'}</div>
-          <div class="signature-date">التاريخ: ___/___/______</div>
+          <div class="signature-date">${t('assignments.print_date_line')}</div>
         </div>
       </div>
     </div>
     
     <div class="footer">
-      يُحفظ في: ملف الموظف • إدارة IT • الموارد البشرية
+      ${t('assignments.print_footer')}
     </div>
   </div>
   
@@ -602,8 +607,8 @@ export default function DeviceAssignments() {
       {/* Header */}
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">تسليم الأجهزة</h1>
-          <p className="text-gray-600 mt-1">إدارة تسليم واسترجاع الأجهزة</p>
+          <h1 className="text-2xl font-bold text-gray-800">{t('assignments.title')}</h1>
+          <p className="text-gray-600 mt-1">{t('assignments.subtitle')}</p>
         </div>
         <div className="flex gap-2">
         <button
@@ -613,7 +618,7 @@ export default function DeviceAssignments() {
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
           </svg>
-          تصدير Excel
+          {t('assignments.export_excel')}
         </button>
         <button
           onClick={exportToPDF}
@@ -622,7 +627,7 @@ export default function DeviceAssignments() {
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
           </svg>
-          تصدير PDF
+          {t('assignments.export_pdf')}
         </button>
         <button
           onClick={() => openAssignModal()}
@@ -631,7 +636,7 @@ export default function DeviceAssignments() {
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
           </svg>
-          تسليم جهاز
+          {t('assignments.assign_device')}
         </button>
       </div>
       </div>
@@ -640,36 +645,36 @@ export default function DeviceAssignments() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
           <p className="text-3xl font-bold text-blue-600">{assignedDevices.length}</p>
-          <p className="text-sm text-gray-500">جهاز مسلم</p>
+          <p className="text-sm text-gray-500">{t('assignments.devices_assigned')}</p>
         </div>
         <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
           <p className="text-3xl font-bold text-green-600">{availableDevices.length}</p>
-          <p className="text-sm text-gray-500">جهاز متاح</p>
+          <p className="text-sm text-gray-500">{t('assignments.devices_available')}</p>
         </div>
         <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
           <p className="text-3xl font-bold text-purple-600">{employees.length}</p>
-          <p className="text-sm text-gray-500">موظف</p>
+          <p className="text-sm text-gray-500">{t('assignments.employees_count')}</p>
         </div>
         <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
           <p className="text-3xl font-bold text-gray-600">{devices.length}</p>
-          <p className="text-sm text-gray-500">إجمالي الأجهزة</p>
+          <p className="text-sm text-gray-500">{t('assignments.total_devices')}</p>
         </div>
       </div>
 
       {/* Assigned Devices Table */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
         <div className="p-4 border-b border-gray-100">
-          <h2 className="font-semibold text-gray-800">الأجهزة المسلمة</h2>
+          <h2 className="font-semibold text-gray-800">{t('assignments.assigned_devices_title')}</h2>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">الجهاز</th>
+                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('assignments.device_col')}</th>
                 <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">Asset Tag</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">مسلم لـ</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">تاريخ التسليم</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">الإجراءات</th>
+                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('assignments.assigned_to')}</th>
+                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('assignments.assign_date')}</th>
+                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('assignments.actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -692,13 +697,13 @@ export default function DeviceAssignments() {
                         onClick={() => viewDeviceDetails(device.id)}
                         className="text-xs bg-blue-100 text-blue-700 px-3 py-1 rounded-lg hover:bg-blue-200 transition"
                       >
-                        عرض التفاصيل
+                        {t('assignments.view_details')}
                       </button>
                       <button
                         onClick={() => viewDeviceDetails(device.id)}
                         className="text-xs bg-orange-100 text-orange-700 px-3 py-1 rounded-lg hover:bg-orange-200 transition"
                       >
-                        استرجاع
+                        {t('assignments.return_device')}
                       </button>
                     </div>
                   </td>
@@ -712,7 +717,7 @@ export default function DeviceAssignments() {
               <svg className="w-16 h-16 mx-auto text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
               </svg>
-              <p className="text-gray-500">لا توجد أجهزة مسلمة</p>
+              <p className="text-gray-500">{t('assignments.no_assigned_devices')}</p>
             </div>
           )}
         </div>
@@ -743,8 +748,8 @@ export default function DeviceAssignments() {
                     </svg>
                   </div>
                   <div>
-                    <h2 className="text-xl font-bold">تسليم جهاز جديد</h2>
-                    <p className="text-blue-100 text-xs opacity-90">يرجى تعبئة بيانات التسليم بدقة</p>
+                    <h2 className="text-xl font-bold">{t('assignments.assign_new_device')}</h2>
+                    <p className="text-blue-100 text-xs opacity-90">{t('assignments.assign_form_hint')}</p>
                   </div>
                 </div>
                 <button 
@@ -766,7 +771,7 @@ export default function DeviceAssignments() {
                     <div className="space-y-2">
                        <label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
                         <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
-                        الجهاز المراد تسليمه
+                        {t('assignments.device_to_assign')}
                       </label>
                       <div className="relative">
                         <select
@@ -775,7 +780,7 @@ export default function DeviceAssignments() {
                           className="w-full pl-4 pr-10 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all appearance-none text-gray-700 font-medium"
                           required
                         >
-                          <option value="">اختر الجهاز من القائمة</option>
+                          <option value="">{t('assignments.select_device')}</option>
                           {availableDevices.map(device => (
                             <option key={device.id} value={device.id}>
                               {device.device_type_ar} | {device.brand} {device.model} ({device.asset_tag || 'No Tag'})
@@ -793,7 +798,7 @@ export default function DeviceAssignments() {
                     <div className="space-y-2">
                       <label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
                         <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
-                        الموظف المستلم
+                        {t('assignments.receiving_employee')}
                       </label>
                       <div className="relative">
                         <select
@@ -809,7 +814,7 @@ export default function DeviceAssignments() {
                           className="w-full pl-4 pr-10 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all appearance-none text-gray-700 font-medium"
                           required
                         >
-                          <option value="">اختر الموظف من القائمة</option>
+                          <option value="">{t('assignments.select_employee')}</option>
                           {employees.map(emp => (
                             <option key={emp.id} value={emp.id}>
                               {emp.full_name} {emp.department_name ? `— ${emp.department_name}` : ''}
@@ -833,7 +838,7 @@ export default function DeviceAssignments() {
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                       </svg>
-                      <h3 className="font-bold text-sm">بيانات الدخول والحسابات (اختياري)</h3>
+                      <h3 className="font-bold text-sm">{t('assignments.credentials_optional')}</h3>
                     </div>
                     
                     <div className="grid md:grid-cols-2 gap-5">
@@ -900,7 +905,7 @@ export default function DeviceAssignments() {
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
                       </svg>
-                      <h3 className="font-bold text-sm">الملحقات المسلمة مع الجهاز</h3>
+                      <h3 className="font-bold text-sm">{t('assignments.accessories_with_device')}</h3>
                     </div>
                     
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
@@ -939,7 +944,7 @@ export default function DeviceAssignments() {
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                           </svg>
-                          <span className="text-sm font-medium">تم اختيار {selectedAccessories.length} ملحق</span>
+                          <span className="text-sm font-medium">{t('assignments.accessories_selected').replace('{count}', selectedAccessories.length)}</span>
                         </div>
                       </div>
                     )}
@@ -952,7 +957,7 @@ export default function DeviceAssignments() {
                           <rect x="3" y="11" width="18" height="11" rx="2" ry="2" stroke="currentColor" strokeWidth="2" fill="none" />
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 11V7a5 5 0 0 1 10 0v4" />
                         </svg>
-                        <h3 className="font-bold text-sm">الليسنز المتاحة في المخزون (اختياري)</h3>
+                        <h3 className="font-bold text-sm">{t('assignments.licenses_optional')}</h3>
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         {availableLicenses.map(lic => (
@@ -975,7 +980,7 @@ export default function DeviceAssignments() {
                             />
                             <div className="flex-1 min-w-0">
                               <span className="block font-semibold text-gray-800 text-sm truncate">{lic.name}</span>
-                              <span className="block text-xs text-gray-500">{lic.vendor} — {lic.available_count} نسخة متاحة</span>
+                              <span className="block text-xs text-gray-500">{lic.vendor} — {lic.available_count} {t('assignments.copies_available')}</span>
                             </div>
                           </label>
                         ))}
@@ -985,7 +990,7 @@ export default function DeviceAssignments() {
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                           </svg>
-                          <span className="text-sm font-medium">سيتم تعيين {selectedLicenses.length} ليسنز مع هذا التسليم</span>
+                          <span className="text-sm font-medium">{t('assignments.licenses_will_assign').replace('{count}', selectedLicenses.length)}</span>
                         </div>
                       )}
                     </div>
@@ -993,22 +998,22 @@ export default function DeviceAssignments() {
 
                   <div className="grid md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                      <label className="text-sm font-semibold text-gray-700">تم التسليم بواسطة</label>
+                      <label className="text-sm font-semibold text-gray-700">{t('assignments.assigned_by')}</label>
                       <input
                         type="text"
                         value={assignForm.assigned_by}
                         onChange={(e) => setAssignForm({ ...assignForm, assigned_by: e.target.value })}
                         className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
-                        placeholder="اسم الموظف المسؤول"
+                        placeholder={t('assignments.responsible_name_placeholder')}
                       />
                     </div>
                      <div className="space-y-2">
-                      <label className="text-sm font-semibold text-gray-700">ملاحظات إضافية</label>
+                      <label className="text-sm font-semibold text-gray-700">{t('assignments.additional_notes')}</label>
                       <input
                         value={assignForm.notes}
                         onChange={(e) => setAssignForm({ ...assignForm, notes: e.target.value })}
                          className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
-                        placeholder="أي ملاحظات حول حالة الجهاز أو التسليم"
+                        placeholder={t('assignments.notes_placeholder')}
                       />
                     </div>
                   </div>
@@ -1021,7 +1026,7 @@ export default function DeviceAssignments() {
                   onClick={closeAssignModal}
                   className="flex-1 px-6 py-3 rounded-xl bg-white border border-gray-200 text-gray-700 font-semibold hover:bg-gray-50 hover:border-gray-300 transition-all shadow-sm"
                 >
-                  إلغاء الأمر
+                  {t('assignments.cancel_action')}
                 </button>
                 <button
                   type="submit"
@@ -1031,7 +1036,7 @@ export default function DeviceAssignments() {
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                   </svg>
-                  تأكيد وتسليم الجهاز
+                  {t('assignments.confirm_assign')}
                 </button>
               </div>
             </motion.div>
@@ -1061,7 +1066,7 @@ export default function DeviceAssignments() {
                     <svg className="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                     </svg>
-                    ملف الجهاز
+                    {t('assignments.device_file')}
                     <span className="text-sm font-normal text-gray-400 mr-2 bg-gray-800 px-2 py-1 rounded-md">{selectedDevice.asset_tag}</span>
                    </h2>
                 </div>
@@ -1081,19 +1086,19 @@ export default function DeviceAssignments() {
                     <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    المواصفات الفنية
+                    {t('assignments.tech_specs')}
                   </h3>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                     <div>
-                      <span className="block text-xs text-gray-400">النوع</span>
+                      <span className="block text-xs text-gray-400">{t('assignments.type_label')}</span>
                       <span className="font-medium text-gray-700">{selectedDevice.device_type_ar}</span>
                     </div>
                     <div>
-                      <span className="block text-xs text-gray-400">الماركة</span>
+                      <span className="block text-xs text-gray-400">{t('assignments.brand_label')}</span>
                       <span className="font-medium text-gray-700">{selectedDevice.brand}</span>
                     </div>
                     <div>
-                      <span className="block text-xs text-gray-400">الموديل</span>
+                      <span className="block text-xs text-gray-400">{t('assignments.model_label')}</span>
                       <span className="font-medium text-gray-700">{selectedDevice.model}</span>
                     </div>
                     <div>
@@ -1118,39 +1123,39 @@ export default function DeviceAssignments() {
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
-                        العهدة الحالية (مسلم)
+                        {t('assignments.current_custody')}
                       </h3>
-                      <span className="bg-emerald-100 text-emerald-700 text-xs px-2 py-1 rounded-full font-bold">نشط</span>
+                      <span className="bg-emerald-100 text-emerald-700 text-xs px-2 py-1 rounded-full font-bold">{t('assignments.active')}</span>
                     </div>
                     
                     <div className="grid md:grid-cols-2 gap-6">
                       <div className="space-y-3">
                         <div>
-                          <span className="text-xs text-emerald-600 block mb-1">الموظف المسؤول</span>
+                          <span className="text-xs text-emerald-600 block mb-1">{t('assignments.responsible_employee')}</span>
                           <p className="font-bold text-gray-800 text-lg">{selectedAssignment.employee_name}</p>
-                          <p className="text-sm text-gray-500">{selectedAssignment.department_name || 'بدون قسم'}</p>
+                          <p className="text-sm text-gray-500">{selectedAssignment.department_name || t('assignments.no_department')}</p>
                         </div>
                         <div>
-                          <span className="text-xs text-emerald-600 block mb-1">تاريخ الاستلام</span>
-                          <p className="font-mono text-gray-700">{selectedAssignment.assigned_date ? new Date(selectedAssignment.assigned_date).toLocaleDateString('ar-SA') : '-'}</p>
+                          <span className="text-xs text-emerald-600 block mb-1">{t('assignments.receive_date')}</span>
+                          <p className="font-mono text-gray-700">{selectedAssignment.assigned_date ? new Date(selectedAssignment.assigned_date).toLocaleDateString(locale) : '-'}</p>
                         </div>
                       </div>
 
                       <div className="bg-white/50 rounded-lg p-3 border border-emerald-100/50">
-                        <h4 className="text-xs font-bold text-emerald-800 mb-2 uppercase tracking-wider">بيانات الدخول</h4>
+                        <h4 className="text-xs font-bold text-emerald-800 mb-2 uppercase tracking-wider">{t('assignments.credentials')}</h4>
                         <div className="space-y-2 text-sm">
                            {selectedAssignment.windows_username ? (
                             <div className="flex justify-between">
                               <span className="text-gray-500">Win User:</span>
                               <span className="font-mono select-all text-gray-700">{selectedAssignment.windows_username}</span>
                             </div>
-                           ) : <span className="text-xs text-gray-400 block">لا يوجد اسم مستخدم ويندوز</span>}
+                           ) : <span className="text-xs text-gray-400 block">{t('assignments.no_windows_username')}</span>}
                             {selectedAssignment.email_account ? (
                             <div className="flex justify-between">
                               <span className="text-gray-500">Email:</span>
                               <span className="font-mono select-all text-gray-700">{selectedAssignment.email_account}</span>
                             </div>
-                           ) : <span className="text-xs text-gray-400 block">لا يوجد بريد إلكتروني</span>}
+                           ) : <span className="text-xs text-gray-400 block">{t('assignments.no_email')}</span>}
                         </div>
                       </div>
                     </div>
@@ -1162,8 +1167,8 @@ export default function DeviceAssignments() {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
                       </svg>
                     </div>
-                    <h3 className="font-bold text-gray-600 mb-1">الجهاز متاح حالياً</h3>
-                    <p className="text-sm text-gray-400">يمكنك تسليم هذا الجهاز لموظف جديد من القائمة الرئيسية</p>
+                    <h3 className="font-bold text-gray-600 mb-1">{t('assignments.device_available_now')}</h3>
+                    <p className="text-sm text-gray-400">{t('assignments.can_assign_device')}</p>
                   </div>
                 )}
 
@@ -1171,34 +1176,34 @@ export default function DeviceAssignments() {
                 {selectedDevice.assignment_history && selectedDevice.assignment_history.length > 0 && (
                   <div className="border-t border-gray-100 pt-6">
                     <h3 className="font-bold text-gray-800 mb-4 flex items-center gap-2">
-                       <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                       </svg>
-                      سجل الحركات السابق
+                      {t('assignments.movement_history')}
                     </h3>
                     <div className="overflow-x-auto rounded-lg border border-gray-100">
                       <table className="w-full text-sm text-right">
                         <thead className="bg-gray-50 text-gray-500">
                           <tr>
-                            <th className="px-4 py-2 font-medium">الموظف</th>
-                            <th className="px-4 py-2 font-medium">تاريخ التسليم</th>
-                            <th className="px-4 py-2 font-medium">تاريخ الارجاع</th>
-                            <th className="px-4 py-2 font-medium">الحالة</th>
+                            <th className="px-4 py-2 font-medium">{t('assignments.employee')}</th>
+                            <th className="px-4 py-2 font-medium">{t('assignments.assign_date')}</th>
+                            <th className="px-4 py-2 font-medium">{t('assignments.return_date')}</th>
+                            <th className="px-4 py-2 font-medium">{t('assignments.status')}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
                           {selectedDevice.assignment_history.map((hist) => (
                             <tr key={hist.id} className="hover:bg-gray-50">
                               <td className="px-4 py-2 font-medium text-gray-800">{hist.employee_name}</td>
-                              <td className="px-4 py-2 text-gray-600">{new Date(hist.assigned_date).toLocaleDateString('ar-SA')}</td>
+                              <td className="px-4 py-2 text-gray-600">{new Date(hist.assigned_date).toLocaleDateString(locale)}</td>
                               <td className="px-4 py-2 text-gray-600">
-                                {hist.returned_date ? new Date(hist.returned_date).toLocaleDateString('ar-SA') : '-'}
+                                {hist.returned_date ? new Date(hist.returned_date).toLocaleDateString(locale) : '-'}
                               </td>
                                <td className="px-4 py-2">
                                 {hist.is_current ? (
-                                  <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded">حالياً</span>
+                                  <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded">{t('assignments.current_status')}</span>
                                 ) : (
-                                  <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded">مسترجع</span>
+                                  <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded">{t('assignments.returned')}</span>
                                 )}
                               </td>
                             </tr>
@@ -1222,7 +1227,7 @@ export default function DeviceAssignments() {
                        <svg className="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 2H5a2 2 0 00-2 2v14a2 2 0 002 2z" />
                       </svg>
-                      طباعة أمر التسليم
+                      {t('assignments.print_assignment')}
                     </button>
                     <button
                       onClick={handleReturn}
@@ -1231,7 +1236,7 @@ export default function DeviceAssignments() {
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
                       </svg>
-                      تسجيل استرجاع
+                      {t('assignments.register_return')}
                     </button>
                   </>
                 )}
@@ -1239,7 +1244,7 @@ export default function DeviceAssignments() {
                   onClick={() => setShowReturnModal(false)}
                   className="px-6 py-3 rounded-xl bg-gray-200 text-gray-700 hover:bg-gray-300 transition-all font-medium"
                 >
-                  إغلاق
+                  {t('assignments.close')}
                 </button>
               </div>
             </motion.div>

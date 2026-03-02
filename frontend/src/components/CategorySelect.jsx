@@ -1,8 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
+import { useLang } from '../contexts/LanguageContext';
 
 function CategorySelect({ categories, value, onChange, onCategoryAdded }) {
+  const { t } = useLang();
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [showAddNew, setShowAddNew] = useState(false);
@@ -33,7 +35,7 @@ function CategorySelect({ categories, value, onChange, onCategoryAdded }) {
 
   const handleAddCategory = async () => {
     if (!newCategory.name.trim()) {
-      toast.error('أدخل اسم الفئة');
+      toast.error(t('categorySelect.enterName'));
       return;
     }
     
@@ -48,7 +50,7 @@ function CategorySelect({ categories, value, onChange, onCategoryAdded }) {
       const data = await response.json();
       
       if (data.success) {
-        toast.success('تم إضافة الفئة بنجاح');
+        toast.success(t('categorySelect.addedSuccess'));
         onChange(data.data.id); // Select the new category
         setNewCategory({ name: '', description: '' });
         setShowAddNew(false);
@@ -58,7 +60,7 @@ function CategorySelect({ categories, value, onChange, onCategoryAdded }) {
         toast.error(data.message);
       }
     } catch (error) {
-      toast.error('حدث خطأ في إضافة الفئة');
+      toast.error(t('categorySelect.addError'));
     } finally {
       setLoading(false);
     }
@@ -72,7 +74,7 @@ function CategorySelect({ categories, value, onChange, onCategoryAdded }) {
         onClick={() => setIsOpen(!isOpen)}
       >
         <span className={selectedCategory ? 'text-slate-800' : 'text-slate-400'}>
-          {selectedCategory ? selectedCategory.name : 'اختر الفئة (اختياري)'}
+          {selectedCategory ? selectedCategory.name : t('categorySelect.placeholder')}
         </span>
         <svg className={`w-5 h-5 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
@@ -93,7 +95,7 @@ function CategorySelect({ categories, value, onChange, onCategoryAdded }) {
               <input
                 ref={inputRef}
                 type="text"
-                placeholder="ابحث عن فئة..."
+                placeholder={t('categorySelect.searchPlaceholder')}
                 className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -165,13 +167,13 @@ function CategorySelect({ categories, value, onChange, onCategoryAdded }) {
                 <div className="p-3 space-y-3 bg-slate-50" onClick={(e) => e.stopPropagation()}>
                   <input
                     type="text"
-                    placeholder="اسم الفئة الجديدة"
+                    placeholder={t('categorySelect.newCategoryName')}
                     className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
                     value={newCategory.name}
                     onChange={(e) => setNewCategory({ ...newCategory, name: e.target.value })}
                   />
                   <textarea
-                    placeholder="الوصف (اختياري)"
+                    placeholder={t('categorySelect.descOptional')}
                     className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none resize-none"
                     rows="2"
                     value={newCategory.description}
@@ -186,7 +188,7 @@ function CategorySelect({ categories, value, onChange, onCategoryAdded }) {
                         setNewCategory({ name: '', description: '' });
                       }}
                     >
-                      إلغاء
+                      {t('categorySelect.cancelBtn')}
                     </button>
                     <button
                       type="button"
@@ -194,7 +196,7 @@ function CategorySelect({ categories, value, onChange, onCategoryAdded }) {
                       onClick={handleAddCategory}
                       disabled={loading}
                     >
-                      {loading ? 'جاري الإضافة...' : 'إضافة'}
+                      {loading ? t('categorySelect.adding') : t('categorySelect.addBtn')}
                     </button>
                   </div>
                 </div>

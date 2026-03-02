@@ -2,8 +2,11 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
 import { API_URL, getAuthHeaders, handleAuthError } from '../utils/api';
+import { useLang } from '../contexts/LanguageContext';
 
 const ADComputers = () => {
+  const { t, lang } = useLang();
+  const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
   const [computers, setComputers] = useState([]);
   const [stats, setStats] = useState(null);
   const [employees, setEmployees] = useState([]);
@@ -42,16 +45,21 @@ const ADComputers = () => {
         a.click();
         a.remove();
         window.URL.revokeObjectURL(url);
-        toast.success(`تم تحميل ${filename}`, { icon: '📥' });
+        toast.success(t('adComputers.downloadSuccess').replace('{filename}', filename), { icon: '📥' });
       } else {
-        toast.error('فشل في التحميل');
+        toast.error(t('adComputers.downloadFailed'));
       }
     } catch (error) {
-      toast.error('خطأ في التحميل');
+      toast.error(t('adComputers.downloadError'));
     }
   };
 
   const [showAgentMenu, setShowAgentMenu] = useState(false);
+  const [showAddToAssetsModal, setShowAddToAssetsModal] = useState(false);
+  const [addToAssetsData, setAddToAssetsData] = useState(null);
+  const [deviceTypes, setDeviceTypes] = useState([]);
+  const [selectedDeviceType, setSelectedDeviceType] = useState('');
+  const [addingToAssets, setAddingToAssets] = useState(false);
   const [showKeysModal, setShowKeysModal] = useState(false);
   const [agentKeys, setAgentKeys] = useState([]);
   const [newKeyName, setNewKeyName] = useState('');
@@ -63,12 +71,12 @@ const ADComputers = () => {
     try {
       const res = await authFetch(`${API_URL}/agent/keys`);
       if (res.ok) setAgentKeys(await res.json());
-    } catch { toast.error('فشل تحميل المفاتيح'); }
+    } catch { toast.error(t('adComputers.keysLoadFailed')); }
     finally { setKeysLoading(false); }
   };
 
   const createAgentKey = async () => {
-    if (!newKeyName.trim()) return toast.error('أدخل اسماً للـ Key');
+    if (!newKeyName.trim()) return toast.error(t('adComputers.enterKeyName'));
     try {
       const res = await authFetch(`${API_URL}/agent/keys`, {
         method: 'POST',
@@ -80,28 +88,28 @@ const ADComputers = () => {
         setGeneratedKey(data.key);
         setNewKeyName('');
         loadAgentKeys();
-        toast.success('تم إنشاء API Key', { icon: '🔑' });
+        toast.success(t('adComputers.keyCreated'), { icon: '🔑' });
       }
-    } catch { toast.error('حدث خطأ'); }
+    } catch { toast.error(t('adComputers.genericError')); }
   };
 
   const revokeAgentKey = async (id) => {
     try {
       const res = await authFetch(`${API_URL}/agent/keys/${id}/revoke`, { method: 'PATCH' });
-      if (res.ok) { loadAgentKeys(); toast.success('تم إلغاء تفعيل الـ Key'); }
-    } catch { toast.error('حدث خطأ'); }
+      if (res.ok) { loadAgentKeys(); toast.success(t('adComputers.keyRevoked')); }
+    } catch { toast.error(t('adComputers.genericError')); }
   };
 
   const deleteAgentKey = async (id) => {
-    if (!confirm('حذف هذا الـ Key نهائياً؟')) return;
+    if (!confirm(t('adComputers.confirmDeleteKey'))) return;
     try {
       const res = await authFetch(`${API_URL}/agent/keys/${id}`, { method: 'DELETE' });
-      if (res.ok) { loadAgentKeys(); toast.success('تم حذف الـ Key'); }
-    } catch { toast.error('حدث خطأ'); }
+      if (res.ok) { loadAgentKeys(); toast.success(t('adComputers.keyDeleted')); }
+    } catch { toast.error(t('adComputers.genericError')); }
   };
 
   const downloadSetupScript = async () => {
-    if (!generatedKey) return toast.error('أنشئ API Key أولاً');
+    if (!generatedKey) return toast.error(t('adComputers.createKeyFirst'));
     try {
       const serverUrl = window.location.origin.replace('5173', '3000');
       const res = await authFetch(`${API_URL}/agent/setup?key=${encodeURIComponent(generatedKey)}&server=${encodeURIComponent(serverUrl)}`);
@@ -111,9 +119,9 @@ const ADComputers = () => {
         const a = document.createElement('a'); a.href = url; a.download = 'IT-Agent-Setup.ps1';
         document.body.appendChild(a); a.click(); a.remove();
         window.URL.revokeObjectURL(url);
-        toast.success('تم تحميل IT-Agent-Setup.ps1', { icon: '📥' });
+        toast.success(t('adComputers.setupDownloaded'), { icon: '📥' });
       }
-    } catch { toast.error('فشل التحميل'); }
+    } catch { toast.error(t('adComputers.setupDownloadFailed')); }
   };
 
   const fetchComputers = async () => {
@@ -124,13 +132,13 @@ const ADComputers = () => {
         const data = await response.json();
         setComputers(data.computers || []);
         setStats(data.stats || null);
-        toast.success(`تم تحديث ${data.computers?.length || 0} جهاز من AD`, { icon: '🔄' });
+        toast.success(t('adComputers.computersUpdated').replace('{count}', data.computers?.length || 0), { icon: '🔄' });
       } else {
         const err = await response.json();
-        toast.error(err.error || 'فشل في سحب الكمبيوترات');
+        toast.error(err.error || t('adComputers.fetchFailed'));
       }
     } catch (error) {
-      toast.error('فشل في الاتصال بالـ AD');
+      toast.error(t('adComputers.adConnectionFailed'));
     } finally {
       setLoading(false);
     }
@@ -143,21 +151,22 @@ const ADComputers = () => {
     } catch (error) { console.error(error); }
   };
 
-  const fetchDetails = async (name) => {
-    setDetailsLoading(true);
+  const fetchDeviceTypes = async () => {
     try {
-      const response = await authFetch(`${API_URL}/ad/computers/${encodeURIComponent(name)}`);
-      if (response.ok) {
-        const data = await response.json();
-        setSelectedComputer(data);
-        setShowDetailsModal(true);
-      } else {
-        toast.error('فشل في جلب التفاصيل');
-      }
-    } catch (error) {
-      toast.error('خطأ في الاتصال');
-    } finally {
-      setDetailsLoading(false);
+      const response = await authFetch(`${API_URL}/devices/types`);
+      if (response.ok) setDeviceTypes(await response.json());
+    } catch (error) { console.error(error); }
+  };
+
+  const fetchDetails = async (name) => {
+    // Use cached data directly — no need to query AD server
+    const cachedComp = computers.find(c => c.name === name);
+    if (cachedComp) {
+      setSelectedComputer({
+        ...cachedComp,
+        groups: []
+      });
+      setShowDetailsModal(true);
     }
   };
 
@@ -174,15 +183,84 @@ const ADComputers = () => {
       if (response.ok) {
         const data = await response.json();
         toast.success(data.message);
+        if (data.auto_returned) {
+          toast.success(t('adComputers.autoReturnedAsset'), { duration: 4000 });
+        }
         setShowAssignModal(false);
+        // If employee assigned AND device not in asset management → prompt
+        if (assignEmployeeId && data.device_in_assets === false) {
+          setAddToAssetsData({
+            computer_name: assignTarget.name,
+            employee_id: assignEmployeeId,
+            serial_number: data.serial_number || '',
+            specs: data.specs || assignTarget.specs || {}
+          });
+          if (deviceTypes.length === 0) await fetchDeviceTypes();
+          setSelectedDeviceType('');
+          setShowAddToAssetsModal(true);
+        }
         setAssignTarget(null);
         setAssignEmployeeId('');
         fetchCachedComputers();
       } else {
-        toast.error('فشل في الربط');
+        toast.error(t('adComputers.assignFailed'));
       }
     } catch (error) {
-      toast.error('حدث خطأ');
+      toast.error(t('adComputers.genericError'));
+    }
+  };
+
+  const handleAddToAssets = async () => {
+    if (!addToAssetsData || !selectedDeviceType) return toast.error(t('adComputers.selectDeviceTypeFirst'));
+    setAddingToAssets(true);
+    try {
+      const specs = addToAssetsData.specs || {};
+
+      // Create or reactivate device — backend handles duplicates automatically
+      const createRes = await authFetch(`${API_URL}/devices`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          device_type_id: parseInt(selectedDeviceType),
+          asset_tag: addToAssetsData.computer_name,
+          brand: specs.manufacturer || '',
+          model: specs.model || addToAssetsData.computer_name,
+          serial_number: addToAssetsData.serial_number,
+          cpu: specs.processor || '',
+          ram: specs.ram_gb ? `${specs.ram_gb} GB` : '',
+          os: specs.os || '',
+          ip_address: specs.ip_address || '',
+          mac_address: specs.mac_address || '',
+          status: 'available',
+          notes: t('adComputers.autoAddedNote').replace('{name}', addToAssetsData.computer_name)
+        })
+      });
+      if (!createRes.ok) {
+        const err = await createRes.json();
+        throw new Error(err.error || t('adComputers.createDeviceFailed'));
+      }
+      const device = await createRes.json();
+
+      // Step 2: Assign to employee only if device is not already assigned
+      if (device && device.status !== 'assigned') {
+        const assignRes = await authFetch(`${API_URL}/devices/assign`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ device_id: device.id, employee_id: addToAssetsData.employee_id })
+        });
+        if (!assignRes.ok) {
+          const err = await assignRes.json();
+          throw new Error(err.error || t('adComputers.assignDeviceFailed'));
+        }
+      }
+
+      toast.success(t('adComputers.addedToAssets'), { duration: 4000 });
+      setShowAddToAssetsModal(false);
+      setAddToAssetsData(null);
+    } catch (error) {
+      toast.error(error.message || t('adComputers.genericError'));
+    } finally {
+      setAddingToAssets(false);
     }
   };
 
@@ -207,6 +285,7 @@ const ADComputers = () => {
   useEffect(() => {
     fetchCachedComputers();
     fetchEmployees();
+    fetchDeviceTypes();
   }, []);
 
   // Filter
@@ -232,20 +311,20 @@ const ADComputers = () => {
 
   const formatDate = (d) => {
     if (!d) return '—';
-    return new Date(d).toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' });
+    return new Date(d).toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' });
   };
 
   const formatDateTime = (d) => {
     if (!d) return '—';
-    return new Date(d).toLocaleString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return new Date(d).toLocaleString(locale, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   };
 
-  const typeLabels = { workstation: 'محطة عمل', server: 'سيرفر', domain_controller: 'Domain Controller', lab: 'معمل', other: 'أخرى' };
+  const typeLabels = { workstation: t('adComputers.typeWorkstation'), server: t('adComputers.typeServer'), domain_controller: t('adComputers.typeDC'), lab: t('adComputers.typeLab'), other: t('adComputers.typeOther') };
   const typeColors = { workstation: 'bg-blue-100 text-blue-700', server: 'bg-purple-100 text-purple-700', domain_controller: 'bg-amber-100 text-amber-700', lab: 'bg-teal-100 text-teal-700', other: 'bg-slate-100 text-slate-600' };
   const typeIcons = { workstation: '🖥️', server: '🗄️', domain_controller: '🏰', lab: '🔬', other: '📟' };
 
   return (
-    <div className="p-6 max-w-[1600px] mx-auto" dir="rtl">
+    <div className="p-6 max-w-[1600px] mx-auto" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       <Toaster position="top-center" />
 
       {/* Header */}
@@ -255,14 +334,14 @@ const ADComputers = () => {
             <div className="w-10 h-10 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-cyan-500/30">
               <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
             </div>
-            أجهزة الكمبيوتر - Active Directory
+            {t('adComputers.pageTitle')}
           </h1>
-          <p className="text-slate-500 text-sm mt-1">عرض وإدارة جميع أجهزة الكمبيوتر المسجلة في الـ AD</p>
+          <p className="text-slate-500 text-sm mt-1">{t('adComputers.pageSubtitle')}</p>
         </div>
         <div className="flex items-center gap-3">
           {stats?.last_sync && (
             <span className="text-xs text-slate-400 hidden md:block">
-              آخر تحديث: {new Date(stats.last_sync).toLocaleString('ar-EG', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+              {t('adComputers.lastUpdate')} {new Date(stats.last_sync).toLocaleString(locale, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
             </span>
           )}
           {/* Agent Download Dropdown */}
@@ -280,7 +359,7 @@ const ADComputers = () => {
                   <span className="text-2xl">📄</span>
                   <div>
                     <p className="font-semibold text-slate-800 text-sm">IT-Agent.ps1</p>
-                    <p className="text-xs text-slate-500">سكريبت بسيط - شغله يدوياً</p>
+                    <p className="text-xs text-slate-500">{t('adComputers.scriptSimple')}</p>
                   </div>
                 </button>
                 <button onClick={() => { downloadAgentScript('gpo'); setShowAgentMenu(false); }}
@@ -288,7 +367,7 @@ const ADComputers = () => {
                   <span className="text-2xl">⚙️</span>
                   <div>
                     <p className="font-semibold text-slate-800 text-sm">IT-Agent-Install.bat</p>
-                    <p className="text-xs text-slate-500">للنشر عبر GPO أو SCCM</p>
+                    <p className="text-xs text-slate-500">{t('adComputers.scriptGPO')}</p>
                   </div>
                 </button>
                 <div className="border-t border-slate-200"/>
@@ -296,8 +375,8 @@ const ADComputers = () => {
                   className="w-full px-4 py-3 text-right hover:bg-indigo-50 flex items-center gap-3 transition-colors">
                   <span className="text-2xl">🔑</span>
                   <div>
-                    <p className="font-semibold text-slate-800 text-sm">إدارة API Keys</p>
-                    <p className="text-xs text-slate-500">مفاتيح دائمة للـ Agent</p>
+                    <p className="font-semibold text-slate-800 text-sm">{t('adComputers.manageApiKeys')}</p>
+                    <p className="text-xs text-slate-500">{t('adComputers.permanentKeys')}</p>
                   </div>
                 </button>
               </div>
@@ -310,7 +389,7 @@ const ADComputers = () => {
             ) : (
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
             )}
-            {loading ? 'جاري التحديث...' : 'تحديث من AD'}
+            {loading ? t('adComputers.updating') : t('adComputers.updateFromAD')}
           </button>
         </div>
       </div>
@@ -319,13 +398,13 @@ const ADComputers = () => {
       {stats && (
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3 mb-6">
           {[
-            { label: 'إجمالي', value: stats.total, color: 'from-slate-500 to-slate-600', icon: '🖥️' },
-            { label: 'نشط', value: stats.active, color: 'from-emerald-500 to-green-600', icon: '🟢' },
-            { label: 'غير نشط', value: stats.inactive, color: 'from-red-500 to-rose-600', icon: '🔴' },
-            { label: 'محطة عمل', value: stats.workstations, color: 'from-blue-500 to-indigo-600', icon: '💻' },
-            { label: 'سيرفر', value: stats.servers, color: 'from-purple-500 to-violet-600', icon: '🗄️' },
-            { label: 'DC', value: stats.domain_controllers, color: 'from-amber-500 to-orange-600', icon: '🏰' },
-            { label: 'بمواصفات', value: stats.specs_count || 0, color: 'from-teal-500 to-cyan-600', icon: '⚙️' },
+            { label: t('adComputers.total'), value: stats.total, color: 'from-slate-500 to-slate-600', icon: '🖥️' },
+            { label: t('adComputers.active'), value: stats.active, color: 'from-emerald-500 to-green-600', icon: '🟢' },
+            { label: t('adComputers.inactive'), value: stats.inactive, color: 'from-red-500 to-rose-600', icon: '🔴' },
+            { label: t('adComputers.workstation'), value: stats.workstations, color: 'from-blue-500 to-indigo-600', icon: '💻' },
+            { label: t('adComputers.server'), value: stats.servers, color: 'from-purple-500 to-violet-600', icon: '🗄️' },
+            { label: t('adComputers.dc'), value: stats.domain_controllers, color: 'from-amber-500 to-orange-600', icon: '🏰' },
+            { label: t('adComputers.withSpecs'), value: stats.specs_count || 0, color: 'from-teal-500 to-cyan-600', icon: '⚙️' },
           ].map((s, i) => (
             <motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
               className="bg-white rounded-xl p-4 shadow-sm border border-slate-100 hover:shadow-md transition-shadow">
@@ -342,7 +421,7 @@ const ADComputers = () => {
       {/* OS Breakdown */}
       {stats?.os_breakdown && Object.keys(stats.os_breakdown).length > 0 && (
         <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-100 mb-6">
-          <h3 className="text-sm font-bold text-slate-700 mb-3">أنظمة التشغيل</h3>
+          <h3 className="text-sm font-bold text-slate-700 mb-3">{t('adComputers.operatingSystems')}</h3>
           <div className="flex flex-wrap gap-2">
             {Object.entries(stats.os_breakdown).sort((a, b) => b[1] - a[1]).map(([os, count]) => (
               <span key={os} className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 rounded-lg text-xs font-medium text-slate-700 border border-slate-200">
@@ -361,29 +440,29 @@ const ADComputers = () => {
           <div className="flex flex-col md:flex-row gap-3">
             <div className="flex-1 relative">
               <svg className="w-5 h-5 absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-              <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="بحث بالاسم، النظام، القسم، المستخدم..."
+              <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder={t('adComputers.searchPlaceholder')}
                 className="w-full pr-10 pl-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-500" />
             </div>
             <select value={typeFilter} onChange={e => setTypeFilter(e.target.value)}
               className="px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500/30">
-              <option value="all">كل الأنواع</option>
-              <option value="workstation">محطة عمل</option>
-              <option value="server">سيرفر</option>
-              <option value="domain_controller">Domain Controller</option>
-              <option value="lab">معمل</option>
-              <option value="other">أخرى</option>
+              <option value="all">{t('adComputers.allTypes')}</option>
+              <option value="workstation">{t('adComputers.typeWorkstation')}</option>
+              <option value="server">{t('adComputers.typeServer')}</option>
+              <option value="domain_controller">{t('adComputers.typeDC')}</option>
+              <option value="lab">{t('adComputers.typeLab')}</option>
+              <option value="other">{t('adComputers.typeOther')}</option>
             </select>
             <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}
               className="px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500/30">
-              <option value="all">كل الحالات</option>
-              <option value="active">نشط (آخر 90 يوم)</option>
-              <option value="inactive">غير نشط</option>
-              <option value="enabled">مفعّل</option>
-              <option value="disabled">معطّل</option>
+              <option value="all">{t('adComputers.allStatuses')}</option>
+              <option value="active">{t('adComputers.activeStatus')}</option>
+              <option value="inactive">{t('adComputers.inactiveStatus')}</option>
+              <option value="enabled">{t('adComputers.enabledStatus')}</option>
+              <option value="disabled">{t('adComputers.disabledStatus')}</option>
             </select>
           </div>
           <div className="mt-2 text-xs text-slate-500">
-            عرض {filtered.length} من {computers.length} جهاز
+            {t('adComputers.showingOf').replace('{filtered}', filtered.length).replace('{total}', computers.length)}
           </div>
         </div>
       )}
@@ -393,10 +472,10 @@ const ADComputers = () => {
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
           className="text-center py-20 bg-white rounded-2xl shadow-sm border border-slate-100">
           <div className="text-6xl mb-4">🖥️</div>
-          <h3 className="text-xl font-bold text-slate-700 mb-2">لم يتم سحب الأجهزة بعد</h3>
-          <p className="text-slate-500 mb-6">اضغط على "تحديث من AD" لجلب قائمة الكمبيوترات من Active Directory</p>
+          <h3 className="text-xl font-bold text-slate-700 mb-2">{t('adComputers.noDevicesYet')}</h3>
+          <p className="text-slate-500 mb-6">{t('adComputers.noDevicesDesc')}</p>
           <button onClick={fetchComputers} className="px-6 py-3 bg-gradient-to-r from-cyan-600 to-blue-600 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all">
-            تحديث من AD
+            {t('adComputers.updateFromAD')}
           </button>
         </motion.div>
       )}
@@ -405,7 +484,7 @@ const ADComputers = () => {
       {loading && (
         <div className="text-center py-20">
           <svg className="w-12 h-12 animate-spin mx-auto text-cyan-500 mb-4" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
-          <p className="text-slate-500 font-medium">جاري سحب البيانات من Active Directory...</p>
+          <p className="text-slate-500 font-medium">{t('adComputers.loadingData')}</p>
         </div>
       )}
 
@@ -414,7 +493,7 @@ const ADComputers = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filtered.map((comp, idx) => (
             <motion.div key={comp.name || idx}
-              initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.02 }}
+              initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(idx * 0.02, 0.3) }}
               className={`bg-white rounded-xl shadow-sm border hover:shadow-lg transition-all cursor-pointer group ${
                 !comp.is_active ? 'border-slate-200 opacity-75' : comp.type === 'server' || comp.type === 'domain_controller' ? 'border-purple-200' : 'border-slate-100'
               }`}
@@ -450,7 +529,7 @@ const ADComputers = () => {
                 {/* OS */}
                 <div className="flex items-center gap-2 text-xs">
                   <span className="text-slate-400">💿</span>
-                  <span className="text-slate-600 truncate">{comp.os || 'غير معروف'}</span>
+                  <span className="text-slate-600 truncate">{comp.os || t('adComputers.unknown')}</span>
                   {comp.os_version && <span className="text-slate-400 text-[10px]">v{comp.os_version}</span>}
                 </div>
 
@@ -466,7 +545,7 @@ const ADComputers = () => {
                 <div className="flex items-center gap-2 text-xs">
                   <span className="text-slate-400">🕐</span>
                   <span className={comp.is_active ? 'text-emerald-600 font-medium' : 'text-slate-400'}>
-                    {comp.last_logon ? formatDate(comp.last_logon) : 'لم يسجل دخول'}
+                    {comp.last_logon ? formatDate(comp.last_logon) : t('adComputers.noLogon')}
                   </span>
                 </div>
 
@@ -512,10 +591,10 @@ const ADComputers = () => {
                 <button onClick={(e) => { e.stopPropagation(); setAssignTarget(comp); setAssignEmployeeId(comp.assigned_user?.employee_id || ''); setShowAssignModal(true); }}
                   className="text-[11px] text-indigo-500 hover:text-indigo-700 font-medium flex items-center gap-1 transition-colors">
                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" /></svg>
-                  {comp.assigned_user ? 'تغيير الربط' : 'ربط موظف'}
+                  {comp.assigned_user ? t('adComputers.changeLink') : t('adComputers.linkEmployee')}
                 </button>
                 <span className="text-[10px] text-slate-400">
-                  {!comp.is_enabled && '🚫 معطّل'}
+                  {!comp.is_enabled && t('adComputers.statusDisabledIcon')}
                 </span>
               </div>
             </motion.div>
@@ -557,10 +636,10 @@ const ADComputers = () => {
                 {/* Status Row */}
                 <div className="flex flex-wrap gap-2">
                   <span className={`px-3 py-1 rounded-lg text-xs font-bold ${selectedComputer.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
-                    {selectedComputer.is_active ? '🟢 نشط' : '🔴 غير نشط'}
+                    {selectedComputer.is_active ? t('adComputers.statusActive') : t('adComputers.statusInactive')}
                   </span>
                   <span className={`px-3 py-1 rounded-lg text-xs font-bold ${selectedComputer.is_enabled ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-600'}`}>
-                    {selectedComputer.is_enabled ? '✅ مفعّل' : '🚫 معطّل'}
+                    {selectedComputer.is_enabled ? t('adComputers.statusEnabled') : t('adComputers.statusDisabledBadge')}
                   </span>
                   <span className={`px-3 py-1 rounded-lg text-xs font-bold ${typeColors[selectedComputer.type]}`}>
                     {typeLabels[selectedComputer.type]}
@@ -569,27 +648,27 @@ const ADComputers = () => {
 
                 {/* Info Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <InfoRow icon="💿" label="نظام التشغيل" value={selectedComputer.os || 'غير معروف'} />
-                  <InfoRow icon="📦" label="الإصدار" value={selectedComputer.os_version || '—'} />
+                  <InfoRow icon="💿" label={t('adComputers.osLabel')} value={selectedComputer.os || t('adComputers.unknown')} />
+                  <InfoRow icon="📦" label={t('adComputers.versionLabel')} value={selectedComputer.os_version || '—'} />
                   <InfoRow icon="📂" label="OU" value={selectedComputer.ou || '—'} />
-                  <InfoRow icon="🕐" label="آخر تسجيل دخول" value={formatDateTime(selectedComputer.last_logon)} />
-                  <InfoRow icon="📅" label="تاريخ الإنشاء" value={formatDateTime(selectedComputer.created)} />
-                  <InfoRow icon="🔄" label="آخر تعديل" value={formatDateTime(selectedComputer.last_changed)} />
-                  {selectedComputer.description && <InfoRow icon="📝" label="الوصف" value={selectedComputer.description} />}
-                  {selectedComputer.location && <InfoRow icon="📍" label="الموقع" value={selectedComputer.location} />}
+                  <InfoRow icon="🕐" label={t('adComputers.lastLogon')} value={formatDateTime(selectedComputer.last_logon)} />
+                  <InfoRow icon="📅" label={t('adComputers.createdDate')} value={formatDateTime(selectedComputer.created)} />
+                  <InfoRow icon="🔄" label={t('adComputers.lastModified')} value={formatDateTime(selectedComputer.last_changed)} />
+                  {selectedComputer.description && <InfoRow icon="📝" label={t('adComputers.descriptionLabel')} value={selectedComputer.description} />}
+                  {selectedComputer.location && <InfoRow icon="📍" label={t('adComputers.locationLabel')} value={selectedComputer.location} />}
                 </div>
 
                 {/* Managed By */}
                 {selectedComputer.managed_by && (
                   <div className="bg-indigo-50 rounded-xl p-4 border border-indigo-100">
                     <h4 className="text-sm font-bold text-indigo-800 mb-2 flex items-center gap-2">
-                      <span>👤</span> المسؤول (Managed By)
+                      <span>👤</span> {t('adComputers.managedBy')}
                     </h4>
                     <div className="grid grid-cols-2 gap-2 text-sm">
-                      <div><span className="text-indigo-400 text-xs">الاسم:</span> <span className="text-indigo-800 font-medium">{selectedComputer.managed_by.displayName}</span></div>
-                      <div><span className="text-indigo-400 text-xs">اليوزر:</span> <span className="text-indigo-800 font-mono text-xs">{selectedComputer.managed_by.username}</span></div>
-                      {selectedComputer.managed_by.department && <div><span className="text-indigo-400 text-xs">القسم:</span> <span className="text-indigo-800">{selectedComputer.managed_by.department}</span></div>}
-                      {selectedComputer.managed_by.email && <div><span className="text-indigo-400 text-xs">الإيميل:</span> <span className="text-indigo-800 text-xs">{selectedComputer.managed_by.email}</span></div>}
+                      <div><span className="text-indigo-400 text-xs">{t('adComputers.managedName')}</span> <span className="text-indigo-800 font-medium">{selectedComputer.managed_by.displayName}</span></div>
+                      <div><span className="text-indigo-400 text-xs">{t('adComputers.managedUser')}</span> <span className="text-indigo-800 font-mono text-xs">{selectedComputer.managed_by.username}</span></div>
+                      {selectedComputer.managed_by.department && <div><span className="text-indigo-400 text-xs">{t('adComputers.managedDept')}</span> <span className="text-indigo-800">{selectedComputer.managed_by.department}</span></div>}
+                      {selectedComputer.managed_by.email && <div><span className="text-indigo-400 text-xs">{t('adComputers.managedEmail')}</span> <span className="text-indigo-800 text-xs">{selectedComputer.managed_by.email}</span></div>}
                     </div>
                   </div>
                 )}
@@ -598,7 +677,7 @@ const ADComputers = () => {
                 {selectedComputer.assigned_user && (
                   <div className="bg-emerald-50 rounded-xl p-4 border border-emerald-100">
                     <h4 className="text-sm font-bold text-emerald-800 mb-2 flex items-center gap-2">
-                      <span>🔗</span> الموظف المرتبط
+                      <span>🔗</span> {t('adComputers.linkedEmployee')}
                     </h4>
                     <div className="text-sm text-emerald-800">
                       <span className="font-medium">{selectedComputer.assigned_user.full_name_en || selectedComputer.assigned_user.employee_name}</span>
@@ -611,34 +690,34 @@ const ADComputers = () => {
                 {selectedComputer.specs && (
                   <div className="bg-gradient-to-br from-teal-50 to-cyan-50 rounded-xl p-4 border border-teal-100">
                     <h4 className="text-sm font-bold text-teal-800 mb-3 flex items-center gap-2">
-                      <span>⚙️</span> مواصفات الجهاز
+                      <span>⚙️</span> {t('adComputers.deviceSpecs')}
                       {selectedComputer.specs.updated_at && (
                         <span className="text-[10px] text-teal-400 font-normal mr-auto">
-                          تحديث: {formatDateTime(selectedComputer.specs.updated_at)}
+                          {t('adComputers.specUpdate')} {formatDateTime(selectedComputer.specs.updated_at)}
                         </span>
                       )}
                     </h4>
                     <div className="grid grid-cols-2 gap-3">
                       {selectedComputer.specs.processor && (
                         <div className="col-span-2 bg-white/60 rounded-lg p-2.5 border border-teal-100">
-                          <p className="text-[10px] text-teal-400 font-bold uppercase">المعالج</p>
+                          <p className="text-[10px] text-teal-400 font-bold uppercase">{t('adComputers.processor')}</p>
                           <p className="text-sm text-teal-800 font-medium">{selectedComputer.specs.processor}</p>
                         </div>
                       )}
                       {selectedComputer.specs.ram_gb && (
                         <div className="bg-white/60 rounded-lg p-2.5 border border-teal-100">
-                          <p className="text-[10px] text-teal-400 font-bold uppercase">الذاكرة RAM</p>
+                          <p className="text-[10px] text-teal-400 font-bold uppercase">{t('adComputers.ramMemory')}</p>
                           <p className="text-lg text-teal-700 font-bold">{selectedComputer.specs.ram_gb} <span className="text-sm font-normal">GB</span></p>
                         </div>
                       )}
                       {selectedComputer.specs.disk_size_gb && (
                         <div className="bg-white/60 rounded-lg p-2.5 border border-teal-100">
-                          <p className="text-[10px] text-teal-400 font-bold uppercase">إجمالي التخزين</p>
+                          <p className="text-[10px] text-teal-400 font-bold uppercase">{t('adComputers.totalStorage')}</p>
                           <p className="text-lg text-teal-700 font-bold">
                             {selectedComputer.specs.disk_size_gb} <span className="text-sm font-normal">GB</span>
                             {selectedComputer.specs.disk_free_gb && (
                               <span className="text-xs text-teal-500 font-normal mr-1">
-                                ({selectedComputer.specs.disk_free_gb} فارغ)
+                                ({selectedComputer.specs.disk_free_gb} {t('adComputers.freeSpace')})
                               </span>
                             )}
                           </p>
@@ -647,7 +726,7 @@ const ADComputers = () => {
                       {/* Individual Disks */}
                       {selectedComputer.specs.disks && selectedComputer.specs.disks.length > 0 && (
                         <div className="col-span-2 bg-white/60 rounded-lg p-2.5 border border-teal-100">
-                          <p className="text-[10px] text-teal-400 font-bold uppercase mb-2">الأقراص ({selectedComputer.specs.disks.length})</p>
+                          <p className="text-[10px] text-teal-400 font-bold uppercase mb-2">{t('adComputers.disks')} ({selectedComputer.specs.disks.length})</p>
                           <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
                             {selectedComputer.specs.disks.map((disk, idx) => (
                               <div key={idx} className="bg-teal-50 rounded-lg p-2 border border-teal-200">
@@ -659,7 +738,7 @@ const ADComputers = () => {
                                 <div className="text-xs text-teal-700">
                                   <span className="font-medium">{disk.size_gb} GB</span>
                                   <span className="text-teal-400 mx-1">|</span>
-                                  <span className="text-emerald-600">{disk.free_gb} GB فارغ</span>
+                                  <span className="text-emerald-600">{disk.free_gb} GB {t('adComputers.diskFree')}</span>
                                 </div>
                                 <div className="mt-1 h-1.5 bg-teal-200 rounded-full overflow-hidden">
                                   <div 
@@ -674,19 +753,19 @@ const ADComputers = () => {
                       )}
                       {selectedComputer.specs.manufacturer && (
                         <div className="bg-white/60 rounded-lg p-2.5 border border-teal-100">
-                          <p className="text-[10px] text-teal-400 font-bold uppercase">الشركة المصنعة</p>
+                          <p className="text-[10px] text-teal-400 font-bold uppercase">{t('adComputers.manufacturer')}</p>
                           <p className="text-sm text-teal-800 font-medium">{selectedComputer.specs.manufacturer}</p>
                         </div>
                       )}
                       {selectedComputer.specs.model && (
                         <div className="bg-white/60 rounded-lg p-2.5 border border-teal-100">
-                          <p className="text-[10px] text-teal-400 font-bold uppercase">الموديل</p>
+                          <p className="text-[10px] text-teal-400 font-bold uppercase">{t('adComputers.modelLabel')}</p>
                           <p className="text-sm text-teal-800 font-medium">{selectedComputer.specs.model}</p>
                         </div>
                       )}
                       {selectedComputer.specs.serial_number && (
                         <div className="bg-white/60 rounded-lg p-2.5 border border-teal-100">
-                          <p className="text-[10px] text-teal-400 font-bold uppercase">الرقم التسلسلي</p>
+                          <p className="text-[10px] text-teal-400 font-bold uppercase">{t('adComputers.serialNumber')}</p>
                           <p className="text-xs text-teal-800 font-mono">{selectedComputer.specs.serial_number}</p>
                         </div>
                       )}
@@ -710,7 +789,7 @@ const ADComputers = () => {
                 {selectedComputer.groups?.length > 0 && (
                   <div>
                     <h4 className="text-sm font-bold text-slate-700 mb-2 flex items-center gap-2">
-                      <span>🏷️</span> المجموعات ({selectedComputer.groups.length})
+                      <span>🏷️</span> {t('adComputers.groups')} ({selectedComputer.groups.length})
                     </h4>
                     <div className="flex flex-wrap gap-1.5">
                       {selectedComputer.groups.map((g, i) => (
@@ -731,11 +810,11 @@ const ADComputers = () => {
               <div className="px-6 py-3 border-t border-slate-100 flex gap-2 bg-slate-50">
                 <button onClick={() => { setAssignTarget(selectedComputer); setAssignEmployeeId(selectedComputer.assigned_user?.assigned_employee_id || ''); setShowAssignModal(true); setShowDetailsModal(false); }}
                   className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 transition-colors">
-                  🔗 ربط موظف
+                  🔗 {t('adComputers.linkEmployee')}
                 </button>
                 <button onClick={() => setShowDetailsModal(false)}
                   className="px-6 py-2.5 bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold hover:bg-slate-300 transition-colors">
-                  إغلاق
+                  {t('adComputers.close')}
                 </button>
               </div>
             </motion.div>
@@ -753,18 +832,18 @@ const ADComputers = () => {
               className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6"
               onClick={e => e.stopPropagation()}>
               <h3 className="text-lg font-bold text-slate-800 mb-1 flex items-center gap-2">
-                🔗 ربط موظف بالجهاز
+                🔗 {t('adComputers.assignEmployee')}
               </h3>
               <p className="text-sm text-slate-500 mb-4">
-                الجهاز: <span className="font-bold text-cyan-600">{assignTarget.name}</span>
+                {t('adComputers.deviceLabel')} <span className="font-bold text-cyan-600">{assignTarget.name}</span>
               </p>
 
               <select value={assignEmployeeId} onChange={e => setAssignEmployeeId(e.target.value)}
                 className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 mb-4">
-                <option value="">— بدون ربط —</option>
+                <option value="">{t('adComputers.noLink')}</option>
                 {employees.map(emp => (
                   <option key={emp.id} value={emp.id}>
-                    {emp.full_name_en || emp.full_name_ar} {emp.employee_code ? `(${emp.employee_code})` : ''}
+                    {emp.full_name} {emp.employee_code ? `(${emp.employee_code})` : ''}
                   </option>
                 ))}
               </select>
@@ -772,12 +851,61 @@ const ADComputers = () => {
               <div className="flex gap-2">
                 <button onClick={handleAssign}
                   className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 transition-colors">
-                  {assignEmployeeId ? 'ربط' : 'إلغاء الربط'}
+                  {assignEmployeeId ? t('adComputers.linkBtn') : t('adComputers.unlinkBtn')}
                 </button>
                 <button onClick={() => { setShowAssignModal(false); setAssignTarget(null); }}
                   className="px-6 py-2.5 bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold hover:bg-slate-300 transition-colors">
-                  إلغاء
+                  {t('adComputers.cancel')}
                 </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Add to Assets Modal */}
+      <AnimatePresence>
+        {showAddToAssetsModal && addToAssetsData && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
+              className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+              <div className="bg-gradient-to-r from-emerald-500 to-teal-600 px-6 py-4 text-white">
+                <h3 className="text-lg font-bold">📦 {t('adComputers.addToAssets')}</h3>
+                <p className="text-sm opacity-80 mt-0.5">{t('adComputers.notInAssets')}</p>
+              </div>
+              <div className="p-6 space-y-4">
+                {/* Device info */}
+                <div className="bg-slate-50 rounded-xl p-4 space-y-2 text-sm">
+                  <div className="flex justify-between"><span className="text-slate-500">{t('adComputers.deviceName')}</span><span className="font-semibold">{addToAssetsData.computer_name}</span></div>
+                  {addToAssetsData.specs?.manufacturer && <div className="flex justify-between"><span className="text-slate-500">{t('adComputers.manufacturerLabel')}</span><span className="font-semibold">{addToAssetsData.specs.manufacturer}</span></div>}
+                  {addToAssetsData.specs?.model && <div className="flex justify-between"><span className="text-slate-500">{t('adComputers.model')}</span><span className="font-semibold">{addToAssetsData.specs.model}</span></div>}
+                  <div className="flex justify-between"><span className="text-slate-500">Serial Number</span><span className="font-mono font-semibold text-cyan-700">{addToAssetsData.serial_number}</span></div>
+                </div>
+
+                {/* Device type selection */}
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">{t('adComputers.deviceType')} <span className="text-red-500">*</span></label>
+                  <select value={selectedDeviceType} onChange={e => setSelectedDeviceType(e.target.value)}
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
+                    <option value="">{t('adComputers.selectDeviceType')}</option>
+                    {deviceTypes.map(dt => (
+                      <option key={dt.id} value={dt.id}>{dt.icon} {dt.name_ar || dt.name}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex gap-2 pt-1">
+                  <button onClick={handleAddToAssets} disabled={addingToAssets || !selectedDeviceType}
+                    className="flex-1 px-4 py-2.5 bg-emerald-600 text-white rounded-xl text-sm font-semibold hover:bg-emerald-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+                    {addingToAssets ? <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg> : '✅'}
+                    {addingToAssets ? t('adComputers.addingToAssets') : t('adComputers.addToAssetsBtn')}
+                  </button>
+                  <button onClick={() => { setShowAddToAssetsModal(false); setAddToAssetsData(null); }}
+                    className="px-5 py-2.5 bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold hover:bg-slate-300 transition-colors">
+                    {t('adComputers.ignore')}
+                  </button>
+                </div>
               </div>
             </motion.div>
           </motion.div>
@@ -797,7 +925,7 @@ const ADComputers = () => {
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="text-lg font-bold">🔑 Agent API Keys</h2>
-                    <p className="text-sm opacity-80 mt-0.5">مفاتيح دائمة للـ Agent — لا تنتهي صلاحيتها</p>
+                    <p className="text-sm opacity-80 mt-0.5">{t('adComputers.keysSubtitle')}</p>
                   </div>
                   <button onClick={() => setShowKeysModal(false)} className="text-white/80 hover:text-white transition-colors">
                     <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
@@ -809,44 +937,44 @@ const ADComputers = () => {
                 {/* Generated Key Display */}
                 {generatedKey && (
                   <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
-                    <p className="text-amber-800 font-bold text-sm mb-2">⚠️ احفظ هذا الـ Key الآن — لن يظهر مرة أخرى!</p>
+                    <p className="text-amber-800 font-bold text-sm mb-2">{t('adComputers.saveKeyWarning')}</p>
                     <div className="flex items-center gap-2">
                       <code className="flex-1 bg-white border border-amber-300 rounded-lg px-3 py-2 text-xs font-mono text-amber-900 break-all select-all">{generatedKey}</code>
-                      <button onClick={() => { navigator.clipboard.writeText(generatedKey); toast.success('تم النسخ'); }}
-                        className="p-2 bg-amber-100 hover:bg-amber-200 rounded-lg transition-colors text-amber-700" title="نسخ">
+                      <button onClick={() => { navigator.clipboard.writeText(generatedKey); toast.success(t('adComputers.copied')); }}
+                        className="p-2 bg-amber-100 hover:bg-amber-200 rounded-lg transition-colors text-amber-700" title={t('adComputers.copy')}>
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
                       </button>
                     </div>
                     <button onClick={downloadSetupScript}
                       className="mt-3 w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 transition-colors">
                       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
-                      تحميل IT-Agent-Setup.ps1 (مع هذا الـ Key)
+                      {t('adComputers.downloadWithKey')}
                     </button>
                   </div>
                 )}
 
                 {/* Create New Key */}
                 <div>
-                  <p className="text-sm font-semibold text-slate-700 mb-2">إنشاء Key جديد</p>
+                  <p className="text-sm font-semibold text-slate-700 mb-2">{t('adComputers.createNewKey')}</p>
                   <div className="flex gap-2">
                     <input value={newKeyName} onChange={(e) => setNewKeyName(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && createAgentKey()}
-                      placeholder="اسم الجهاز أو المجموعة... مثل: Lab-Computers"
+                      placeholder={t('adComputers.keyNamePlaceholder')}
                       className="flex-1 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-indigo-400 focus:outline-none" />
                     <button onClick={createAgentKey}
                       className="px-4 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 transition-colors whitespace-nowrap">
-                      + إنشاء
+                      {t('adComputers.createKeyBtn')}
                     </button>
                   </div>
                 </div>
 
                 {/* Keys List */}
                 <div>
-                  <p className="text-sm font-semibold text-slate-700 mb-2">المفاتيح الحالية</p>
+                  <p className="text-sm font-semibold text-slate-700 mb-2">{t('adComputers.currentKeys')}</p>
                   {keysLoading ? (
                     <div className="flex justify-center py-6"><svg className="w-8 h-8 animate-spin text-indigo-400" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg></div>
                   ) : agentKeys.length === 0 ? (
-                    <div className="text-center py-6 text-slate-400 text-sm">لا توجد مفاتيح حتى الآن</div>
+                    <div className="text-center py-6 text-slate-400 text-sm">{t('adComputers.noKeysYet')}</div>
                   ) : (
                     <div className="space-y-2 max-h-60 overflow-y-auto">
                       {agentKeys.map(k => (
@@ -855,14 +983,14 @@ const ADComputers = () => {
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-semibold text-slate-800 truncate">{k.name}</p>
                             <p className="text-xs text-slate-500 font-mono">{k.key_preview}</p>
-                            {k.last_used && <p className="text-[10px] text-slate-400">آخر استخدام: {new Date(k.last_used).toLocaleDateString('ar-EG')} · {k.use_count} مرة</p>}
+                            {k.last_used && <p className="text-[10px] text-slate-400">{t('adComputers.lastUsed')} {new Date(k.last_used).toLocaleDateString(locale)} · {k.use_count} {t('adComputers.timesUsed')}</p>}
                           </div>
                           <div className="flex gap-1">
                             {k.is_active && (
-                              <button onClick={() => revokeAgentKey(k.id)} title="تعطيل"
+                              <button onClick={() => revokeAgentKey(k.id)} title={t('adComputers.revoke')}
                                 className="p-1.5 bg-amber-100 text-amber-700 rounded-lg hover:bg-amber-200 transition-colors text-xs">🚫</button>
                             )}
-                            <button onClick={() => deleteAgentKey(k.id)} title="حذف"
+                            <button onClick={() => deleteAgentKey(k.id)} title={t('adComputers.deleteKey')}
                               className="p-1.5 bg-red-100 text-red-600 rounded-lg hover:bg-red-200 transition-colors text-xs">🗑️</button>
                           </div>
                         </div>
@@ -881,7 +1009,7 @@ const ADComputers = () => {
         <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-40 flex items-center justify-center">
           <div className="bg-white rounded-2xl p-8 shadow-2xl flex flex-col items-center gap-3">
             <svg className="w-10 h-10 animate-spin text-cyan-500" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
-            <p className="text-slate-600 font-medium">جاري تحميل التفاصيل...</p>
+            <p className="text-slate-600 font-medium">{t('adComputers.loadingDetails')}</p>
           </div>
         </div>
       )}

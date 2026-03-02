@@ -1,0 +1,27 @@
+                                          Table "public.licenses"
+     Column     |            Type             | Collation | Nullable |               Default                
+----------------+-----------------------------+-----------+----------+--------------------------------------
+ id             | integer                     |           | not null | nextval('licenses_id_seq'::regclass)
+ name           | character varying(255)      |           | not null | 
+ vendor         | character varying(100)      |           | not null | 
+ version        | character varying(100)      |           |          | 
+ type           | character varying(50)       |           | not null | 'software'::character varying
+ key_type       | character varying(50)       |           |          | 'volume'::character varying
+ license_key    | text                        |           |          | 
+ total_quantity | integer                     |           | not null | 1
+ purchase_date  | date                        |           |          | 
+ expiry_date    | date                        |           |          | 
+ cost_per_unit  | numeric(10,2)               |           |          | 
+ currency       | character varying(10)       |           |          | 'EGP'::character varying
+ notes          | text                        |           |          | 
+ created_at     | timestamp without time zone |           |          | CURRENT_TIMESTAMP
+ updated_at     | timestamp without time zone |           |          | CURRENT_TIMESTAMP
+Indexes:
+    "licenses_pkey" PRIMARY KEY, btree (id)
+    "idx_licenses_expiry" btree (expiry_date) WHERE expiry_date IS NOT NULL
+Check constraints:
+    "key_type_check" CHECK (key_type::text = ANY (ARRAY['oem'::character varying, 'volume'::character varying, 'subscription'::character varying, 'perpetual'::character varying]::text[]))
+    "license_type_check" CHECK (type::text = ANY (ARRAY['windows'::character varying, 'office'::character varying, 'server'::character varying, 'antivirus'::character varying, 'cad'::character varying, 'erp'::character varying, 'other'::character varying]::text[]))
+Referenced by:
+    TABLE "license_assignments" CONSTRAINT "license_assignments_license_id_fkey" FOREIGN KEY (license_id) REFERENCES licenses(id) ON DELETE CASCADE
+

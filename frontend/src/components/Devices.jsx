@@ -4,6 +4,7 @@ import { toast, Toaster } from 'react-hot-toast';
 import { QRCodeSVG } from 'qrcode.react';
 import { apiGet, apiPost, apiPut, apiDelete } from '../utils/api';
 import ImportDevicesModal from './ImportDevicesModal';
+import { useLang } from '../contexts/LanguageContext';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 
@@ -77,23 +78,25 @@ const deviceIcons = {
 };
 
 const statusColors = {
-  available: { bg: 'bg-green-100', text: 'text-green-700', label: 'متاح' },
-  assigned: { bg: 'bg-blue-100', text: 'text-blue-700', label: 'مسلم' },
-  maintenance: { bg: 'bg-yellow-100', text: 'text-yellow-700', label: 'صيانة' },
-  retired: { bg: 'bg-gray-100', text: 'text-gray-700', label: 'متقاعد' },
-  disposed: { bg: 'bg-red-100', text: 'text-red-700', label: 'مستهلك' }
+  available: { bg: 'bg-green-100', text: 'text-green-700', key: 'devices.available' },
+  assigned: { bg: 'bg-blue-100', text: 'text-blue-700', key: 'devices.assigned' },
+  maintenance: { bg: 'bg-yellow-100', text: 'text-yellow-700', key: 'devices.maintenance_status' },
+  retired: { bg: 'bg-gray-100', text: 'text-gray-700', key: 'devices.retired' },
+  disposed: { bg: 'bg-red-100', text: 'text-red-700', key: 'devices.disposed' }
 };
 
-const getWarrantyBadge = (warranty_end) => {
+const getWarrantyBadge = (warranty_end, t) => {
   if (!warranty_end) return null;
   const days = Math.round((new Date(warranty_end) - new Date()) / (1000 * 60 * 60 * 24));
-  if (days < 0) return { text: `انتهى الضمان`, cls: 'bg-red-100 text-red-700 border border-red-200', urgent: true };
-  if (days <= 30) return { text: `ضمان: ${days} يوم`, cls: 'bg-red-100 text-red-700 border border-red-200', urgent: true };
-  if (days <= 60) return { text: `ضمان: ${days} يوم`, cls: 'bg-orange-100 text-orange-700 border border-orange-200', urgent: false };
+  if (days < 0) return { text: t('devices.warranty_expired'), cls: 'bg-red-100 text-red-700 border border-red-200', urgent: true };
+  if (days <= 30) return { text: t('devices.warranty_days').replace('{days}', days), cls: 'bg-red-100 text-red-700 border border-red-200', urgent: true };
+  if (days <= 60) return { text: t('devices.warranty_days').replace('{days}', days), cls: 'bg-orange-100 text-orange-700 border border-orange-200', urgent: false };
   return null;
 };
 
 export default function Devices() {
+  const { t, lang } = useLang();
+  const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
   const [devices, setDevices] = useState([]);
   const [deviceTypes, setDeviceTypes] = useState([]);
   const [stats, setStats] = useState(null);
@@ -205,10 +208,10 @@ export default function Devices() {
       fetchDevices();
       fetchStats();
       closeModal();
-      toast.success(editingDevice ? 'تم التحديث بنجاح' : 'تمت الإضافة بنجاح');
+      toast.success(editingDevice ? t('devices.updated_success') : t('devices.added_success'));
     } catch (error) {
       console.error('Error:', error);
-      toast.error(error.message || 'حدث خطأ');
+      toast.error(error.message || t('devices.error_occurred'));
     }
   };
 
@@ -224,12 +227,12 @@ export default function Devices() {
       await apiDelete(`/devices/${deviceToDelete.id}`);
       fetchDevices();
       fetchStats();
-      toast.success('تم الحذف بنجاح');
+      toast.success(t('devices.deleted_success'));
       setShowDeleteModal(false);
       setDeviceToDelete(null);
     } catch (error) {
       console.error('Error:', error);
-      toast.error(error.message || 'حدث خطأ');
+      toast.error(error.message || t('devices.error_occurred'));
     }
   };
 
@@ -237,7 +240,7 @@ export default function Devices() {
   // Export to Excel
   const exportToExcel = async () => {
     try {
-      toast.loading('جاري تحميل الملف...', { id: 'export' });
+      toast.loading(t('devices.exporting_file'), { id: 'export' });
       const response = await fetch(`${API_URL}/devices/export/excel`);
       if (!response.ok) throw new Error('Export failed');
       const blob = await response.blob();
@@ -249,17 +252,17 @@ export default function Devices() {
       a.click();
       window.URL.revokeObjectURL(url);
       a.remove();
-      toast.success('تم تحميل الملف بنجاح', { id: 'export' });
+      toast.success(t('devices.export_success'), { id: 'export' });
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ في تصدير الملف', { id: 'export' });
+      toast.error(t('devices.export_error'), { id: 'export' });
     }
   };
 
   // Export to PDF
   const exportToPDF = async () => {
     try {
-      toast.loading('جاري إنشاء التقرير...', { id: 'pdf' });
+      toast.loading(t('devices.generating_report'), { id: 'pdf' });
       const response = await fetch(`${API_URL}/devices/export/pdf`);
       if (!response.ok) throw new Error('PDF Export failed');
       const blob = await response.blob();
@@ -271,10 +274,10 @@ export default function Devices() {
       a.click();
       window.URL.revokeObjectURL(url);
       a.remove();
-      toast.success('تم إنشاء التقرير بنجاح', { id: 'pdf' });
+      toast.success(t('devices.report_success'), { id: 'pdf' });
     } catch (error) {
       console.error('Error:', error);
-      toast.error('حدث خطأ في إنشاء التقرير', { id: 'pdf' });
+      toast.error(t('devices.report_error'), { id: 'pdf' });
     }
   };
   const openModal = (device = null) => {
@@ -358,8 +361,8 @@ export default function Devices() {
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">الأجهزة</h1>
-          <p className="text-gray-600 mt-1">إدارة أصول تقنية المعلومات</p>
+          <h1 className="text-2xl font-bold text-gray-800">{t('devices.title')}</h1>
+          <p className="text-gray-600 mt-1">{t('devices.subtitle')}</p>
         </div>
         <div className="flex gap-2">
           <button
@@ -369,7 +372,7 @@ export default function Devices() {
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 11l3 3 3-3" />
             </svg>
-            استيراد Excel
+            {t('devices.import_excel')}
           </button>
           <button
             onClick={exportToExcel}
@@ -378,7 +381,7 @@ export default function Devices() {
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
-            تصدير Excel
+            {t('devices.export_excel')}
           </button>
           <button
             onClick={exportToPDF}
@@ -387,7 +390,7 @@ export default function Devices() {
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
             </svg>
-            تقرير PDF
+            {t('devices.report_pdf')}
           </button>
           <button
             onClick={() => openModal()}
@@ -396,7 +399,7 @@ export default function Devices() {
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
-            إضافة جهاز
+            {t('devices.add_device')}
           </button>
         </div>
       </div>
@@ -413,7 +416,7 @@ export default function Devices() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-gray-800">{stats.totals?.total_devices || 0}</p>
-                <p className="text-xs text-gray-500">إجمالي الأجهزة</p>
+                <p className="text-xs text-gray-500">{t('devices.total_devices')}</p>
               </div>
             </div>
           </div>
@@ -426,7 +429,7 @@ export default function Devices() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-gray-800">{stats.totals?.available || 0}</p>
-                <p className="text-xs text-gray-500">متاح</p>
+                <p className="text-xs text-gray-500">{t('devices.available')}</p>
               </div>
             </div>
           </div>
@@ -439,7 +442,7 @@ export default function Devices() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-gray-800">{stats.totals?.assigned || 0}</p>
-                <p className="text-xs text-gray-500">مسلم</p>
+                <p className="text-xs text-gray-500">{t('devices.assigned')}</p>
               </div>
             </div>
           </div>
@@ -453,7 +456,7 @@ export default function Devices() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-gray-800">{stats.totals?.in_maintenance || 0}</p>
-                <p className="text-xs text-gray-500">في الصيانة</p>
+                <p className="text-xs text-gray-500">{t('devices.in_maintenance')}</p>
               </div>
             </div>
           </div>
@@ -465,7 +468,7 @@ export default function Devices() {
         <div className="flex-1">
           <input
             type="text"
-            placeholder="بحث بالـ Asset Tag أو الموديل أو Serial..."
+            placeholder={t('devices.search_placeholder')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -476,7 +479,7 @@ export default function Devices() {
           onChange={(e) => setFilterType(e.target.value)}
           className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
         >
-          <option value="">كل الأنواع</option>
+          <option value="">{t('devices.all_types')}</option>
           {deviceTypes.map(type => (
             <option key={type.id} value={type.id}>{type.name_ar}</option>
           ))}
@@ -486,9 +489,9 @@ export default function Devices() {
           onChange={(e) => setFilterStatus(e.target.value)}
           className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
         >
-          <option value="">كل الحالات</option>
+          <option value="">{t('devices.all_statuses')}</option>
           {Object.entries(statusColors).map(([key, value]) => (
-            <option key={key} value={key}>{value.label}</option>
+            <option key={key} value={key}>{t(value.key)}</option>
           ))}
         </select>
         <div className="flex gap-1 bg-gray-100 p-1 rounded-lg">
@@ -537,9 +540,9 @@ export default function Devices() {
                   <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
                     statusColors[device.status]?.bg || 'bg-gray-100'
                   } ${statusColors[device.status]?.text || 'text-gray-600'}`}>
-                    {statusColors[device.status]?.label || device.status}
+                    {t(statusColors[device.status]?.key) || device.status}
                   </span>
-                  {(() => { const wb = getWarrantyBadge(device.warranty_end); return wb ? (
+                  {(() => { const wb = getWarrantyBadge(device.warranty_end, t); return wb ? (
                     <span className={`px-2 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1 ${wb.cls}`}>
                       {wb.urgent && <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse inline-block" />}
                       🛡️ {wb.text}
@@ -568,14 +571,14 @@ export default function Devices() {
                   onClick={() => openModal(device)}
                   className="flex-1 py-1 text-xs text-gray-600 hover:bg-gray-50 rounded transition"
                 >
-                  تعديل
+                  {t('devices.edit')}
                 </button>
                 <button
                   onClick={() => openTimeline(device)}
                   className="flex-1 py-1 text-xs text-violet-600 hover:bg-violet-50 rounded transition"
-                  title="تاريخ الجهاز"
+                  title={t('devices.device_history')}
                 >
-                  📋 التاريخ
+                  {t('devices.history')}
                 </button>
                 <button
                   onClick={() => setQrDevice(device)}
@@ -587,7 +590,7 @@ export default function Devices() {
                   onClick={() => openDeleteModal(device)}
                   className="flex-1 py-1 text-xs text-red-600 hover:bg-red-50 rounded transition"
                 >
-                  حذف
+                  {t('devices.delete')}
                 </button>
               </div>
             </motion.div>
@@ -602,13 +605,13 @@ export default function Devices() {
             <table className="w-full">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">النوع</th>
+                  <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('devices.type')}</th>
                   <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">Asset Tag</th>
-                  <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">الماركة/الموديل</th>
+                  <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('devices.brand_model')}</th>
                   <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">Serial</th>
-                  <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">الحالة</th>
-                  <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">مسلم لـ</th>
-                  <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">الإجراءات</th>
+                  <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('devices.status')}</th>
+                  <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('devices.assigned_to')}</th>
+                  <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('devices.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -630,9 +633,9 @@ export default function Devices() {
                         <span className={`px-2 py-0.5 rounded-full text-xs font-medium w-fit ${
                           statusColors[device.status]?.bg
                         } ${statusColors[device.status]?.text}`}>
-                          {statusColors[device.status]?.label}
+                          {t(statusColors[device.status]?.key)}
                         </span>
-                        {(() => { const wb = getWarrantyBadge(device.warranty_end); return wb ? (
+                        {(() => { const wb = getWarrantyBadge(device.warranty_end, t); return wb ? (
                           <span className={`px-2 py-0.5 rounded-full text-xs font-semibold w-fit flex items-center gap-1 ${wb.cls}`}>
                             {wb.urgent && <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse inline-block" />}
                             🛡️ {wb.text}
@@ -646,7 +649,7 @@ export default function Devices() {
                         <button
                           onClick={() => openModal(device)}
                           className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded"
-                          title="تعديل"
+                          title={t('devices.edit')}
                         >
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
@@ -655,7 +658,7 @@ export default function Devices() {
                         <button
                           onClick={() => openTimeline(device)}
                           className="p-1.5 text-gray-400 hover:text-violet-600 hover:bg-violet-50 rounded"
-                          title="تاريخ الجهاز"
+                          title={t('devices.device_history')}
                         >
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -693,12 +696,12 @@ export default function Devices() {
           <svg className="w-16 h-16 mx-auto text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
           </svg>
-          <p className="text-gray-500">لا توجد أجهزة</p>
+          <p className="text-gray-500">{t('devices.no_devices')}</p>
           <button
             onClick={() => openModal()}
             className="mt-4 text-blue-600 hover:text-blue-700"
           >
-            إضافة جهاز جديد
+            {t('devices.add_new_device')}
           </button>
         </div>
       )}
@@ -721,7 +724,7 @@ export default function Devices() {
             >
               <div className="p-6 border-b border-gray-100 sticky top-0 bg-white z-10">
                 <h2 className="text-xl font-bold text-gray-800">
-                  {editingDevice ? 'تعديل الجهاز' : 'إضافة جهاز جديد'}
+                  {editingDevice ? t('devices.edit_device') : t('devices.add_new_device')}
                 </h2>
               </div>
 
@@ -729,14 +732,14 @@ export default function Devices() {
                 {/* Basic Info */}
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">نوع الجهاز *</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('devices.device_type_req')}</label>
                     <select
                       value={formData.device_type_id}
                       onChange={(e) => setFormData({ ...formData, device_type_id: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                       required
                     >
-                      <option value="">اختر النوع</option>
+                      <option value="">{t('devices.select_type')}</option>
                       {deviceTypes.map(type => (
                         <option key={type.id} value={type.id}>{type.name_ar}</option>
                       ))}
@@ -749,24 +752,24 @@ export default function Devices() {
                       value={formData.asset_tag}
                       onChange={(e) => setFormData({ ...formData, asset_tag: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      placeholder="مثال: PC-001"
+                      placeholder={lang === 'ar' ? 'مثال: PC-001' : 'e.g. PC-001'}
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">الماركة</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('devices.brand')}</label>
                     <input
                       type="text"
                       value={formData.brand}
                       onChange={(e) => setFormData({ ...formData, brand: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      placeholder="مثال: Dell, HP, Cisco"
+                      placeholder={lang === 'ar' ? 'مثال: Dell, HP, Cisco' : 'e.g. Dell, HP, Cisco'}
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">الموديل</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('devices.model')}</label>
                     <input
                       type="text"
                       value={formData.model}
@@ -789,46 +792,46 @@ export default function Devices() {
                 {/* Computer/Server specific fields */}
                 {showComputerFields && (
                   <div className="p-4 bg-blue-50 rounded-lg space-y-4">
-                    <h3 className="font-medium text-blue-800 text-sm">مواصفات الجهاز</h3>
+                    <h3 className="font-medium text-blue-800 text-sm">{t('devices.specs')}</h3>
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">المعالج (CPU)</label>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">{t('devices.processor')}</label>
                         <input
                           type="text"
                           value={formData.cpu}
                           onChange={(e) => setFormData({ ...formData, cpu: e.target.value })}
                           className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                          placeholder="مثال: Intel Core i5-10400"
+                          placeholder={lang === 'ar' ? 'مثال: Intel Core i5-10400' : 'e.g. Intel Core i5-10400'}
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">الذاكرة (RAM)</label>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">{t('devices.ram')}</label>
                         <input
                           type="text"
                           value={formData.ram}
                           onChange={(e) => setFormData({ ...formData, ram: e.target.value })}
                           className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                          placeholder="مثال: 16GB DDR4"
+                          placeholder={lang === 'ar' ? 'مثال: 16GB DDR4' : 'e.g. 16GB DDR4'}
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">التخزين</label>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">{t('devices.storage')}</label>
                         <input
                           type="text"
                           value={formData.storage}
                           onChange={(e) => setFormData({ ...formData, storage: e.target.value })}
                           className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                          placeholder="مثال: 512GB SSD"
+                          placeholder={lang === 'ar' ? 'مثال: 512GB SSD' : 'e.g. 512GB SSD'}
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">نظام التشغيل</label>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">{t('devices.os')}</label>
                         <input
                           type="text"
                           value={formData.os}
                           onChange={(e) => setFormData({ ...formData, os: e.target.value })}
                           className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                          placeholder="مثال: Windows 11 Pro"
+                          placeholder={lang === 'ar' ? 'مثال: Windows 11 Pro' : 'e.g. Windows 11 Pro'}
                         />
                       </div>
                     </div>
@@ -838,10 +841,10 @@ export default function Devices() {
                 {/* Network device specific fields */}
                 {showNetworkFields && (
                   <div className="p-4 bg-green-50 rounded-lg space-y-4">
-                    <h3 className="font-medium text-green-800 text-sm">إعدادات الشبكة</h3>
+                    <h3 className="font-medium text-green-800 text-sm">{t('devices.network_settings')}</h3>
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">عنوان IP</label>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">{t('devices.ip_address')}</label>
                         <input
                           type="text"
                           value={formData.ip_address}
@@ -869,7 +872,7 @@ export default function Devices() {
                 {/* Purchase Info */}
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">تاريخ الشراء</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('devices.purchase_date')}</label>
                     <input
                       type="date"
                       value={formData.purchase_date}
@@ -878,7 +881,7 @@ export default function Devices() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">انتهاء الضمان</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('devices.warranty_end')}</label>
                     <input
                       type="date"
                       value={formData.warranty_end}
@@ -890,7 +893,7 @@ export default function Devices() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">سعر الشراء</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('devices.purchase_price')}</label>
                     <input
                       type="number"
                       value={formData.purchase_price}
@@ -900,7 +903,7 @@ export default function Devices() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">المورد</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('devices.supplier')}</label>
                     <input
                       type="text"
                       value={formData.supplier}
@@ -913,44 +916,44 @@ export default function Devices() {
                 {/* Status & Location */}
                 <div className="grid grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">الحالة</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('devices.status')}</label>
                     <select
                       value={formData.status}
                       onChange={(e) => setFormData({ ...formData, status: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     >
                       {Object.entries(statusColors).map(([key, value]) => (
-                        <option key={key} value={key}>{value.label}</option>
+                        <option key={key} value={key}>{t(value.key)}</option>
                       ))}
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">الحالة الفنية</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('devices.condition')}</label>
                     <select
                       value={formData.condition}
                       onChange={(e) => setFormData({ ...formData, condition: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     >
-                      <option value="excellent">ممتاز</option>
-                      <option value="good">جيد</option>
-                      <option value="fair">مقبول</option>
-                      <option value="poor">ضعيف</option>
+                      <option value="excellent">{t('devices.excellent')}</option>
+                      <option value="good">{t('devices.good')}</option>
+                      <option value="fair">{t('devices.fair')}</option>
+                      <option value="poor">{t('devices.poor')}</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">الموقع</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('devices.location')}</label>
                     <input
                       type="text"
                       value={formData.location}
                       onChange={(e) => setFormData({ ...formData, location: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      placeholder="مثال: غرفة السيرفر"
+                      placeholder={t('devices.location_placeholder')}
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">ملاحظات</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('devices.notes')}</label>
                   <textarea
                     value={formData.notes}
                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
@@ -964,14 +967,14 @@ export default function Devices() {
                     type="submit"
                     className="flex-1 bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition"
                   >
-                    {editingDevice ? 'تحديث' : 'إضافة'}
+                    {editingDevice ? t('devices.update') : t('devices.add')}
                   </button>
                   <button
                     type="button"
                     onClick={closeModal}
                     className="flex-1 bg-gray-100 text-gray-700 py-2 rounded-lg hover:bg-gray-200 transition"
                   >
-                    إلغاء
+                    {t('devices.cancel')}
                   </button>
                 </div>
               </form>
@@ -1002,11 +1005,11 @@ export default function Devices() {
             <motion.div
               initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
               className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden"
-              dir="rtl"
+              dir={lang === 'ar' ? 'rtl' : 'ltr'}
             >
               {/* Header */}
               <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
-                <h3 className="font-bold text-slate-800">طباعة QR Code</h3>
+                <h3 className="font-bold text-slate-800">{t('devices.print_qr')}</h3>
                 <button onClick={() => setQrDevice(null)} className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 </button>
@@ -1030,7 +1033,7 @@ export default function Devices() {
                   {qrDevice.serial_number && (
                     <p className="font-mono text-slate-400 text-xs mt-0.5" dir="ltr">S/N: {qrDevice.serial_number}</p>
                   )}
-                  <p className="text-slate-300 text-[11px] mt-2">امسح الكود لعرض بيانات الجهاز</p>
+                  <p className="text-slate-300 text-[11px] mt-2">{t('devices.scan_for_info')}</p>
                 </div>
               </div>
 
@@ -1048,20 +1051,20 @@ export default function Devices() {
                         <h2>${qrDevice.brand} ${qrDevice.model}</h2>
                         ${qrDevice.asset_tag ? `<p class="mono">${qrDevice.asset_tag}</p>` : ''}
                         ${qrDevice.serial_number ? `<p>S/N: ${qrDevice.serial_number}</p>` : ''}
-                        <p style="color:#ccc;font-size:11px;margin-top:10px">نظام إدارة أصول IT</p>
+                        <p style="color:#ccc;font-size:11px;margin-top:10px">${t('devices.it_asset_system')}</p>
                         <script>window.onload=()=>{window.print();window.close();}<\/script>
                       </body></html>`);
                     printWin.document.close();
                   }}
                   className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-bold text-sm transition"
                 >
-                  🖨️ طباعة
+                  {t('devices.print')}
                 </button>
                 <button
                   onClick={() => window.open(`/device/${qrDevice.id}`, '_blank')}
                   className="flex-1 border border-slate-200 text-slate-600 hover:bg-slate-50 py-2.5 rounded-xl font-bold text-sm transition"
                 >
-                  🔗 فتح الصفحة
+                  {t('devices.open_page')}
                 </button>
               </div>
             </motion.div>
@@ -1089,22 +1092,22 @@ export default function Devices() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                   </svg>
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2">تأكيد الحذف</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-2">{t('devices.confirm_delete')}</h3>
                 <p className="text-gray-500 mb-6">
-                  هل أنت متأكد من حذف هذا الجهاز؟ لا يمكن التراجع عن هذا الإجراء.
+                  {t('devices.delete_confirm_msg')}
                 </p>
                 <div className="flex gap-3 w-full">
                   <button
                     onClick={confirmDelete}
                     className="flex-1 bg-red-600 text-white py-2 rounded-lg hover:bg-red-700 transition font-medium"
                   >
-                    نعم، احذف
+                    {t('devices.yes_delete')}
                   </button>
                   <button
                     onClick={() => setShowDeleteModal(false)}
                     className="flex-1 bg-gray-100 text-gray-700 py-2 rounded-lg hover:bg-gray-200 transition font-medium"
                   >
-                    إلغاء
+                    {t('devices.cancel')}
                   </button>
                 </div>
               </div>
@@ -1128,6 +1131,8 @@ export default function Devices() {
 
 // ── Device Timeline Modal ─────────────────────────────────────────────────────
 function DeviceTimelineModal({ device, data, loading, onClose }) {
+  const { t, lang } = useLang();
+  const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
   // Build sorted timeline events from data
   const events = [];
 
@@ -1140,8 +1145,8 @@ function DeviceTimelineModal({ device, data, loading, onClose }) {
         icon: '🛒',
         color: 'bg-emerald-100 text-emerald-700 border-emerald-200',
         dot: 'bg-emerald-500',
-        title: 'تم الشراء',
-        detail: data.supplier ? `من: ${data.supplier}` : (data.purchase_price ? `${parseFloat(data.purchase_price).toLocaleString('ar-EG')} ج.م` : ''),
+        title: t('devices.purchased'),
+        detail: data.supplier ? `${lang === 'ar' ? 'من' : 'From'}: ${data.supplier}` : (data.purchase_price ? `${parseFloat(data.purchase_price).toLocaleString(locale)} ${lang === 'ar' ? 'ج.م' : 'EGP'}` : ''),
       });
     }
 
@@ -1154,8 +1159,8 @@ function DeviceTimelineModal({ device, data, loading, onClose }) {
         icon: '🛡️',
         color: wDays < 0 ? 'bg-gray-100 text-gray-500 border-gray-200' : wDays <= 30 ? 'bg-red-100 text-red-700 border-red-200' : 'bg-amber-100 text-amber-700 border-amber-200',
         dot: wDays < 0 ? 'bg-gray-400' : wDays <= 30 ? 'bg-red-500' : 'bg-amber-500',
-        title: wDays < 0 ? 'انتهى الضمان' : 'نهاية الضمان',
-        detail: wDays < 0 ? `منذ ${Math.abs(wDays)} يوم` : `بعد ${wDays} يوم`,
+        title: wDays < 0 ? t('devices.warranty_ended') : t('devices.warranty_end_label'),
+        detail: wDays < 0 ? t('devices.since_days').replace('{days}', Math.abs(wDays)) : t('devices.in_days').replace('{days}', wDays),
         isFuture: wDays >= 0,
       });
     }
@@ -1168,7 +1173,7 @@ function DeviceTimelineModal({ device, data, loading, onClose }) {
         icon: '👤',
         color: 'bg-blue-100 text-blue-700 border-blue-200',
         dot: 'bg-blue-500',
-        title: `تسليم لـ ${a.employee_name}`,
+        title: t('devices.assigned_to_emp').replace('{name}', a.employee_name),
         detail: a.department_name || '',
       });
       if (a.returned_date) {
@@ -1178,7 +1183,7 @@ function DeviceTimelineModal({ device, data, loading, onClose }) {
           icon: '↩️',
           color: 'bg-slate-100 text-slate-600 border-slate-200',
           dot: 'bg-slate-400',
-          title: `إرجاع من ${a.employee_name}`,
+          title: t('devices.returned_from').replace('{name}', a.employee_name),
           detail: '',
         });
       }
@@ -1192,7 +1197,7 @@ function DeviceTimelineModal({ device, data, loading, onClose }) {
         icon: '🔧',
         color: 'bg-amber-100 text-amber-700 border-amber-200',
         dot: 'bg-amber-500',
-        title: `دخول صيانة: ${m.maintenance_type || 'عام'}`,
+        title: t('devices.maintenance_entry').replace('{type}', m.maintenance_type || t('devices.general')),
         detail: m.description ? m.description.slice(0, 60) + (m.description.length > 60 ? '...' : '') : '',
       });
       if (m.end_date) {
@@ -1202,8 +1207,8 @@ function DeviceTimelineModal({ device, data, loading, onClose }) {
           icon: '✅',
           color: 'bg-emerald-50 text-emerald-600 border-emerald-100',
           dot: 'bg-emerald-400',
-          title: `انتهاء الصيانة`,
-          detail: m.cost ? `تكلفة: ${parseFloat(m.cost).toLocaleString('ar-EG')} ج.م` : '',
+          title: t('devices.maintenance_done'),
+          detail: m.cost ? t('devices.cost_amount').replace('{amount}', parseFloat(m.cost).toLocaleString(locale)) : '',
         });
       }
     });
@@ -1212,7 +1217,7 @@ function DeviceTimelineModal({ device, data, loading, onClose }) {
     events.sort((a, b) => a.date - b.date);
   }
 
-  const fmt = (d) => new Date(d).toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' });
+  const fmt = (d) => new Date(d).toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' });
 
   return (
     <motion.div
@@ -1226,13 +1231,13 @@ function DeviceTimelineModal({ device, data, loading, onClose }) {
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
         className="bg-white rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden"
-        dir="rtl"
+        dir={lang === 'ar' ? 'rtl' : 'ltr'}
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-slate-100 bg-gradient-to-l from-violet-50 to-white">
           <div>
-            <h3 className="text-lg font-extrabold text-slate-800">📋 تاريخ الجهاز</h3>
+            <h3 className="text-lg font-extrabold text-slate-800">{t('devices.device_timeline')}</h3>
             <p className="text-sm text-slate-500 mt-0.5">{device.brand} {device.model} {device.asset_tag ? `· ${device.asset_tag}` : ''}</p>
           </div>
           <button onClick={onClose} className="p-2 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-600 transition">
@@ -1244,9 +1249,9 @@ function DeviceTimelineModal({ device, data, loading, onClose }) {
         {data && (
           <div className="flex gap-4 px-6 py-3 bg-slate-50 border-b border-slate-100 text-xs text-slate-600 flex-wrap">
             {data.serial_number && <span>🔢 <span className="font-mono">{data.serial_number}</span></span>}
-            {data.purchase_price && <span>💰 {parseFloat(data.purchase_price).toLocaleString('ar-EG')} ج.م</span>}
+            {data.purchase_price && <span>💰 {parseFloat(data.purchase_price).toLocaleString(locale)} {lang === 'ar' ? 'ج.م' : 'EGP'}</span>}
             {data.location && <span>📍 {data.location}</span>}
-            {data.condition && <span>📊 الحالة: {data.condition}</span>}
+            {data.condition && <span>{t('devices.status_label')} {data.condition}</span>}
           </div>
         )}
 
@@ -1259,7 +1264,7 @@ function DeviceTimelineModal({ device, data, loading, onClose }) {
           ) : events.length === 0 ? (
             <div className="text-center py-12 text-slate-400">
               <div className="text-5xl mb-3">📭</div>
-              <p>لا يوجد تاريخ مسجل لهذا الجهاز</p>
+              <p>{t('devices.no_history')}</p>
             </div>
           ) : (
             <div className="relative">
@@ -1301,12 +1306,12 @@ function DeviceTimelineModal({ device, data, loading, onClose }) {
 
         {/* Footer */}
         <div className="px-6 py-4 border-t border-slate-100 flex justify-between items-center">
-          <span className="text-xs text-slate-400">{events.filter(e => !e.isFuture).length} حدث مسجل</span>
+          <span className="text-xs text-slate-400">{events.filter(e => !e.isFuture).length} {t('devices.event_count')}</span>
           <button
             onClick={onClose}
             className="px-5 py-2 bg-slate-100 text-slate-700 rounded-xl text-sm font-semibold hover:bg-slate-200 transition"
           >
-            إغلاق
+            {t('devices.close')}
           </button>
         </div>
       </motion.div>
