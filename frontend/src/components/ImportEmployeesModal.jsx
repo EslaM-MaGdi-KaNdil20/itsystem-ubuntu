@@ -294,10 +294,10 @@ export default function ImportEmployeesModal({ isOpen, onClose, onSuccess }) {
                       <table className="w-full text-sm">
                         <thead className="text-green-700">
                           <tr>
-                            <th className="text-right p-2">{t('importEmployees.code')}</th>
-                            <th className="text-right p-2">{t('importEmployees.nameCol')}</th>
-                            <th className="text-right p-2">{t('importEmployees.deptCol')}</th>
-                            <th className="text-right p-2">{t('importEmployees.jobCol')}</th>
+                            <th className="text-start p-2">{t('importEmployees.code')}</th>
+                            <th className="text-start p-2">{t('importEmployees.nameCol')}</th>
+                            <th className="text-start p-2">{t('importEmployees.deptCol')}</th>
+                            <th className="text-start p-2">{t('importEmployees.jobCol')}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -325,10 +325,10 @@ export default function ImportEmployeesModal({ isOpen, onClose, onSuccess }) {
                       <table className="w-full text-sm">
                         <thead className="text-blue-700">
                           <tr>
-                            <th className="text-right p-2">{t('importEmployees.code')}</th>
-                            <th className="text-right p-2">{t('importEmployees.nameCol')}</th>
-                            <th className="text-right p-2">{t('importEmployees.deptCol')}</th>
-                            <th className="text-right p-2">{t('importEmployees.jobCol')}</th>
+                            <th className="text-start p-2">{t('importEmployees.code')}</th>
+                            <th className="text-start p-2">{t('importEmployees.nameCol')}</th>
+                            <th className="text-start p-2">{t('importEmployees.deptCol')}</th>
+                            <th className="text-start p-2">{t('importEmployees.jobCol')}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -356,9 +356,9 @@ export default function ImportEmployeesModal({ isOpen, onClose, onSuccess }) {
                       <table className="w-full text-sm">
                         <thead className="text-red-700">
                           <tr>
-                            <th className="text-right p-2">{t('importEmployees.rowCol')}</th>
-                            <th className="text-right p-2">{t('importEmployees.nameCol')}</th>
-                            <th className="text-right p-2">{t('importEmployees.errorsCol')}</th>
+                            <th className="text-start p-2">{t('importEmployees.rowCol')}</th>
+                            <th className="text-start p-2">{t('importEmployees.nameCol')}</th>
+                            <th className="text-start p-2">{t('importEmployees.errorsCol')}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -407,7 +407,7 @@ export default function ImportEmployeesModal({ isOpen, onClose, onSuccess }) {
                 </div>
 
                 {importResult.results.errors.length > 0 && (
-                  <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 text-right">
+                  <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 text-start">
                     <h4 className="font-semibold text-yellow-800 mb-2">{t('importEmployees.warnings')}</h4>
                     <ul className="text-sm text-yellow-700 list-disc list-inside">
                       {importResult.results.errors.map((err, i) => (

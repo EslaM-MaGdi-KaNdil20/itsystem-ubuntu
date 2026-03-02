@@ -284,11 +284,11 @@ export default function ImportDevicesModal({ isOpen, onClose, onSuccess }) {
                       <table className="w-full text-sm">
                         <thead className="text-green-700 sticky top-0 bg-green-50">
                           <tr>
-                            <th className="text-right p-2">Asset Tag</th>
-                            <th className="text-right p-2">{t('importDevices.brand')}</th>
-                            <th className="text-right p-2">{t('importDevices.model')}</th>
-                            <th className="text-right p-2">{t('importDevices.type')}</th>
-                            <th className="text-right p-2">{t('importDevices.status')}</th>
+                            <th className="text-start p-2">Asset Tag</th>
+                            <th className="text-start p-2">{t('importDevices.brand')}</th>
+                            <th className="text-start p-2">{t('importDevices.model')}</th>
+                            <th className="text-start p-2">{t('importDevices.type')}</th>
+                            <th className="text-start p-2">{t('importDevices.status')}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -317,10 +317,10 @@ export default function ImportDevicesModal({ isOpen, onClose, onSuccess }) {
                       <table className="w-full text-sm">
                         <thead className="text-blue-700 sticky top-0 bg-blue-50">
                           <tr>
-                            <th className="text-right p-2">Asset Tag</th>
-                            <th className="text-right p-2">{t('importDevices.brand')}</th>
-                            <th className="text-right p-2">{t('importDevices.model')}</th>
-                            <th className="text-right p-2">{t('importDevices.type')}</th>
+                            <th className="text-start p-2">Asset Tag</th>
+                            <th className="text-start p-2">{t('importDevices.brand')}</th>
+                            <th className="text-start p-2">{t('importDevices.model')}</th>
+                            <th className="text-start p-2">{t('importDevices.type')}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -348,9 +348,9 @@ export default function ImportDevicesModal({ isOpen, onClose, onSuccess }) {
                       <table className="w-full text-sm">
                         <thead className="text-red-700 sticky top-0 bg-red-50">
                           <tr>
-                            <th className="text-right p-2">{t('importDevices.row')}</th>
-                            <th className="text-right p-2">{t('importDevices.brandModel')}</th>
-                            <th className="text-right p-2">{t('importDevices.errorsCol')}</th>
+                            <th className="text-start p-2">{t('importDevices.row')}</th>
+                            <th className="text-start p-2">{t('importDevices.brandModel')}</th>
+                            <th className="text-start p-2">{t('importDevices.errorsCol')}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -399,7 +399,7 @@ export default function ImportDevicesModal({ isOpen, onClose, onSuccess }) {
                 </div>
 
                 {importResult.results.errors.length > 0 && (
-                  <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 text-right">
+                  <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 text-start">
                     <h4 className="font-semibold text-yellow-800 mb-2">{t('importDevices.warnings')}</h4>
                     <ul className="text-sm text-yellow-700 list-disc list-inside">
                       {importResult.results.errors.map((err, i) => (

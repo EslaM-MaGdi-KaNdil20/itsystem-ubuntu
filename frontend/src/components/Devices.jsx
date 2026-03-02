@@ -605,13 +605,13 @@ export default function Devices() {
             <table className="w-full">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('devices.type')}</th>
-                  <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">Asset Tag</th>
-                  <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('devices.brand_model')}</th>
-                  <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">Serial</th>
-                  <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('devices.status')}</th>
-                  <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('devices.assigned_to')}</th>
-                  <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('devices.actions')}</th>
+                  <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">{t('devices.type')}</th>
+                  <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">Asset Tag</th>
+                  <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">{t('devices.brand_model')}</th>
+                  <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">Serial</th>
+                  <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">{t('devices.status')}</th>
+                  <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">{t('devices.assigned_to')}</th>
+                  <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">{t('devices.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">

@@ -160,13 +160,13 @@ export default function MaintenanceSchedules() {
           <table className="w-full text-sm">
             <thead className="bg-gray-50 border-b border-gray-100">
               <tr>
-                <th className="text-right py-4 px-5 font-semibold text-gray-500">{t('maintSchedules.colDevice')}</th>
-                <th className="text-right py-4 px-5 font-semibold text-gray-500">{t('maintSchedules.colTitle')}</th>
-                <th className="text-right py-4 px-5 font-semibold text-gray-500">{t('maintSchedules.colPeriod')}</th>
-                <th className="text-right py-4 px-5 font-semibold text-gray-500">{t('maintSchedules.colLastMaint')}</th>
-                <th className="text-right py-4 px-5 font-semibold text-gray-500">{t('maintSchedules.colNextDue')}</th>
-                <th className="text-right py-4 px-5 font-semibold text-gray-500">{t('maintSchedules.colAssignee')}</th>
-                <th className="text-right py-4 px-5 font-semibold text-gray-500">{t('maintSchedules.colActions')}</th>
+                <th className="text-start py-4 px-5 font-semibold text-gray-500">{t('maintSchedules.colDevice')}</th>
+                <th className="text-start py-4 px-5 font-semibold text-gray-500">{t('maintSchedules.colTitle')}</th>
+                <th className="text-start py-4 px-5 font-semibold text-gray-500">{t('maintSchedules.colPeriod')}</th>
+                <th className="text-start py-4 px-5 font-semibold text-gray-500">{t('maintSchedules.colLastMaint')}</th>
+                <th className="text-start py-4 px-5 font-semibold text-gray-500">{t('maintSchedules.colNextDue')}</th>
+                <th className="text-start py-4 px-5 font-semibold text-gray-500">{t('maintSchedules.colAssignee')}</th>
+                <th className="text-start py-4 px-5 font-semibold text-gray-500">{t('maintSchedules.colActions')}</th>
               </tr>
             </thead>
             <tbody>

@@ -670,11 +670,11 @@ export default function DeviceAssignments() {
           <table className="w-full">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('assignments.device_col')}</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">Asset Tag</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('assignments.assigned_to')}</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('assignments.assign_date')}</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('assignments.actions')}</th>
+                <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">{t('assignments.device_col')}</th>
+                <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">Asset Tag</th>
+                <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">{t('assignments.assigned_to')}</th>
+                <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">{t('assignments.assign_date')}</th>
+                <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">{t('assignments.actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -1182,7 +1182,7 @@ export default function DeviceAssignments() {
                       {t('assignments.movement_history')}
                     </h3>
                     <div className="overflow-x-auto rounded-lg border border-gray-100">
-                      <table className="w-full text-sm text-right">
+                      <table className="w-full text-sm text-start">
                         <thead className="bg-gray-50 text-gray-500">
                           <tr>
                             <th className="px-4 py-2 font-medium">{t('assignments.employee')}</th>

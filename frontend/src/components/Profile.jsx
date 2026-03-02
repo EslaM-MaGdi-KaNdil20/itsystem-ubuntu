@@ -238,7 +238,7 @@ export default function Profile() {
               className="hidden" onChange={handleAvatarChange} />
           </div>
 
-          <div className="text-center sm:text-right">
+          <div className="text-center sm:text-start">
             <h1 className="text-2xl font-bold">{user?.full_name}</h1>
             <p className="text-blue-100 mt-1">{user?.email}</p>
             <div className="flex flex-wrap gap-2 justify-center sm:justify-start mt-3">

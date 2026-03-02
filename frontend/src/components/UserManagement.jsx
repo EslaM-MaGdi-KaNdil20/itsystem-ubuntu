@@ -298,11 +298,11 @@ export default function UserManagement() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50">
-                <th className="text-right font-semibold text-slate-500 px-5 py-3.5">{t('userManagement.tableUser')}</th>
-                <th className="text-right font-semibold text-slate-500 px-4 py-3.5">{t('userManagement.tableRole')}</th>
-                <th className="text-right font-semibold text-slate-500 px-4 py-3.5 hidden md:table-cell">{t('userManagement.tablePermissions')}</th>
-                <th className="text-right font-semibold text-slate-500 px-4 py-3.5">{t('userManagement.tableStatus')}</th>
-                <th className="text-right font-semibold text-slate-500 px-4 py-3.5">{t('userManagement.tableActions')}</th>
+                <th className="text-start font-semibold text-slate-500 px-5 py-3.5">{t('userManagement.tableUser')}</th>
+                <th className="text-start font-semibold text-slate-500 px-4 py-3.5">{t('userManagement.tableRole')}</th>
+                <th className="text-start font-semibold text-slate-500 px-4 py-3.5 hidden md:table-cell">{t('userManagement.tablePermissions')}</th>
+                <th className="text-start font-semibold text-slate-500 px-4 py-3.5">{t('userManagement.tableStatus')}</th>
+                <th className="text-start font-semibold text-slate-500 px-4 py-3.5">{t('userManagement.tableActions')}</th>
               </tr>
             </thead>
             <tbody>

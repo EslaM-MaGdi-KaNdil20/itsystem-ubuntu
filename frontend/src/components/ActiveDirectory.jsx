@@ -734,17 +734,17 @@ export default function ActiveDirectory() {
                     <table className="w-full text-sm">
                       <thead className="bg-gray-50 border-b">
                         <tr>
-                          <th className="px-4 py-3 text-right">
+                          <th className="px-4 py-3 text-start">
                             <input type="checkbox" checked={selectedUsers.length === adUsers.length && adUsers.length > 0}
                               onChange={toggleSelectAll} className="rounded border-gray-300" />
                           </th>
-                          <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.thUser')}</th>
-                          <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.thEmail')}</th>
-                          <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.thDepartment')}</th>
-                          <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.thTitle')}</th>
-                          <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.thStatus')}</th>
-                          <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.thLink')}</th>
-                          <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.thActions')}</th>
+                          <th className="px-4 py-3 text-start font-bold text-gray-600">{t('activeDirectory.thUser')}</th>
+                          <th className="px-4 py-3 text-start font-bold text-gray-600">{t('activeDirectory.thEmail')}</th>
+                          <th className="px-4 py-3 text-start font-bold text-gray-600">{t('activeDirectory.thDepartment')}</th>
+                          <th className="px-4 py-3 text-start font-bold text-gray-600">{t('activeDirectory.thTitle')}</th>
+                          <th className="px-4 py-3 text-start font-bold text-gray-600">{t('activeDirectory.thStatus')}</th>
+                          <th className="px-4 py-3 text-start font-bold text-gray-600">{t('activeDirectory.thLink')}</th>
+                          <th className="px-4 py-3 text-start font-bold text-gray-600">{t('activeDirectory.thActions')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y">
@@ -856,15 +856,15 @@ export default function ActiveDirectory() {
                   <table className="w-full text-sm">
                     <thead className="bg-gray-50 border-b">
                       <tr>
-                        <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.logDate')}</th>
-                        <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.logType')}</th>
-                        <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.logStatus')}</th>
-                        <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.logTotal')}</th>
-                        <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.logNew')}</th>
-                        <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.logUpdated')}</th>
-                        <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.logErrors')}</th>
-                        <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.logDuration')}</th>
-                        <th className="px-4 py-3 text-right font-bold text-gray-600">{t('activeDirectory.logTriggeredBy')}</th>
+                        <th className="px-4 py-3 text-start font-bold text-gray-600">{t('activeDirectory.logDate')}</th>
+                        <th className="px-4 py-3 text-start font-bold text-gray-600">{t('activeDirectory.logType')}</th>
+                        <th className="px-4 py-3 text-start font-bold text-gray-600">{t('activeDirectory.logStatus')}</th>
+                        <th className="px-4 py-3 text-start font-bold text-gray-600">{t('activeDirectory.logTotal')}</th>
+                        <th className="px-4 py-3 text-start font-bold text-gray-600">{t('activeDirectory.logNew')}</th>
+                        <th className="px-4 py-3 text-start font-bold text-gray-600">{t('activeDirectory.logUpdated')}</th>
+                        <th className="px-4 py-3 text-start font-bold text-gray-600">{t('activeDirectory.logErrors')}</th>
+                        <th className="px-4 py-3 text-start font-bold text-gray-600">{t('activeDirectory.logDuration')}</th>
+                        <th className="px-4 py-3 text-start font-bold text-gray-600">{t('activeDirectory.logTriggeredBy')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y">

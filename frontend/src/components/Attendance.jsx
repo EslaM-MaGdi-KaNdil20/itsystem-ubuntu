@@ -400,12 +400,12 @@ function MappingsTab() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200">
-                  <th className="px-4 py-3 text-right font-semibold text-slate-600">{t('attendance.fingerprintID')}</th>
-                  <th className="px-4 py-3 text-right font-semibold text-slate-600">{t('attendance.nameInDevice')}</th>
-                  <th className="px-4 py-3 text-right font-semibold text-slate-600">{t('attendance.linkedEmployee')}</th>
-                  <th className="px-4 py-3 text-right font-semibold text-slate-600">{t('attendance.employeeCode')}</th>
-                  <th className="px-4 py-3 text-right font-semibold text-slate-600">{t('attendance.status')}</th>
-                  <th className="px-4 py-3 text-right font-semibold text-slate-600">{t('attendance.link')}</th>
+                  <th className="px-4 py-3 text-start font-semibold text-slate-600">{t('attendance.fingerprintID')}</th>
+                  <th className="px-4 py-3 text-start font-semibold text-slate-600">{t('attendance.nameInDevice')}</th>
+                  <th className="px-4 py-3 text-start font-semibold text-slate-600">{t('attendance.linkedEmployee')}</th>
+                  <th className="px-4 py-3 text-start font-semibold text-slate-600">{t('attendance.employeeCode')}</th>
+                  <th className="px-4 py-3 text-start font-semibold text-slate-600">{t('attendance.status')}</th>
+                  <th className="px-4 py-3 text-start font-semibold text-slate-600">{t('attendance.link')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -607,12 +607,12 @@ function LogsTab() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200">
-                  <th className="px-4 py-3 text-right font-semibold text-slate-600">{t('attendance.logEmployee')}</th>
-                  <th className="px-4 py-3 text-right font-semibold text-slate-600">{t('attendance.logDepartment')}</th>
-                  <th className="px-4 py-3 text-right font-semibold text-slate-600">{t('attendance.logTime')}</th>
-                  <th className="px-4 py-3 text-right font-semibold text-slate-600">{t('attendance.logType')}</th>
-                  <th className="px-4 py-3 text-right font-semibold text-slate-600">{t('attendance.logDevice')}</th>
-                  <th className="px-4 py-3 text-right font-semibold text-slate-600">{t('attendance.logFingerprintID')}</th>
+                  <th className="px-4 py-3 text-start font-semibold text-slate-600">{t('attendance.logEmployee')}</th>
+                  <th className="px-4 py-3 text-start font-semibold text-slate-600">{t('attendance.logDepartment')}</th>
+                  <th className="px-4 py-3 text-start font-semibold text-slate-600">{t('attendance.logTime')}</th>
+                  <th className="px-4 py-3 text-start font-semibold text-slate-600">{t('attendance.logType')}</th>
+                  <th className="px-4 py-3 text-start font-semibold text-slate-600">{t('attendance.logDevice')}</th>
+                  <th className="px-4 py-3 text-start font-semibold text-slate-600">{t('attendance.logFingerprintID')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -710,14 +710,14 @@ function ReportTab() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200">
-                  <th className="px-4 py-3 text-right font-semibold text-slate-600">{t('attendance.reportHash')}</th>
-                  <th className="px-4 py-3 text-right font-semibold text-slate-600">{t('attendance.reportEmployee')}</th>
-                  <th className="px-4 py-3 text-right font-semibold text-slate-600">{t('attendance.reportCode')}</th>
-                  <th className="px-4 py-3 text-right font-semibold text-slate-600">{t('attendance.reportDepartment')}</th>
-                  <th className="px-4 py-3 text-right font-semibold text-slate-600">{t('attendance.reportFirstIn')}</th>
-                  <th className="px-4 py-3 text-right font-semibold text-slate-600">{t('attendance.reportLastOut')}</th>
-                  <th className="px-4 py-3 text-right font-semibold text-slate-600">{t('attendance.reportPunchCount')}</th>
-                  <th className="px-4 py-3 text-right font-semibold text-slate-600">{t('attendance.reportWorkHours')}</th>
+                  <th className="px-4 py-3 text-start font-semibold text-slate-600">{t('attendance.reportHash')}</th>
+                  <th className="px-4 py-3 text-start font-semibold text-slate-600">{t('attendance.reportEmployee')}</th>
+                  <th className="px-4 py-3 text-start font-semibold text-slate-600">{t('attendance.reportCode')}</th>
+                  <th className="px-4 py-3 text-start font-semibold text-slate-600">{t('attendance.reportDepartment')}</th>
+                  <th className="px-4 py-3 text-start font-semibold text-slate-600">{t('attendance.reportFirstIn')}</th>
+                  <th className="px-4 py-3 text-start font-semibold text-slate-600">{t('attendance.reportLastOut')}</th>
+                  <th className="px-4 py-3 text-start font-semibold text-slate-600">{t('attendance.reportPunchCount')}</th>
+                  <th className="px-4 py-3 text-start font-semibold text-slate-600">{t('attendance.reportWorkHours')}</th>
                 </tr>
               </thead>
               <tbody>

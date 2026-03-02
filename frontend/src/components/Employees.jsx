@@ -268,13 +268,13 @@ export default function Employees() {
           <table className="w-full">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('employees.code')}</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('employees.name')}</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('employees.department')}</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('employees.position')}</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('employees.extension')}</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('employees.devices')}</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('employees.actions')}</th>
+                <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">{t('employees.code')}</th>
+                <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">{t('employees.name')}</th>
+                <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">{t('employees.department')}</th>
+                <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">{t('employees.position')}</th>
+                <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">{t('employees.extension')}</th>
+                <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">{t('employees.devices')}</th>
+                <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">{t('employees.actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">

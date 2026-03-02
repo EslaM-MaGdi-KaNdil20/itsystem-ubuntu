@@ -444,11 +444,11 @@ export default function Settings() {
                       <table className="w-full text-sm">
                         <thead>
                           <tr className="text-gray-500 text-xs border-b">
-                            <th className="text-right py-2 px-3">{t('settings.th_ticket')}</th>
-                            <th className="text-right py-2 px-3">{t('settings.th_type')}</th>
-                            <th className="text-right py-2 px-3">{t('settings.th_target')}</th>
-                            <th className="text-right py-2 px-3">{t('settings.th_actual')}</th>
-                            <th className="text-right py-2 px-3">{t('settings.th_date')}</th>
+                            <th className="text-start py-2 px-3">{t('settings.th_ticket')}</th>
+                            <th className="text-start py-2 px-3">{t('settings.th_type')}</th>
+                            <th className="text-start py-2 px-3">{t('settings.th_target')}</th>
+                            <th className="text-start py-2 px-3">{t('settings.th_actual')}</th>
+                            <th className="text-start py-2 px-3">{t('settings.th_date')}</th>
                           </tr>
                         </thead>
                         <tbody>

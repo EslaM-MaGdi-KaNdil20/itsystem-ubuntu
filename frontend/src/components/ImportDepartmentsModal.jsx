@@ -288,10 +288,10 @@ export default function ImportDepartmentsModal({ isOpen, onClose, onSuccess }) {
                       <table className="w-full text-sm">
                         <thead className="text-green-700">
                           <tr>
-                            <th className="text-right p-2">{t('importDepartments.code')}</th>
-                            <th className="text-right p-2">{t('importDepartments.nameCol')}</th>
-                            <th className="text-right p-2">{t('importDepartments.locationCol')}</th>
-                            <th className="text-right p-2">{t('importDepartments.managerCol')}</th>
+                            <th className="text-start p-2">{t('importDepartments.code')}</th>
+                            <th className="text-start p-2">{t('importDepartments.nameCol')}</th>
+                            <th className="text-start p-2">{t('importDepartments.locationCol')}</th>
+                            <th className="text-start p-2">{t('importDepartments.managerCol')}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -316,10 +316,10 @@ export default function ImportDepartmentsModal({ isOpen, onClose, onSuccess }) {
                       <table className="w-full text-sm">
                         <thead className="text-blue-700">
                           <tr>
-                            <th className="text-right p-2">{t('importDepartments.code')}</th>
-                            <th className="text-right p-2">{t('importDepartments.nameCol')}</th>
-                            <th className="text-right p-2">{t('importDepartments.locationCol')}</th>
-                            <th className="text-right p-2">{t('importDepartments.managerCol')}</th>
+                            <th className="text-start p-2">{t('importDepartments.code')}</th>
+                            <th className="text-start p-2">{t('importDepartments.nameCol')}</th>
+                            <th className="text-start p-2">{t('importDepartments.locationCol')}</th>
+                            <th className="text-start p-2">{t('importDepartments.managerCol')}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -344,9 +344,9 @@ export default function ImportDepartmentsModal({ isOpen, onClose, onSuccess }) {
                       <table className="w-full text-sm">
                         <thead className="text-red-700">
                           <tr>
-                            <th className="text-right p-2">{t('importDepartments.rowCol')}</th>
-                            <th className="text-right p-2">{t('importDepartments.nameCol')}</th>
-                            <th className="text-right p-2">{t('importDepartments.errorsCol')}</th>
+                            <th className="text-start p-2">{t('importDepartments.rowCol')}</th>
+                            <th className="text-start p-2">{t('importDepartments.nameCol')}</th>
+                            <th className="text-start p-2">{t('importDepartments.errorsCol')}</th>
                           </tr>
                         </thead>
                         <tbody>

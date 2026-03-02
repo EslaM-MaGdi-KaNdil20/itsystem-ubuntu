@@ -383,7 +383,7 @@ export default function UserTicketPortal() {
                           <button
                             key={catId}
                             onClick={() => updateForm('category', catId)}
-                            className={`flex items-start gap-4 p-5 rounded-2xl border-2 text-right transition-all duration-200 ${
+                            className={`flex items-start gap-4 p-5 rounded-2xl border-2 text-start transition-all duration-200 ${
                               isSelected 
                                 ? `border-indigo-600 bg-indigo-50/50 shadow-md shadow-indigo-100/50` 
                                 : `border-slate-100 bg-white hover:border-slate-200 hover:bg-slate-50`

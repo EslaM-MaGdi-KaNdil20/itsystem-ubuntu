@@ -117,12 +117,12 @@ const NetworkIPs = () => {
         <table className="w-full">
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">IP Address</th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">VLAN</th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">{t('networkIPs.assignedTo')}</th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">{t('networkIPs.location')}</th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">{t('networkIPs.status')}</th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">{t('networkIPs.actions')}</th>
+              <th className="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase">IP Address</th>
+              <th className="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase">VLAN</th>
+              <th className="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase">{t('networkIPs.assignedTo')}</th>
+              <th className="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase">{t('networkIPs.location')}</th>
+              <th className="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase">{t('networkIPs.status')}</th>
+              <th className="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase">{t('networkIPs.actions')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200">

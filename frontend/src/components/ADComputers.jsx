@@ -355,7 +355,7 @@ const ADComputers = () => {
             {showAgentMenu && (
               <div className="absolute left-0 mt-2 w-64 bg-white rounded-xl shadow-2xl border border-slate-200 z-50 overflow-hidden">
                 <button onClick={() => { downloadAgentScript('agent'); setShowAgentMenu(false); }}
-                  className="w-full px-4 py-3 text-right hover:bg-emerald-50 flex items-center gap-3 transition-colors border-b border-slate-100">
+                  className="w-full px-4 py-3 text-start hover:bg-emerald-50 flex items-center gap-3 transition-colors border-b border-slate-100">
                   <span className="text-2xl">📄</span>
                   <div>
                     <p className="font-semibold text-slate-800 text-sm">IT-Agent.ps1</p>
@@ -363,7 +363,7 @@ const ADComputers = () => {
                   </div>
                 </button>
                 <button onClick={() => { downloadAgentScript('gpo'); setShowAgentMenu(false); }}
-                  className="w-full px-4 py-3 text-right hover:bg-emerald-50 flex items-center gap-3 transition-colors">
+                  className="w-full px-4 py-3 text-start hover:bg-emerald-50 flex items-center gap-3 transition-colors">
                   <span className="text-2xl">⚙️</span>
                   <div>
                     <p className="font-semibold text-slate-800 text-sm">IT-Agent-Install.bat</p>
@@ -372,7 +372,7 @@ const ADComputers = () => {
                 </button>
                 <div className="border-t border-slate-200"/>
                 <button onClick={() => { setShowAgentMenu(false); setGeneratedKey(null); loadAgentKeys(); setShowKeysModal(true); }}
-                  className="w-full px-4 py-3 text-right hover:bg-indigo-50 flex items-center gap-3 transition-colors">
+                  className="w-full px-4 py-3 text-start hover:bg-indigo-50 flex items-center gap-3 transition-colors">
                   <span className="text-2xl">🔑</span>
                   <div>
                     <p className="font-semibold text-slate-800 text-sm">{t('adComputers.manageApiKeys')}</p>

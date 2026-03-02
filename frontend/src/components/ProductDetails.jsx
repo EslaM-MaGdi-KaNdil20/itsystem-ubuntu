@@ -248,11 +248,11 @@ function ProductDetails() {
                 <table className="w-full">
                   <thead>
                     <tr className="bg-white border-b border-slate-100">
-                      <th className="text-right py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider">{t('productDetails.colType')}</th>
-                      <th className="text-right py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider">{t('productDetails.colQuantity')}</th>
-                      <th className="text-right py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider">{t('productDetails.colDate')}</th>
-                      <th className="text-right py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider">{t('productDetails.colReason')}</th>
-                      <th className="text-right py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider">{t('productDetails.colNotes')}</th>
+                      <th className="text-start py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider">{t('productDetails.colType')}</th>
+                      <th className="text-start py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider">{t('productDetails.colQuantity')}</th>
+                      <th className="text-start py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider">{t('productDetails.colDate')}</th>
+                      <th className="text-start py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider">{t('productDetails.colReason')}</th>
+                      <th className="text-start py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider">{t('productDetails.colNotes')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">

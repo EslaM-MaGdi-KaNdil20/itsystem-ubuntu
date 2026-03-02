@@ -398,9 +398,9 @@ function InventoryReport() {
                   <table className="w-full text-sm border-collapse">
                     <thead>
                       <tr className="bg-slate-100">
-                        <th className="border border-slate-300 px-2 py-1.5 text-right w-8">#</th>
-                        <th className="border border-slate-300 px-2 py-1.5 text-right">{t('inventoryReport.colCode')}</th>
-                        <th className="border border-slate-300 px-2 py-1.5 text-right">{t('inventoryReport.colProduct')}</th>
+                        <th className="border border-slate-300 px-2 py-1.5 text-start w-8">#</th>
+                        <th className="border border-slate-300 px-2 py-1.5 text-start">{t('inventoryReport.colCode')}</th>
+                        <th className="border border-slate-300 px-2 py-1.5 text-start">{t('inventoryReport.colProduct')}</th>
                         <th className="border border-slate-300 px-2 py-1.5 text-center">{t('inventoryReport.colUnit')}</th>
                         {settings.showPrices && <th className="border border-slate-300 px-2 py-1.5 text-center">{t('inventoryReport.colPrice')}</th>}
                         <th className="border border-slate-300 px-2 py-1.5 text-center">{t('inventoryReport.colStock')}</th>

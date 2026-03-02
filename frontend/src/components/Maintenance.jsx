@@ -366,14 +366,14 @@ export default function Maintenance() {
           <table className="w-full">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('maint.device')}</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('maint.type')}</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('maint.description')}</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('maint.date')}</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('maint.technician')}</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('maint.cost')}</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('maint.status')}</th>
-                <th className="px-4 py-3 text-right text-sm font-medium text-gray-600">{t('maint.actions')}</th>
+                <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">{t('maint.device')}</th>
+                <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">{t('maint.type')}</th>
+                <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">{t('maint.description')}</th>
+                <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">{t('maint.date')}</th>
+                <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">{t('maint.technician')}</th>
+                <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">{t('maint.cost')}</th>
+                <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">{t('maint.status')}</th>
+                <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">{t('maint.actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">

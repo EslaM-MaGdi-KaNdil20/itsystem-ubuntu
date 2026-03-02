@@ -200,7 +200,7 @@ export default function EmailBroadcast() {
                     <button
                       key={tplItem.id}
                       onClick={() => setTemplate(tplItem.id)}
-                      className={`flex flex-col items-start gap-1.5 rounded-xl p-3.5 border-2 transition-all text-right ${
+                      className={`flex flex-col items-start gap-1.5 rounded-xl p-3.5 border-2 transition-all text-start ${
                         template === tplItem.id ? 'shadow-md scale-[1.02]' : 'border-slate-100 hover:border-slate-300'
                       }`}
                       style={template === tplItem.id ? { borderColor: tplItem.borderTop, background: tplItem.labelBg } : {}}

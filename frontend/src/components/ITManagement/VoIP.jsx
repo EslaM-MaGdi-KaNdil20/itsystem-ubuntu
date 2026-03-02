@@ -283,13 +283,13 @@ const VoIP = () => {
           <table className="w-full text-sm">
             <thead className="bg-gray-50 text-gray-600">
               <tr>
-                <th className="px-4 py-3 text-right font-medium">{t('voip.number')}</th>
-                <th className="px-4 py-3 text-right font-medium">{t('voip.name')}</th>
-                <th className="px-4 py-3 text-right font-medium">{t('voip.department')}</th>
-                <th className="px-4 py-3 text-right font-medium">{t('voip.email')}</th>
-                <th className="px-4 py-3 text-right font-medium">{t('voip.linkedEmployee')}</th>
-                <th className="px-4 py-3 text-right font-medium">{t('voip.status')}</th>
-                <th className="px-4 py-3 text-right font-medium">{t('voip.type')}</th>
+                <th className="px-4 py-3 text-start font-medium">{t('voip.number')}</th>
+                <th className="px-4 py-3 text-start font-medium">{t('voip.name')}</th>
+                <th className="px-4 py-3 text-start font-medium">{t('voip.department')}</th>
+                <th className="px-4 py-3 text-start font-medium">{t('voip.email')}</th>
+                <th className="px-4 py-3 text-start font-medium">{t('voip.linkedEmployee')}</th>
+                <th className="px-4 py-3 text-start font-medium">{t('voip.status')}</th>
+                <th className="px-4 py-3 text-start font-medium">{t('voip.type')}</th>
                 <th className="px-4 py-3 text-center font-medium">{t('voip.actions')}</th>
               </tr>
             </thead>

@@ -500,7 +500,7 @@ export default function AccessoryStock() {
             <table className="w-full">
               <thead className="bg-gray-50 border-b border-gray-100">
                 <tr>
-                  <th className="text-right py-4 px-6 font-semibold text-gray-600">{t('accessoryStock.accessory')}</th>
+                  <th className="text-start py-4 px-6 font-semibold text-gray-600">{t('accessoryStock.accessory')}</th>
                   <th className="text-center py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.category')}</th>
                   <th className="text-center py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.stock')}</th>
                   <th className="text-center py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.minLevel')}</th>
@@ -599,8 +599,8 @@ export default function AccessoryStock() {
               <table className="w-full">
                 <thead className="bg-gray-50 border-b border-gray-100">
                   <tr>
-                    <th className="text-right py-4 px-6 font-semibold text-gray-600">{t('accessoryStock.accessory')}</th>
-                    <th className="text-right py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.employee')}</th>
+                    <th className="text-start py-4 px-6 font-semibold text-gray-600">{t('accessoryStock.accessory')}</th>
+                    <th className="text-start py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.employee')}</th>
                     <th className="text-center py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.department')}</th>
                     <th className="text-center py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.quantity')}</th>
                     <th className="text-center py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.assignDate')}</th>
@@ -678,12 +678,12 @@ export default function AccessoryStock() {
               <table className="w-full">
                 <thead className="bg-gray-50 border-b border-gray-100">
                   <tr>
-                    <th className="text-right py-4 px-6 font-semibold text-gray-600">{t('accessoryStock.date')}</th>
-                    <th className="text-right py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.accessory')}</th>
+                    <th className="text-start py-4 px-6 font-semibold text-gray-600">{t('accessoryStock.date')}</th>
+                    <th className="text-start py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.accessory')}</th>
                     <th className="text-center py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.movementType')}</th>
                     <th className="text-center py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.quantity')}</th>
-                    <th className="text-right py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.notes')}</th>
-                    <th className="text-right py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.byLabel')}</th>
+                    <th className="text-start py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.notes')}</th>
+                    <th className="text-start py-4 px-4 font-semibold text-gray-600">{t('accessoryStock.byLabel')}</th>
                   </tr>
                 </thead>
                 <tbody>

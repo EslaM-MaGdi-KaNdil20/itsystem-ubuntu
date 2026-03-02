@@ -299,14 +299,14 @@ const Subscriptions = () => {
         <table className="w-full">
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-4 py-3 text-right text-sm font-medium text-gray-500">{t('subscriptions.thSubscription')}</th>
-              <th className="px-4 py-3 text-right text-sm font-medium text-gray-500">{t('subscriptions.thProvider')}</th>
-              <th className="px-4 py-3 text-right text-sm font-medium text-gray-500">{t('subscriptions.thType')}</th>
-              <th className="px-4 py-3 text-right text-sm font-medium text-gray-500">{t('subscriptions.thCost')}</th>
-              <th className="px-4 py-3 text-right text-sm font-medium text-gray-500">{t('subscriptions.thEndDate')}</th>
-              <th className="px-4 py-3 text-right text-sm font-medium text-gray-500">{t('subscriptions.thStatus')}</th>
-              <th className="px-4 py-3 text-right text-sm font-medium text-gray-500">{t('subscriptions.thLoginInfo')}</th>
-              <th className="px-4 py-3 text-right text-sm font-medium text-gray-500">{t('subscriptions.thActions')}</th>
+              <th className="px-4 py-3 text-start text-sm font-medium text-gray-500">{t('subscriptions.thSubscription')}</th>
+              <th className="px-4 py-3 text-start text-sm font-medium text-gray-500">{t('subscriptions.thProvider')}</th>
+              <th className="px-4 py-3 text-start text-sm font-medium text-gray-500">{t('subscriptions.thType')}</th>
+              <th className="px-4 py-3 text-start text-sm font-medium text-gray-500">{t('subscriptions.thCost')}</th>
+              <th className="px-4 py-3 text-start text-sm font-medium text-gray-500">{t('subscriptions.thEndDate')}</th>
+              <th className="px-4 py-3 text-start text-sm font-medium text-gray-500">{t('subscriptions.thStatus')}</th>
+              <th className="px-4 py-3 text-start text-sm font-medium text-gray-500">{t('subscriptions.thLoginInfo')}</th>
+              <th className="px-4 py-3 text-start text-sm font-medium text-gray-500">{t('subscriptions.thActions')}</th>
             </tr>
           </thead>
           <tbody className="divide-y">

@@ -1030,7 +1030,7 @@ function MovementModal({ onClose, onSuccess, products }) {
                           <p className="text-sm text-slate-700 font-bold">{selectedProduct.name}</p>
                        </div>
                     </div>
-                    <div className="text-right">
+                    <div className="text-start">
                        <div className="text-2xl font-bold text-slate-800 font-mono tracking-tight">
                          {selectedProduct.current_stock.toLocaleString(locale)}
                        </div>
