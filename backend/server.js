@@ -161,6 +161,8 @@ async function startServer() {
     await initVoIP();
     const initProxmox = require('./config/initProxmox');
     await initProxmox();
+    const { startAlertChecker } = require('./services/proxmoxAlertChecker');
+    startAlertChecker(5);
     const { checkAndCreateTasks } = require('./controllers/maintenanceSchedulesController');
     await checkAndCreateTasks();
     // Initialize accessories tables

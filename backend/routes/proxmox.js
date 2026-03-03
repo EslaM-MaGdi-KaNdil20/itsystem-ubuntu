@@ -36,5 +36,13 @@ router.get('/alerts', ctrl.getAlerts);
 router.post('/vms/:vmid/:action', requireSuperAdmin, ctrl.vmAction);
 router.post('/containers/:vmid/:action', requireSuperAdmin, ctrl.containerAction);
 router.put('/alerts/:id/read', ctrl.markAlertRead);
+router.put('/alerts/:id/resolve', ctrl.resolveAlert);
+router.post('/alerts/resolve-all', requireSuperAdmin, ctrl.resolveAllAlerts);
+router.delete('/alerts/old', requireSuperAdmin, ctrl.deleteOldAlerts);
+router.get('/alerts/stats', ctrl.getAlertStats);
+
+// Thresholds (Super Admin only)
+router.get('/thresholds', ctrl.getThresholds);
+router.post('/thresholds', requireSuperAdmin, ctrl.saveThresholds);
 
 module.exports = router;

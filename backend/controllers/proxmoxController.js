@@ -254,3 +254,81 @@ exports.markAlertRead = async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 };
+
+exports.resolveAlert = async (req, res) => {
+  try {
+    await pool.query('UPDATE proxmox_alerts SET resolved_at = NOW() WHERE id = $1', [req.params.id]);
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.resolveAllAlerts = async (req, res) => {
+  try {
+    var config = await getActiveConfig();
+    if (!config) return res.json({ success: true });
+    await pool.query('UPDATE proxmox_alerts SET resolved_at = NOW() WHERE config_id = $1 AND resolved_at IS NULL', [config.id]);
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.deleteOldAlerts = async (req, res) => {
+  try {
+    var result = await pool.query("DELETE FROM proxmox_alerts WHERE created_at < NOW() - INTERVAL '30 days'");
+    res.json({ deleted: result.rowCount });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.getAlertStats = async (req, res) => {
+  try {
+    var config = await getActiveConfig();
+    if (!config) return res.json({ total: 0, unread: 0, critical: 0, warning: 0 });
+    var result = await pool.query(
+      `SELECT 
+        COUNT(*) as total,
+        COUNT(*) FILTER (WHERE is_read = false AND resolved_at IS NULL) as unread,
+        COUNT(*) FILTER (WHERE severity = 'critical' AND resolved_at IS NULL) as critical,
+        COUNT(*) FILTER (WHERE severity = 'warning' AND resolved_at IS NULL) as warning
+      FROM proxmox_alerts WHERE config_id = $1`, [config.id]
+    );
+    var stats = result.rows[0];
+    res.json({ total: parseInt(stats.total), unread: parseInt(stats.unread), critical: parseInt(stats.critical), warning: parseInt(stats.warning) });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.getThresholds = async (req, res) => {
+  try {
+    var config = await getActiveConfig();
+    if (!config) return res.json([]);
+    var result = await pool.query('SELECT * FROM proxmox_thresholds WHERE config_id = $1', [config.id]);
+    res.json(result.rows);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.saveThresholds = async (req, res) => {
+  try {
+    var config = await getActiveConfig();
+    if (!config) return res.status(400).json({ error: 'No active config' });
+    var { metrics } = req.body;
+    if (!metrics || !Array.isArray(metrics)) return res.status(400).json({ error: 'Invalid metrics' });
+    await pool.query('DELETE FROM proxmox_thresholds WHERE config_id = $1', [config.id]);
+    for (var m of metrics) {
+      await pool.query(
+        'INSERT INTO proxmox_thresholds (config_id, metric, warning_threshold, critical_threshold, enabled) VALUES ($1, $2, $3, $4, $5)',
+        [config.id, m.metric, m.warning, m.critical, m.enabled]
+      );
+    }
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};

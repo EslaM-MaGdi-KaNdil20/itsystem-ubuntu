@@ -58,6 +58,73 @@ function UsageBar({ label, value, total, percentage, color = 'blue', icon }) {
   );
 }
 
+function ThresholdSettings({ thresholds, onSave, t }) {
+  const defaultMetrics = [
+    { metric: 'cpu', label: t('proxmox.nodeCpu'), warning: 80, critical: 95, enabled: true },
+    { metric: 'memory', label: t('proxmox.nodeMemory'), warning: 80, critical: 95, enabled: true },
+    { metric: 'disk', label: t('proxmox.nodeDisk'), warning: 85, critical: 95, enabled: true },
+    { metric: 'guest_cpu', label: t('proxmox.guestCpu'), warning: 85, critical: 95, enabled: false },
+    { metric: 'guest_memory', label: t('proxmox.guestMemory'), warning: 85, critical: 95, enabled: false },
+  ];
+
+  const [metrics, setMetrics] = useState(
+    defaultMetrics.map(d => {
+      const existing = thresholds.find(th => th.metric === d.metric);
+      return existing ? { ...d, warning: parseFloat(existing.warning_threshold), critical: parseFloat(existing.critical_threshold), enabled: existing.enabled } : d;
+    })
+  );
+
+  const updateMetric = (idx, field, val) => {
+    const updated = [...metrics];
+    updated[idx] = { ...updated[idx], [field]: field === 'enabled' ? val : parseFloat(val) || 0 };
+    setMetrics(updated);
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="overflow-x-auto">
+        <table className="w-full">
+          <thead>
+            <tr className="border-b">
+              <th className="text-start py-2 text-sm font-medium text-gray-600">{t('proxmox.metric')}</th>
+              <th className="text-start py-2 text-sm font-medium text-gray-600 px-4">{t('proxmox.enabled')}</th>
+              <th className="text-start py-2 text-sm font-medium text-gray-600 px-4">{t('proxmox.warningAt')}</th>
+              <th className="text-start py-2 text-sm font-medium text-gray-600 px-4">{t('proxmox.criticalAt')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {metrics.map((m, idx) => (
+              <tr key={m.metric} className="border-b last:border-0">
+                <td className="py-3 text-sm font-medium text-gray-800">{m.label}</td>
+                <td className="py-3 px-4">
+                  <input type="checkbox" className="rounded" checked={m.enabled} onChange={e => updateMetric(idx, 'enabled', e.target.checked)} />
+                </td>
+                <td className="py-3 px-4">
+                  <div className="flex items-center gap-2">
+                    <input type="number" min="0" max="100" className="w-20 border rounded-lg px-3 py-1.5 text-sm" value={m.warning} onChange={e => updateMetric(idx, 'warning', e.target.value)} disabled={!m.enabled} />
+                    <span className="text-sm text-gray-400">%</span>
+                  </div>
+                </td>
+                <td className="py-3 px-4">
+                  <div className="flex items-center gap-2">
+                    <input type="number" min="0" max="100" className="w-20 border rounded-lg px-3 py-1.5 text-sm" value={m.critical} onChange={e => updateMetric(idx, 'critical', e.target.value)} disabled={!m.enabled} />
+                    <span className="text-sm text-gray-400">%</span>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex justify-end">
+        <button onClick={() => onSave(metrics)} className="px-6 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 font-medium text-sm">
+          {t('proxmox.saveThresholds')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function ConfigModal({ show, onClose, onSave, config, t }) {
   const [form, setForm] = useState({ host: '', port: 8006, token_id: '', token_secret: '', node_name: '', verify_ssl: false, label: 'Proxmox Server' });
   const [testing, setTesting] = useState(false);
@@ -200,6 +267,10 @@ export default function ProxmoxMonitor() {
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [lastRefresh, setLastRefresh] = useState(null);
   const [noConfig, setNoConfig] = useState(false);
+  const [alerts, setAlerts] = useState([]);
+  const [alertStats, setAlertStats] = useState({ total: 0, unread: 0, critical: 0, warning: 0 });
+  const [thresholds, setThresholds] = useState([]);
+  const [showThresholdSettings, setShowThresholdSettings] = useState(false);
 
   const isSuperAdmin = () => {
     try { const u = JSON.parse(localStorage.getItem('user')); return u?.role === 'super_admin'; } catch { return false; }
@@ -245,8 +316,54 @@ export default function ProxmoxMonitor() {
     } catch (e) { console.error(e); }
   }, [selectedNode]);
 
-  useEffect(() => { fetchDashboard(); fetchConfigs(); }, []);
-  useEffect(() => { if (tab === 'backups') fetchBackups(); if (tab === 'tasks') fetchTasks(); }, [tab, selectedNode]);
+  const fetchAlerts = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_URL}/proxmox/alerts`, { headers: authHeaders() });
+      if (res.ok) setAlerts(await res.json());
+    } catch (e) { console.error(e); }
+  }, []);
+
+  const fetchAlertStats = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_URL}/proxmox/alerts/stats`, { headers: authHeaders() });
+      if (res.ok) setAlertStats(await res.json());
+    } catch (e) { console.error(e); }
+  }, []);
+
+  const fetchThresholds = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_URL}/proxmox/thresholds`, { headers: authHeaders() });
+      if (res.ok) setThresholds(await res.json());
+    } catch (e) { console.error(e); }
+  }, []);
+
+  const handleResolveAlert = async (id) => {
+    try {
+      const res = await fetch(`${API_URL}/proxmox/alerts/${id}/resolve`, { method: 'PUT', headers: authHeaders() });
+      if (res.ok) { toast.success(t('proxmox.alertResolved')); fetchAlerts(); fetchAlertStats(); }
+    } catch (e) { toast.error(e.message); }
+  };
+
+  const handleResolveAll = async () => {
+    try {
+      const res = await fetch(`${API_URL}/proxmox/alerts/resolve-all`, { method: 'POST', headers: authHeaders() });
+      if (res.ok) { toast.success(t('proxmox.allAlertsResolved')); fetchAlerts(); fetchAlertStats(); }
+    } catch (e) { toast.error(e.message); }
+  };
+
+  const handleSaveThresholds = async (metrics) => {
+    try {
+      const res = await fetch(`${API_URL}/proxmox/thresholds`, {
+        method: 'POST', headers: authHeaders(),
+        body: JSON.stringify({ metrics })
+      });
+      if (res.ok) { toast.success(t('proxmox.thresholdsSaved')); setShowThresholdSettings(false); fetchThresholds(); }
+      else { toast.error((await res.json()).error); }
+    } catch (e) { toast.error(e.message); }
+  };
+
+  useEffect(() => { fetchDashboard(); fetchConfigs(); fetchAlertStats(); }, []);
+  useEffect(() => { if (tab === 'backups') fetchBackups(); if (tab === 'tasks') fetchTasks(); if (tab === 'alerts') { fetchAlerts(); fetchThresholds(); } }, [tab, selectedNode]);
   useEffect(() => {
     if (!autoRefresh || noConfig) return;
     const interval = setInterval(() => fetchDashboard(selectedNode), 30000);
@@ -280,6 +397,7 @@ export default function ProxmoxMonitor() {
     { id: 'storage', label: t('proxmox.tabStorage'), icon: '\uD83D\uDCBE' },
     { id: 'backups', label: t('proxmox.tabBackups'), icon: '\uD83D\uDCCB' },
     { id: 'tasks', label: t('proxmox.tabTasks'), icon: '\uD83D\uDCDD' },
+    { id: 'alerts', label: t('proxmox.tabAlerts'), icon: '\uD83D\uDD14', badge: alertStats.unread || 0 },
   ];
   if (isSuperAdmin()) tabs.push({ id: 'config', label: t('proxmox.tabConfig'), icon: '\u2699\uFE0F' });
 
@@ -332,6 +450,7 @@ export default function ProxmoxMonitor() {
         {tabs.map(tb => (
           <button key={tb.id} onClick={() => setTab(tb.id)} className={`flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap transition-all ${tab === tb.id ? 'bg-white shadow-sm text-blue-600' : 'text-gray-500 hover:text-gray-700'}`}>
             {tb.icon} {tb.label}
+            {tb.badge > 0 && <span className="ms-1 px-1.5 py-0.5 bg-red-500 text-white text-xs rounded-full min-w-[20px] text-center">{tb.badge}</span>}
           </button>
         ))}
       </div>
@@ -581,6 +700,101 @@ export default function ProxmoxMonitor() {
                   </tbody>
                 </table>
               </div>
+            </div>
+          )}
+
+          {tab === 'alerts' && (
+            <div className="space-y-6">
+              {/* Alert Stats Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                <div className="bg-white rounded-2xl shadow-lg p-5 border-s-4 border-red-500">
+                  <p className="text-sm text-gray-500">{t('proxmox.criticalAlerts')}</p>
+                  <p className="text-3xl font-bold text-red-600 mt-1">{alertStats.critical || 0}</p>
+                </div>
+                <div className="bg-white rounded-2xl shadow-lg p-5 border-s-4 border-amber-500">
+                  <p className="text-sm text-gray-500">{t('proxmox.warningAlerts')}</p>
+                  <p className="text-3xl font-bold text-amber-600 mt-1">{alertStats.warning || 0}</p>
+                </div>
+                <div className="bg-white rounded-2xl shadow-lg p-5 border-s-4 border-blue-500">
+                  <p className="text-sm text-gray-500">{t('proxmox.unreadAlerts')}</p>
+                  <p className="text-3xl font-bold text-blue-600 mt-1">{alertStats.unread || 0}</p>
+                </div>
+                <div className="bg-white rounded-2xl shadow-lg p-5 border-s-4 border-emerald-500">
+                  <p className="text-sm text-gray-500">{t('proxmox.totalAlerts')}</p>
+                  <p className="text-3xl font-bold text-emerald-600 mt-1">{alertStats.total || 0}</p>
+                </div>
+              </div>
+
+              {/* Threshold Settings */}
+              {isSuperAdmin() && (
+                <div className="bg-white rounded-2xl shadow-lg p-6">
+                  <div className="flex justify-between items-center mb-4">
+                    <h3 className="font-bold text-gray-800 flex items-center gap-2">{'\u2699\uFE0F'} {t('proxmox.alertThresholds')}</h3>
+                    <button onClick={() => setShowThresholdSettings(!showThresholdSettings)} className="px-4 py-2 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-100 text-sm font-medium">
+                      {showThresholdSettings ? t('proxmox.hideSettings') : t('proxmox.showSettings')}
+                    </button>
+                  </div>
+                  {showThresholdSettings && <ThresholdSettings thresholds={thresholds} onSave={handleSaveThresholds} t={t} />}
+                </div>
+              )}
+
+              {/* Actions */}
+              <div className="flex gap-3">
+                {isSuperAdmin() && alerts.filter(a => !a.resolved_at).length > 0 && (
+                  <button onClick={handleResolveAll} className="px-4 py-2.5 bg-emerald-500 text-white rounded-xl hover:bg-emerald-600 text-sm font-medium">
+                    {'\u2705'} {t('proxmox.resolveAll')}
+                  </button>
+                )}
+                <button onClick={() => { fetchAlerts(); fetchAlertStats(); }} className="px-4 py-2.5 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-100 text-sm font-medium">
+                  {'\uD83D\uDD04'} {t('proxmox.refreshAlerts')}
+                </button>
+              </div>
+
+              {/* Alerts List */}
+              {alerts.length === 0 ? (
+                <div className="bg-white rounded-2xl shadow-lg p-8 text-center">
+                  <p className="text-4xl mb-2">{'\u2705'}</p>
+                  <p className="text-gray-500 font-medium">{t('proxmox.noAlerts')}</p>
+                  <p className="text-gray-400 text-sm mt-1">{t('proxmox.noAlertsDesc')}</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {alerts.map(alert => (
+                    <motion.div key={alert.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+                      className={`bg-white rounded-2xl shadow-lg p-5 border-s-4 transition-all ${
+                        alert.resolved_at ? 'border-gray-300 opacity-60' :
+                        alert.severity === 'critical' ? 'border-red-500' : 'border-amber-500'
+                      }`}>
+                      <div className="flex justify-between items-start">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-1 flex-wrap">
+                            <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                              alert.severity === 'critical' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'
+                            }`}>
+                              {alert.severity === 'critical' ? t('proxmox.critical') : t('proxmox.warning')}
+                            </span>
+                            <span className="text-xs text-gray-400">
+                              {new Date(alert.created_at).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US')}
+                            </span>
+                            {alert.resolved_at && <span className="text-xs text-emerald-600 font-medium">{'\u2705'} {t('proxmox.resolved')}</span>}
+                          </div>
+                          <p className="text-gray-800 font-medium">{alert.message}</p>
+                          <div className="flex gap-4 mt-2 text-xs text-gray-400 flex-wrap">
+                            <span>{t('proxmox.resource')}: {alert.resource_name}</span>
+                            <span>{t('proxmox.threshold')}: {alert.threshold_value}%</span>
+                            <span>{t('proxmox.currentValue')}: {alert.current_value}%</span>
+                          </div>
+                        </div>
+                        {!alert.resolved_at && isSuperAdmin() && (
+                          <button onClick={() => handleResolveAlert(alert.id)} className="px-3 py-1.5 bg-emerald-50 text-emerald-600 rounded-lg hover:bg-emerald-100 text-sm font-medium whitespace-nowrap ms-4">
+                            {t('proxmox.resolve')}
+                          </button>
+                        )}
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
