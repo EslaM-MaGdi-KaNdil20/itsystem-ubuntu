@@ -96,7 +96,7 @@ const PasswordVault = () => {
     if (!confirm(t('passwordVault.confirmDelete'))) return;
 
     try {
-      const response = await fetch(`${API_URL}/password-vault/${id}`, { method: 'DELETE' });
+      const response = await fetch(`${API_URL}/password-vault/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
       if (response.ok) {
         toast.success(t('passwordVault.passwordDeleted'));
         fetchPasswords();
@@ -118,7 +118,7 @@ const PasswordVault = () => {
 
   const toggleFavorite = async (id) => {
     try {
-      await fetch(`${API_URL}/password-vault/${id}/favorite`, { method: 'PUT' });
+      await fetch(`${API_URL}/password-vault/${id}/favorite`, { method: 'PUT', headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
       fetchPasswords();
     } catch (error) {
       toast.error(t('passwordVault.favoriteFailed'));

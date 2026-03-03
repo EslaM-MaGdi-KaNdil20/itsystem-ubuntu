@@ -248,7 +248,8 @@ export default function AccessoryStock() {
   const handleDeleteAccessory = async () => {
     try {
       const res = await fetch(`${API_URL}/accessory-stock/${selectedAccessory.id}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       const data = await res.json();
       if (res.ok) {

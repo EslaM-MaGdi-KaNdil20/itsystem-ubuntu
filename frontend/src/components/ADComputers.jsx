@@ -146,7 +146,7 @@ const ADComputers = () => {
 
   const fetchEmployees = async () => {
     try {
-      const response = await fetch(`${API_URL}/employees`);
+      const response = await fetch(`${API_URL}/employees`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
       if (response.ok) setEmployees(await response.json());
     } catch (error) { console.error(error); }
   };

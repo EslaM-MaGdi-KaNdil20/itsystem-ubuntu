@@ -103,7 +103,8 @@ const Subscriptions = () => {
     
     try {
       const response = await fetch(`${API_URL}/subscriptions/${id}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
 
       if (response.ok) {

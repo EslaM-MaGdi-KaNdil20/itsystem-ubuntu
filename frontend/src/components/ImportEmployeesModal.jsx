@@ -25,7 +25,7 @@ export default function ImportEmployeesModal({ isOpen, onClose, onSuccess }) {
   const downloadTemplate = async () => {
     try {
       toast.loading(t('importEmployees.downloadingTemplate'), { id: 'template' });
-      const response = await fetch(`${API_URL}/employees/import/template`);
+      const response = await fetch(`${API_URL}/employees/import/template`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
       if (!response.ok) throw new Error('Failed to download template');
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
@@ -73,6 +73,7 @@ export default function ImportEmployeesModal({ isOpen, onClose, onSuccess }) {
 
       const response = await fetch(`${API_URL}/employees/import/preview`, {
         method: 'POST',
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
         body: formData
       });
 
@@ -102,6 +103,7 @@ export default function ImportEmployeesModal({ isOpen, onClose, onSuccess }) {
 
       const response = await fetch(`${API_URL}/employees/import/execute`, {
         method: 'POST',
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
         body: formData
       });
 

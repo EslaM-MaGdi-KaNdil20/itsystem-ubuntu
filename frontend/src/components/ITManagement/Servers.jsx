@@ -59,7 +59,7 @@ const Servers = () => {
   const handleDelete = async (id) => {
     if (!confirm(t('servers.deleteConfirm'))) return;
     try {
-      await fetch(`${API_URL}/servers/${id}`, { method: 'DELETE' });
+      await fetch(`${API_URL}/servers/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
       toast.success(t('servers.deleteSuccess')); fetchServers(); fetchStats();
     } catch (error) { toast.error(t('servers.deleteError')); }
   };

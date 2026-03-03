@@ -178,7 +178,7 @@ export default function Maintenance() {
       if (dateFrom) queryParams.append('start_date', dateFrom);
       if (dateTo) queryParams.append('end_date', dateTo);
       
-      const response = await fetch(`${API_URL}/maintenance/export/pdf?${queryParams.toString()}`);
+      const response = await fetch(`${API_URL}/maintenance/export/pdf?${queryParams.toString()}`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
       
       if (!response.ok) {
         throw new Error(t('maint.report_failed'));

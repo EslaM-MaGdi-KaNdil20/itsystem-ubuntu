@@ -121,6 +121,7 @@ export default function UserGuides() {
       setUploadingImage(true);
       const res = await fetch(`${API_URL}/guides/upload`, {
         method: 'POST',
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
         body: formData
       });
 
@@ -211,7 +212,8 @@ export default function UserGuides() {
 
     try {
       const res = await fetch(`${API_URL}/guides/${guideToDelete.id}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
 
       if (res.ok) {

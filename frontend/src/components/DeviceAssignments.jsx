@@ -188,7 +188,7 @@ export default function DeviceAssignments() {
   const exportToExcel = async () => {
     try {
       toast.loading(t('assignments.downloading_file'), { id: 'export' });
-      const response = await fetch(`${API_URL}/assignments/export/excel`);
+      const response = await fetch(`${API_URL}/assignments/export/excel`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
       if (!response.ok) throw new Error('Export failed');
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
@@ -210,7 +210,7 @@ export default function DeviceAssignments() {
   const exportToPDF = async () => {
     try {
       toast.loading(t('assignments.generating_report'), { id: 'export-pdf' });
-      const response = await fetch(`${API_URL}/assignments/export/pdf`);
+      const response = await fetch(`${API_URL}/assignments/export/pdf`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
       if (!response.ok) throw new Error('PDF export failed');
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
@@ -230,7 +230,7 @@ export default function DeviceAssignments() {
 
   const viewDeviceDetails = async (deviceId) => {
     try {
-      const res = await fetch(`${API_URL}/devices/${deviceId}`);
+      const res = await fetch(`${API_URL}/devices/${deviceId}`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
       const data = await res.json();
       setSelectedAssignment(data.current_assignment);
       setSelectedDevice(data);

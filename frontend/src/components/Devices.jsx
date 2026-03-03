@@ -241,7 +241,7 @@ export default function Devices() {
   const exportToExcel = async () => {
     try {
       toast.loading(t('devices.exporting_file'), { id: 'export' });
-      const response = await fetch(`${API_URL}/devices/export/excel`);
+      const response = await fetch(`${API_URL}/devices/export/excel`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
       if (!response.ok) throw new Error('Export failed');
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
@@ -263,7 +263,7 @@ export default function Devices() {
   const exportToPDF = async () => {
     try {
       toast.loading(t('devices.generating_report'), { id: 'pdf' });
-      const response = await fetch(`${API_URL}/devices/export/pdf`);
+      const response = await fetch(`${API_URL}/devices/export/pdf`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
       if (!response.ok) throw new Error('PDF Export failed');
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);

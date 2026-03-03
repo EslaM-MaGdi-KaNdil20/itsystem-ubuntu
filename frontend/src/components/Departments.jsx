@@ -29,7 +29,7 @@ export default function Departments() {
 
   const fetchDepartments = async () => {
     try {
-      const res = await fetch(`${API_URL}/departments`);
+      const res = await fetch(`${API_URL}/departments`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
       const data = await res.json();
       setDepartments(data);
     } catch (error) {
@@ -74,7 +74,8 @@ export default function Departments() {
 
     try {
       const res = await fetch(`${API_URL}/departments/${deptToDelete.id}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
       
       if (res.ok) {
@@ -96,7 +97,7 @@ export default function Departments() {
   const exportToExcel = async () => {
     try {
       toast.loading(t('departments.downloading'), { id: 'export' });
-      const response = await fetch(`${API_URL}/departments/export/excel`);
+      const response = await fetch(`${API_URL}/departments/export/excel`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
       if (!response.ok) throw new Error('Export failed');
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);

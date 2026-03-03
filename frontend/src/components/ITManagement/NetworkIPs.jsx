@@ -56,7 +56,7 @@ const NetworkIPs = () => {
   const handleDelete = async (id) => {
     if (!confirm(t('networkIPs.confirmDelete'))) return;
     try {
-      await fetch(`${API_URL}/network-ips/${id}`, { method: 'DELETE' });
+      await fetch(`${API_URL}/network-ips/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
       toast.success(t('networkIPs.deleted')); fetchIPs(); fetchStats();
     } catch (error) { toast.error(t('networkIPs.deleteFailed')); }
   };
