@@ -25,6 +25,7 @@ function formatUptime(seconds) {
 }
 
 function StatusBadge({ status }) {
+  const { t } = useLang();
   const colors = {
     running: 'bg-emerald-100 text-emerald-700 border-emerald-200',
     stopped: 'bg-red-100 text-red-700 border-red-200',
@@ -32,9 +33,11 @@ function StatusBadge({ status }) {
     online: 'bg-emerald-100 text-emerald-700 border-emerald-200',
     offline: 'bg-red-100 text-red-700 border-red-200',
   };
+  const label = ['running','stopped','paused','online','offline'].includes(status)
+    ? t('proxmox.' + status) : status;
   return (
     <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${colors[status] || 'bg-gray-100 text-gray-600 border-gray-200'}`}>
-      {status}
+      {label}
     </span>
   );
 }
@@ -141,7 +144,7 @@ function VMDetailModal({ guest, node, onClose, onAction, t, isSuperAdmin }) {
             <h3 className="text-xl font-bold text-gray-800 flex items-center gap-2">
               {isVM ? '\uD83D\uDDA5\uFE0F' : '\uD83D\uDCE6'} {guest.name || `VM ${guest.vmid}`}
             </h3>
-            <p className="text-sm text-gray-500">VMID: {guest.vmid} {'\u2022'} {isVM ? 'Virtual Machine' : 'LXC Container'}</p>
+            <p className="text-sm text-gray-500">VMID: {guest.vmid} {'\u2022'} {isVM ? t('proxmox.virtualMachine') : t('proxmox.lxcContainer')}</p>
           </div>
           <StatusBadge status={guest.status} />
         </div>
@@ -266,7 +269,7 @@ export default function ProxmoxMonitor() {
       const res = await fetch(`${API_URL}/proxmox/${endpoint}/${vmid}/${action}`, {
         method: 'POST', headers: authHeaders(), body: JSON.stringify({ node: selectedNode })
       });
-      if (res.ok) { toast.success(`${action} sent to ${vmid}`); setSelectedGuest(null); setTimeout(() => fetchDashboard(selectedNode), 3000); }
+      if (res.ok) { toast.success(t('proxmox.actionSent')); setSelectedGuest(null); setTimeout(() => fetchDashboard(selectedNode), 3000); }
       else { toast.error((await res.json()).error); }
     } catch (e) { toast.error(e.message); }
   };
@@ -458,7 +461,7 @@ export default function ProxmoxMonitor() {
                   <tbody className="divide-y divide-gray-100">
                     {(dashboard.guests || []).map(g => (
                       <tr key={g.vmid} onClick={() => setSelectedGuest(g)} className="hover:bg-blue-50 cursor-pointer transition-colors">
-                        <td className="px-4 py-3 text-sm">{g.type === 'qemu' ? '\uD83D\uDDA5\uFE0F VM' : '\uD83D\uDCE6 CT'}</td>
+                        <td className="px-4 py-3 text-sm">{g.type === 'qemu' ? `\uD83D\uDDA5\uFE0F ${t('proxmox.vm')}` : `\uD83D\uDCE6 ${t('proxmox.ct')}`}</td>
                         <td className="px-4 py-3 text-sm font-mono">{g.vmid}</td>
                         <td className="px-4 py-3 text-sm font-medium text-gray-800">{g.name || '\u2014'}</td>
                         <td className="px-4 py-3"><StatusBadge status={g.status} /></td>
@@ -604,7 +607,7 @@ export default function ProxmoxMonitor() {
                             {c.label} {c.is_active && <span className="text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">{t('proxmox.active')}</span>}
                           </h4>
                           <p className="text-sm text-gray-500 font-mono mt-1">{c.host}:{c.port} {'\u2022'} {c.node_name || t('proxmox.autoDetect')}</p>
-                          <p className="text-xs text-gray-400 mt-1">Token: {c.token_id}</p>
+                          <p className="text-xs text-gray-400 mt-1">{t('proxmox.tokenLabel')}: {c.token_id}</p>
                         </div>
                         <div className="flex gap-2">
                           <button onClick={() => { setEditConfig(c); setShowConfig(true); }} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg">{'\u270F\uFE0F'}</button>
