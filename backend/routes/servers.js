@@ -6,7 +6,7 @@ const { validate, validateId, V } = require('../middleware/validate');
 const serverRules = {
   name: [V.required('name', 'اسم السيرفر'), V.string('name', 'الاسم', { min: 1, max: 100 })],
   ip_address: [V.ip('ip_address', 'عنوان IP')],
-  status: [V.enum('status', 'الحالة', ['online', 'offline', 'maintenance'])],
+  status: [V.enum('status', 'الحالة', ['active', 'inactive', 'maintenance'])],
 };
 
 router.get('/stats', serversController.getServerStats);

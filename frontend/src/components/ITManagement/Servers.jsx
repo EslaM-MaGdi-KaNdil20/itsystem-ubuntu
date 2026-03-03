@@ -334,29 +334,202 @@ const Servers = () => {
 
       <AnimatePresence>
         {showModal && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-            <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} onClick={(e) => e.stopPropagation()} className="bg-white rounded-lg p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-              <h2 className="text-2xl font-bold mb-6">{editingServer ? t('servers.editTitle') : t('servers.addTitle')}</h2>
-              <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-4">
-                <div><label className="block text-sm font-medium mb-1">{t('servers.nameLabel')}</label><input type="text" required value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                <div><label className="block text-sm font-medium mb-1">{t('servers.hostnameLabel')}</label><input type="text" value={formData.hostname} onChange={(e) => setFormData({...formData, hostname: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                <div><label className="block text-sm font-medium mb-1">{t('servers.publicIpLabel')}</label><input type="text" required value={formData.public_ip} onChange={(e) => setFormData({...formData, public_ip: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                <div><label className="block text-sm font-medium mb-1">{t('servers.privateIpLabel')}</label><input type="text" value={formData.private_ip} onChange={(e) => setFormData({...formData, private_ip: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                <div><label className="block text-sm font-medium mb-1">{t('servers.sshPortLabel')}</label><input type="text" value={formData.ssh_port} onChange={(e) => setFormData({...formData, ssh_port: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                <div><label className="block text-sm font-medium mb-1">{t('servers.typeLabel')}</label><select value={formData.server_type} onChange={(e) => setFormData({...formData, server_type: e.target.value})} className="w-full px-3 py-2 border rounded-lg"><option value="vps">{t('servers.typeVps')}</option><option value="dedicated">{t('servers.typeDedicated')}</option><option value="cloud">{t('servers.typeCloud')}</option><option value="virtual">{t('servers.typeVirtual')}</option><option value="container">{t('servers.typeContainer')}</option></select></div>
-                <div><label className="block text-sm font-medium mb-1">{t('servers.providerLabel')}</label><input type="text" value={formData.provider} onChange={(e) => setFormData({...formData, provider: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                <div><label className="block text-sm font-medium mb-1">{t('servers.locationLabel')}</label><input type="text" value={formData.location} onChange={(e) => setFormData({...formData, location: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                <div><label className="block text-sm font-medium mb-1">{t('servers.osLabel')}</label><input type="text" value={formData.os} onChange={(e) => setFormData({...formData, os: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                <div><label className="block text-sm font-medium mb-1">{t('servers.cpuLabel')}</label><input type="text" value={formData.cpu} onChange={(e) => setFormData({...formData, cpu: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                <div><label className="block text-sm font-medium mb-1">{t('servers.ramLabel')}</label><input type="text" value={formData.ram} onChange={(e) => setFormData({...formData, ram: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                <div><label className="block text-sm font-medium mb-1">{t('servers.storageLabel')}</label><input type="text" value={formData.storage} onChange={(e) => setFormData({...formData, storage: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                <div><label className="block text-sm font-medium mb-1">{t('servers.usernameLabel')}</label><input type="text" value={formData.username} onChange={(e) => setFormData({...formData, username: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                <div><label className="block text-sm font-medium mb-1">{t('servers.passwordLabel')}</label><input type="password" value={formData.password} onChange={(e) => setFormData({...formData, password: e.target.value})} className="w-full px-3 py-2 border rounded-lg" placeholder={editingServer ? t('servers.passwordPlaceholder') : ''} /></div>
-                <div><label className="block text-sm font-medium mb-1">{t('servers.statusLabel')}</label><select value={formData.status} onChange={(e) => setFormData({...formData, status: e.target.value})} className="w-full px-3 py-2 border rounded-lg"><option value="active">{t('servers.active')}</option><option value="maintenance">{t('servers.maintenance')}</option><option value="inactive">{t('servers.inactive')}</option></select></div>
-                <div className="col-span-2"><label className="block text-sm font-medium mb-1">{t('servers.notesLabel')}</label><textarea value={formData.notes} onChange={(e) => setFormData({...formData, notes: e.target.value})} className="w-full px-3 py-2 border rounded-lg" rows="2" /></div>
-                <div className="col-span-2 flex justify-end gap-4 mt-4">
-                  <button type="button" onClick={() => { setShowModal(false); resetForm(); }} className="px-6 py-2 border rounded-lg">{t('servers.cancel')}</button>
-                  <button type="submit" className="px-6 py-2 bg-blue-600 text-white rounded-lg">{editingServer ? t('servers.update') : t('servers.add')}</button>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => { setShowModal(false); resetForm(); }}>
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.95, opacity: 0, y: 10 }}
+              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+
+              {/* Header */}
+              <div className="bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-5 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center text-xl">
+                    {editingServer ? '\u270F\uFE0F' : '\u2795'}
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-bold text-white">{editingServer ? t('servers.editTitle') : t('servers.addTitle')}</h2>
+                    <p className="text-blue-100 text-sm">{editingServer ? t('servers.editDesc') : t('servers.addDesc')}</p>
+                  </div>
+                </div>
+                <button onClick={() => { setShowModal(false); resetForm(); }}
+                  className="w-8 h-8 rounded-lg bg-white/20 hover:bg-white/30 flex items-center justify-center text-white transition-colors">
+                  \u2715
+                </button>
+              </div>
+
+              {/* Form */}
+              <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto">
+                <div className="p-6 space-y-6">
+
+                  {/* Basic Info Section */}
+                  <div>
+                    <div className="flex items-center gap-2 mb-4">
+                      <span className="text-lg">\uD83D\uDCCB</span>
+                      <h3 className="font-semibold text-gray-700">{t('servers.sectionBasic')}</h3>
+                      <div className="flex-1 h-px bg-gray-200"></div>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('servers.nameLabel')} <span className="text-red-400">*</span></label>
+                        <input type="text" required value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})}
+                          className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-gray-50 hover:bg-white" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('servers.hostnameLabel')}</label>
+                        <input type="text" value={formData.hostname} onChange={(e) => setFormData({...formData, hostname: e.target.value})}
+                          className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-gray-50 hover:bg-white" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('servers.typeLabel')}</label>
+                        <select value={formData.server_type} onChange={(e) => setFormData({...formData, server_type: e.target.value})}
+                          className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-gray-50 hover:bg-white">
+                          <option value="vps">{t('servers.typeVps')}</option>
+                          <option value="dedicated">{t('servers.typeDedicated')}</option>
+                          <option value="cloud">{t('servers.typeCloud')}</option>
+                          <option value="virtual">{t('servers.typeVirtual')}</option>
+                          <option value="container">{t('servers.typeContainer')}</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('servers.statusLabel')}</label>
+                        <select value={formData.status} onChange={(e) => setFormData({...formData, status: e.target.value})}
+                          className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-gray-50 hover:bg-white">
+                          <option value="active">{t('servers.active')}</option>
+                          <option value="maintenance">{t('servers.maintenance')}</option>
+                          <option value="inactive">{t('servers.inactive')}</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Network Section */}
+                  <div>
+                    <div className="flex items-center gap-2 mb-4">
+                      <span className="text-lg">\uD83C\uDF10</span>
+                      <h3 className="font-semibold text-gray-700">{t('servers.sectionNetwork')}</h3>
+                      <div className="flex-1 h-px bg-gray-200"></div>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('servers.publicIpLabel')} <span className="text-red-400">*</span></label>
+                        <input type="text" required value={formData.public_ip} onChange={(e) => setFormData({...formData, public_ip: e.target.value})}
+                          className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-gray-50 hover:bg-white font-mono text-sm" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('servers.privateIpLabel')}</label>
+                        <input type="text" value={formData.private_ip} onChange={(e) => setFormData({...formData, private_ip: e.target.value})}
+                          className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-gray-50 hover:bg-white font-mono text-sm" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('servers.sshPortLabel')}</label>
+                        <input type="text" value={formData.ssh_port} onChange={(e) => setFormData({...formData, ssh_port: e.target.value})}
+                          className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-gray-50 hover:bg-white font-mono text-sm" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Infrastructure Section */}
+                  <div>
+                    <div className="flex items-center gap-2 mb-4">
+                      <span className="text-lg">\u2699\uFE0F</span>
+                      <h3 className="font-semibold text-gray-700">{t('servers.sectionInfra')}</h3>
+                      <div className="flex-1 h-px bg-gray-200"></div>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('servers.providerLabel')}</label>
+                        <input type="text" value={formData.provider} onChange={(e) => setFormData({...formData, provider: e.target.value})}
+                          className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-gray-50 hover:bg-white" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('servers.locationLabel')}</label>
+                        <input type="text" value={formData.location} onChange={(e) => setFormData({...formData, location: e.target.value})}
+                          className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-gray-50 hover:bg-white" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('servers.osLabel')}</label>
+                        <input type="text" value={formData.os} onChange={(e) => setFormData({...formData, os: e.target.value})}
+                          className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-gray-50 hover:bg-white" placeholder="e.g. Ubuntu 22.04" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Hardware Section */}
+                  <div>
+                    <div className="flex items-center gap-2 mb-4">
+                      <span className="text-lg">\uD83D\uDCBB</span>
+                      <h3 className="font-semibold text-gray-700">{t('servers.sectionHardware')}</h3>
+                      <div className="flex-1 h-px bg-gray-200"></div>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('servers.cpuLabel')}</label>
+                        <input type="text" value={formData.cpu} onChange={(e) => setFormData({...formData, cpu: e.target.value})}
+                          className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-gray-50 hover:bg-white" placeholder="e.g. 4 vCPU" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('servers.ramLabel')}</label>
+                        <input type="text" value={formData.ram} onChange={(e) => setFormData({...formData, ram: e.target.value})}
+                          className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-gray-50 hover:bg-white" placeholder="e.g. 8 GB" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('servers.storageLabel')}</label>
+                        <input type="text" value={formData.storage} onChange={(e) => setFormData({...formData, storage: e.target.value})}
+                          className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-gray-50 hover:bg-white" placeholder="e.g. 100 GB SSD" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Access Section */}
+                  <div>
+                    <div className="flex items-center gap-2 mb-4">
+                      <span className="text-lg">\uD83D\uDD10</span>
+                      <h3 className="font-semibold text-gray-700">{t('servers.sectionAccess')}</h3>
+                      <div className="flex-1 h-px bg-gray-200"></div>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('servers.usernameLabel')}</label>
+                        <input type="text" value={formData.username} onChange={(e) => setFormData({...formData, username: e.target.value})}
+                          className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-gray-50 hover:bg-white" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('servers.passwordLabel')}</label>
+                        <input type="password" value={formData.password} onChange={(e) => setFormData({...formData, password: e.target.value})}
+                          className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-gray-50 hover:bg-white"
+                          placeholder={editingServer ? t('servers.passwordPlaceholder') : ''} />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Notes */}
+                  <div>
+                    <div className="flex items-center gap-2 mb-4">
+                      <span className="text-lg">\uD83D\uDCDD</span>
+                      <h3 className="font-semibold text-gray-700">{t('servers.notesLabel')}</h3>
+                      <div className="flex-1 h-px bg-gray-200"></div>
+                    </div>
+                    <textarea value={formData.notes} onChange={(e) => setFormData({...formData, notes: e.target.value})}
+                      className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-gray-50 hover:bg-white resize-none" rows="3"
+                      placeholder={t('servers.notesPlaceholder')} />
+                  </div>
+                </div>
+
+                {/* Footer */}
+                <div className="px-6 py-4 bg-gray-50 border-t flex justify-end gap-3 sticky bottom-0">
+                  <button type="button" onClick={() => { setShowModal(false); resetForm(); }}
+                    className="px-6 py-2.5 border border-gray-300 rounded-xl text-gray-600 hover:bg-gray-100 font-medium transition-colors">
+                    {t('servers.cancel')}
+                  </button>
+                  <button type="submit"
+                    className="px-6 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl hover:from-blue-700 hover:to-indigo-700 font-medium shadow-lg shadow-blue-500/25 transition-all hover:shadow-blue-500/40">
+                    {editingServer ? t('servers.update') : t('servers.add')}
+                  </button>
                 </div>
               </form>
             </motion.div>

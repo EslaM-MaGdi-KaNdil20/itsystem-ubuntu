@@ -50,8 +50,9 @@ exports.createServer = async (req, res) => {
   try {
     const {
       name, hostname, public_ip, private_ip, ssh_port, server_type, provider,
-      location, os, cpu, ram, storage, username, password_encrypted, ssh_key, notes, status
+      location, os, cpu, ram, storage, username, password_encrypted, password, ssh_key, notes, status
     } = req.body;
+    const finalPassword = password_encrypted || password || null;
     
     const result = await pool.query(`
       INSERT INTO servers (
@@ -62,7 +63,7 @@ exports.createServer = async (req, res) => {
       RETURNING *
     `, [
       name, hostname, public_ip, private_ip, ssh_port || 22, server_type, provider,
-      location, os, cpu, ram, storage, username, password_encrypted, ssh_key, notes, status || 'active'
+      location, os, cpu, ram, storage, username, finalPassword, ssh_key, notes, status || 'active'
     ]);
     
     res.status(201).json({
@@ -85,8 +86,9 @@ exports.updateServer = async (req, res) => {
     const { id } = req.params;
     const {
       name, hostname, public_ip, private_ip, ssh_port, server_type, provider,
-      location, os, cpu, ram, storage, username, password_encrypted, ssh_key, notes, status
+      location, os, cpu, ram, storage, username, password_encrypted, password, ssh_key, notes, status
     } = req.body;
+    const finalPassword = password_encrypted || password || null;
     
     const result = await pool.query(`
       UPDATE servers SET
@@ -111,7 +113,7 @@ exports.updateServer = async (req, res) => {
       WHERE id = $18
       RETURNING *
     `, [name, hostname, public_ip, private_ip, ssh_port, server_type, provider,
-        location, os, cpu, ram, storage, username, password_encrypted, ssh_key, notes, status, id]);
+        location, os, cpu, ram, storage, username, finalPassword, ssh_key, notes, status, id]);
     
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'السيرفر غير موجود' });
