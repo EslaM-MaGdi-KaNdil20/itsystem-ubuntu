@@ -22,7 +22,7 @@ const NetworkIPs = () => {
   const fetchIPs = async () => {
     try {
       const params = filterStatus ? `?status=${filterStatus}` : '';
-      const response = await fetch(`\${API_URL}/network-ips${params}`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
+      const response = await fetch(`${API_URL}/network-ips${params}`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
       setIPs(await response.json());
     } catch (error) { toast.error(t('networkIPs.loadError')); }
     finally { setLoading(false); }
@@ -30,7 +30,7 @@ const NetworkIPs = () => {
 
   const fetchStats = async () => {
     try {
-      const response = await fetch(`\${API_URL}/network-ips/stats`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
+      const response = await fetch(`${API_URL}/network-ips/stats`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
       setStats(await response.json());
     } catch (error) { console.error(error); }
   };

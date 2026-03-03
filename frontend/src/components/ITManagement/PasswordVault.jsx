@@ -36,7 +36,7 @@ const PasswordVault = () => {
       const params = new URLSearchParams();
       if (filterCategory) params.append('category', filterCategory);
       
-      const response = await fetch(`\${API_URL}/password-vault?${params.toString()}`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
+      const response = await fetch(`${API_URL}/password-vault?${params.toString()}`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
       const data = await response.json();
       setPasswords(data);
     } catch (error) {
@@ -49,7 +49,7 @@ const PasswordVault = () => {
 
   const fetchStats = async () => {
     try {
-      const response = await fetch(`\${API_URL}/password-vault/stats`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
+      const response = await fetch(`${API_URL}/password-vault/stats`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
       const data = await response.json();
       setStats(data);
     } catch (error) {

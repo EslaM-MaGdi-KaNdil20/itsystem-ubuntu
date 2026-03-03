@@ -63,16 +63,20 @@ export default function AccessoryStock() {
   const fetchData = async () => {
     try {
       const [stockRes, employeesRes, assignmentsRes, summaryRes] = await Promise.all([
-        fetch(`\${API_URL}/accessory-stock/stock`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } }),
-        fetch(`\${API_URL}/employees`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } }),
-        fetch(`\${API_URL}/accessory-stock/assignments?status=active`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } }),
-        fetch(`\${API_URL}/accessory-stock/stock/summary`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } })
+        fetch(`${API_URL}/accessory-stock/stock`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } }),
+        fetch(`${API_URL}/employees`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } }),
+        fetch(`${API_URL}/accessory-stock/assignments?status=active`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } }),
+        fetch(`${API_URL}/accessory-stock/stock/summary`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } })
       ]);
       
-      setAccessories(await stockRes.json());
-      setEmployees(await employeesRes.json());
-      setAssignments(await assignmentsRes.json());
-      setSummary(await summaryRes.json());
+      const stockData = await stockRes.json();
+      const empData = await employeesRes.json();
+      const assignData = await assignmentsRes.json();
+      const summaryData = await summaryRes.json();
+      setAccessories(Array.isArray(stockData) ? stockData : []);
+      setEmployees(Array.isArray(empData) ? empData : []);
+      setAssignments(Array.isArray(assignData) ? assignData : []);
+      setSummary(Array.isArray(summaryData) ? summaryData : summaryData);
     } catch (error) {
       console.error('Error:', error);
       toast.error(t('accessoryStock.fetchError'));
