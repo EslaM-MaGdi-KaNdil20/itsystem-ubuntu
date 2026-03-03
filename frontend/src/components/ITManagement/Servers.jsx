@@ -148,7 +148,7 @@ function ProxmoxImportModal({ show, onClose, onImported, t }) {
                           g.status === 'running' ? 'bg-emerald-100 text-emerald-700' :
                           g.status === 'stopped' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-600'
                         }`}>
-                          {g.status}
+                          {t('servers.' + g.status) || g.status}
                         </span>
                       </div>
                     </div>
@@ -311,7 +311,7 @@ const Servers = () => {
                 <p className="text-sm text-gray-500">{server.provider} {server.location ? `- ${server.location}` : ''}</p>
               </div>
               <div className="flex flex-col items-end gap-1">
-                <span className={`px-2 py-1 rounded-full text-xs ${statusColors[server.status] || 'bg-gray-100 text-gray-600'}`}>{server.status}</span>
+                <span className={`px-2 py-1 rounded-full text-xs ${statusColors[server.status] || 'bg-gray-100 text-gray-600'}`}>{t('servers.' + server.status) || server.status}</span>
                 {server.proxmox_vmid && (
                   <span className="px-2 py-0.5 rounded-full text-xs bg-purple-100 text-purple-700 font-mono">
                     VMID: {server.proxmox_vmid}
@@ -339,19 +339,19 @@ const Servers = () => {
               <h2 className="text-2xl font-bold mb-6">{editingServer ? t('servers.editTitle') : t('servers.addTitle')}</h2>
               <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-4">
                 <div><label className="block text-sm font-medium mb-1">{t('servers.nameLabel')}</label><input type="text" required value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                <div><label className="block text-sm font-medium mb-1">Hostname</label><input type="text" value={formData.hostname} onChange={(e) => setFormData({...formData, hostname: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                <div><label className="block text-sm font-medium mb-1">Public IP *</label><input type="text" required value={formData.public_ip} onChange={(e) => setFormData({...formData, public_ip: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                <div><label className="block text-sm font-medium mb-1">Private IP</label><input type="text" value={formData.private_ip} onChange={(e) => setFormData({...formData, private_ip: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                <div><label className="block text-sm font-medium mb-1">SSH Port</label><input type="text" value={formData.ssh_port} onChange={(e) => setFormData({...formData, ssh_port: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                <div><label className="block text-sm font-medium mb-1">{t('servers.typeLabel')}</label><select value={formData.server_type} onChange={(e) => setFormData({...formData, server_type: e.target.value})} className="w-full px-3 py-2 border rounded-lg"><option value="vps">VPS</option><option value="dedicated">Dedicated</option><option value="cloud">Cloud</option><option value="virtual">Virtual Machine</option><option value="container">Container</option></select></div>
+                <div><label className="block text-sm font-medium mb-1">{t('servers.hostnameLabel')}</label><input type="text" value={formData.hostname} onChange={(e) => setFormData({...formData, hostname: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
+                <div><label className="block text-sm font-medium mb-1">{t('servers.publicIpLabel')}</label><input type="text" required value={formData.public_ip} onChange={(e) => setFormData({...formData, public_ip: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
+                <div><label className="block text-sm font-medium mb-1">{t('servers.privateIpLabel')}</label><input type="text" value={formData.private_ip} onChange={(e) => setFormData({...formData, private_ip: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
+                <div><label className="block text-sm font-medium mb-1">{t('servers.sshPortLabel')}</label><input type="text" value={formData.ssh_port} onChange={(e) => setFormData({...formData, ssh_port: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
+                <div><label className="block text-sm font-medium mb-1">{t('servers.typeLabel')}</label><select value={formData.server_type} onChange={(e) => setFormData({...formData, server_type: e.target.value})} className="w-full px-3 py-2 border rounded-lg"><option value="vps">{t('servers.typeVps')}</option><option value="dedicated">{t('servers.typeDedicated')}</option><option value="cloud">{t('servers.typeCloud')}</option><option value="virtual">{t('servers.typeVirtual')}</option><option value="container">{t('servers.typeContainer')}</option></select></div>
                 <div><label className="block text-sm font-medium mb-1">{t('servers.providerLabel')}</label><input type="text" value={formData.provider} onChange={(e) => setFormData({...formData, provider: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
                 <div><label className="block text-sm font-medium mb-1">{t('servers.locationLabel')}</label><input type="text" value={formData.location} onChange={(e) => setFormData({...formData, location: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
                 <div><label className="block text-sm font-medium mb-1">{t('servers.osLabel')}</label><input type="text" value={formData.os} onChange={(e) => setFormData({...formData, os: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                <div><label className="block text-sm font-medium mb-1">CPU</label><input type="text" value={formData.cpu} onChange={(e) => setFormData({...formData, cpu: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                <div><label className="block text-sm font-medium mb-1">RAM</label><input type="text" value={formData.ram} onChange={(e) => setFormData({...formData, ram: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                <div><label className="block text-sm font-medium mb-1">Storage</label><input type="text" value={formData.storage} onChange={(e) => setFormData({...formData, storage: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                <div><label className="block text-sm font-medium mb-1">Username</label><input type="text" value={formData.username} onChange={(e) => setFormData({...formData, username: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                <div><label className="block text-sm font-medium mb-1">Password</label><input type="password" value={formData.password} onChange={(e) => setFormData({...formData, password: e.target.value})} className="w-full px-3 py-2 border rounded-lg" placeholder={editingServer ? t('servers.passwordPlaceholder') : ''} /></div>
+                <div><label className="block text-sm font-medium mb-1">{t('servers.cpuLabel')}</label><input type="text" value={formData.cpu} onChange={(e) => setFormData({...formData, cpu: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
+                <div><label className="block text-sm font-medium mb-1">{t('servers.ramLabel')}</label><input type="text" value={formData.ram} onChange={(e) => setFormData({...formData, ram: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
+                <div><label className="block text-sm font-medium mb-1">{t('servers.storageLabel')}</label><input type="text" value={formData.storage} onChange={(e) => setFormData({...formData, storage: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
+                <div><label className="block text-sm font-medium mb-1">{t('servers.usernameLabel')}</label><input type="text" value={formData.username} onChange={(e) => setFormData({...formData, username: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
+                <div><label className="block text-sm font-medium mb-1">{t('servers.passwordLabel')}</label><input type="password" value={formData.password} onChange={(e) => setFormData({...formData, password: e.target.value})} className="w-full px-3 py-2 border rounded-lg" placeholder={editingServer ? t('servers.passwordPlaceholder') : ''} /></div>
                 <div><label className="block text-sm font-medium mb-1">{t('servers.statusLabel')}</label><select value={formData.status} onChange={(e) => setFormData({...formData, status: e.target.value})} className="w-full px-3 py-2 border rounded-lg"><option value="active">{t('servers.active')}</option><option value="maintenance">{t('servers.maintenance')}</option><option value="inactive">{t('servers.inactive')}</option></select></div>
                 <div className="col-span-2"><label className="block text-sm font-medium mb-1">{t('servers.notesLabel')}</label><textarea value={formData.notes} onChange={(e) => setFormData({...formData, notes: e.target.value})} className="w-full px-3 py-2 border rounded-lg" rows="2" /></div>
                 <div className="col-span-2 flex justify-end gap-4 mt-4">
