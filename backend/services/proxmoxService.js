@@ -12,15 +12,28 @@ class ProxmoxService {
 
   async request(method, path, data = null) {
     return new Promise((resolve, reject) => {
+      var contentType = method === 'POST' || method === 'PUT' ? 'application/x-www-form-urlencoded' : 'application/json';
+      var bodyStr = null;
+      if (data && (method === 'POST' || method === 'PUT')) {
+        var parts = [];
+        Object.keys(data).forEach(function(k) { parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(data[k])); });
+        bodyStr = parts.join('&');
+      } else if (data) {
+        bodyStr = JSON.stringify(data);
+      }
+
+      var headers = {
+        'Authorization': 'PVEAPIToken=' + this.tokenId + '=' + this.tokenSecret,
+        'Content-Type': contentType,
+      };
+      if (bodyStr) headers['Content-Length'] = Buffer.byteLength(bodyStr);
+
       const options = {
         hostname: this.host,
         port: this.port,
         path: '/api2/json' + path,
-        method,
-        headers: {
-          'Authorization': 'PVEAPIToken=' + this.tokenId + '=' + this.tokenSecret,
-          'Content-Type': 'application/json',
-        },
+        method: method,
+        headers: headers,
         rejectUnauthorized: this.verifySsl,
         timeout: 15000,
       };
@@ -30,22 +43,27 @@ class ProxmoxService {
         res.on('data', chunk => body += chunk);
         res.on('end', () => {
           try {
-            const parsed = JSON.parse(body);
+            var parsed = JSON.parse(body);
             if (res.statusCode >= 400) {
               reject(new Error(parsed.errors ? JSON.stringify(parsed.errors) : 'HTTP ' + res.statusCode));
             } else {
               resolve(parsed.data !== undefined ? parsed.data : parsed);
             }
           } catch (e) {
-            reject(new Error('Invalid JSON response: ' + body.substring(0, 200)));
+            // Proxmox sometimes returns UPID string (not JSON) for actions
+            if (res.statusCode >= 200 && res.statusCode < 300) {
+              resolve(body.trim());
+            } else {
+              reject(new Error('HTTP ' + res.statusCode + ': ' + body.substring(0, 200)));
+            }
           }
         });
       });
 
       req.on('error', reject);
-      req.on('timeout', () => { req.destroy(); reject(new Error('Request timeout')); });
+      req.on('timeout', function() { req.destroy(); reject(new Error('Request timeout')); });
 
-      if (data) req.write(JSON.stringify(data));
+      if (bodyStr) req.write(bodyStr);
       req.end();
     });
   }
