@@ -170,3 +170,49 @@ exports.getServerStats = async (req, res) => {
     res.status(500).json({ error: 'حدث خطأ في جلب الإحصائيات' });
   }
 };
+
+
+// Import servers from Proxmox VMs
+exports.importFromProxmox = async (req, res) => {
+  try {
+    const { guests } = req.body;
+    if (!guests || !Array.isArray(guests) || guests.length === 0) {
+      return res.status(400).json({ error: 'No guests to import' });
+    }
+
+    let imported = 0;
+    let skipped = 0;
+
+    for (const guest of guests) {
+      const existing = await pool.query(
+        'SELECT id FROM servers WHERE proxmox_vmid = $1 AND proxmox_node = $2',
+        [guest.vmid, guest.node]
+      );
+
+      if (existing.rows.length > 0) {
+        skipped++;
+        continue;
+      }
+
+      const serverType = guest.type === 'qemu' ? 'virtual' : 'container';
+      const status = guest.status === 'running' ? 'active' : guest.status === 'stopped' ? 'inactive' : 'maintenance';
+      const cpu = guest.maxcpu ? guest.maxcpu + ' vCPU' : null;
+      const ram = guest.maxmem ? Math.round(guest.maxmem / 1073741824) + ' GB' : null;
+      const storage = guest.maxdisk ? Math.round(guest.maxdisk / 1073741824) + ' GB' : null;
+
+      await pool.query(
+        `INSERT INTO servers (name, server_type, provider, location, cpu, ram, storage, status, proxmox_vmid, proxmox_node)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+        [guest.name, serverType, 'Proxmox VE', 'Node: ' + guest.node, cpu, ram, storage, status, guest.vmid, guest.node]
+      );
+
+      await logActivity(req.user?.id, ACTIONS.CREATE, ENTITIES.SERVER, null, { name: guest.name, source: 'proxmox_import' });
+      imported++;
+    }
+
+    res.json({ success: true, imported, skipped });
+  } catch (error) {
+    console.error('Error importing from Proxmox:', error);
+    res.status(500).json({ error: 'Import error' });
+  }
+};

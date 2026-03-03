@@ -1541,6 +1541,17 @@ const en = {
     cancel: 'Cancel',
     update: 'Update',
     add: 'Add',
+    importFromProxmox: 'Import from Proxmox',
+    importDesc: 'Select virtual machines to import as servers',
+    importedCount: 'Successfully imported {count} servers',
+    skippedCount: 'Skipped {count} (already imported)',
+    proxmoxNotConfigured: 'Proxmox not configured - check connection settings',
+    noGuestsFound: 'No virtual machines found',
+    selectAll: 'Select All',
+    selected: 'selected',
+    importSelected: 'Import Selected',
+    typeVM: 'Virtual Machine',
+    typeLXC: 'LXC Container',
   },
 
   // ── Servers ──

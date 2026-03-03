@@ -1541,6 +1541,17 @@ const ar = {
     cancel: 'إلغاء',
     update: 'تحديث',
     add: 'إضافة',
+    importFromProxmox: 'استيراد من Proxmox',
+    importDesc: 'اختر الأجهزة الافتراضية لاستيرادها كسيرفرات',
+    importedCount: 'تم استيراد {count} سيرفر بنجاح',
+    skippedCount: 'تم تخطي {count} (مستورد مسبقاً)',
+    proxmoxNotConfigured: 'Proxmox غير مُعد - تحقق من إعدادات الاتصال',
+    noGuestsFound: 'لا توجد أجهزة افتراضية',
+    selectAll: 'تحديد الكل',
+    selected: 'محدد',
+    importSelected: 'استيراد المحدد',
+    typeVM: 'جهاز افتراضي',
+    typeLXC: 'حاوية LXC',
   },
 
   // ── Servers ──

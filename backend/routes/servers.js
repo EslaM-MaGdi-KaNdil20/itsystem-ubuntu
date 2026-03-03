@@ -10,6 +10,7 @@ const serverRules = {
 };
 
 router.get('/stats', serversController.getServerStats);
+router.post('/import-from-proxmox', serversController.importFromProxmox);
 router.get('/:id', validateId, serversController.getServerById);
 router.get('/', serversController.getAllServers);
 router.post('/', validate(serverRules), serversController.createServer);

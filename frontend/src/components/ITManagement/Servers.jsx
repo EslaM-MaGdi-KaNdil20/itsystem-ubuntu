@@ -4,6 +4,174 @@ import { toast, Toaster } from 'react-hot-toast';
 import { useLang } from '../../contexts/LanguageContext';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
+const authHeaders = () => ({ Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' });
+
+function formatBytes(bytes) {
+  if (!bytes || bytes === 0) return '0 B';
+  const k = 1024;
+  const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+
+function ProxmoxImportModal({ show, onClose, onImported, t }) {
+  const [loading, setLoading] = useState(true);
+  const [guests, setGuests] = useState([]);
+  const [selected, setSelected] = useState([]);
+  const [importing, setImporting] = useState(false);
+  const [availableNodes, setAvailableNodes] = useState([]);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!show) return;
+    setLoading(true);
+    setError('');
+    setSelected([]);
+    fetch(`${API_URL}/proxmox/dashboard`, { headers: authHeaders() })
+      .then(r => {
+        if (!r.ok) throw new Error('Failed to fetch Proxmox data');
+        return r.json();
+      })
+      .then(data => {
+        const allGuests = (data.guests || []).map(g => ({ ...g, node: data.node?.name || 'unknown' }));
+        setGuests(allGuests);
+        setAvailableNodes(data.availableNodes || []);
+        setLoading(false);
+      })
+      .catch(e => {
+        setError(e.message);
+        setLoading(false);
+      });
+  }, [show]);
+
+  const toggleSelect = (vmid) => {
+    setSelected(prev => prev.includes(vmid) ? prev.filter(v => v !== vmid) : [...prev, vmid]);
+  };
+
+  const toggleAll = () => {
+    if (selected.length === guests.length) setSelected([]);
+    else setSelected(guests.map(g => g.vmid));
+  };
+
+  const handleImport = async () => {
+    if (selected.length === 0) return;
+    setImporting(true);
+    try {
+      const selectedGuests = guests.filter(g => selected.includes(g.vmid));
+      const res = await fetch(`${API_URL}/servers/import-from-proxmox`, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ guests: selectedGuests })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        toast.success(`${t('servers.importedCount').replace('{count}', data.imported)}`);
+        if (data.skipped > 0) toast(t('servers.skippedCount').replace('{count}', data.skipped), { icon: '\u26A0\uFE0F' });
+        onImported();
+        onClose();
+      } else {
+        toast.error(data.error);
+      }
+    } catch (e) {
+      toast.error(e.message);
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  if (!show) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+        className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col">
+        <div className="p-6 border-b">
+          <h3 className="text-xl font-bold text-gray-800 flex items-center gap-2">
+            {'\uD83D\uDDA5\uFE0F'} {t('servers.importFromProxmox')}
+          </h3>
+          <p className="text-sm text-gray-500 mt-1">{t('servers.importDesc')}</p>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-6">
+          {loading ? (
+            <div className="flex justify-center py-12">
+              <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-500" />
+            </div>
+          ) : error ? (
+            <div className="text-center py-12">
+              <p className="text-4xl mb-2">{'\u274C'}</p>
+              <p className="text-red-600 font-medium">{error}</p>
+              <p className="text-gray-400 text-sm mt-1">{t('servers.proxmoxNotConfigured')}</p>
+            </div>
+          ) : guests.length === 0 ? (
+            <div className="text-center py-12">
+              <p className="text-4xl mb-2">{'\uD83D\uDCE6'}</p>
+              <p className="text-gray-500">{t('servers.noGuestsFound')}</p>
+            </div>
+          ) : (
+            <>
+              <div className="flex justify-between items-center mb-4">
+                <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer">
+                  <input type="checkbox" className="rounded" checked={selected.length === guests.length && guests.length > 0}
+                    onChange={toggleAll} />
+                  {t('servers.selectAll')} ({guests.length})
+                </label>
+                <span className="text-sm text-blue-600 font-medium">
+                  {selected.length} {t('servers.selected')}
+                </span>
+              </div>
+              <div className="space-y-2">
+                {guests.map(g => {
+                  const isSelected = selected.includes(g.vmid);
+                  return (
+                    <div key={g.vmid} onClick={() => toggleSelect(g.vmid)}
+                      className={`border-2 rounded-xl p-4 cursor-pointer transition-all ${
+                        isSelected ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-blue-300'
+                      }`}>
+                      <div className="flex items-center gap-4">
+                        <input type="checkbox" className="rounded" checked={isSelected} readOnly />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-lg">{g.type === 'qemu' ? '\uD83D\uDDA5\uFE0F' : '\uD83D\uDCE6'}</span>
+                            <span className="font-bold text-gray-800 truncate">{g.name || `VM-${g.vmid}`}</span>
+                            <span className="text-xs text-gray-400 font-mono">VMID: {g.vmid}</span>
+                          </div>
+                          <div className="flex gap-4 mt-1 text-xs text-gray-500">
+                            <span>{g.type === 'qemu' ? t('servers.typeVM') : t('servers.typeLXC')}</span>
+                            <span>{'\u26A1'} {((g.cpu || 0) * 100).toFixed(0)}% CPU</span>
+                            <span>{'\uD83E\uDDE0'} {formatBytes(g.maxmem)}</span>
+                            <span>{'\uD83D\uDCBE'} {formatBytes(g.maxdisk)}</span>
+                            <span>{'\uD83D\uDCCD'} {g.node}</span>
+                          </div>
+                        </div>
+                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                          g.status === 'running' ? 'bg-emerald-100 text-emerald-700' :
+                          g.status === 'stopped' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-600'
+                        }`}>
+                          {g.status}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </div>
+
+        <div className="p-6 border-t flex gap-3 justify-end">
+          <button onClick={onClose} className="px-5 py-2.5 border border-gray-300 rounded-xl text-gray-600 hover:bg-gray-50">
+            {t('servers.cancel')}
+          </button>
+          <button onClick={handleImport} disabled={selected.length === 0 || importing}
+            className="px-5 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 disabled:opacity-50 font-medium">
+            {importing ? '...' : `${'\u2B07\uFE0F'} ${t('servers.importSelected')} (${selected.length})`}
+          </button>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
 
 const Servers = () => {
   const { t, lang } = useLang();
@@ -11,6 +179,7 @@ const Servers = () => {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
   const [editingServer, setEditingServer] = useState(null);
   const [filterStatus, setFilterStatus] = useState('');
 
@@ -20,10 +189,14 @@ const Servers = () => {
     username: '', password: '', status: 'active', notes: ''
   });
 
+  const isSuperAdmin = () => {
+    try { const u = JSON.parse(localStorage.getItem('user')); return u?.role === 'super_admin'; } catch { return false; }
+  };
+
   const fetchServers = async () => {
     try {
       const params = filterStatus ? `?status=${filterStatus}` : '';
-      const response = await fetch(`${API_URL}/servers${params}`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
+      const response = await fetch(`${API_URL}/servers${params}`, { headers: authHeaders() });
       const data = await response.json();
       setServers(data);
     } catch (error) {
@@ -33,7 +206,7 @@ const Servers = () => {
 
   const fetchStats = async () => {
     try {
-      const response = await fetch(`${API_URL}/servers/stats`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
+      const response = await fetch(`${API_URL}/servers/stats`, { headers: authHeaders() });
       setStats(await response.json());
     } catch (error) { console.error(error); }
   };
@@ -46,7 +219,7 @@ const Servers = () => {
       const url = editingServer ? `${API_URL}/servers/${editingServer.id}` : `${API_URL}/servers`;
       const response = await fetch(url, {
         method: editingServer ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(),
         body: JSON.stringify(formData)
       });
       if (response.ok) {
@@ -59,7 +232,7 @@ const Servers = () => {
   const handleDelete = async (id) => {
     if (!confirm(t('servers.deleteConfirm'))) return;
     try {
-      await fetch(`${API_URL}/servers/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
+      await fetch(`${API_URL}/servers/${id}`, { method: 'DELETE', headers: authHeaders() });
       toast.success(t('servers.deleteSuccess')); fetchServers(); fetchStats();
     } catch (error) { toast.error(t('servers.deleteError')); }
   };
@@ -76,6 +249,7 @@ const Servers = () => {
   };
 
   const statusColors = { active: 'bg-green-100 text-green-700', maintenance: 'bg-yellow-100 text-yellow-700', inactive: 'bg-red-100 text-red-700' };
+  const typeIcons = { virtual: '\uD83D\uDDA5\uFE0F', container: '\uD83D\uDCE6', vps: '\u2601\uFE0F', dedicated: '\uD83C\uDFE2', cloud: '\u2601\uFE0F' };
 
   if (loading) return <div className="flex justify-center items-center h-64"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div></div>;
 
@@ -83,7 +257,7 @@ const Servers = () => {
     <div className="p-6 max-w-7xl mx-auto">
       <Toaster position="top-center" />
       <div className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-800 mb-2">🖥️ {t('servers.title')}</h1>
+        <h1 className="text-3xl font-bold text-gray-800 mb-2">{'\uD83D\uDDA5\uFE0F'} {t('servers.title')}</h1>
         <p className="text-gray-600">{t('servers.subtitle')}</p>
       </div>
 
@@ -108,14 +282,22 @@ const Servers = () => {
         </div>
       )}
 
-      <div className="bg-white rounded-lg shadow-md p-4 mb-6 flex justify-between items-center">
+      <div className="bg-white rounded-lg shadow-md p-4 mb-6 flex flex-wrap justify-between items-center gap-3">
         <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="px-4 py-2 border rounded-lg">
           <option value="">{t('servers.allStatuses')}</option>
           <option value="active">{t('servers.active')}</option>
           <option value="maintenance">{t('servers.maintenance')}</option>
           <option value="inactive">{t('servers.inactive')}</option>
         </select>
-        <button onClick={() => setShowModal(true)} className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700">{t('servers.addServer')}</button>
+        <div className="flex gap-2">
+          {isSuperAdmin() && (
+            <button onClick={() => setShowImportModal(true)}
+              className="bg-emerald-600 text-white px-5 py-2 rounded-lg hover:bg-emerald-700 flex items-center gap-2 text-sm font-medium">
+              {'\uD83D\uDDA5\uFE0F'} {t('servers.importFromProxmox')}
+            </button>
+          )}
+          <button onClick={() => setShowModal(true)} className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700">{t('servers.addServer')}</button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -123,14 +305,23 @@ const Servers = () => {
           <motion.div key={server.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-white rounded-lg shadow-md p-4">
             <div className="flex justify-between items-start mb-3">
               <div>
-                <h3 className="font-bold text-lg">{server.name}</h3>
-                <p className="text-sm text-gray-500">{server.provider} - {server.location}</p>
+                <h3 className="font-bold text-lg flex items-center gap-1.5">
+                  {typeIcons[server.server_type] || '\uD83D\uDDA5\uFE0F'} {server.name}
+                </h3>
+                <p className="text-sm text-gray-500">{server.provider} {server.location ? `- ${server.location}` : ''}</p>
               </div>
-              <span className={`px-2 py-1 rounded-full text-xs ${statusColors[server.status]}`}>{server.status}</span>
+              <div className="flex flex-col items-end gap-1">
+                <span className={`px-2 py-1 rounded-full text-xs ${statusColors[server.status] || 'bg-gray-100 text-gray-600'}`}>{server.status}</span>
+                {server.proxmox_vmid && (
+                  <span className="px-2 py-0.5 rounded-full text-xs bg-purple-100 text-purple-700 font-mono">
+                    VMID: {server.proxmox_vmid}
+                  </span>
+                )}
+              </div>
             </div>
             <div className="space-y-2 text-sm">
-              <div className="flex justify-between"><span className="text-gray-500">IP:</span><span className="font-mono">{server.public_ip}</span></div>
-              <div className="flex justify-between"><span className="text-gray-500">OS:</span><span>{server.os}</span></div>
+              {server.public_ip && <div className="flex justify-between"><span className="text-gray-500">IP:</span><span className="font-mono">{server.public_ip}</span></div>}
+              {server.os && <div className="flex justify-between"><span className="text-gray-500">OS:</span><span>{server.os}</span></div>}
               <div className="flex justify-between"><span className="text-gray-500">{t('servers.specs')}</span><span>{server.cpu} / {server.ram} / {server.storage}</span></div>
             </div>
             <div className="flex justify-end gap-2 mt-4 pt-2 border-t">
@@ -152,7 +343,7 @@ const Servers = () => {
                 <div><label className="block text-sm font-medium mb-1">Public IP *</label><input type="text" required value={formData.public_ip} onChange={(e) => setFormData({...formData, public_ip: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
                 <div><label className="block text-sm font-medium mb-1">Private IP</label><input type="text" value={formData.private_ip} onChange={(e) => setFormData({...formData, private_ip: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
                 <div><label className="block text-sm font-medium mb-1">SSH Port</label><input type="text" value={formData.ssh_port} onChange={(e) => setFormData({...formData, ssh_port: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                <div><label className="block text-sm font-medium mb-1">{t('servers.typeLabel')}</label><select value={formData.server_type} onChange={(e) => setFormData({...formData, server_type: e.target.value})} className="w-full px-3 py-2 border rounded-lg"><option value="vps">VPS</option><option value="dedicated">Dedicated</option><option value="cloud">Cloud</option></select></div>
+                <div><label className="block text-sm font-medium mb-1">{t('servers.typeLabel')}</label><select value={formData.server_type} onChange={(e) => setFormData({...formData, server_type: e.target.value})} className="w-full px-3 py-2 border rounded-lg"><option value="vps">VPS</option><option value="dedicated">Dedicated</option><option value="cloud">Cloud</option><option value="virtual">Virtual Machine</option><option value="container">Container</option></select></div>
                 <div><label className="block text-sm font-medium mb-1">{t('servers.providerLabel')}</label><input type="text" value={formData.provider} onChange={(e) => setFormData({...formData, provider: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
                 <div><label className="block text-sm font-medium mb-1">{t('servers.locationLabel')}</label><input type="text" value={formData.location} onChange={(e) => setFormData({...formData, location: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
                 <div><label className="block text-sm font-medium mb-1">{t('servers.osLabel')}</label><input type="text" value={formData.os} onChange={(e) => setFormData({...formData, os: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
@@ -172,6 +363,13 @@ const Servers = () => {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ProxmoxImportModal
+        show={showImportModal}
+        onClose={() => setShowImportModal(false)}
+        onImported={() => { fetchServers(); fetchStats(); }}
+        t={t}
+      />
     </div>
   );
 };
