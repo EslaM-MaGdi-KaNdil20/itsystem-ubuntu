@@ -39,7 +39,7 @@ const Subscriptions = () => {
       const params = new URLSearchParams();
       if (filterStatus) params.append('status', filterStatus);
       
-      const response = await fetch(`${API_URL}/subscriptions?${params.toString()}`);
+      const response = await fetch(`\${API_URL}/subscriptions?${params.toString()}`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
       const data = await response.json();
       setSubscriptions(data);
     } catch (error) {
@@ -53,7 +53,7 @@ const Subscriptions = () => {
   // Fetch stats
   const fetchStats = async () => {
     try {
-      const response = await fetch(`${API_URL}/subscriptions/stats`);
+      const response = await fetch(`\${API_URL}/subscriptions/stats`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
       const data = await response.json();
       setStats(data);
     } catch (error) {
@@ -195,7 +195,7 @@ const Subscriptions = () => {
       const params = new URLSearchParams();
       if (filterStatus) params.append('status', filterStatus);
       
-      const response = await fetch(`${API_URL}/subscriptions/export/pdf?${params.toString()}`);
+      const response = await fetch(`\${API_URL}/subscriptions/export/pdf?${params.toString()}`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
       
       if (!response.ok) throw new Error('Failed to generate PDF');
       

@@ -41,9 +41,9 @@ export default function DeviceAssignments() {
       const authHeaders = { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) };
 
       const [devicesRes, employeesRes, accessoriesRes, licensesRes] = await Promise.all([
-        fetch(`${API_URL}/devices?status=assigned`),
-        fetch(`${API_URL}/employees`),
-        fetch(`${API_URL}/accessories`),
+        fetch(`${API_URL}/devices?status=assigned`, { headers: authHeaders }),
+        fetch(`${API_URL}/employees`, { headers: authHeaders }),
+        fetch(`${API_URL}/accessories`, { headers: authHeaders }),
         fetch(`${API_URL}/licenses`, { headers: authHeaders })
       ]);
       
@@ -53,12 +53,12 @@ export default function DeviceAssignments() {
       const licensesData = licensesRes.ok ? await licensesRes.json() : [];
       
       // Fetch available devices separately
-      const availableRes = await fetch(`${API_URL}/devices?status=available`);
+      const availableRes = await fetch(`${API_URL}/devices?status=available`, { headers: authHeaders });
       const availableData = await availableRes.json();
       
-      setDevices([...devicesData, ...availableData]);
-      setEmployees(employeesData);
-      setAccessories(accessoriesData);
+      setDevices([...(Array.isArray(devicesData) ? devicesData : []), ...(Array.isArray(availableData) ? availableData : [])]);
+      setEmployees(Array.isArray(employeesData) ? employeesData : []);
+      setAccessories(Array.isArray(accessoriesData) ? accessoriesData : []);
       setAvailableLicenses(Array.isArray(licensesData) ? licensesData.filter(l => Number(l.available_count) > 0) : []);
     } catch (error) {
       console.error('Error:', error);

@@ -63,10 +63,10 @@ export default function AccessoryStock() {
   const fetchData = async () => {
     try {
       const [stockRes, employeesRes, assignmentsRes, summaryRes] = await Promise.all([
-        fetch(`${API_URL}/accessory-stock/stock`),
-        fetch(`${API_URL}/employees`),
-        fetch(`${API_URL}/accessory-stock/assignments?status=active`),
-        fetch(`${API_URL}/accessory-stock/stock/summary`)
+        fetch(`\${API_URL}/accessory-stock/stock`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } }),
+        fetch(`\${API_URL}/employees`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } }),
+        fetch(`\${API_URL}/accessory-stock/assignments?status=active`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } }),
+        fetch(`\${API_URL}/accessory-stock/stock/summary`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } })
       ]);
       
       setAccessories(await stockRes.json());

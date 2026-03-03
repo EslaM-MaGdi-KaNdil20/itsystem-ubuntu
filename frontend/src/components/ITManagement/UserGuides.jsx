@@ -60,7 +60,7 @@ export default function UserGuides() {
       if (filterCategory) params.append('category', filterCategory);
       if (searchTerm) params.append('search', searchTerm);
       
-      const res = await fetch(`${API_URL}/guides?${params.toString()}`);
+      const res = await fetch(`\${API_URL}/guides?${params.toString()}`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
       const data = await res.json();
       setGuides(data);
     } catch (error) {
@@ -73,7 +73,7 @@ export default function UserGuides() {
 
   const fetchStats = async () => {
     try {
-      const res = await fetch(`${API_URL}/guides/stats`);
+      const res = await fetch(`\${API_URL}/guides/stats`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
       const data = await res.json();
       setStats(data);
     } catch (error) {
@@ -178,7 +178,7 @@ export default function UserGuides() {
     try {
       toast.loading(t('userGuides.pdfLoading'), { id: 'pdf-export' });
       
-      const response = await fetch(`${API_URL}/guides/${guideId}/pdf`);
+      const response = await fetch(`\${API_URL}/guides/${guideId}/pdf`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
       
       if (!response.ok) {
         throw new Error(t('userGuides.pdfFailed'));

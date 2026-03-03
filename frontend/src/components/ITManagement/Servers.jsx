@@ -23,7 +23,7 @@ const Servers = () => {
   const fetchServers = async () => {
     try {
       const params = filterStatus ? `?status=${filterStatus}` : '';
-      const response = await fetch(`${API_URL}/servers${params}`);
+      const response = await fetch(`\${API_URL}/servers${params}`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
       const data = await response.json();
       setServers(data);
     } catch (error) {
@@ -33,7 +33,7 @@ const Servers = () => {
 
   const fetchStats = async () => {
     try {
-      const response = await fetch(`${API_URL}/servers/stats`);
+      const response = await fetch(`\${API_URL}/servers/stats`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
       setStats(await response.json());
     } catch (error) { console.error(error); }
   };

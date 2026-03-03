@@ -98,8 +98,9 @@ const EmailAccounts = () => {
 
   const fetchEmployees = async () => {
     try {
-      const response = await fetch(`${API_URL}/employees`);
-      setEmployees(await response.json());
+      const response = await authFetch(`${API_URL}/employees`);
+      const empData = await response.json();
+      setEmployees(Array.isArray(empData) ? empData : []);
     } catch (error) { console.error(error); }
   };
 
@@ -136,7 +137,7 @@ const EmailAccounts = () => {
   const handleDelete = async (id) => {
     if (!confirm(t('emailAccounts.deleteConfirm'))) return;
     try {
-      await fetch(`${API_URL}/email-accounts/${id}`, { method: 'DELETE' });
+      await authFetch(`${API_URL}/email-accounts/${id}`, { method: 'DELETE' });
       toast.success(t('emailAccounts.deleteSuccess')); fetchEmails(); fetchStats(); fetchHostingStats();
     } catch (error) { toast.error(t('emailAccounts.deleteError')); }
   };

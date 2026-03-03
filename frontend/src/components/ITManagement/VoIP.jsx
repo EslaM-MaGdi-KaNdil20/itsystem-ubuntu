@@ -54,7 +54,7 @@ const VoIP = () => {
 
   const fetchEmployees = async () => {
     try {
-      const response = await fetch(`${API_URL}/employees`);
+      const response = await authFetch(`${API_URL}/employees`);
       if (response.ok) setEmployees(await response.json());
     } catch (error) { console.error(error); }
   };
