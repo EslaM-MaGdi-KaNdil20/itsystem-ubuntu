@@ -22,6 +22,7 @@ import Servers from './components/ITManagement/Servers';
 import NetworkIPs from './components/ITManagement/NetworkIPs';
 import EmailAccounts from './components/ITManagement/EmailAccounts';
 import UserGuides from './components/ITManagement/UserGuides';
+import ProxmoxMonitor from './components/ITManagement/ProxmoxMonitor';
 import Settings from './components/Settings';
 import EmailBroadcast from './components/EmailBroadcast';
 import Licenses from './components/Licenses';
@@ -67,6 +68,7 @@ function App() {
         <Route path="/it/network-ips" element={<Layout><NetworkIPs /></Layout>} />
         <Route path="/it/email-accounts" element={<Layout><EmailAccounts /></Layout>} />
         <Route path="/it/user-guides" element={<Layout><UserGuides /></Layout>} />
+        <Route path="/it/proxmox" element={<Layout><ProxmoxMonitor /></Layout>} />
         <Route path="/email-broadcast" element={<Layout><EmailBroadcast /></Layout>} />
         <Route path="/licenses" element={<Layout><Licenses /></Layout>} />
         <Route path="/settings" element={<Layout><Settings /></Layout>} />

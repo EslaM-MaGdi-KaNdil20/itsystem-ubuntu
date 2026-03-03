@@ -1,0 +1,256 @@
+const pool = require('../config/database');
+const ProxmoxService = require('../services/proxmoxService');
+
+async function getActiveConfig() {
+  var result = await pool.query('SELECT * FROM proxmox_config WHERE is_active = true ORDER BY id LIMIT 1');
+  return result.rows[0] || null;
+}
+
+function getProxmoxInstance(config) {
+  return new ProxmoxService(config);
+}
+
+exports.getConfig = async (req, res) => {
+  try {
+    var result = await pool.query('SELECT id, label, host, port, token_id, node_name, verify_ssl, is_active, created_at FROM proxmox_config ORDER BY id');
+    res.json(result.rows);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.saveConfig = async (req, res) => {
+  try {
+    var b = req.body;
+    if (!b.host || !b.token_id || !b.token_secret) return res.status(400).json({ error: 'Host, Token ID and Token Secret are required' });
+    await pool.query('UPDATE proxmox_config SET is_active = false');
+    var result = await pool.query(
+      'INSERT INTO proxmox_config (label, host, port, token_id, token_secret, node_name, verify_ssl, is_active, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7, true, $8) RETURNING id',
+      [b.label || 'Proxmox Server', b.host, b.port || 8006, b.token_id, b.token_secret, b.node_name || null, b.verify_ssl || false, req.user.id]
+    );
+    res.json({ success: true, id: result.rows[0].id });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.updateConfig = async (req, res) => {
+  try {
+    var id = req.params.id;
+    var b = req.body;
+    var fields = [];
+    var values = [];
+    var idx = 1;
+
+    if (b.label !== undefined) { fields.push('label = $' + idx++); values.push(b.label); }
+    if (b.host) { fields.push('host = $' + idx++); values.push(b.host); }
+    if (b.port) { fields.push('port = $' + idx++); values.push(b.port); }
+    if (b.token_id) { fields.push('token_id = $' + idx++); values.push(b.token_id); }
+    if (b.token_secret) { fields.push('token_secret = $' + idx++); values.push(b.token_secret); }
+    if (b.node_name !== undefined) { fields.push('node_name = $' + idx++); values.push(b.node_name || null); }
+    if (b.verify_ssl !== undefined) { fields.push('verify_ssl = $' + idx++); values.push(b.verify_ssl); }
+    fields.push('updated_at = NOW()');
+
+    values.push(id);
+    await pool.query('UPDATE proxmox_config SET ' + fields.join(', ') + ' WHERE id = $' + idx, values);
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.deleteConfig = async (req, res) => {
+  try {
+    await pool.query('DELETE FROM proxmox_config WHERE id = $1', [req.params.id]);
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.testConnection = async (req, res) => {
+  try {
+    var b = req.body;
+    var svc = new ProxmoxService({ host: b.host, port: b.port, token_id: b.token_id, token_secret: b.token_secret, verify_ssl: b.verify_ssl });
+    var result = await svc.testConnection();
+    res.json(result);
+  } catch (error) {
+    res.json({ success: false, error: error.message });
+  }
+};
+
+exports.getDashboard = async (req, res) => {
+  try {
+    var config = await getActiveConfig();
+    if (!config) return res.status(404).json({ error: 'No active Proxmox configuration found' });
+    var svc = getProxmoxInstance(config);
+    var data = await svc.getDashboardData(req.query.node);
+    res.json(data);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.getNodes = async (req, res) => {
+  try {
+    var config = await getActiveConfig();
+    if (!config) return res.status(404).json({ error: 'No active Proxmox configuration found' });
+    var svc = getProxmoxInstance(config);
+    var nodes = await svc.getNodes();
+    res.json(nodes);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.getVMs = async (req, res) => {
+  try {
+    var config = await getActiveConfig();
+    if (!config) return res.status(404).json({ error: 'No active Proxmox configuration found' });
+    var svc = getProxmoxInstance(config);
+    var node = req.query.node || config.node_name;
+    var nodes = await svc.getNodes();
+    var targetNode = node || nodes[0].node;
+    var vms = await svc.getVMs(targetNode);
+    res.json(vms);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.vmAction = async (req, res) => {
+  try {
+    var config = await getActiveConfig();
+    if (!config) return res.status(404).json({ error: 'No active Proxmox configuration found' });
+    var svc = getProxmoxInstance(config);
+    var vmid = req.params.vmid;
+    var action = req.params.action;
+    var node = req.body.node || config.node_name;
+    var nodes = await svc.getNodes();
+    var targetNode = node || nodes[0].node;
+    var result = await svc.vmAction(targetNode, vmid, action);
+    res.json({ success: true, data: result });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.getContainers = async (req, res) => {
+  try {
+    var config = await getActiveConfig();
+    if (!config) return res.status(404).json({ error: 'No active Proxmox configuration found' });
+    var svc = getProxmoxInstance(config);
+    var node = req.query.node || config.node_name;
+    var nodes = await svc.getNodes();
+    var targetNode = node || nodes[0].node;
+    var containers = await svc.getContainers(targetNode);
+    res.json(containers);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.containerAction = async (req, res) => {
+  try {
+    var config = await getActiveConfig();
+    if (!config) return res.status(404).json({ error: 'No active Proxmox configuration found' });
+    var svc = getProxmoxInstance(config);
+    var vmid = req.params.vmid;
+    var action = req.params.action;
+    var node = req.body.node || config.node_name;
+    var nodes = await svc.getNodes();
+    var targetNode = node || nodes[0].node;
+    var result = await svc.containerAction(targetNode, vmid, action);
+    res.json({ success: true, data: result });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.getStorage = async (req, res) => {
+  try {
+    var config = await getActiveConfig();
+    if (!config) return res.status(404).json({ error: 'No active Proxmox configuration found' });
+    var svc = getProxmoxInstance(config);
+    var node = req.query.node || config.node_name;
+    var nodes = await svc.getNodes();
+    var targetNode = node || nodes[0].node;
+    var storage = await svc.getStorage(targetNode);
+    res.json(storage);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.getBackups = async (req, res) => {
+  try {
+    var config = await getActiveConfig();
+    if (!config) return res.status(404).json({ error: 'No active Proxmox configuration found' });
+    var svc = getProxmoxInstance(config);
+    var node = req.query.node || config.node_name;
+    var nodes = await svc.getNodes();
+    var targetNode = node || nodes[0].node;
+
+    var storages = await svc.getStorage(targetNode);
+    var backupStorages = (storages || []).filter(function(s) { return s.content && s.content.includes('backup'); });
+
+    var allBackups = [];
+    for (var i = 0; i < backupStorages.length; i++) {
+      var bk = await svc.getBackups(targetNode, backupStorages[i].storage);
+      allBackups = allBackups.concat(bk);
+    }
+    res.json(allBackups);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.getTasks = async (req, res) => {
+  try {
+    var config = await getActiveConfig();
+    if (!config) return res.status(404).json({ error: 'No active Proxmox configuration found' });
+    var svc = getProxmoxInstance(config);
+    var node = req.query.node || config.node_name;
+    var nodes = await svc.getNodes();
+    var targetNode = node || nodes[0].node;
+    var tasks = await svc.getTasks(targetNode);
+    res.json(tasks);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.getResources = async (req, res) => {
+  try {
+    var config = await getActiveConfig();
+    if (!config) return res.status(404).json({ error: 'No active Proxmox configuration found' });
+    var svc = getProxmoxInstance(config);
+    var resources = await svc.getClusterResources(req.query.type);
+    res.json(resources);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.getAlerts = async (req, res) => {
+  try {
+    var config = await getActiveConfig();
+    if (!config) return res.json([]);
+    var result = await pool.query(
+      'SELECT * FROM proxmox_alerts WHERE config_id = $1 ORDER BY created_at DESC LIMIT 50',
+      [config.id]
+    );
+    res.json(result.rows);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.markAlertRead = async (req, res) => {
+  try {
+    await pool.query('UPDATE proxmox_alerts SET is_read = true WHERE id = $1', [req.params.id]);
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};

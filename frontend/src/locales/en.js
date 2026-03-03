@@ -41,6 +41,7 @@ const en = {
     ad_computers: 'AD Computers',
     attendance: 'Attendance',
     voip: 'VoIP System',
+    proxmox: 'Proxmox Monitor',
     submit_ticket: 'Submit Ticket',
     profile: 'Profile',
     my_activity: 'My Activity',

@@ -41,6 +41,7 @@ const ar = {
     ad_computers: 'أجهزة الكمبيوتر',
     attendance: 'الحضور والانصراف',
     voip: 'نظام الهاتف',
+    proxmox: 'مراقبة Proxmox',
     submit_ticket: 'طلب دعم',
     profile: 'الملف الشخصي',
     my_activity: 'سجل نشاطاتي',

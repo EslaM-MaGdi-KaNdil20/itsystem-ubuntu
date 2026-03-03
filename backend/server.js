@@ -51,6 +51,7 @@ const agentRoutes = require('./routes/agent');
 const attendanceRoutes = require('./routes/attendance');
 const hostingRoutes = require('./routes/hosting');
 const voipRoutes = require('./routes/voip');
+const proxmoxRoutes = require('./routes/proxmox');
 const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 const { startHostingAutoSync } = require('./services/hostingSyncService');
 
@@ -125,6 +126,7 @@ app.use('/api/agent', agentRoutes);
 app.use('/api/attendance', attendanceRoutes);
 app.use('/api/hosting', hostingRoutes);
 app.use('/api/voip', voipRoutes);
+app.use('/api/proxmox', proxmoxRoutes);
 
 // Serve uploaded files
 app.use('/uploads', express.static('uploads'));
@@ -157,6 +159,8 @@ async function startServer() {
     await initHosting();
     const initVoIP = require('./config/initVoIP');
     await initVoIP();
+    const initProxmox = require('./config/initProxmox');
+    await initProxmox();
     const { checkAndCreateTasks } = require('./controllers/maintenanceSchedulesController');
     await checkAndCreateTasks();
     // Initialize accessories tables
