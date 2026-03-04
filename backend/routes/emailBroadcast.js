@@ -1,11 +1,14 @@
 const express = require('express');
 const router = express.Router();
 const ctrl = require('../controllers/emailBroadcastController');
-const { requireAuth } = require('../middleware/auth');
+const { requireAuth, requirePermission } = require('../middleware/auth');
 
-router.get('/recipients', requireAuth, ctrl.getRecipients);
-router.get('/departments', requireAuth, ctrl.getDepartments);
-router.get('/history', requireAuth, ctrl.getHistory);
-router.post('/send', requireAuth, ctrl.sendBroadcast);
+router.use(requireAuth);
+router.use(requirePermission('email_broadcast'));
+
+router.get('/recipients', ctrl.getRecipients);
+router.get('/departments', ctrl.getDepartments);
+router.get('/history', ctrl.getHistory);
+router.post('/send', ctrl.sendBroadcast);
 
 module.exports = router;

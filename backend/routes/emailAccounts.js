@@ -1,17 +1,20 @@
 const express = require('express');
 const router = express.Router();
 const emailAccountsController = require('../controllers/emailAccountsController');
-const { requireAuth } = require('../middleware/auth');
+const { requireAuth, requirePermission } = require('../middleware/auth');
 
-router.get('/stats', requireAuth, emailAccountsController.getEmailStats);
-router.get('/departments', requireAuth, emailAccountsController.getDepartments);
-router.post('/auto-link', requireAuth, emailAccountsController.autoLinkAll);
-router.put('/:id/link', requireAuth, emailAccountsController.linkEmployee);
-router.delete('/:id/link', requireAuth, emailAccountsController.unlinkEmployee);
-router.get('/:id', requireAuth, emailAccountsController.getEmailAccountById);
-router.get('/', requireAuth, emailAccountsController.getAllEmailAccounts);
-router.post('/', requireAuth, emailAccountsController.createEmailAccount);
-router.put('/:id', requireAuth, emailAccountsController.updateEmailAccount);
-router.delete('/:id', requireAuth, emailAccountsController.deleteEmailAccount);
+router.use(requireAuth);
+router.use(requirePermission('it_email_accounts_view'));
+
+router.get('/stats', emailAccountsController.getEmailStats);
+router.get('/departments', emailAccountsController.getDepartments);
+router.post('/auto-link', requirePermission('it_email_accounts_manage'), emailAccountsController.autoLinkAll);
+router.put('/:id/link', requirePermission('it_email_accounts_manage'), emailAccountsController.linkEmployee);
+router.delete('/:id/link', requirePermission('it_email_accounts_manage'), emailAccountsController.unlinkEmployee);
+router.get('/:id', emailAccountsController.getEmailAccountById);
+router.get('/', emailAccountsController.getAllEmailAccounts);
+router.post('/', requirePermission('it_email_accounts_manage'), emailAccountsController.createEmailAccount);
+router.put('/:id', requirePermission('it_email_accounts_manage'), emailAccountsController.updateEmailAccount);
+router.delete('/:id', requirePermission('it_email_accounts_manage'), emailAccountsController.deleteEmailAccount);
 
 module.exports = router;

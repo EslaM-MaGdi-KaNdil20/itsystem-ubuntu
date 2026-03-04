@@ -5,8 +5,12 @@ const {
   getStockMovements,
   getInventorySummary
 } = require('../controllers/inventoryController');
+const { requireAuth, requirePermission } = require('../middleware/auth');
 
-router.post('/movement', addStockMovement);
+router.use(requireAuth);
+router.use(requirePermission('products_view'));
+
+router.post('/movement', requirePermission('products_manage'), addStockMovement);
 router.get('/movements', getStockMovements);
 router.get('/summary', getInventorySummary);
 

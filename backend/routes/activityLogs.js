@@ -6,10 +6,11 @@ const {
   getRecentActivities,
   clearOldLogs
 } = require('../controllers/activityLogController');
-const { requireAuth } = require('../middleware/auth');
+const { requireAuth, requirePermission } = require('../middleware/auth');
 
-// Apply authentication to all routes
+// Apply authentication and permission to all routes
 router.use(requireAuth);
+router.use(requirePermission('activity_logs'));
 
 // Get all activity logs with pagination and filters
 router.get('/', getActivityLogs);

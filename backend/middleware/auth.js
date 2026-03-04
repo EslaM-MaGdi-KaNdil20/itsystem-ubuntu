@@ -48,4 +48,19 @@ const requireAuth = (req, res, next) => {
   });
 };
 
-module.exports = { authenticateToken, requireAuth };
+/**
+ * requirePermission(key)
+ * Middleware factory — checks that req.user has the given permission key.
+ * super_admin always passes. Users with empty permissions object pass (backward compat).
+ */
+const requirePermission = (key) => (req, res, next) => {
+  if (!req.user) return res.status(401).json({ error: 'Authentication required', code: 'NO_TOKEN' });
+  if (req.user.role === 'super_admin') return next();
+  const perms = req.user.permissions;
+  // Backward compat: if no permissions defined yet, grant access
+  if (!perms || Object.keys(perms).length === 0) return next();
+  if (perms[key] === true) return next();
+  return res.status(403).json({ error: 'Access denied — insufficient permissions', code: 'NO_PERMISSION', required: key });
+};
+
+module.exports = { authenticateToken, requireAuth, requirePermission };

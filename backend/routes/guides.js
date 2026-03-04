@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const guidesController = require('../controllers/guidesController');
 const { generateGuidePDF } = require('../controllers/guidesPdfController');
+const { requireAuth, requirePermission } = require('../middleware/auth');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
@@ -39,6 +40,9 @@ const upload = multer({
   }
 });
 
+router.use(requireAuth);
+router.use(requirePermission('it_user_guides_view'));
+
 // Stats
 router.get('/stats', guidesController.getStats);
 
@@ -48,17 +52,17 @@ router.get('/:id/pdf', generateGuidePDF);
 // Guides CRUD
 router.get('/', guidesController.getAll);
 router.get('/:id', guidesController.getById);
-router.post('/', guidesController.create);
-router.put('/:id', guidesController.update);
-router.delete('/:id', guidesController.delete);
+router.post('/', requirePermission('it_user_guides_manage'), guidesController.create);
+router.put('/:id', requirePermission('it_user_guides_manage'), guidesController.update);
+router.delete('/:id', requirePermission('it_user_guides_manage'), guidesController.delete);
 
 // Steps
-router.post('/steps', guidesController.addStep);
-router.put('/steps/:id', guidesController.updateStep);
-router.delete('/steps/:id', guidesController.deleteStep);
+router.post('/steps', requirePermission('it_user_guides_manage'), guidesController.addStep);
+router.put('/steps/:id', requirePermission('it_user_guides_manage'), guidesController.updateStep);
+router.delete('/steps/:id', requirePermission('it_user_guides_manage'), guidesController.deleteStep);
 
 // Image upload
-router.post('/upload', upload.single('image'), (req, res) => {
+router.post('/upload', requirePermission('it_user_guides_manage'), upload.single('image'), (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'لم يتم رفع أي صورة' });
