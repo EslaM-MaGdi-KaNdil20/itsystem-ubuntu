@@ -233,8 +233,7 @@ exports.testConnection = async (req, res) => {
   } catch (error) {
     console.error('UCM connection test failed:', error);
     const isLockout = error.message.toLowerCase().includes('locked');
-    // Update sync status
-    await pool.query(`UPDATE voip_config SET last_sync_status = 'error', last_sync_message = $1, updated_at = NOW() WHERE id = 1`, [error.message]).catch(() => {});
+    // Do NOT update DB status on test failure — only actual sync updates the saved status
     res.status(isLockout ? 429 : 400).json({ error: error.message, lockout: isLockout });
   }
 };
