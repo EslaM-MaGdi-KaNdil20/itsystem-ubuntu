@@ -247,7 +247,7 @@ const VoIP = () => {
       )}
 
       {/* UCM Lockout Warning Banner */}
-      {stats?.last_sync_status === 'error' && stats?.last_sync_message?.includes('محظور') && (
+      {stats?.last_sync_status === 'error' && stats?.last_sync_message?.toLowerCase().includes('lock') && (
         <div className="mb-4 p-4 rounded-lg bg-red-50 border border-red-300 flex flex-wrap items-start gap-3">
           <div className="text-red-600 text-xl">🔒</div>
           <div className="flex-1">

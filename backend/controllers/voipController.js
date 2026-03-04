@@ -46,18 +46,18 @@ function callUcmApi(config, params) {
           const parsed = JSON.parse(data);
           resolve(parsed);
         } catch (e) {
-          reject(new Error('استجابة غير صالحة من PBX: ' + data.substring(0, 200)));
+          reject(new Error('Invalid response from PBX: ' + data.substring(0, 200)));
         }
       });
     });
 
     req.on('error', (err) => {
       if (err.code === 'ECONNREFUSED') {
-        reject(new Error('لا يمكن الاتصال بالـ PBX - تأكد من العنوان والبورت'));
+        reject(new Error('Cannot connect to PBX - check address and port'));
       } else if (err.code === 'ENOTFOUND') {
-        reject(new Error('لم يتم العثور على الـ PBX - تأكد من العنوان'));
+        reject(new Error('PBX not found - check the address'));
       } else if (err.code === 'ETIMEDOUT' || err.code === 'ESOCKETTIMEDOUT') {
-        reject(new Error('انتهت مهلة الاتصال'));
+        reject(new Error('Connection timed out'));
       } else {
         reject(err);
       }
@@ -65,7 +65,7 @@ function callUcmApi(config, params) {
 
     req.setTimeout(30000, () => {
       req.destroy();
-      reject(new Error('انتهت مهلة الاتصال بالـ PBX'));
+      reject(new Error('Connection to PBX timed out'));
     });
 
     req.end();
@@ -77,7 +77,7 @@ async function ucmLogin(config) {
   // Check cooldown to prevent extending UCM lockout
   if (ucmLockoutUntil && Date.now() < ucmLockoutUntil) {
     const remainSec = Math.ceil((ucmLockoutUntil - Date.now()) / 1000);
-    throw new Error(`الحساب محظور مؤقتاً - انتظر ${remainSec} ثانية قبل المحاولة مرة أخرى. أو ادخل على واجهة الـ UCM وامسح الحظر من Security Settings`);
+    throw new Error(`Account temporarily locked - wait ${remainSec} seconds before retrying. Or log in to the UCM interface and clear the block from Security Settings`);
   }
 
   // Reset cookie for fresh session
@@ -90,7 +90,7 @@ async function ucmLogin(config) {
   });
 
   if (challengeResp.status !== 0 || !challengeResp.response?.challenge) {
-    throw new Error('فشل في الحصول على challenge من الـ PBX (status: ' + challengeResp.status + ')');
+    throw new Error('Failed to get challenge from PBX (status: ' + challengeResp.status + ')');
   }
 
   const challenge = challengeResp.response.challenge;
@@ -112,12 +112,12 @@ async function ucmLogin(config) {
     if (loginResp.status === -121) {
       // Set 5-minute cooldown to prevent extending the lockout
       ucmLockoutUntil = Date.now() + 5 * 60 * 1000;
-      throw new Error('الحساب محظور مؤقتاً من الـ UCM بسبب محاولات دخول كتير. انتظر 5 دقائق أو ادخل على واجهة الـ UCM → Security Settings وامسح الحظر عن IP السيرفر (10.1.0.103)');
+      throw new Error('Account temporarily locked by UCM due to too many failed attempts. Wait 5 minutes or log in to the UCM interface → Security Settings and clear the block for server IP (10.1.0.103)');
     }
     if (loginResp.status === -37) {
-      throw new Error('كلمة المرور غير صحيحة - تأكد من كلمة سر الـ admin في إعدادات الـ UCM');
+      throw new Error('Incorrect password - check the admin password in UCM settings');
     }
-    throw new Error('فشل تسجيل الدخول (status: ' + loginResp.status + ')');
+    throw new Error('Login failed (status: ' + loginResp.status + ')');
   }
 
   // Login succeeded - clear any lockout timer
@@ -165,10 +165,10 @@ exports.resetLockout = async (req, res) => {
   ucmCookie = null;
   // Also clear DB lockout status
   await pool.query(
-    `UPDATE voip_config SET last_sync_status = 'idle', last_sync_message = 'تم مسح حالة الـ Lockout - جاهز للاتصال', updated_at = NOW() WHERE id = 1`
+    `UPDATE voip_config SET last_sync_status = 'idle', last_sync_message = 'Lockout cleared - ready to connect', updated_at = NOW() WHERE id = 1`
   ).catch(() => {});
   console.log('🔓 VoIP lockout cleared manually');
-  res.json({ message: 'تم مسح الـ Lockout بنجاح، يمكنك المحاولة مرة أخرى' });
+  res.json({ message: 'Lockout cleared successfully. You can try connecting again.' });
 };
 
 // ───────────── Save Config ─────────────
@@ -208,7 +208,7 @@ exports.saveConfig = async (req, res) => {
       `, [pbx_type || 'grandstream', server_url, port || 8089, username, finalPassword, use_ssl !== false, auto_sync_enabled || false, sync_interval_minutes || 60]);
     }
 
-    res.json({ message: 'تم حفظ الإعدادات بنجاح' });
+    res.json({ message: 'Settings saved successfully' });
   } catch (error) {
     console.error('Error saving VoIP config:', error);
     res.status(500).json({ error: 'حدث خطأ في حفظ الإعدادات' });
@@ -231,18 +231,18 @@ exports.testConnection = async (req, res) => {
     }
 
     if (!config.server_url || !config.username || !config.password) {
-      return res.status(400).json({ error: 'بيانات الاتصال غير مكتملة' });
+      return res.status(400).json({ error: 'Connection details are incomplete' });
     }
 
     const loginResult = await ucmLogin(config);
     await ucmLogout(config);
 
     // Update sync status on success
-    await pool.query(`UPDATE voip_config SET last_sync_status = 'connected', last_sync_message = 'تم الاتصال بنجاح', updated_at = NOW() WHERE id = 1`);
+    await pool.query(`UPDATE voip_config SET last_sync_status = 'connected', last_sync_message = 'Connected successfully', updated_at = NOW() WHERE id = 1`);
 
     res.json({
       success: true,
-      message: 'تم الاتصال بالـ PBX بنجاح!'
+      message: 'Connected to PBX successfully!'
     });
   } catch (error) {
     console.error('UCM connection test failed:', error);
@@ -258,12 +258,12 @@ exports.syncExtensions = async (req, res) => {
   try {
     const configResult = await pool.query('SELECT * FROM voip_config WHERE id = 1');
     if (configResult.rows.length === 0) {
-      return res.status(400).json({ error: 'لم يتم تكوين إعدادات الـ PBX' });
+      return res.status(400).json({ error: 'PBX settings not configured' });
     }
 
     const config = configResult.rows[0];
     if (!config.server_url || !config.password) {
-      return res.status(400).json({ error: 'إعدادات الـ PBX غير مكتملة' });
+      return res.status(400).json({ error: 'PBX settings are incomplete' });
     }
 
     console.log(`\n📞 Syncing extensions from Grandstream UCM: ${config.server_url}`);
@@ -386,8 +386,7 @@ exports.syncExtensions = async (req, res) => {
     }
 
     const totalSynced = newCount + updatedCount;
-    const message = `تم مزامنة ${totalSynced} إكستنشن (${newCount} جديد، ${updatedCount} محدث${errorCount > 0 ? `، ${errorCount} أخطاء` : ''})`;
-
+    const message = `Synced ${totalSynced} extension(s) (${newCount} new, ${updatedCount} updated${errorCount > 0 ? `, ${errorCount} errors` : ''})`;
     // Update config
     await pool.query(`
       UPDATE voip_config SET
@@ -485,7 +484,7 @@ exports.linkExtension = async (req, res) => {
       [employee_id || null, id]
     );
 
-    res.json({ message: employee_id ? 'تم ربط الإكستنشن بالموظف' : 'تم فك ربط الإكستنشن' });
+    res.json({ message: employee_id ? 'Extension linked to employee' : 'Extension unlinked' });
   } catch (error) {
     console.error('Error linking extension:', error);
     res.status(500).json({ error: 'حدث خطأ' });
@@ -540,7 +539,7 @@ exports.deleteExtension = async (req, res) => {
   try {
     const { id } = req.params;
     await pool.query('DELETE FROM voip_extensions WHERE id = $1', [id]);
-    res.json({ message: 'تم حذف الإكستنشن' });
+    res.json({ message: 'Extension deleted' });
   } catch (error) {
     console.error('Error deleting extension:', error);
     res.status(500).json({ error: 'حدث خطأ في الحذف' });
