@@ -24,7 +24,18 @@ router.get('/fetch', requirePermission('ad_manage'), adComputersController.fetch
 router.get('/collector-script', adComputersController.getCollectorScript);
 router.get('/gpo-script', adComputersController.getGPOScript);
 router.post('/import-specs', agentOrUserAuth, adComputersController.importSpecs);
-router.get('/:name', adComputersController.getComputerDetails);
+
+// Alert settings
+router.get('/alert-settings',    requireAuth, adComputersController.getAlertSettings);
+router.put('/alert-settings',    requireAuth, adComputersController.updateAlertSettings);
+
+// Error management
+router.post('/report-error',          agentOrUserAuth, adComputersController.reportError);
+router.get('/errors',                 requireAuth,     adComputersController.getErrors);
+router.patch('/errors/:id/resolve',   requireAuth,     adComputersController.resolveError);
+router.delete('/errors/:id',          requireAuth,     adComputersController.deleteError);
+
+router.get('/:name', requireAuth, adComputersController.getComputerDetails);
 router.post('/assign', requirePermission('ad_manage'), adComputersController.assignEmployee);
 
 module.exports = router;

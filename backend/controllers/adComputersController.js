@@ -727,6 +727,37 @@ exports.importSpecs = async (req, res) => {
       
       if (result.rowCount > 0) {
         updated++;
+
+        // ── Auto-detect low disk from agent specs ──────────
+        if (comp.disk_free_gb != null) {
+          try {
+            const settingsRes = await pool.query('SELECT notify_low_disk, low_disk_threshold_gb, email_alerts_enabled, email_recipients, system_notifications, notify_agent_errors FROM ad_alert_settings WHERE id = 1');
+            const s = settingsRes.rows[0];
+            if (s && s.notify_low_disk && parseFloat(comp.disk_free_gb) < parseFloat(s.low_disk_threshold_gb || 10)) {
+              const dup = await pool.query(`SELECT 1 FROM ad_computer_errors WHERE computer_name=$1 AND error_type='low_disk' AND is_resolved=false AND created_at > NOW()-INTERVAL '12 hours'`, [comp.name]);
+              if (!dup.rows.length) {
+                const pct = comp.disk_size_gb ? Math.round((comp.disk_free_gb / comp.disk_size_gb) * 100) : null;
+                const sev = parseFloat(comp.disk_free_gb) < 5 ? 'critical' : 'warning';
+                const title  = `مساحة القرص منخفضة — متبقي ${parseFloat(comp.disk_free_gb).toFixed(1)} GB${pct !== null ? ` (${pct}%)` : ''}`;
+                const details = `الجهاز: ${comp.name}\nالمساحة الحرة: ${parseFloat(comp.disk_free_gb).toFixed(2)} GB\nالمساحة الكلية: ${parseFloat(comp.disk_size_gb || 0).toFixed(2)} GB`;
+                const ins = await pool.query(`INSERT INTO ad_computer_errors(computer_name,error_type,severity,title,details) VALUES($1,'low_disk',$2,$3,$4) RETURNING *`, [comp.name, sev, title, details]);
+                const newErr = ins.rows[0];
+                if (s.system_notifications !== false) {
+                  const icon = sev === 'critical' ? '🔴' : '🟠';
+                  await pool.query(`INSERT INTO notifications(type,title,message,link,ref_id) VALUES($1,$2,$3,$4,$5)`,
+                    ['ad_computer_error', `${icon} مساحة قرص منخفضة: ${comp.name}`, `${title}`, '/active-directory', newErr.id]);
+                  await pool.query(`UPDATE ad_computer_errors SET notification_sent=true WHERE id=$1`, [newErr.id]);
+                }
+                if (s.email_alerts_enabled !== false) {
+                  const { sendADComputerErrorAlert: sendAlert } = require('../services/emailService');
+                  sendAlert(newErr, s.email_recipients).then(() =>
+                    pool.query(`UPDATE ad_computer_errors SET email_sent=true WHERE id=$1`, [newErr.id])
+                  ).catch(e => console.error('Low disk email (importSpecs):', e.message));
+                }
+              }
+            }
+          } catch (alertErr) { console.error('Alert check error:', alertErr.message); }
+        }
       } else {
         notFound++;
         notFoundNames.push(comp.name);
@@ -890,5 +921,345 @@ echo IT Agent installed successfully
     res.send(script);
   } catch (error) {
     res.status(500).json({ error: 'Error generating script' });
+  }
+};
+
+// ══════════════════════════════════════════════════════════
+//  AD ALERT SETTINGS
+// ══════════════════════════════════════════════════════════
+
+exports.getAlertSettings = async (req, res) => {
+  try {
+    const result = await pool.query('SELECT * FROM ad_alert_settings WHERE id = 1');
+    res.json(result.rows[0] || {});
+  } catch (error) {
+    console.error('Error fetching AD alert settings:', error);
+    res.status(500).json({ error: 'حدث خطأ في جلب الإعدادات' });
+  }
+};
+
+exports.updateAlertSettings = async (req, res) => {
+  try {
+    const {
+      email_alerts_enabled,
+      email_recipients,
+      system_notifications,
+      notify_offline_computers,
+      offline_days_threshold,
+      notify_low_disk,
+      low_disk_threshold_gb,
+      notify_agent_errors,
+      notify_disabled_accounts,
+      check_interval_minutes
+    } = req.body;
+
+    const result = await pool.query(`
+      UPDATE ad_alert_settings SET
+        email_alerts_enabled     = COALESCE($1,  email_alerts_enabled),
+        email_recipients         = COALESCE($2,  email_recipients),
+        system_notifications     = COALESCE($3,  system_notifications),
+        notify_offline_computers = COALESCE($4,  notify_offline_computers),
+        offline_days_threshold   = COALESCE($5,  offline_days_threshold),
+        notify_low_disk          = COALESCE($6,  notify_low_disk),
+        low_disk_threshold_gb    = COALESCE($7,  low_disk_threshold_gb),
+        notify_agent_errors      = COALESCE($8,  notify_agent_errors),
+        notify_disabled_accounts = COALESCE($9,  notify_disabled_accounts),
+        check_interval_minutes   = COALESCE($10, check_interval_minutes),
+        updated_at               = NOW()
+      WHERE id = 1
+      RETURNING *
+    `, [
+      email_alerts_enabled    ?? null,
+      email_recipients        ?? null,
+      system_notifications    ?? null,
+      notify_offline_computers ?? null,
+      offline_days_threshold  ?? null,
+      notify_low_disk         ?? null,
+      low_disk_threshold_gb   ?? null,
+      notify_agent_errors     ?? null,
+      notify_disabled_accounts ?? null,
+      check_interval_minutes  ?? null
+    ]);
+
+    res.json({ message: 'تم حفظ الإعدادات', settings: result.rows[0] });
+  } catch (error) {
+    console.error('Error updating AD alert settings:', error);
+    res.status(500).json({ error: 'حدث خطأ في حفظ الإعدادات' });
+  }
+};
+
+// ══════════════════════════════════════════════════════════
+//  AD COMPUTER ERRORS — Report / List / Resolve / Delete
+// ══════════════════════════════════════════════════════════
+
+const { sendADComputerErrorAlert } = require('../services/emailService');
+
+// Helper: upsert a notification for an AD error
+async function insertErrorNotification(error) {
+  try {
+    const urgency = error.severity === 'critical' ? '🔴' : error.severity === 'warning' ? '🟠' : '🔵';
+    await pool.query(`
+      INSERT INTO notifications (type, title, message, link, ref_id)
+      VALUES ($1, $2, $3, $4, $5)
+    `, [
+      'ad_computer_error',
+      `${urgency} خطأ جهاز AD: ${error.computer_name}`,
+      `${error.title}${error.details ? ' — ' + error.details.substring(0, 120) : ''}`,
+      '/active-directory',
+      error.id || null
+    ]);
+  } catch (e) {
+    console.error('Failed to insert AD error notification:', e.message);
+  }
+}
+
+// POST /api/ad/computers/report-error
+exports.reportError = async (req, res) => {
+  try {
+    const { computer_name, error_type, severity, title, details } = req.body;
+    if (!computer_name || !title) {
+      return res.status(400).json({ error: 'computer_name و title مطلوبان' });
+    }
+
+    const sev = severity || 'warning';
+
+    // Check for duplicate (same computer + type + title in last 6 hours and unresolved)
+    const dupCheck = await pool.query(`
+      SELECT id FROM ad_computer_errors
+      WHERE computer_name = $1
+        AND error_type    = $2
+        AND title         = $3
+        AND is_resolved   = false
+        AND created_at    > NOW() - INTERVAL '6 hours'
+      LIMIT 1
+    `, [computer_name, error_type || 'agent_error', title]);
+
+    if (dupCheck.rows.length > 0) {
+      return res.json({ message: 'الخطأ مسجّل بالفعل', id: dupCheck.rows[0].id });
+    }
+
+    const insert = await pool.query(`
+      INSERT INTO ad_computer_errors (computer_name, error_type, severity, title, details)
+      VALUES ($1, $2, $3, $4, $5)
+      RETURNING *
+    `, [computer_name, error_type || 'agent_error', sev, title, details || null]);
+
+    const newError = insert.rows[0];
+
+    // Fetch alert settings
+    const settingsRes = await pool.query('SELECT * FROM ad_alert_settings WHERE id = 1');
+    const settings = settingsRes.rows[0] || {};
+
+    // System notification
+    if (settings.system_notifications !== false) {
+      await insertErrorNotification(newError);
+      await pool.query(`UPDATE ad_computer_errors SET notification_sent = true WHERE id = $1`, [newError.id]);
+    }
+
+    // Email alert
+    if (settings.email_alerts_enabled !== false && settings.notify_agent_errors !== false) {
+      try {
+        await sendADComputerErrorAlert(newError, settings.email_recipients);
+        await pool.query(`UPDATE ad_computer_errors SET email_sent = true WHERE id = $1`, [newError.id]);
+      } catch (emailErr) {
+        console.error('AD error email failed:', emailErr.message);
+      }
+    }
+
+    res.status(201).json({ message: 'تم تسجيل الخطأ', id: newError.id });
+  } catch (error) {
+    console.error('Error reporting AD computer error:', error);
+    res.status(500).json({ error: 'حدث خطأ في تسجيل الخطأ' });
+  }
+};
+
+// GET /api/ad/computers/errors
+exports.getErrors = async (req, res) => {
+  try {
+    const { resolved, computer, limit = 100 } = req.query;
+    let where = [];
+    let params = [];
+
+    if (resolved === 'false') { where.push(`is_resolved = false`); }
+    if (resolved === 'true')  { where.push(`is_resolved = true`);  }
+    if (computer) {
+      params.push(`%${computer}%`);
+      where.push(`computer_name ILIKE $${params.length}`);
+    }
+
+    const whereStr = where.length ? `WHERE ${where.join(' AND ')}` : '';
+    params.push(parseInt(limit));
+
+    const result = await pool.query(`
+      SELECT * FROM ad_computer_errors
+      ${whereStr}
+      ORDER BY created_at DESC
+      LIMIT $${params.length}
+    `, params);
+
+    // Summary counts
+    const summary = await pool.query(`
+      SELECT
+        COUNT(*) FILTER (WHERE is_resolved = false) AS open,
+        COUNT(*) FILTER (WHERE is_resolved = false AND severity = 'critical') AS critical,
+        COUNT(*) FILTER (WHERE is_resolved = false AND severity = 'warning')  AS warnings,
+        COUNT(*) AS total
+      FROM ad_computer_errors
+    `);
+
+    res.json({ errors: result.rows, summary: summary.rows[0] });
+  } catch (error) {
+    console.error('Error fetching AD errors:', error);
+    res.status(500).json({ error: 'حدث خطأ في جلب الأخطاء' });
+  }
+};
+
+// PATCH /api/ad/computers/errors/:id/resolve
+exports.resolveError = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const resolved_by = req.user?.email || req.user?.full_name || 'System';
+
+    const result = await pool.query(`
+      UPDATE ad_computer_errors
+      SET is_resolved = true, resolved_at = NOW(), resolved_by = $2, updated_at = NOW()
+      WHERE id = $1
+      RETURNING *
+    `, [id, resolved_by]);
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'الخطأ غير موجود' });
+    }
+    res.json({ message: 'تم حل الخطأ', error: result.rows[0] });
+  } catch (error) {
+    console.error('Error resolving AD error:', error);
+    res.status(500).json({ error: 'حدث خطأ' });
+  }
+};
+
+// DELETE /api/ad/computers/errors/:id
+exports.deleteError = async (req, res) => {
+  try {
+    const { id } = req.params;
+    await pool.query('DELETE FROM ad_computer_errors WHERE id = $1', [id]);
+    res.json({ message: 'تم حذف الخطأ' });
+  } catch (error) {
+    console.error('Error deleting AD error:', error);
+    res.status(500).json({ error: 'حدث خطأ' });
+  }
+};
+
+// ══════════════════════════════════════════════════════════
+//  BACKGROUND CHECKER — detects issues in cached computers
+// ══════════════════════════════════════════════════════════
+
+exports.checkComputerIssues = async () => {
+  try {
+    const settingsRes = await pool.query('SELECT * FROM ad_alert_settings WHERE id = 1');
+    const settings = settingsRes.rows[0];
+    if (!settings) return;
+
+    // ── 1. Low disk space ──────────────────────────────────
+    if (settings.notify_low_disk) {
+      const threshold = parseFloat(settings.low_disk_threshold_gb) || 10;
+      const lowDisk = await pool.query(`
+        SELECT computer_name, disk_free_gb, disk_size_gb
+        FROM ad_computers_cache
+        WHERE disk_free_gb IS NOT NULL
+          AND disk_free_gb < $1
+          AND is_active = true
+      `, [threshold]);
+
+      for (const comp of lowDisk.rows) {
+        const freePct = comp.disk_size_gb
+          ? Math.round((parseFloat(comp.disk_free_gb) / parseFloat(comp.disk_size_gb)) * 100)
+          : null;
+
+        // Avoid duplicate within 12 hours
+        const dup = await pool.query(`
+          SELECT 1 FROM ad_computer_errors
+          WHERE computer_name = $1
+            AND error_type    = 'low_disk'
+            AND is_resolved   = false
+            AND created_at    > NOW() - INTERVAL '12 hours'
+        `, [comp.computer_name]);
+        if (dup.rows.length) continue;
+
+        const severity = parseFloat(comp.disk_free_gb) < 5 ? 'critical' : 'warning';
+        const title = `مساحة القرص منخفضة — متبقي ${parseFloat(comp.disk_free_gb).toFixed(1)} GB${freePct !== null ? ` (${freePct}%)` : ''}`;
+        const details = `الجهاز: ${comp.computer_name}\nالمساحة الحرة: ${parseFloat(comp.disk_free_gb).toFixed(2)} GB\nالمساحة الكلية: ${parseFloat(comp.disk_size_gb || 0).toFixed(2)} GB\nالحد المحدد: ${threshold} GB`;
+
+        const ins = await pool.query(`
+          INSERT INTO ad_computer_errors (computer_name, error_type, severity, title, details)
+          VALUES ($1, $2, $3, $4, $5) RETURNING *
+        `, [comp.computer_name, 'low_disk', severity, title, details]);
+
+        const newErr = ins.rows[0];
+
+        if (settings.system_notifications !== false) {
+          await insertErrorNotification(newErr);
+          await pool.query(`UPDATE ad_computer_errors SET notification_sent = true WHERE id = $1`, [newErr.id]);
+        }
+
+        if (settings.email_alerts_enabled !== false) {
+          try {
+            await sendADComputerErrorAlert(newErr, settings.email_recipients);
+            await pool.query(`UPDATE ad_computer_errors SET email_sent = true WHERE id = $1`, [newErr.id]);
+          } catch (e) { console.error('Low disk email error:', e.message); }
+        }
+
+        console.log(`⚠️  [AD Alert] Low disk on ${comp.computer_name}: ${comp.disk_free_gb} GB free`);
+      }
+    }
+
+    // ── 2. Offline computers (no logon > N days) ───────────
+    if (settings.notify_offline_computers) {
+      const days = parseInt(settings.offline_days_threshold) || 30;
+      const offline = await pool.query(`
+        SELECT computer_name, last_logon
+        FROM ad_computers_cache
+        WHERE last_logon IS NOT NULL
+          AND last_logon < NOW() - ($1 || ' days')::INTERVAL
+          AND is_enabled = true
+        ORDER BY last_logon ASC
+        LIMIT 50
+      `, [days]);
+
+      for (const comp of offline.rows) {
+        const dup = await pool.query(`
+          SELECT 1 FROM ad_computer_errors
+          WHERE computer_name = $1
+            AND error_type    = 'offline'
+            AND is_resolved   = false
+            AND created_at    > NOW() - INTERVAL '24 hours'
+        `, [comp.computer_name]);
+        if (dup.rows.length) continue;
+
+        const daysSince = Math.round((Date.now() - new Date(comp.last_logon).getTime()) / (1000 * 60 * 60 * 24));
+        const title = `الجهاز غير متصل منذ ${daysSince} يوم`;
+        const details = `الجهاز: ${comp.computer_name}\nآخر تسجيل دخول: ${new Date(comp.last_logon).toLocaleDateString('ar-EG')}\nعدد الأيام: ${daysSince} يوم`;
+
+        const ins = await pool.query(`
+          INSERT INTO ad_computer_errors (computer_name, error_type, severity, title, details)
+          VALUES ($1, $2, $3, $4, $5) RETURNING *
+        `, [comp.computer_name, 'offline', 'warning', title, details]);
+
+        const newErr = ins.rows[0];
+
+        if (settings.system_notifications !== false) {
+          await insertErrorNotification(newErr);
+          await pool.query(`UPDATE ad_computer_errors SET notification_sent = true WHERE id = $1`, [newErr.id]);
+        }
+
+        if (settings.email_alerts_enabled !== false) {
+          try {
+            await sendADComputerErrorAlert(newErr, settings.email_recipients);
+            await pool.query(`UPDATE ad_computer_errors SET email_sent = true WHERE id = $1`, [newErr.id]);
+          } catch (e) { console.error('Offline computer email error:', e.message); }
+        }
+      }
+    }
+  } catch (error) {
+    console.error('❌ [AD checkComputerIssues] Error:', error.message);
   }
 };

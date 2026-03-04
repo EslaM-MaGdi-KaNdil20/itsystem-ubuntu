@@ -61,8 +61,10 @@ const PORT = process.env.PORT || 3000;
 // Middleware - allow requests from internal network devices
 const allowedOrigins = [
   'http://10.1.0.103:5173',   // Frontend dev server
+  'http://10.1.0.103:5174',   // Frontend dev server (alt port)
   'http://10.1.0.103:3000',   // Backend (same-origin)
   'http://localhost:5173',     // Local dev
+  'http://localhost:5174',     // Local dev (alt port)
   'http://localhost:3000',     // Local dev
 ];
 app.use(cors({
@@ -151,6 +153,8 @@ async function startServer() {
     await initSLA();
     const initAD = require('./config/initAD');
     await initAD();
+    const initADAlerts = require('./config/initADAlerts');
+    await initADAlerts();
     const initMaintenanceSchedules = require('./config/initMaintenanceSchedules');
     await initMaintenanceSchedules();
     const initAttendance = require('./config/initAttendance');
@@ -210,6 +214,19 @@ async function startServer() {
     await slaCtrl.checkSLABreaches();
     setInterval(slaCtrl.checkSLABreaches, 5 * 60 * 1000);
     console.log('⏱️  SLA breach checker running every 5 minutes');
+
+    // AD Computer issues checker — runs every hour (respects settings interval)
+    const { checkComputerIssues } = require('./controllers/adComputersController');
+    await checkComputerIssues();
+    setInterval(async () => {
+      try {
+        const pool = require('./config/database');
+        const s = await pool.query('SELECT check_interval_minutes FROM ad_alert_settings WHERE id=1');
+        const interval = s.rows[0]?.check_interval_minutes || 60;
+        await checkComputerIssues();
+      } catch (e) { checkComputerIssues(); }
+    }, 60 * 60 * 1000);
+    console.log('🖥️  AD computers issue checker running every hour');
 
     // cPanel email auto-sync
     await startHostingAutoSync();

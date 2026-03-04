@@ -23,6 +23,27 @@ const ADComputers = () => {
   const [showDeleteKeyModal, setShowDeleteKeyModal] = useState(false);
   const [deleteKeyTargetId, setDeleteKeyTargetId] = useState(null);
 
+  // ── Alert Settings & Errors ──────────────────────────
+  const [showAlertSettingsModal, setShowAlertSettingsModal] = useState(false);
+  const [alertSettings, setAlertSettings] = useState({
+    email_alerts_enabled: true,
+    email_recipients: '',
+    system_notifications: true,
+    notify_offline_computers: true,
+    offline_days_threshold: 30,
+    notify_low_disk: true,
+    low_disk_threshold_gb: 10,
+    notify_agent_errors: true,
+    notify_disabled_accounts: false,
+    check_interval_minutes: 60
+  });
+  const [alertSettingsSaving, setAlertSettingsSaving] = useState(false);
+  const [errors, setErrors] = useState([]);
+  const [errorsSummary, setErrorsSummary] = useState(null);
+  const [errorsLoading, setErrorsLoading] = useState(false);
+  const [showErrorsPanel, setShowErrorsPanel] = useState(false);
+  const [errorsFilter, setErrorsFilter] = useState('open');
+
   const authFetch = async (url, options = {}) => {
     const response = await fetch(url, {
       ...options,
@@ -271,6 +292,62 @@ const ADComputers = () => {
     }
   };
 
+  const loadAlertSettings = async () => {
+    try {
+      const res = await authFetch(`${API_URL}/ad/computers/alert-settings`);
+      if (res.ok) setAlertSettings(await res.json());
+    } catch { /* silent */ }
+  };
+
+  const saveAlertSettings = async () => {
+    setAlertSettingsSaving(true);
+    try {
+      const res = await authFetch(`${API_URL}/ad/computers/alert-settings`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(alertSettings)
+      });
+      if (res.ok) {
+        toast.success('✅ تم حفظ إعدادات التنبيهات');
+        setShowAlertSettingsModal(false);
+      } else {
+        toast.error('فشل في حفظ الإعدادات');
+      }
+    } catch { toast.error('حدث خطأ'); }
+    finally { setAlertSettingsSaving(false); }
+  };
+
+  const loadErrors = async (filter = errorsFilter) => {
+    setErrorsLoading(true);
+    try {
+      const resolved = filter === 'open' ? 'false' : filter === 'resolved' ? 'true' : '';
+      const res = await authFetch(`${API_URL}/ad/computers/errors?limit=50${resolved ? `&resolved=${resolved}` : ''}`);
+      if (res.ok) {
+        const data = await res.json();
+        setErrors(data.errors || []);
+        setErrorsSummary(data.summary || null);
+      }
+    } catch { /* silent */ }
+    finally { setErrorsLoading(false); }
+  };
+
+  const resolveError = async (id) => {
+    try {
+      const res = await authFetch(`${API_URL}/ad/computers/errors/${id}/resolve`, { method: 'PATCH' });
+      if (res.ok) {
+        toast.success('تم تحديد الخطأ كمحلول ✓');
+        loadErrors();
+      }
+    } catch { toast.error('حدث خطأ'); }
+  };
+
+  const deleteErrorItem = async (id) => {
+    try {
+      const res = await authFetch(`${API_URL}/ad/computers/errors/${id}`, { method: 'DELETE' });
+      if (res.ok) { loadErrors(); toast.success('تم الحذف'); }
+    } catch { toast.error('حدث خطأ'); }
+  };
+
   const fetchCachedComputers = async () => {
     setLoading(true);
     try {
@@ -293,6 +370,8 @@ const ADComputers = () => {
     fetchCachedComputers();
     fetchEmployees();
     fetchDeviceTypes();
+    loadAlertSettings();
+    loadErrors();
   }, []);
 
   // Filter
@@ -398,6 +477,25 @@ const ADComputers = () => {
             )}
             {loading ? t('adComputers.updating') : t('adComputers.updateFromAD')}
           </button>
+
+          {/* Alert Settings Button */}
+          <div className="relative">
+            <button
+              onClick={() => { setShowAlertSettingsModal(true); }}
+              className="relative flex items-center gap-2 px-4 py-3 bg-white border-2 border-orange-300 text-orange-600 rounded-xl font-semibold hover:bg-orange-50 hover:border-orange-400 transition-all shadow-sm"
+              title="إعدادات تنبيهات الأجهزة"
+            >
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+              </svg>
+              تنبيهات
+              {errorsSummary?.open > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                  {errorsSummary.open > 9 ? '9+' : errorsSummary.open}
+                </span>
+              )}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -424,6 +522,112 @@ const ADComputers = () => {
           ))}
         </div>
       )}
+
+      {/* ── Errors / Alerts Panel ─────────────────────────── */}
+      <div className="bg-white rounded-xl shadow-sm border border-orange-200 mb-6 overflow-hidden">
+          <div
+            className="flex items-center justify-between px-5 py-3 bg-gradient-to-r from-orange-50 to-amber-50 cursor-pointer"
+            onClick={() => { setShowErrorsPanel(!showErrorsPanel); if (!showErrorsPanel) loadErrors(); }}
+          >
+            <div className="flex items-center gap-3">
+              <span className="text-xl">⚠️</span>
+              <div>
+                <span className="font-bold text-orange-700 text-sm">تنبيهات الأجهزة</span>
+                {errorsSummary && (
+                  <span className="text-xs text-orange-500 mr-2">
+                    {errorsSummary.open} مشكلة مفتوحة
+                    {errorsSummary.critical > 0 && <span className="text-red-500 font-bold"> ({errorsSummary.critical} حرجة)</span>}
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <button onClick={(e) => { e.stopPropagation(); setShowAlertSettingsModal(true); }}
+                className="text-xs text-orange-500 hover:text-orange-700 border border-orange-200 rounded-lg px-2.5 py-1 hover:bg-orange-50 transition-colors">
+                إعدادات التنبيهات
+              </button>
+              <svg className={`w-4 h-4 text-orange-500 transition-transform ${showErrorsPanel ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+              </svg>
+            </div>
+          </div>
+
+          {showErrorsPanel && (
+            <div className="p-4">
+              {/* Filter tabs */}
+              <div className="flex items-center gap-2 mb-4">
+                {[
+                  { key: 'open',     label: 'مفتوحة',  active: 'bg-orange-100 text-orange-700 border border-orange-300' },
+                  { key: 'resolved', label: 'محلولة',  active: 'bg-emerald-100 text-emerald-700 border border-emerald-300' },
+                  { key: 'all',      label: 'الكل',    active: 'bg-slate-200 text-slate-700 border border-slate-300' }
+                ].map(({ key, label, active }) => (
+                  <button key={key}
+                    onClick={() => { setErrorsFilter(key); loadErrors(key); }}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${errorsFilter === key ? active : 'bg-slate-50 text-slate-500 hover:bg-slate-100'}`}>
+                    {label}
+                  </button>
+                ))}
+                <button onClick={() => loadErrors(errorsFilter)} className="ml-auto text-xs text-slate-400 hover:text-slate-600 flex items-center gap-1">
+                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                  تحديث
+                </button>
+              </div>
+
+              {errorsLoading ? (
+                <div className="flex justify-center py-8"><svg className="w-6 h-6 animate-spin text-orange-400" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg></div>
+              ) : errors.length === 0 ? (
+                <div className="text-center py-8 text-slate-400">
+                  <span className="text-3xl">✅</span>
+                  <p className="mt-2 text-sm">لا توجد أخطاء {errorsFilter === 'open' ? 'مفتوحة' : errorsFilter === 'resolved' ? 'محلولة' : ''}</p>
+                </div>
+              ) : (
+                <div className="space-y-2 max-h-96 overflow-y-auto">
+                  {errors.map(err => {
+                    const sevBg     = err.severity === 'critical' ? 'bg-red-50 border-red-200'    : err.severity === 'warning' ? 'bg-amber-50 border-amber-200'   : 'bg-blue-50 border-blue-200';
+                    const sevBadge  = err.severity === 'critical' ? 'bg-red-100 text-red-700'     : err.severity === 'warning' ? 'bg-amber-100 text-amber-700'    : 'bg-blue-100 text-blue-700';
+                    const sevIcon   = err.severity === 'critical' ? '🔴' : err.severity === 'warning' ? '🟠' : '🔵';
+                    const sevLabel  = err.severity === 'critical' ? 'حرج' : err.severity === 'warning' ? 'تحذير' : 'معلومة';
+                    const typeIcon  = err.error_type === 'low_disk' ? '💾' : err.error_type === 'offline' ? '📴' : err.error_type === 'agent_error' ? '🤖' : '⚠️';
+                    return (
+                      <div key={err.id}
+                        className={`flex items-start gap-3 p-3 rounded-xl border ${err.is_resolved ? 'bg-slate-50 border-slate-200 opacity-70' : sevBg}`}>
+                        <div className="text-lg mt-0.5">{typeIcon}</div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-0.5">
+                            <span className="text-sm font-bold text-slate-800 truncate">{err.computer_name}</span>
+                            <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${sevBadge}`}>
+                              {sevIcon} {sevLabel}
+                            </span>
+                            {err.is_resolved && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold">✓ محلول</span>}
+                            {err.email_sent && <span title="تم إرسال إيميل" className="text-[10px] text-slate-400">📧</span>}
+                          </div>
+                          <p className="text-xs text-slate-700 font-medium">{err.title}</p>
+                          {err.details && <p className="text-[11px] text-slate-500 mt-0.5 truncate">{err.details.split('\n')[0]}</p>}
+                          <p className="text-[10px] text-slate-400 mt-1">
+                            {new Date(err.created_at).toLocaleString('ar-EG')}
+                            {err.resolved_by && ` • حُل بواسطة: ${err.resolved_by}`}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          {!err.is_resolved && (
+                            <button onClick={() => resolveError(err.id)}
+                              className="text-[11px] px-2 py-1 bg-emerald-100 text-emerald-600 rounded-lg hover:bg-emerald-200 font-semibold transition-colors">
+                              حل
+                            </button>
+                          )}
+                          <button onClick={() => deleteErrorItem(err.id)}
+                            className="text-[11px] px-2 py-1 bg-red-100 text-red-500 rounded-lg hover:bg-red-200 font-semibold transition-colors">
+                            حذف
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
       {/* OS Breakdown */}
       {stats?.os_breakdown && Object.keys(stats.os_breakdown).length > 0 && (
@@ -1022,8 +1226,7 @@ const ADComputers = () => {
       )}
 
       <AnimatePresence>
-        {showDeleteKeyModal && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+        {showDeleteKeyModal && (          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
             onClick={() => { setShowDeleteKeyModal(false); setDeleteKeyTargetId(null); }}>
             <motion.div
@@ -1051,6 +1254,195 @@ const ADComputers = () => {
                     {t('adComputers.yesDelete')}
                   </button>
                 </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ── Alert Settings Modal ─────────────────────────── */}
+      <AnimatePresence>
+        {showAlertSettingsModal && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => setShowAlertSettingsModal(false)}>
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.95, opacity: 0, y: 10 }} transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+              onClick={e => e.stopPropagation()}
+              className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden"
+            >
+              {/* Modal Header */}
+              <div className="bg-gradient-to-r from-orange-500 to-amber-500 px-6 py-4 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <span className="text-2xl">🔔</span>
+                  <div>
+                    <h2 className="text-lg font-bold text-white">إعدادات تنبيهات الأجهزة</h2>
+                    <p className="text-orange-100 text-xs mt-0.5">تحكم في كيفية إرسال تنبيهات أخطاء الأجهزة</p>
+                  </div>
+                </div>
+                <button onClick={() => setShowAlertSettingsModal(false)}
+                  className="text-white/80 hover:text-white transition-colors">
+                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+              </div>
+
+              {/* Modal Body */}
+              <div className="p-6 space-y-5 max-h-[70vh] overflow-y-auto">
+
+                {/* Email Alerts */}
+                <div className="bg-blue-50 rounded-xl p-4 border border-blue-100">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg">📧</span>
+                      <span className="font-bold text-slate-800">تنبيهات البريد الإلكتروني</span>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input type="checkbox" className="sr-only peer"
+                        checked={!!alertSettings.email_alerts_enabled}
+                        onChange={e => setAlertSettings(s => ({ ...s, email_alerts_enabled: e.target.checked }))} />
+                      <div className="w-10 h-5 bg-slate-200 peer-checked:bg-orange-500 rounded-full transition-colors peer-checked:after:translate-x-5 after:absolute after:top-0.5 after:right-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-transform"></div>
+                    </label>
+                  </div>
+                  {alertSettings.email_alerts_enabled && (
+                    <div>
+                      <label className="text-xs font-semibold text-slate-600 block mb-1">المستلمون (مفصولة بفاصلة)</label>
+                      <input
+                        type="text"
+                        value={alertSettings.email_recipients || ''}
+                        onChange={e => setAlertSettings(s => ({ ...s, email_recipients: e.target.value }))}
+                        placeholder="admin@example.com, it@example.com"
+                        className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                      />
+                      <p className="text-[10px] text-slate-400 mt-1">إذا تُرك فارغاً سيُستخدم EMAIL_RECIPIENT من ملف .env</p>
+                    </div>
+                  )}
+                </div>
+
+                {/* System Notifications */}
+                <div className="flex items-center justify-between bg-purple-50 rounded-xl p-4 border border-purple-100">
+                  <div className="flex items-center gap-2">
+                    <span className="text-lg">🔔</span>
+                    <div>
+                      <span className="font-bold text-slate-800 text-sm">إشعارات النظام</span>
+                      <p className="text-[11px] text-slate-500">تظهر في قائمة الإشعارات داخل النظام</p>
+                    </div>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" className="sr-only peer"
+                      checked={!!alertSettings.system_notifications}
+                      onChange={e => setAlertSettings(s => ({ ...s, system_notifications: e.target.checked }))} />
+                    <div className="w-10 h-5 bg-slate-200 peer-checked:bg-purple-500 rounded-full transition-colors peer-checked:after:translate-x-5 after:absolute after:top-0.5 after:right-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-transform"></div>
+                  </label>
+                </div>
+
+                {/* What to monitor */}
+                <div>
+                  <p className="text-sm font-bold text-slate-700 mb-3">ماذا أراقب؟</p>
+                  <div className="space-y-3">
+
+                    {/* Low Disk */}
+                    <div className={`rounded-xl p-4 border transition-all ${alertSettings.notify_low_disk ? 'bg-amber-50 border-amber-200' : 'bg-slate-50 border-slate-200'}`}>
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-lg">💾</span>
+                          <span className="font-semibold text-slate-800 text-sm">مساحة القرص المنخفضة</span>
+                        </div>
+                        <label className="relative inline-flex items-center cursor-pointer">
+                          <input type="checkbox" className="sr-only peer"
+                            checked={!!alertSettings.notify_low_disk}
+                            onChange={e => setAlertSettings(s => ({ ...s, notify_low_disk: e.target.checked }))} />
+                          <div className="w-10 h-5 bg-slate-200 peer-checked:bg-amber-500 rounded-full transition-colors peer-checked:after:translate-x-5 after:absolute after:top-0.5 after:right-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-transform"></div>
+                        </label>
+                      </div>
+                      {alertSettings.notify_low_disk && (
+                        <div className="flex items-center gap-2 mt-2">
+                          <label className="text-xs text-slate-600 font-medium whitespace-nowrap">الحد الأدنى (GB)</label>
+                          <input type="number" min="1" max="500"
+                            value={alertSettings.low_disk_threshold_gb || 10}
+                            onChange={e => setAlertSettings(s => ({ ...s, low_disk_threshold_gb: parseFloat(e.target.value) }))}
+                            className="w-24 border border-slate-200 rounded-lg px-2 py-1.5 text-sm text-center focus:outline-none focus:ring-2 focus:ring-amber-400" />
+                          <span className="text-xs text-slate-400">تنبيه إذا كانت المساحة الحرة أقل من هذه القيمة</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Offline Computers */}
+                    <div className={`rounded-xl p-4 border transition-all ${alertSettings.notify_offline_computers ? 'bg-slate-50 border-slate-300' : 'bg-slate-50 border-slate-200'}`}>
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-lg">📴</span>
+                          <span className="font-semibold text-slate-800 text-sm">الأجهزة غير المتصلة</span>
+                        </div>
+                        <label className="relative inline-flex items-center cursor-pointer">
+                          <input type="checkbox" className="sr-only peer"
+                            checked={!!alertSettings.notify_offline_computers}
+                            onChange={e => setAlertSettings(s => ({ ...s, notify_offline_computers: e.target.checked }))} />
+                          <div className="w-10 h-5 bg-slate-200 peer-checked:bg-slate-600 rounded-full transition-colors peer-checked:after:translate-x-5 after:absolute after:top-0.5 after:right-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-transform"></div>
+                        </label>
+                      </div>
+                      {alertSettings.notify_offline_computers && (
+                        <div className="flex items-center gap-2 mt-2">
+                          <label className="text-xs text-slate-600 font-medium whitespace-nowrap">بعد (أيام)</label>
+                          <input type="number" min="1" max="365"
+                            value={alertSettings.offline_days_threshold || 30}
+                            onChange={e => setAlertSettings(s => ({ ...s, offline_days_threshold: parseInt(e.target.value) }))}
+                            className="w-24 border border-slate-200 rounded-lg px-2 py-1.5 text-sm text-center focus:outline-none focus:ring-2 focus:ring-slate-400" />
+                          <span className="text-xs text-slate-400">يوماً بدون تسجيل دخول</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Agent Errors */}
+                    <div className="flex items-center justify-between bg-red-50 rounded-xl p-4 border border-red-100">
+                      <div className="flex items-center gap-2">
+                        <span className="text-lg">🤖</span>
+                        <div>
+                          <span className="font-semibold text-slate-800 text-sm">أخطاء الـ Agent</span>
+                          <p className="text-[11px] text-slate-500">الأخطاء المُرسلة من السكريبت على الجهاز مباشرةً</p>
+                        </div>
+                      </div>
+                      <label className="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" className="sr-only peer"
+                          checked={!!alertSettings.notify_agent_errors}
+                          onChange={e => setAlertSettings(s => ({ ...s, notify_agent_errors: e.target.checked }))} />
+                        <div className="w-10 h-5 bg-slate-200 peer-checked:bg-red-500 rounded-full transition-colors peer-checked:after:translate-x-5 after:absolute after:top-0.5 after:right-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-transform"></div>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Check interval */}
+                <div className="bg-slate-50 rounded-xl p-4 border border-slate-200">
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="text-lg">⏱️</span>
+                    <span className="font-bold text-slate-800 text-sm">فترة الفحص التلقائي</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input type="number" min="10" max="1440"
+                      value={alertSettings.check_interval_minutes || 60}
+                      onChange={e => setAlertSettings(s => ({ ...s, check_interval_minutes: parseInt(e.target.value) }))}
+                      className="w-24 border border-slate-200 rounded-lg px-2 py-1.5 text-sm text-center focus:outline-none focus:ring-2 focus:ring-slate-400" />
+                    <span className="text-xs text-slate-500">دقيقة (الفحص يتم مرة واحدة كل ساعة كحد أقصى)</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Modal Footer */}
+              <div className="px-6 py-4 border-t border-slate-100 flex gap-3 bg-slate-50">
+                <button onClick={() => setShowAlertSettingsModal(false)}
+                  className="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl text-slate-600 hover:bg-slate-100 font-medium transition-colors">
+                  إلغاء
+                </button>
+                <button onClick={saveAlertSettings} disabled={alertSettingsSaving}
+                  className="flex-1 px-4 py-2.5 bg-gradient-to-r from-orange-500 to-amber-500 text-white rounded-xl font-semibold hover:opacity-90 disabled:opacity-60 transition-all shadow-sm">
+                  {alertSettingsSaving ? (
+                    <span className="flex items-center justify-center gap-2">
+                      <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+                      جاري الحفظ...
+                    </span>
+                  ) : '💾 حفظ الإعدادات'}
+                </button>
               </div>
             </motion.div>
           </motion.div>

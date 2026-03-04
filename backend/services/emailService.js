@@ -167,6 +167,91 @@ const sendSubscriptionAlert = async (subscription) => {
   }
 };
 
+// Send AD Computer Error Alert
+const sendADComputerErrorAlert = async (error, recipients) => {
+  try {
+    const toList = recipients && recipients.trim()
+      ? recipients
+      : process.env.EMAIL_RECIPIENT || process.env.EMAIL_USER;
+
+    if (!toList) return null;
+
+    const severityColor = error.severity === 'critical' ? '#dc3545' : error.severity === 'warning' ? '#ffc107' : '#17a2b8';
+    const severityIcon  = error.severity === 'critical' ? '🔴' : error.severity === 'warning' ? '🟠' : '🔵';
+    const severityText  = error.severity === 'critical' ? 'حرج' : error.severity === 'warning' ? 'تحذير' : 'معلومة';
+
+    const mailOptions = {
+      from: `"IT System" <${process.env.EMAIL_USER}>`,
+      to: toList,
+      subject: `${severityIcon} تنبيه جهاز AD: ${error.computer_name} — ${error.title}`,
+      html: `
+        <!DOCTYPE html>
+        <html dir="rtl" lang="ar">
+        <head>
+          <meta charset="UTF-8">
+          <style>
+            body { font-family: 'Segoe UI', Tahoma, sans-serif; background:#f4f4f4; padding:20px; direction:rtl; }
+            .container { max-width:600px; margin:0 auto; background:#fff; border-radius:12px; overflow:hidden; box-shadow:0 2px 12px rgba(0,0,0,.12); }
+            .header { background:linear-gradient(135deg,#1e3a5f,#2563eb); color:#fff; padding:28px 30px; }
+            .header h1 { margin:0; font-size:20px; }
+            .header p  { margin:6px 0 0; opacity:.8; font-size:13px; }
+            .badge { display:inline-block; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:bold; background:${severityColor}22; color:${severityColor}; border:1px solid ${severityColor}44; }
+            .content { padding:28px 30px; }
+            .computer-box { background:#f0f4ff; border-right:4px solid #2563eb; padding:16px 20px; border-radius:8px; margin:18px 0; }
+            .computer-name { font-size:22px; font-weight:bold; color:#1e3a5f; }
+            .detail-table { width:100%; border-collapse:collapse; margin-top:16px; }
+            .detail-table td { padding:10px 12px; border-bottom:1px solid #eee; font-size:14px; }
+            .detail-table td:first-child { color:#666; font-weight:600; width:35%; }
+            .detail-table td:last-child  { color:#333; }
+            .details-box { background:#fff8f0; border:1px solid #ffe0b2; border-radius:8px; padding:14px 16px; margin-top:16px; font-size:13px; color:#5d4037; white-space:pre-wrap; }
+            .footer { background:#f8f9fa; padding:18px 30px; text-align:center; color:#888; font-size:12px; border-top:1px solid #eee; }
+            .btn { display:inline-block; padding:10px 24px; background:#2563eb; color:#fff; border-radius:8px; text-decoration:none; font-weight:600; margin-top:18px; }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <div class="header">
+              <h1>🖥️ تنبيه خطأ — Active Directory</h1>
+              <p>تم اكتشاف مشكلة على أحد أجهزة الشبكة</p>
+            </div>
+            <div class="content">
+              <div style="margin-bottom:12px;">
+                <span class="badge">${severityIcon} ${severityText}</span>
+              </div>
+              <div class="computer-box">
+                <div style="font-size:12px;color:#666;margin-bottom:4px;">اسم الجهاز</div>
+                <div class="computer-name">🖥️ ${error.computer_name}</div>
+              </div>
+              <table class="detail-table">
+                <tr><td>نوع المشكلة</td><td>${error.error_type}</td></tr>
+                <tr><td>العنوان</td><td><strong>${error.title}</strong></td></tr>
+                <tr><td>الخطورة</td><td><span style="color:${severityColor};font-weight:bold;">${severityText}</span></td></tr>
+                <tr><td>وقت الاكتشاف</td><td>${new Date(error.created_at || Date.now()).toLocaleString('ar-EG')}</td></tr>
+              </table>
+              ${error.details ? `<div style="margin-top:14px;font-size:13px;font-weight:600;color:#555;">تفاصيل المشكلة:</div><div class="details-box">${error.details}</div>` : ''}
+              <div style="margin-top:20px;padding:14px 16px;background:#e7f3ff;border-radius:8px;font-size:13px;color:#004085;text-align:center;">
+                💡 يرجى فحص الجهاز واتخاذ الإجراء المناسب في أقرب وقت
+              </div>
+            </div>
+            <div class="footer">
+              <p>هذه رسالة تلقائية من نظام إدارة تكنولوجيا المعلومات</p>
+              <p style="margin:4px 0">تم الإرسال في: ${new Date().toLocaleString('ar-EG')}</p>
+            </div>
+          </div>
+        </body>
+        </html>
+      `,
+    };
+
+    const info = await transporter.sendMail(mailOptions);
+    console.log(`✅ AD Error email sent for [${error.computer_name}] — ${info.messageId}`);
+    return info;
+  } catch (err) {
+    console.error('❌ Error sending AD error email:', err.message);
+    throw err;
+  }
+};
+
 // Test email connection
 const testConnection = async () => {
   try {
@@ -181,5 +266,6 @@ const testConnection = async () => {
 
 module.exports = {
   sendSubscriptionAlert,
+  sendADComputerErrorAlert,
   testConnection,
 };
