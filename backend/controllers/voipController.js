@@ -5,7 +5,6 @@ const crypto = require('crypto');
 
 // ───────────── Grandstream UCM API helper ─────────────
 let ucmCookie = null;
-let ucmLockoutUntil = null;  // Cooldown timer to prevent extending UCM lockout
 
 // UCM6302A uses GET /cgi?action=xxx&param=xxx format
 function callUcmApi(config, params) {
@@ -74,12 +73,6 @@ function callUcmApi(config, params) {
 
 // Grandstream UCM login with challenge-response
 async function ucmLogin(config) {
-  // Check cooldown to prevent extending UCM lockout
-  if (ucmLockoutUntil && Date.now() < ucmLockoutUntil) {
-    const remainSec = Math.ceil((ucmLockoutUntil - Date.now()) / 1000);
-    throw new Error(`Account temporarily locked - wait ${remainSec} seconds before retrying. Or log in to the UCM interface and clear the block from Security Settings`);
-  }
-
   // Reset cookie for fresh session
   ucmCookie = null;
 
@@ -110,18 +103,13 @@ async function ucmLogin(config) {
 
   if (loginResp.status !== 0) {
     if (loginResp.status === -121) {
-      // Set 5-minute cooldown to prevent extending the lockout
-      ucmLockoutUntil = Date.now() + 5 * 60 * 1000;
-      throw new Error('Account temporarily locked by UCM due to too many failed attempts. Wait 5 minutes or log in to the UCM interface → Security Settings and clear the block for server IP (10.1.0.103)');
+      throw new Error('UCM account locked due to too many failed attempts. Log in to the UCM interface → Security Settings and clear the block for server IP (10.1.0.103), then try again.');
     }
     if (loginResp.status === -37) {
       throw new Error('Incorrect password - check the admin password in UCM settings');
     }
     throw new Error('Login failed (status: ' + loginResp.status + ')');
   }
-
-  // Login succeeded - clear any lockout timer
-  ucmLockoutUntil = null;
 
   // Store the cookie from login response
   if (loginResp.response?.cookie) {
@@ -155,20 +143,19 @@ exports.getConfig = async (req, res) => {
     res.json(config);
   } catch (error) {
     console.error('Error getting VoIP config:', error);
-    res.status(500).json({ error: 'حدث خطأ في جلب الإعدادات' });
+    res.status(500).json({ error: 'Error fetching VoIP settings' });
   }
 };
 
-// ───────────── Reset Lockout (clear in-memory state) ─────────────
+// ───────────── Reset Lockout (clear DB status + cookie) ─────────────
 exports.resetLockout = async (req, res) => {
-  ucmLockoutUntil = null;
   ucmCookie = null;
-  // Also clear DB lockout status
+  // Clear DB lockout status
   await pool.query(
-    `UPDATE voip_config SET last_sync_status = 'idle', last_sync_message = 'Lockout cleared - ready to connect', updated_at = NOW() WHERE id = 1`
+    `UPDATE voip_config SET last_sync_status = 'idle', last_sync_message = 'Ready to connect', updated_at = NOW() WHERE id = 1`
   ).catch(() => {});
-  console.log('🔓 VoIP lockout cleared manually');
-  res.json({ message: 'Lockout cleared successfully. You can try connecting again.' });
+  console.log('🔓 VoIP status cleared manually');
+  res.json({ message: 'Status cleared. You can try connecting again.' });
 };
 
 // ───────────── Save Config ─────────────
@@ -179,8 +166,7 @@ exports.saveConfig = async (req, res) => {
       use_ssl, auto_sync_enabled, sync_interval_minutes
     } = req.body;
 
-    // Clear in-memory lockout whenever config is saved (new credentials or IP)
-    ucmLockoutUntil = null;
+    // Clear session cookie whenever config is saved (new credentials or IP)
     ucmCookie = null;
 
     let finalPassword = password;
@@ -211,7 +197,7 @@ exports.saveConfig = async (req, res) => {
     res.json({ message: 'Settings saved successfully' });
   } catch (error) {
     console.error('Error saving VoIP config:', error);
-    res.status(500).json({ error: 'حدث خطأ في حفظ الإعدادات' });
+    res.status(500).json({ error: 'Error saving VoIP settings' });
   }
 };
 
@@ -246,7 +232,7 @@ exports.testConnection = async (req, res) => {
     });
   } catch (error) {
     console.error('UCM connection test failed:', error);
-    const isLockout = error.message.includes('محظور');
+    const isLockout = error.message.toLowerCase().includes('locked');
     // Update sync status
     await pool.query(`UPDATE voip_config SET last_sync_status = 'error', last_sync_message = $1, updated_at = NOW() WHERE id = 1`, [error.message]).catch(() => {});
     res.status(isLockout ? 429 : 400).json({ error: error.message, lockout: isLockout });
@@ -287,7 +273,7 @@ exports.syncExtensions = async (req, res) => {
       });
 
       if (resp.status !== 0) {
-        throw new Error('فشل في جلب الإكستنشنات: ' + (resp.response?.message || JSON.stringify(resp)));
+        throw new Error('Failed to fetch extensions: ' + (resp.response?.message || JSON.stringify(resp)));
       }
 
       const accounts = resp.response?.account || [];
@@ -469,7 +455,7 @@ exports.getExtensions = async (req, res) => {
     res.json(result.rows);
   } catch (error) {
     console.error('Error fetching extensions:', error);
-    res.status(500).json({ error: 'حدث خطأ في جلب الإكستنشنات' });
+    res.status(500).json({ error: 'Error fetching extensions' });
   }
 };
 
@@ -487,7 +473,7 @@ exports.linkExtension = async (req, res) => {
     res.json({ message: employee_id ? 'Extension linked to employee' : 'Extension unlinked' });
   } catch (error) {
     console.error('Error linking extension:', error);
-    res.status(500).json({ error: 'حدث خطأ' });
+    res.status(500).json({ error: 'Error linking extension' });
   }
 };
 
@@ -517,7 +503,7 @@ exports.getStats = async (req, res) => {
     });
   } catch (error) {
     console.error('Error getting VoIP stats:', error);
-    res.status(500).json({ error: 'حدث خطأ' });
+    res.status(500).json({ error: 'Error getting stats' });
   }
 };
 
@@ -530,7 +516,7 @@ exports.getSyncLogs = async (req, res) => {
     res.json(result.rows);
   } catch (error) {
     console.error('Error fetching VoIP sync logs:', error);
-    res.status(500).json({ error: 'حدث خطأ في جلب سجلات المزامنة' });
+    res.status(500).json({ error: 'Error fetching sync logs' });
   }
 };
 
@@ -542,6 +528,6 @@ exports.deleteExtension = async (req, res) => {
     res.json({ message: 'Extension deleted' });
   } catch (error) {
     console.error('Error deleting extension:', error);
-    res.status(500).json({ error: 'حدث خطأ في الحذف' });
+    res.status(500).json({ error: 'Error deleting extension' });
   }
 };
