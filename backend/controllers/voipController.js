@@ -159,6 +159,18 @@ exports.getConfig = async (req, res) => {
   }
 };
 
+// ───────────── Reset Lockout (clear in-memory state) ─────────────
+exports.resetLockout = async (req, res) => {
+  ucmLockoutUntil = null;
+  ucmCookie = null;
+  // Also clear DB lockout status
+  await pool.query(
+    `UPDATE voip_config SET last_sync_status = 'idle', last_sync_message = 'تم مسح حالة الـ Lockout - جاهز للاتصال', updated_at = NOW() WHERE id = 1`
+  ).catch(() => {});
+  console.log('🔓 VoIP lockout cleared manually');
+  res.json({ message: 'تم مسح الـ Lockout بنجاح، يمكنك المحاولة مرة أخرى' });
+};
+
 // ───────────── Save Config ─────────────
 exports.saveConfig = async (req, res) => {
   try {
@@ -166,6 +178,10 @@ exports.saveConfig = async (req, res) => {
       pbx_type, server_url, port, username, password,
       use_ssl, auto_sync_enabled, sync_interval_minutes
     } = req.body;
+
+    // Clear in-memory lockout whenever config is saved (new credentials or IP)
+    ucmLockoutUntil = null;
+    ucmCookie = null;
 
     let finalPassword = password;
     if (password === '********') {

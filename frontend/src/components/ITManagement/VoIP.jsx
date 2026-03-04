@@ -23,6 +23,7 @@ const VoIP = () => {
   const [deptFilter, setDeptFilter] = useState('');
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState(null);
+  const [resettingLockout, setResettingLockout] = useState(false);
 
   const [config, setConfig] = useState({
     pbx_type: 'grandstream', server_url: '', port: 8089,
@@ -162,6 +163,20 @@ const VoIP = () => {
   const openConfigModal = async () => { await fetchConfig(); setShowConfigModal(true); };
   const openSyncLogs = async () => { await fetchSyncLogs(); setShowSyncLogs(true); };
 
+  const handleResetLockout = async () => {
+    setResettingLockout(true);
+    try {
+      const response = await authFetch(`${API_URL}/voip/reset-lockout`, { method: 'POST' });
+      const data = await response.json();
+      toast.success(data.message || t('voip.lockoutCleared'));
+      fetchStats();
+    } catch (error) {
+      toast.error(t('voip.error'));
+    } finally {
+      setResettingLockout(false);
+    }
+  };
+
   // Filter & search
   const departments = [...new Set(extensions.filter(e => e.department).map(e => e.department))];
   
@@ -228,6 +243,22 @@ const VoIP = () => {
             <div className="text-sm opacity-90">{t('voip.departments')}</div>
             <div className="text-3xl font-bold mt-2">{stats.departments || 0}</div>
           </motion.div>
+        </div>
+      )}
+
+      {/* UCM Lockout Warning Banner */}
+      {stats?.last_sync_status === 'error' && stats?.last_sync_message?.includes('محظور') && (
+        <div className="mb-4 p-4 rounded-lg bg-red-50 border border-red-300 flex flex-wrap items-start gap-3">
+          <div className="text-red-600 text-xl">🔒</div>
+          <div className="flex-1">
+            <p className="font-bold text-red-700 text-sm">{t('voip.lockoutTitle')}</p>
+            <p className="text-red-600 text-xs mt-1">{stats.last_sync_message}</p>
+            <p className="text-red-500 text-xs mt-1">{t('voip.lockoutHint')}</p>
+          </div>
+          <button onClick={handleResetLockout} disabled={resettingLockout}
+            className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 text-sm flex items-center gap-2">
+            {resettingLockout ? <span className="animate-spin">⏳</span> : '🔓'} {t('voip.clearLockout')}
+          </button>
         </div>
       )}
 

@@ -9,6 +9,7 @@ router.post('/config', requireAuth, voipController.saveConfig);
 
 // Connection
 router.post('/test-connection', requireAuth, voipController.testConnection);
+router.post('/reset-lockout', requireAuth, voipController.resetLockout);
 
 // Sync
 router.post('/sync-extensions', requireAuth, voipController.syncExtensions);
