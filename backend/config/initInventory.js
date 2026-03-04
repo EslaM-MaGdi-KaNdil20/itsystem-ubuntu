@@ -19,9 +19,10 @@ async function initInventory() {
         id SERIAL PRIMARY KEY,
         code VARCHAR(100) UNIQUE NOT NULL,
         name VARCHAR(255) NOT NULL,
+        name_ar VARCHAR(255),
         description TEXT,
         category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,
-        unit VARCHAR(50) DEFAULT 'قطعة',
+        unit VARCHAR(50) DEFAULT '',
         unit_price DECIMAL(10, 2) DEFAULT 0,
         current_stock INTEGER DEFAULT 0,
         min_stock_alert INTEGER DEFAULT 10,
@@ -31,6 +32,8 @@ async function initInventory() {
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
     `);
+    // Add name_ar column if it doesn't exist (for existing tables)
+    await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS name_ar VARCHAR(255)`);
     console.log('✅ Products table created');
 
     // Create stock_movements table
@@ -48,33 +51,7 @@ async function initInventory() {
     `);
     console.log('✅ Stock movements table created');
 
-    // Insert default categories
-    const categoriesCheck = await pool.query('SELECT COUNT(*) FROM categories');
-    if (parseInt(categoriesCheck.rows[0].count) === 0) {
-      await pool.query(`
-        INSERT INTO categories (name, description) VALUES
-        ('إلكترونيات', 'أجهزة إلكترونية ومعدات'),
-        ('قطع غيار', 'قطع غيار وملحقات'),
-        ('أدوات مكتبية', 'لوازم وأدوات مكتبية'),
-        ('معدات شبكات', 'معدات الشبكات والاتصالات'),
-        ('متنوعة', 'منتجات متنوعة أخرى')
-      `);
-      console.log('✅ Default categories inserted');
-    }
-
-    // Insert sample products
-    const productsCheck = await pool.query('SELECT COUNT(*) FROM products');
-    if (parseInt(productsCheck.rows[0].count) === 0) {
-      await pool.query(`
-        INSERT INTO products (code, name, description, category_id, unit, unit_price, current_stock, min_stock_alert) VALUES
-        ('PROD001', 'لابتوب HP ProBook 450', 'لابتوب HP للأعمال - معالج i5 - رام 8 جيجا', 1, 'قطعة', 3500.00, 15, 5),
-        ('PROD002', 'ماوس لاسلكي Logitech', 'ماوس لاسلكي بتقنية بلوتوث', 1, 'قطعة', 25.00, 50, 10),
-        ('PROD003', 'كيبورد ميكانيكي', 'كيبورد ميكانيكي RGB للألعاب', 1, 'قطعة', 75.00, 30, 8),
-        ('PROD004', 'كابل شبكة Cat6', 'كابل شبكة Cat6 - 10 متر', 4, 'قطعة', 5.00, 200, 50),
-        ('PROD005', 'راوتر WiFi 6', 'راوتر واي فاي الجيل السادس', 4, 'قطعة', 120.00, 20, 5)
-      `);
-      console.log('✅ Sample products inserted');
-    }
+    console.log('✅ Inventory tables ready (no sample data seeded)');
 
   } catch (error) {
     console.error('❌ Error initializing inventory:', error);

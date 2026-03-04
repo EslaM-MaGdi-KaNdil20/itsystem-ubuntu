@@ -22,6 +22,8 @@ const EmailAccounts = () => {
   const [syncLogs, setSyncLogs] = useState([]);
   const [filter, setFilter] = useState('all'); // all, cpanel, manual
   const [searchQuery, setSearchQuery] = useState('');
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteTargetId, setDeleteTargetId] = useState(null);
 
   const [formData, setFormData] = useState({
     email_address: '', employee_id: '', email_type: 'work', password: '',
@@ -134,12 +136,17 @@ const EmailAccounts = () => {
     } catch (error) { toast.error(t('emailAccounts.error')); }
   };
 
-  const handleDelete = async (id) => {
-    if (!confirm(t('emailAccounts.deleteConfirm'))) return;
+  const handleDelete = (id) => {
+    setDeleteTargetId(id);
+    setShowDeleteModal(true);
+  };
+
+  const confirmDelete = async () => {
     try {
-      await authFetch(`${API_URL}/email-accounts/${id}`, { method: 'DELETE' });
+      await authFetch(`${API_URL}/email-accounts/${deleteTargetId}`, { method: 'DELETE' });
       toast.success(t('emailAccounts.deleteSuccess')); fetchEmails(); fetchStats(); fetchHostingStats();
     } catch (error) { toast.error(t('emailAccounts.deleteError')); }
+    finally { setShowDeleteModal(false); setDeleteTargetId(null); }
   };
 
   const resetForm = () => {
@@ -330,7 +337,21 @@ const EmailAccounts = () => {
         }`}>
           <span>{hostingStats.last_sync_status === 'success' ? '✅' : hostingStats.last_sync_status === 'error' ? '❌' : '⚠️'}</span>
           <span>{t('emailAccounts.lastSync')} {new Date(hostingStats.last_sync_at).toLocaleString(locale)}</span>
-          {hostingStats.last_sync_message && <span>— {hostingStats.last_sync_message}</span>}
+          {hostingStats.last_sync_message && <span>— {(() => {
+            try {
+              const msg = JSON.parse(hostingStats.last_sync_message);
+              if (msg.key === 'autoSync') {
+                const errPart = msg.errors > 0 ? t('emailAccounts.syncResultErrors').replace('{errors}', msg.errors) : '';
+                return t('emailAccounts.syncResultMsg')
+                  .replace('{total}', msg.total)
+                  .replace('{new}', msg.new)
+                  .replace('{updated}', msg.updated)
+                  .replace('{errors}', errPart);
+              }
+              if (msg.key === 'autoSyncError') return t('emailAccounts.syncErrorMsg');
+              return hostingStats.last_sync_message;
+            } catch { return hostingStats.last_sync_message; }
+          })()}</span>}
           {hostingConfig.auto_sync_enabled && (
             <span className="mr-2 px-2 py-0.5 bg-green-100 text-green-700 rounded-full text-xs">🔄 {t('emailAccounts.autoSyncEvery').replace('{minutes}', hostingConfig.sync_interval_minutes)}</span>
           )}
@@ -562,7 +583,7 @@ const EmailAccounts = () => {
                     <input type="password" required value={hostingConfig.api_token}
                       onChange={(e) => setHostingConfig({...hostingConfig, api_token: e.target.value})}
                       className="w-full px-3 py-2 border rounded-lg font-mono" dir="ltr"
-                      placeholder="من cPanel > Manage API Tokens" />
+                      placeholder={lang === 'ar' ? 'من cPanel > Manage API Tokens' : 'From cPanel > Manage API Tokens'} />
                     <p className="text-xs text-gray-400 mt-1">
                       {t('emailAccounts.apiTokenHint')}
                     </p>
@@ -694,6 +715,42 @@ const EmailAccounts = () => {
               )}
               <div className="flex justify-end mt-4">
                 <button onClick={() => setShowSyncLogs(false)} className="px-6 py-2 border rounded-lg">{t('emailAccounts.close')}</button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showDeleteModal && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => { setShowDeleteModal(false); setDeleteTargetId(null); }}>
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.95, opacity: 0, y: 10 }} transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+              <div className="flex flex-col items-center text-center gap-4">
+                <div className="w-14 h-14 rounded-full bg-red-100 flex items-center justify-center">
+                  <svg className="w-7 h-7 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900">{t('emailAccounts.deleteTitle')}</h3>
+                  <p className="text-sm text-gray-500 mt-1">{t('emailAccounts.deleteConfirm')}</p>
+                </div>
+                <div className="flex gap-3 w-full">
+                  <button onClick={() => { setShowDeleteModal(false); setDeleteTargetId(null); }}
+                    className="flex-1 px-4 py-2.5 border border-gray-300 rounded-xl text-gray-600 hover:bg-gray-50 font-medium">
+                    {t('emailAccounts.cancelDelete')}
+                  </button>
+                  <button onClick={confirmDelete}
+                    className="flex-1 px-4 py-2.5 bg-red-600 text-white rounded-xl hover:bg-red-700 font-medium">
+                    {t('emailAccounts.yesDelete')}
+                  </button>
+                </div>
               </div>
             </motion.div>
           </motion.div>

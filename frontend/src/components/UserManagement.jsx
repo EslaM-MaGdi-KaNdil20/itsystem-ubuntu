@@ -138,6 +138,9 @@ export default function UserManagement() {
   const [perms, setPerms] = useState(emptyPerms());
   const [newPwd, setNewPwd] = useState('');
   const [saving, setSaving] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteTargetId, setDeleteTargetId] = useState(null);
+  const [deleteTargetName, setDeleteTargetName] = useState('');
 
   useEffect(() => { fetchUsers(); }, []);
 
@@ -216,14 +219,20 @@ export default function UserManagement() {
     finally { setSaving(false); }
   };
 
-  const deleteUser = async (u) => {
-    if (!confirm(t('userManagement.confirmDeleteUser').replace('{name}', u.full_name))) return;
+  const deleteUser = (u) => {
+    setDeleteTargetId(u.id);
+    setDeleteTargetName(u.full_name);
+    setShowDeleteModal(true);
+  };
+
+  const confirmDeleteUser = async () => {
     try {
-      const r = await fetch(`${API_URL}/users/${u.id}`, { method:'DELETE', headers: headers() });
+      const r = await fetch(`${API_URL}/users/${deleteTargetId}`, { method:'DELETE', headers: headers() });
       if (!r.ok) { const d = await r.json(); toast.error(d.error||t('userManagement.error')); return; }
       toast.success(t('userManagement.deleted'));
       fetchUsers();
     } catch { toast.error(t('userManagement.error')); }
+    finally { setShowDeleteModal(false); setDeleteTargetId(null); setDeleteTargetName(''); }
   };
 
   const toggleActive = async (u) => {
@@ -592,6 +601,42 @@ export default function UserManagement() {
               </div>
             </motion.div>
           </div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showDeleteModal && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => { setShowDeleteModal(false); setDeleteTargetId(null); }}>
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.95, opacity: 0, y: 10 }} transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+              <div className="flex flex-col items-center text-center gap-4">
+                <div className="w-14 h-14 rounded-full bg-red-100 flex items-center justify-center">
+                  <svg className="w-7 h-7 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900">{t('userManagement.deleteTitle')}</h3>
+                  <p className="text-sm text-gray-500 mt-1">{t('userManagement.confirmDeleteUser').replace('{name}', deleteTargetName)}</p>
+                </div>
+                <div className="flex gap-3 w-full">
+                  <button onClick={() => { setShowDeleteModal(false); setDeleteTargetId(null); }}
+                    className="flex-1 px-4 py-2.5 border border-gray-300 rounded-xl text-gray-600 hover:bg-gray-50 font-medium">
+                    {t('userManagement.cancelDelete')}
+                  </button>
+                  <button onClick={confirmDeleteUser}
+                    className="flex-1 px-4 py-2.5 bg-red-600 text-white rounded-xl hover:bg-red-700 font-medium">
+                    {t('userManagement.yesDelete')}
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
         )}
       </AnimatePresence>
 

@@ -239,7 +239,8 @@ async function autoSyncEmails() {
     }
 
     const totalSynced = newCount + updatedCount;
-    const message = `مزامنة تلقائية: ${totalSynced} حساب (${newCount} جديد، ${updatedCount} محدث${errorCount > 0 ? `، ${errorCount} أخطاء` : ''})`;
+    const msgData = JSON.stringify({ key: 'autoSync', total: totalSynced, new: newCount, updated: updatedCount, errors: errorCount });
+    const msgText = `Auto sync: ${totalSynced} accounts (${newCount} new, ${updatedCount} updated${errorCount > 0 ? `, ${errorCount} errors` : ''})`;
 
     // Update config
     await pool.query(`
@@ -250,7 +251,7 @@ async function autoSyncEmails() {
         last_sync_count = $3,
         updated_at = NOW()
       WHERE id = 1
-    `, [errorCount === 0 ? 'success' : 'partial', message, totalSynced]);
+    `, [errorCount === 0 ? 'success' : 'partial', msgData, totalSynced]);
 
     // Log sync
     await pool.query(`
@@ -261,11 +262,11 @@ async function autoSyncEmails() {
     `, [
       emailAccounts.length, newCount, updatedCount, errorCount,
       errorCount === 0 ? 'success' : 'partial',
-      message,
+      msgText,
       JSON.stringify({ domain, errors, auto: true })
     ]);
 
-    console.log(`   ✅ ${message}`);
+    console.log(`   ✅ ${msgText}`);
 
     // ── Check for near-full accounts and send alerts ──
     if (nearFullAccounts.length > 0 && config.alert_enabled !== false) {
@@ -283,7 +284,7 @@ async function autoSyncEmails() {
           last_sync_message = $1,
           updated_at = NOW()
         WHERE id = 1
-      `, [`خطأ مزامنة تلقائية: ${error.message}`]);
+      `, [JSON.stringify({ key: 'autoSyncError', message: error.message })]);
     } catch (logErr) { /* ignore */ }
   } finally {
     isRunning = false;

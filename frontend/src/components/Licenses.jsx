@@ -146,6 +146,11 @@ export default function Licenses() {
   const [devices, setDevices] = useState([]);
 
   const [saving, setSaving] = useState(false);
+  const [showDeleteLicModal, setShowDeleteLicModal] = useState(false);
+  const [deleteLicId, setDeleteLicId] = useState(null);
+  const [deleteLicName, setDeleteLicName] = useState('');
+  const [showRevokeModal, setShowRevokeModal] = useState(false);
+  const [revokeTargetId, setRevokeTargetId] = useState(null);
 
   // ── Fetch ─────────────────────────────────────────────────────────────────
   const load = useCallback(async () => {
@@ -183,10 +188,16 @@ export default function Licenses() {
     finally { setSaving(false); }
   };
 
-  const deleteLic = async (id, name) => {
-    if (!confirm(t('licenses.confirmDelete').replace('{name}', name))) return;
-    try { await apiDelete(`/licenses/${id}`); toast.success(t('licenses.deleteSuccess')); load(); }
+  const deleteLic = (id, name) => {
+    setDeleteLicId(id);
+    setDeleteLicName(name);
+    setShowDeleteLicModal(true);
+  };
+
+  const confirmDeleteLic = async () => {
+    try { await apiDelete(`/licenses/${deleteLicId}`); toast.success(t('licenses.deleteSuccess')); load(); }
     catch (e) { toast.error(e?.message || t('licenses.genericError')); }
+    finally { setShowDeleteLicModal(false); setDeleteLicId(null); setDeleteLicName(''); }
   };
 
   // ── Assign ────────────────────────────────────────────────────────────────
@@ -216,10 +227,15 @@ export default function Licenses() {
     finally { setSaving(false); }
   };
 
-  const revoke = async (assignId) => {
-    if (!confirm(t('licenses.confirmRevoke'))) return;
-    try { await apiPut(`/licenses/assignments/${assignId}/revoke`, {}); toast.success(t('licenses.revokeSuccess')); load(); if (expandedId) { setExpandedId(null); setTimeout(() => setExpandedId(expandedId), 100); } }
+  const revoke = (assignId) => {
+    setRevokeTargetId(assignId);
+    setShowRevokeModal(true);
+  };
+
+  const confirmRevoke = async () => {
+    try { await apiPut(`/licenses/assignments/${revokeTargetId}/revoke`, {}); toast.success(t('licenses.revokeSuccess')); load(); if (expandedId) { setExpandedId(null); setTimeout(() => setExpandedId(expandedId), 100); } }
     catch { toast.error(t('licenses.revokeError')); }
+    finally { setShowRevokeModal(false); setRevokeTargetId(null); }
   };
 
   // ── Filter ────────────────────────────────────────────────────────────────
@@ -565,6 +581,44 @@ export default function Licenses() {
             className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow disabled:opacity-60 transition">
             {saving ? t('licenses.assigning') : t('licenses.assignLicenseBtn')}
           </button>
+        </div>
+      </Modal>
+
+      <Modal open={showDeleteLicModal} onClose={() => setShowDeleteLicModal(false)} title={t('licenses.confirmDeleteTitle')}>
+        <div className="flex flex-col items-center text-center gap-4">
+          <div className="w-14 h-14 rounded-full bg-red-100 flex items-center justify-center">
+            <TrashIcon />
+          </div>
+          <p className="text-sm text-gray-600">{t('licenses.confirmDelete').replace('{name}', deleteLicName)}</p>
+          <div className="flex gap-3 w-full mt-2">
+            <button onClick={() => setShowDeleteLicModal(false)}
+              className="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl text-slate-600 hover:bg-slate-50 font-bold text-sm">
+              {t('licenses.cancel')}
+            </button>
+            <button onClick={confirmDeleteLic}
+              className="flex-1 px-4 py-2.5 bg-red-600 text-white rounded-xl hover:bg-red-700 font-bold text-sm">
+              {t('licenses.yesDelete')}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal open={showRevokeModal} onClose={() => setShowRevokeModal(false)} title={t('licenses.revokeTitle')}>
+        <div className="flex flex-col items-center text-center gap-4">
+          <div className="w-14 h-14 rounded-full bg-amber-100 flex items-center justify-center">
+            <KeyIcon />
+          </div>
+          <p className="text-sm text-gray-600">{t('licenses.confirmRevoke')}</p>
+          <div className="flex gap-3 w-full mt-2">
+            <button onClick={() => setShowRevokeModal(false)}
+              className="flex-1 px-4 py-2.5 border border-slate-200 rounded-xl text-slate-600 hover:bg-slate-50 font-bold text-sm">
+              {t('licenses.cancel')}
+            </button>
+            <button onClick={confirmRevoke}
+              className="flex-1 px-4 py-2.5 bg-amber-600 text-white rounded-xl hover:bg-amber-700 font-bold text-sm">
+              {t('licenses.yesRevoke')}
+            </button>
+          </div>
         </div>
       </Modal>
     </div>

@@ -1,0 +1,14 @@
+ id              | integer
+ code            | character varying
+ name            | character varying
+ description     | text
+ category_id     | integer
+ unit            | character varying
+ unit_price      | numeric
+ current_stock   | integer
+ min_stock_alert | integer
+ image_url       | text
+ is_active       | boolean
+ created_at      | timestamp without time zone
+ updated_at      | timestamp without time zone
+

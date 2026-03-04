@@ -23,7 +23,7 @@ const getAllProducts = async (req, res) => {
     const params = [];
     
     if (search) {
-      query += ` AND (p.name ILIKE $${params.length + 1} OR p.code ILIKE $${params.length + 1})`;
+      query += ` AND (p.name ILIKE $${params.length + 1} OR p.name_ar ILIKE $${params.length + 1} OR p.code ILIKE $${params.length + 1})`;
       params.push(`%${search}%`);
     }
     
@@ -92,7 +92,7 @@ const getProduct = async (req, res) => {
 // Create new product
 const createProduct = async (req, res) => {
   try {
-    const { code, name, description, category_id, unit, unit_price, min_stock_alert, image_url } = req.body;
+    const { code, name, name_ar, description, category_id, unit, unit_price, min_stock_alert, image_url } = req.body;
     
     // Check if code already exists
     const existingProduct = await pool.query('SELECT id FROM products WHERE code = $1', [code]);
@@ -101,10 +101,10 @@ const createProduct = async (req, res) => {
     }
     
     const result = await pool.query(
-      `INSERT INTO products (code, name, description, category_id, unit, unit_price, min_stock_alert, image_url)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      `INSERT INTO products (code, name, name_ar, description, category_id, unit, unit_price, min_stock_alert, image_url)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING *`,
-      [code, name, description, category_id, unit || 'قطعة', unit_price || 0, min_stock_alert || 10, image_url]
+      [code, name, name_ar || null, description, category_id, unit || '', unit_price || 0, min_stock_alert || 10, image_url]
     );
     
     // Log activity
@@ -126,15 +126,15 @@ const createProduct = async (req, res) => {
 const updateProduct = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, description, category_id, unit, unit_price, min_stock_alert, image_url } = req.body;
+    const { name, name_ar, description, category_id, unit, unit_price, min_stock_alert, image_url } = req.body;
     
     const result = await pool.query(
       `UPDATE products 
-       SET name = $1, description = $2, category_id = $3, unit = $4, 
-           unit_price = $5, min_stock_alert = $6, image_url = $7, updated_at = CURRENT_TIMESTAMP
-       WHERE id = $8
+       SET name = $1, name_ar = $2, description = $3, category_id = $4, unit = $5, 
+           unit_price = $6, min_stock_alert = $7, image_url = $8, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $9
        RETURNING *`,
-      [name, description, category_id, unit, unit_price, min_stock_alert, image_url, id]
+      [name, name_ar || null, description, category_id, unit, unit_price, min_stock_alert, image_url, id]
     );
     
     if (result.rows.length === 0) {

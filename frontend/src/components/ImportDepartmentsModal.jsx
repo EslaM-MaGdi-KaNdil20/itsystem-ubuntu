@@ -201,7 +201,7 @@ export default function ImportDepartmentsModal({ isOpen, onClose, onSuccess }) {
                       onClick={downloadTemplate}
                       className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition text-sm"
                     >
-                      تحميل القالب
+                      {t('importDepartments.downloadBtn')}
                     </button>
                   </div>
                 </div>
@@ -235,7 +235,7 @@ export default function ImportDepartmentsModal({ isOpen, onClose, onSuccess }) {
                         onClick={() => setFile(null)}
                         className="text-red-600 hover:text-red-700 text-sm"
                       >
-                        إزالة الملف
+                        {t('importDepartments.removeFile')}
                       </button>
                     </div>
                   ) : (

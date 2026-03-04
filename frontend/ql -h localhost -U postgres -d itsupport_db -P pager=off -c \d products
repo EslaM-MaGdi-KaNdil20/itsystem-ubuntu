@@ -1,0 +1,26 @@
+                                           Table "public.products"
+     Column      |            Type             | Collation | Nullable |               Default                
+-----------------+-----------------------------+-----------+----------+--------------------------------------
+ id              | integer                     |           | not null | nextval('products_id_seq'::regclass)
+ code            | character varying(100)      |           | not null | 
+ name            | character varying(255)      |           | not null | 
+ description     | text                        |           |          | 
+ category_id     | integer                     |           |          | 
+ unit            | character varying(50)       |           |          | 'قطعة'::character varying
+ unit_price      | numeric(10,2)               |           |          | 0
+ current_stock   | integer                     |           |          | 0
+ min_stock_alert | integer                     |           |          | 10
+ image_url       | text                        |           |          | 
+ is_active       | boolean                     |           |          | true
+ created_at      | timestamp without time zone |           |          | CURRENT_TIMESTAMP
+ updated_at      | timestamp without time zone |           |          | CURRENT_TIMESTAMP
+Indexes:
+    "products_pkey" PRIMARY KEY, btree (id)
+    "idx_products_category" btree (category_id)
+    "idx_products_low_stock" btree (current_stock, min_stock_alert)
+    "products_code_key" UNIQUE CONSTRAINT, btree (code)
+Foreign-key constraints:
+    "products_category_id_fkey" FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
+Referenced by:
+    TABLE "stock_movements" CONSTRAINT "stock_movements_product_id_fkey" FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
+

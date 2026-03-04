@@ -13,6 +13,8 @@ const NetworkIPs = () => {
   const [showModal, setShowModal] = useState(false);
   const [editingIP, setEditingIP] = useState(null);
   const [filterStatus, setFilterStatus] = useState('');
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteTargetId, setDeleteTargetId] = useState(null);
 
   const [formData, setFormData] = useState({
     ip_address: '', subnet_mask: '255.255.255.0', gateway: '', vlan: '', mac_address: '',
@@ -53,12 +55,17 @@ const NetworkIPs = () => {
     } catch (error) { toast.error(t('networkIPs.error')); }
   };
 
-  const handleDelete = async (id) => {
-    if (!confirm(t('networkIPs.confirmDelete'))) return;
+  const handleDelete = (id) => {
+    setDeleteTargetId(id);
+    setShowDeleteModal(true);
+  };
+
+  const confirmDelete = async () => {
     try {
-      await fetch(`${API_URL}/network-ips/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
+      await fetch(`${API_URL}/network-ips/${deleteTargetId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
       toast.success(t('networkIPs.deleted')); fetchIPs(); fetchStats();
     } catch (error) { toast.error(t('networkIPs.deleteFailed')); }
+    finally { setShowDeleteModal(false); setDeleteTargetId(null); }
   };
 
   const resetForm = () => {
@@ -166,6 +173,42 @@ const NetworkIPs = () => {
                   <button type="submit" className="px-6 py-2 bg-blue-600 text-white rounded-lg">{editingIP ? t('networkIPs.update') : t('networkIPs.add')}</button>
                 </div>
               </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showDeleteModal && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => { setShowDeleteModal(false); setDeleteTargetId(null); }}>
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.95, opacity: 0, y: 10 }} transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+              <div className="flex flex-col items-center text-center gap-4">
+                <div className="w-14 h-14 rounded-full bg-red-100 flex items-center justify-center">
+                  <svg className="w-7 h-7 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900">{t('networkIPs.deleteTitle')}</h3>
+                  <p className="text-sm text-gray-500 mt-1">{t('networkIPs.confirmDelete')}</p>
+                </div>
+                <div className="flex gap-3 w-full">
+                  <button onClick={() => { setShowDeleteModal(false); setDeleteTargetId(null); }}
+                    className="flex-1 px-4 py-2.5 border border-gray-300 rounded-xl text-gray-600 hover:bg-gray-50 font-medium">
+                    {t('networkIPs.cancelDelete')}
+                  </button>
+                  <button onClick={confirmDelete}
+                    className="flex-1 px-4 py-2.5 bg-red-600 text-white rounded-xl hover:bg-red-700 font-medium">
+                    {t('networkIPs.yesDelete')}
+                  </button>
+                </div>
+              </div>
             </motion.div>
           </motion.div>
         )}

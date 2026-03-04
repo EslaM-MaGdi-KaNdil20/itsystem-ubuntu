@@ -20,6 +20,8 @@ const ADComputers = () => {
   const [assignTarget, setAssignTarget] = useState(null);
   const [assignEmployeeId, setAssignEmployeeId] = useState('');
   const [detailsLoading, setDetailsLoading] = useState(false);
+  const [showDeleteKeyModal, setShowDeleteKeyModal] = useState(false);
+  const [deleteKeyTargetId, setDeleteKeyTargetId] = useState(null);
 
   const authFetch = async (url, options = {}) => {
     const response = await fetch(url, {
@@ -100,12 +102,17 @@ const ADComputers = () => {
     } catch { toast.error(t('adComputers.genericError')); }
   };
 
-  const deleteAgentKey = async (id) => {
-    if (!confirm(t('adComputers.confirmDeleteKey'))) return;
+  const deleteAgentKey = (id) => {
+    setDeleteKeyTargetId(id);
+    setShowDeleteKeyModal(true);
+  };
+
+  const confirmDeleteAgentKey = async () => {
     try {
-      const res = await authFetch(`${API_URL}/agent/keys/${id}`, { method: 'DELETE' });
+      const res = await authFetch(`${API_URL}/agent/keys/${deleteKeyTargetId}`, { method: 'DELETE' });
       if (res.ok) { loadAgentKeys(); toast.success(t('adComputers.keyDeleted')); }
     } catch { toast.error(t('adComputers.genericError')); }
+    finally { setShowDeleteKeyModal(false); setDeleteKeyTargetId(null); }
   };
 
   const downloadSetupScript = async () => {
@@ -1013,6 +1020,42 @@ const ADComputers = () => {
           </div>
         </div>
       )}
+
+      <AnimatePresence>
+        {showDeleteKeyModal && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => { setShowDeleteKeyModal(false); setDeleteKeyTargetId(null); }}>
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.95, opacity: 0, y: 10 }} transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+              <div className="flex flex-col items-center text-center gap-4">
+                <div className="w-14 h-14 rounded-full bg-red-100 flex items-center justify-center">
+                  <svg className="w-7 h-7 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900">{t('adComputers.deleteTitle')}</h3>
+                  <p className="text-sm text-gray-500 mt-1">{t('adComputers.confirmDeleteKey')}</p>
+                </div>
+                <div className="flex gap-3 w-full">
+                  <button onClick={() => { setShowDeleteKeyModal(false); setDeleteKeyTargetId(null); }}
+                    className="flex-1 px-4 py-2.5 border border-gray-300 rounded-xl text-gray-600 hover:bg-gray-50 font-medium">
+                    {t('adComputers.cancelDelete')}
+                  </button>
+                  <button onClick={confirmDeleteAgentKey}
+                    className="flex-1 px-4 py-2.5 bg-red-600 text-white rounded-xl hover:bg-red-700 font-medium">
+                    {t('adComputers.yesDelete')}
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

@@ -4,6 +4,7 @@ import { toast, Toaster } from 'react-hot-toast';
 import { QRCodeSVG } from 'qrcode.react';
 import { apiGet, apiPost, apiPut, apiDelete } from '../utils/api';
 import ImportDevicesModal from './ImportDevicesModal';
+import DeviceTypeSelect from './DeviceTypeSelect';
 import { useLang } from '../contexts/LanguageContext';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
@@ -532,7 +533,7 @@ export default function Devices() {
                     {deviceIcons[device.icon] || deviceIcons.other}
                   </div>
                   <div>
-                    <p className="text-xs text-gray-500">{device.device_type_ar}</p>
+                    <p className="text-xs text-gray-500">{lang === 'ar' ? device.device_type_ar : (device.device_type || device.device_type_ar)}</p>
                     <p className="font-medium text-gray-800 text-sm">{device.asset_tag || '-'}</p>
                   </div>
                 </div>
@@ -622,7 +623,7 @@ export default function Devices() {
                         <span className={`p-1 rounded ${statusColors[device.status]?.bg} ${statusColors[device.status]?.text}`}>
                           {deviceIcons[device.icon] || deviceIcons.other}
                         </span>
-                        <span className="text-sm">{device.device_type_ar}</span>
+                        <span className="text-sm">{lang === 'ar' ? device.device_type_ar : (device.device_type || device.device_type_ar)}</span>
                       </div>
                     </td>
                     <td className="px-4 py-3 text-sm font-medium">{device.asset_tag || '-'}</td>
@@ -733,17 +734,13 @@ export default function Devices() {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">{t('devices.device_type_req')}</label>
-                    <select
+                    <DeviceTypeSelect
+                      deviceTypes={deviceTypes}
                       value={formData.device_type_id}
-                      onChange={(e) => setFormData({ ...formData, device_type_id: e.target.value })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      onChange={(id) => setFormData({ ...formData, device_type_id: id })}
+                      onTypeAdded={fetchDeviceTypes}
                       required
-                    >
-                      <option value="">{t('devices.select_type')}</option>
-                      {deviceTypes.map(type => (
-                        <option key={type.id} value={type.id}>{type.name_ar}</option>
-                      ))}
-                    </select>
+                    />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Asset Tag</label>

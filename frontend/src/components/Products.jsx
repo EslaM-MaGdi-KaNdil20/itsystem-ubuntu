@@ -137,7 +137,7 @@ function Products() {
           </h1>
           <p className="text-slate-500 text-lg font-medium">{t('products.subtitle')}</p>
         </div>
-        <div className="flex items-center space-x-4 space-x-reverse">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             onClick={openInventoryReport}
             className="flex items-center space-x-2 space-x-reverse px-6 py-3.5 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold shadow-lg shadow-red-600/20 hover:shadow-red-600/30 hover:-translate-y-0.5 transition-all active:scale-95"
@@ -251,7 +251,7 @@ function Products() {
                 {/* Product Icon/Initial */}
                 <div className="flex items-start justify-between mb-4">
                   <div className="w-14 h-14 bg-gradient-to-br from-blue-50 to-blue-100 text-blue-600 rounded-2xl flex items-center justify-center font-bold text-xl shadow-inner group-hover:scale-110 group-hover:shadow-lg group-hover:shadow-blue-200/50 transition-all duration-300">
-                    {product.name.charAt(0)}
+                    {(lang === 'ar' ? (product.name_ar || product.name) : product.name).charAt(0)}
                   </div>
                   <div className={`px-2.5 py-1 rounded-full text-xs font-bold shadow-sm ${
                     product.current_stock <= product.min_stock_alert 
@@ -266,7 +266,7 @@ function Products() {
 
                 {/* Product Name */}
                 <h3 className="text-lg font-bold text-slate-800 mb-1 group-hover:text-blue-600 transition-colors line-clamp-2">
-                  {product.name}
+                  {lang === 'ar' ? (product.name_ar || product.name) : product.name}
                 </h3>
                 
                 {/* Product Code */}
@@ -366,7 +366,7 @@ function Products() {
           <DeleteConfirmationModal
             onClose={() => setShowDeleteModal(false)}
             onConfirm={handleDelete}
-            itemName={productToDelete?.name}
+            itemName={lang === 'ar' ? (productToDelete?.name_ar || productToDelete?.name) : productToDelete?.name}
           />
         )}
       </AnimatePresence>
@@ -414,6 +414,7 @@ function AddProductModal({ onClose, onSuccess, categories, onCategoryAdded }) {
   const [formData, setFormData] = useState({
     code: '',
     name: '',
+    name_ar: '',
     description: '',
     category_id: '',
     unit: t('products.defaultUnit'),
@@ -534,6 +535,21 @@ function AddProductModal({ onClose, onSuccess, categories, onCategoryAdded }) {
           </div>
 
           <div className="space-y-2">
+            <label className="text-sm font-bold text-slate-700 flex items-center">
+              {t('products.productNameAr')}
+              <span className="text-slate-400 text-xs mr-2">{t('products.optional')}</span>
+            </label>
+            <input
+              type="text"
+              dir="rtl"
+              placeholder={t('products.productNameArPlaceholder')}
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:bg-white focus:border-transparent outline-none transition-all text-slate-800 placeholder:text-slate-400"
+              value={formData.name_ar}
+              onChange={(e) => setFormData({...formData, name_ar: e.target.value})}
+            />
+          </div>
+
+          <div className="space-y-2">
             <label className="text-sm font-bold text-slate-700">{t('products.description')}</label>
             <textarea
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:bg-white focus:border-transparent outline-none transition-all text-slate-800 placeholder:text-slate-400 min-h-[80px] resize-none"
@@ -622,6 +638,7 @@ function EditProductModal({ onClose, onSuccess, categories, product }) {
   const { t } = useLang();
   const [formData, setFormData] = useState({
     name: product.name || '',
+    name_ar: product.name_ar || '',
     description: product.description || '',
     category_id: product.category_id || '',
     unit: product.unit || t('products.defaultUnit'),
@@ -728,6 +745,18 @@ function EditProductModal({ onClose, onSuccess, categories, product }) {
                       </div>
                    </div>
                 </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-bold text-slate-700">{t('products.productNameAr')} <span className="text-slate-400 text-xs">{t('products.optional')}</span></label>
+                <input
+                  type="text"
+                  dir="rtl"
+                  placeholder={t('products.productNameArPlaceholder')}
+                  value={formData.name_ar}
+                  onChange={(e) => setFormData({...formData, name_ar: e.target.value})}
+                  className="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all font-medium placeholder:text-slate-400"
+                />
               </div>
 
               <div className="space-y-2">
@@ -993,7 +1022,7 @@ function MovementModal({ onClose, onSuccess, products }) {
                   <option value="">{t('products.selectProduct')}</option>
                   {products.map(product => (
                     <option key={product.id} value={product.id}>
-                      {product.name} — {product.code}
+                      {lang === 'ar' ? (product.name_ar || product.name) : product.name} — {product.code}
                     </option>
                   ))}
                 </select>
@@ -1027,7 +1056,7 @@ function MovementModal({ onClose, onSuccess, products }) {
                           <p className={`text-xs font-bold uppercase tracking-wider ${
                              formData.movement_type === 'in' ? 'text-emerald-600' : 'text-rose-600'
                           }`}>{t('products.currentStock')}</p>
-                          <p className="text-sm text-slate-700 font-bold">{selectedProduct.name}</p>
+                          <p className="text-sm text-slate-700 font-bold">{lang === 'ar' ? (selectedProduct.name_ar || selectedProduct.name) : selectedProduct.name}</p>
                        </div>
                     </div>
                     <div className="text-start">

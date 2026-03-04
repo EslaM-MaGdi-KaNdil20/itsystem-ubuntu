@@ -271,29 +271,7 @@ const createAccessoriesTable = async () => {
       END IF;
     END $$;
   `);
-  
-  // Insert default accessories if table is empty
-  const count = await pool.query('SELECT COUNT(*) FROM accessories');
-  if (parseInt(count.rows[0].count) === 0) {
-    await pool.query(`
-      INSERT INTO accessories (name, name_ar, category, stock_quantity, min_stock_level) VALUES
-      ('Mouse', 'ماوس', 'input', 10, 5),
-      ('Keyboard', 'كيبورد', 'input', 10, 5),
-      ('Monitor', 'شاشة', 'display', 5, 2),
-      ('Monitor Cable (HDMI)', 'كابل شاشة HDMI', 'cable', 15, 5),
-      ('Monitor Cable (VGA)', 'كابل شاشة VGA', 'cable', 10, 5),
-      ('Monitor Cable (DP)', 'كابل شاشة DisplayPort', 'cable', 10, 5),
-      ('Power Cable', 'كابل باور', 'cable', 20, 10),
-      ('Power Adapter', 'شاحن/أدابتر', 'power', 5, 2),
-      ('USB Hub', 'موزع USB', 'accessory', 5, 2),
-      ('Headset', 'سماعة رأس', 'audio', 10, 5),
-      ('Webcam', 'كاميرا ويب', 'video', 5, 2),
-      ('Laptop Bag', 'شنطة لابتوب', 'accessory', 5, 2),
-      ('Docking Station', 'دوكينج ستيشن', 'accessory', 3, 1),
-      ('Ethernet Cable', 'كابل إنترنت', 'cable', 30, 10),
-      ('Mouse Pad', 'ماوس باد', 'accessory', 15, 5)
-    `);
-  }
+
   console.log('✅ Accessories table created/verified');
 };
 

@@ -1127,7 +1127,7 @@ export default function AccessoryStock() {
                       value={accessoryForm.name_ar}
                       onChange={(e) => setAccessoryForm({ ...accessoryForm, name_ar: e.target.value })}
                       className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-green-500"
-                      placeholder="ماوس"
+                      placeholder={lang === 'ar' ? 'ماوس' : 'Mouse'}
                       required
                     />
                   </div>

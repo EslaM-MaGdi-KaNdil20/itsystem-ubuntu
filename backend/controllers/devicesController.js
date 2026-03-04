@@ -66,6 +66,69 @@ exports.getDeviceTypes = async (req, res) => {
   }
 };
 
+exports.createDeviceType = async (req, res) => {
+  try {
+    const { name, name_ar, icon = 'other' } = req.body;
+    if (!name || !name.trim()) return res.status(400).json({ error: 'اسم النوع مطلوب' });
+
+    const result = await pool.query(
+      `INSERT INTO device_types (name, name_ar, icon)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (name) DO NOTHING
+       RETURNING *`,
+      [name.trim(), (name_ar || name).trim(), icon]
+    );
+
+    if (!result.rows.length) return res.status(409).json({ error: 'هذا النوع موجود بالفعل' });
+
+    await logActivity(req.user?.id, ACTIONS.CREATE, ENTITIES.DEVICE, null, { type: name });
+    res.status(201).json({ success: true, data: result.rows[0] });
+  } catch (error) {
+    console.error('Error creating device type:', error);
+    res.status(500).json({ error: 'حدث خطأ في إضافة نوع الجهاز' });
+  }
+};
+
+exports.updateDeviceType = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { name, name_ar, icon } = req.body;
+    if (!name || !name.trim()) return res.status(400).json({ error: 'اسم النوع مطلوب' });
+
+    const result = await pool.query(
+      `UPDATE device_types SET name = $1, name_ar = $2, icon = COALESCE($3, icon)
+       WHERE id = $4 RETURNING *`,
+      [name.trim(), (name_ar || name).trim(), icon || null, id]
+    );
+
+    if (!result.rows.length) return res.status(404).json({ error: 'النوع غير موجود' });
+    res.json({ success: true, data: result.rows[0] });
+  } catch (error) {
+    console.error('Error updating device type:', error);
+    res.status(500).json({ error: 'حدث خطأ في تحديث نوع الجهاز' });
+  }
+};
+
+exports.deleteDeviceType = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Check if any devices use this type
+    const check = await pool.query('SELECT COUNT(*) FROM devices WHERE device_type_id = $1', [id]);
+    if (parseInt(check.rows[0].count) > 0) {
+      return res.status(400).json({ error: `لا يمكن حذف هذا النوع — يوجد ${check.rows[0].count} جهاز مرتبط به` });
+    }
+
+    const result = await pool.query('DELETE FROM device_types WHERE id = $1 RETURNING *', [id]);
+    if (!result.rows.length) return res.status(404).json({ error: 'النوع غير موجود' });
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error deleting device type:', error);
+    res.status(500).json({ error: 'حدث خطأ في حذف نوع الجهاز' });
+  }
+};
+
 // Get all devices
 exports.getAll = async (req, res) => {
   try {

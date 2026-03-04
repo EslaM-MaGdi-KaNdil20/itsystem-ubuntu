@@ -16,6 +16,8 @@ const Subscriptions = () => {
   const [editingSubscription, setEditingSubscription] = useState(null);
   const [filterStatus, setFilterStatus] = useState('');
   const [showPassword, setShowPassword] = useState({});
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteTargetId, setDeleteTargetId] = useState(null);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -98,11 +100,14 @@ const Subscriptions = () => {
   };
 
   // Handle delete
-  const handleDelete = async (id) => {
-    if (!window.confirm(t('subscriptions.deleteConfirm'))) return;
-    
+  const handleDelete = (id) => {
+    setDeleteTargetId(id);
+    setShowDeleteModal(true);
+  };
+
+  const confirmDelete = async () => {
     try {
-      const response = await fetch(`${API_URL}/subscriptions/${id}`, {
+      const response = await fetch(`${API_URL}/subscriptions/${deleteTargetId}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
       });
@@ -115,6 +120,9 @@ const Subscriptions = () => {
     } catch (error) {
       console.error('Error:', error);
       toast.error(t('subscriptions.deleteError'));
+    } finally {
+      setShowDeleteModal(false);
+      setDeleteTargetId(null);
     }
   };
 
@@ -571,6 +579,48 @@ const Subscriptions = () => {
                   </button>
                 </div>
               </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Delete Confirmation Modal */}
+      <AnimatePresence>
+        {showDeleteModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+            onClick={(e) => e.target === e.currentTarget && setShowDeleteModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-8 text-center"
+            >
+              <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-5 ring-8 ring-red-50/50">
+                <svg className="w-8 h-8 text-red-500" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </div>
+              <h3 className="text-xl font-bold text-gray-900 mb-2">{t('subscriptions.deleteTitle')}</h3>
+              <p className="text-gray-500 mb-8">{t('subscriptions.deleteConfirm')}</p>
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setShowDeleteModal(false)}
+                  className="flex-1 px-4 py-2.5 border border-gray-200 text-gray-700 rounded-xl hover:bg-gray-50 font-semibold transition"
+                >
+                  {t('subscriptions.cancelDelete')}
+                </button>
+                <button
+                  onClick={confirmDelete}
+                  className="flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl font-semibold transition"
+                >
+                  {t('subscriptions.yesDelete')}
+                </button>
+              </div>
             </motion.div>
           </motion.div>
         )}

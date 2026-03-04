@@ -76,7 +76,7 @@ function ProductDetails() {
          </button>
          <div>
             <h1 className="text-3xl font-extrabold text-slate-800 tracking-tight">{t('productDetails.title')}</h1>
-            <p className="text-slate-500 font-medium mt-1">{t('productDetails.subtitle').replace('{name}', product.name)}</p>
+            <p className="text-slate-500 font-medium mt-1">{t('productDetails.subtitle').replace('{name}', lang === 'ar' ? (product.name_ar || product.name) : product.name)}</p>
          </div>
       </div>
 
@@ -95,10 +95,10 @@ function ProductDetails() {
           <div className="relative flex items-center justify-between z-10">
             <div className="flex items-center space-x-6 space-x-reverse">
               <div className="w-20 h-20 bg-white shadow-2xl shadow-blue-900/20 rounded-3xl flex items-center justify-center text-3xl font-bold text-blue-600 ring-4 ring-white/20">
-                {product.name.charAt(0)}
+                {(lang === 'ar' ? (product.name_ar || product.name) : product.name).charAt(0)}
               </div>
               <div className="flex flex-col space-y-1">
-                <h2 className="text-3xl font-bold tracking-tight">{product.name}</h2>
+                <h2 className="text-3xl font-bold tracking-tight">{lang === 'ar' ? (product.name_ar || product.name) : product.name}</h2>
                 <div className="flex items-center space-x-3 space-x-reverse">
                   <span className="text-blue-100 text-sm font-medium">{t('productDetails.productCode')}</span>
                   <span className="px-3 py-1 bg-white/10 backdrop-blur-md rounded-lg text-sm font-mono border border-white/10 tracking-wider font-bold">

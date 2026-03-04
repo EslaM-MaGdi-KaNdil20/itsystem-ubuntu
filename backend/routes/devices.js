@@ -31,6 +31,9 @@ router.use(requireAuth);
 
 // Device types
 router.get('/types', devicesController.getDeviceTypes);
+router.post('/types', devicesController.createDeviceType);
+router.put('/types/:id', devicesController.updateDeviceType);
+router.delete('/types/:id', devicesController.deleteDeviceType);
 
 // Device stats
 router.get('/stats', devicesController.getStats);

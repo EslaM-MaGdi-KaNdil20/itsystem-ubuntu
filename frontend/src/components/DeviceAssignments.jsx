@@ -505,7 +505,7 @@ export default function DeviceAssignments() {
       <div class="section-header green">💻 ${t('assignments.print_device_data')}</div>
       <div class="section-body">
         <div class="data-row">
-          <div class="data-item"><span class="label">${t('assignments.print_type')}</span> <span class="value">${device.device_type_ar || device.device_type_name || '—'}</span></div>
+          <div class="data-item"><span class="label">${t('assignments.print_type')}</span> <span class="value">${lang === 'ar' ? (device.device_type_ar || device.device_type_name) : (device.device_type || device.device_type_name || device.device_type_ar) || '—'}</span></div>
           <div class="data-item"><span class="label">Asset Tag:</span> <span class="value ltr">${device.asset_tag || '—'}</span></div>
           <div class="data-item"><span class="label">${t('assignments.print_brand')}</span> <span class="value">${device.brand || '—'}</span></div>
           <div class="data-item"><span class="label">${t('assignments.print_model')}</span> <span class="value">${device.model || '—'}</span></div>
@@ -682,7 +682,7 @@ export default function DeviceAssignments() {
                 <tr key={device.id} className="hover:bg-gray-50">
                   <td className="px-4 py-3">
                     <div>
-                      <p className="font-medium text-gray-800">{device.device_type_ar}</p>
+                      <p className="font-medium text-gray-800">{lang === 'ar' ? device.device_type_ar : (device.device_type || device.device_type_ar)}</p>
                       <p className="text-sm text-gray-500">{device.brand} {device.model}</p>
                     </div>
                   </td>
@@ -783,7 +783,7 @@ export default function DeviceAssignments() {
                           <option value="">{t('assignments.select_device')}</option>
                           {availableDevices.map(device => (
                             <option key={device.id} value={device.id}>
-                              {device.device_type_ar} | {device.brand} {device.model} ({device.asset_tag || 'No Tag'})
+                              {lang === 'ar' ? device.device_type_ar : (device.device_type || device.device_type_ar)} | {device.brand} {device.model} ({device.asset_tag || 'No Tag'})
                             </option>
                           ))}
                         </select>
@@ -1091,7 +1091,7 @@ export default function DeviceAssignments() {
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                     <div>
                       <span className="block text-xs text-gray-400">{t('assignments.type_label')}</span>
-                      <span className="font-medium text-gray-700">{selectedDevice.device_type_ar}</span>
+                      <span className="font-medium text-gray-700">{lang === 'ar' ? selectedDevice.device_type_ar : (selectedDevice.device_type || selectedDevice.device_type_ar)}</span>
                     </div>
                     <div>
                       <span className="block text-xs text-gray-400">{t('assignments.brand_label')}</span>

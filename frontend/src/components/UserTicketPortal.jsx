@@ -570,13 +570,13 @@ export default function UserTicketPortal() {
                         }}
                         className="px-6 py-3 bg-white border-2 border-slate-200 text-slate-700 rounded-xl font-bold hover:bg-slate-50 transition-colors"
                       >
-                        نسخ الرقم
+                        {t('userTicketPortal.copyNumber')}
                       </button>
                       <button 
                         onClick={resetForm}
                         className="px-6 py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-200"
                       >
-                        تقديم طلب جديد
+                        {t('userTicketPortal.newRequest')}
                       </button>
                     </div>
                   </motion.div>

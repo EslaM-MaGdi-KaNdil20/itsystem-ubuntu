@@ -271,6 +271,8 @@ export default function ProxmoxMonitor() {
   const [alertStats, setAlertStats] = useState({ total: 0, unread: 0, critical: 0, warning: 0 });
   const [thresholds, setThresholds] = useState([]);
   const [showThresholdSettings, setShowThresholdSettings] = useState(false);
+  const [showDeleteConfigModal, setShowDeleteConfigModal] = useState(false);
+  const [deleteConfigTargetId, setDeleteConfigTargetId] = useState(null);
 
   const isSuperAdmin = () => {
     try { const u = JSON.parse(localStorage.getItem('user')); return u?.role === 'super_admin'; } catch { return false; }
@@ -369,6 +371,20 @@ export default function ProxmoxMonitor() {
     const interval = setInterval(() => fetchDashboard(selectedNode), 30000);
     return () => clearInterval(interval);
   }, [autoRefresh, selectedNode, noConfig, fetchDashboard]);
+
+  const handleDeleteConfig = (id) => {
+    setDeleteConfigTargetId(id);
+    setShowDeleteConfigModal(true);
+  };
+
+  const confirmDeleteConfig = async () => {
+    try {
+      await fetch(`${API_URL}/proxmox/config/${deleteConfigTargetId}`, { method: 'DELETE', headers: authHeaders() });
+      fetchConfigs();
+      toast.success(t('proxmox.configDeleted'));
+    } catch (e) { toast.error(e.message); }
+    finally { setShowDeleteConfigModal(false); setDeleteConfigTargetId(null); }
+  };
 
   const handleSaveConfig = async (form) => {
     try {
@@ -825,11 +841,7 @@ export default function ProxmoxMonitor() {
                         </div>
                         <div className="flex gap-2">
                           <button onClick={() => { setEditConfig(c); setShowConfig(true); }} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg">{'\u270F\uFE0F'}</button>
-                          <button onClick={async () => {
-                            if (!confirm(t('proxmox.deleteConfirm'))) return;
-                            await fetch(`${API_URL}/proxmox/config/${c.id}`, { method: 'DELETE', headers: authHeaders() });
-                            fetchConfigs();
-                          }} className="p-2 text-red-600 hover:bg-red-50 rounded-lg">{'\uD83D\uDDD1\uFE0F'}</button>
+                          <button onClick={() => handleDeleteConfig(c.id)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg">{'🗑️'}</button>
                         </div>
                       </div>
                     </div>
@@ -843,6 +855,42 @@ export default function ProxmoxMonitor() {
 
       <ConfigModal show={showConfig} onClose={() => { setShowConfig(false); setEditConfig(null); }} onSave={handleSaveConfig} config={editConfig} t={t} />
       <VMDetailModal guest={selectedGuest} node={selectedNode} onClose={() => setSelectedGuest(null)} onAction={handleVMAction} t={t} isSuperAdmin={isSuperAdmin()} />
+
+      <AnimatePresence>
+        {showDeleteConfigModal && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => { setShowDeleteConfigModal(false); setDeleteConfigTargetId(null); }}>
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.95, opacity: 0, y: 10 }} transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+              <div className="flex flex-col items-center text-center gap-4">
+                <div className="w-14 h-14 rounded-full bg-red-100 flex items-center justify-center">
+                  <svg className="w-7 h-7 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900">{t('proxmox.deleteTitle')}</h3>
+                  <p className="text-sm text-gray-500 mt-1">{t('proxmox.deleteConfirm')}</p>
+                </div>
+                <div className="flex gap-3 w-full">
+                  <button onClick={() => { setShowDeleteConfigModal(false); setDeleteConfigTargetId(null); }}
+                    className="flex-1 px-4 py-2.5 border border-gray-300 rounded-xl text-gray-600 hover:bg-gray-50 font-medium">
+                    {t('proxmox.cancelDelete')}
+                  </button>
+                  <button onClick={confirmDeleteConfig}
+                    className="flex-1 px-4 py-2.5 bg-red-600 text-white rounded-xl hover:bg-red-700 font-medium">
+                    {t('proxmox.yesDelete')}
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
