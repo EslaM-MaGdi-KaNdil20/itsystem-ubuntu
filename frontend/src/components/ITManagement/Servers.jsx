@@ -358,7 +358,7 @@ const Servers = () => {
                 </div>
                 <button onClick={() => { setShowModal(false); resetForm(); }}
                   className="w-8 h-8 rounded-lg bg-white/20 hover:bg-white/30 flex items-center justify-center text-white transition-colors">
-                  \u2715
+                  ✕
                 </button>
               </div>
 
@@ -369,7 +369,7 @@ const Servers = () => {
                   {/* Basic Info Section */}
                   <div>
                     <div className="flex items-center gap-2 mb-4">
-                      <span className="text-lg">\uD83D\uDCCB</span>
+                      <span className="text-lg">📋</span>
                       <h3 className="font-semibold text-gray-700">{t('servers.sectionBasic')}</h3>
                       <div className="flex-1 h-px bg-gray-200"></div>
                     </div>
@@ -410,7 +410,7 @@ const Servers = () => {
                   {/* Network Section */}
                   <div>
                     <div className="flex items-center gap-2 mb-4">
-                      <span className="text-lg">\uD83C\uDF10</span>
+                      <span className="text-lg">🌐</span>
                       <h3 className="font-semibold text-gray-700">{t('servers.sectionNetwork')}</h3>
                       <div className="flex-1 h-px bg-gray-200"></div>
                     </div>
@@ -436,7 +436,7 @@ const Servers = () => {
                   {/* Infrastructure Section */}
                   <div>
                     <div className="flex items-center gap-2 mb-4">
-                      <span className="text-lg">\u2699\uFE0F</span>
+                      <span className="text-lg">⚙️</span>
                       <h3 className="font-semibold text-gray-700">{t('servers.sectionInfra')}</h3>
                       <div className="flex-1 h-px bg-gray-200"></div>
                     </div>
@@ -462,7 +462,7 @@ const Servers = () => {
                   {/* Hardware Section */}
                   <div>
                     <div className="flex items-center gap-2 mb-4">
-                      <span className="text-lg">\uD83D\uDCBB</span>
+                      <span className="text-lg">💻</span>
                       <h3 className="font-semibold text-gray-700">{t('servers.sectionHardware')}</h3>
                       <div className="flex-1 h-px bg-gray-200"></div>
                     </div>
@@ -488,7 +488,7 @@ const Servers = () => {
                   {/* Access Section */}
                   <div>
                     <div className="flex items-center gap-2 mb-4">
-                      <span className="text-lg">\uD83D\uDD10</span>
+                      <span className="text-lg">🔐</span>
                       <h3 className="font-semibold text-gray-700">{t('servers.sectionAccess')}</h3>
                       <div className="flex-1 h-px bg-gray-200"></div>
                     </div>
@@ -510,7 +510,7 @@ const Servers = () => {
                   {/* Notes */}
                   <div>
                     <div className="flex items-center gap-2 mb-4">
-                      <span className="text-lg">\uD83D\uDCDD</span>
+                      <span className="text-lg">📝</span>
                       <h3 className="font-semibold text-gray-700">{t('servers.notesLabel')}</h3>
                       <div className="flex-1 h-px bg-gray-200"></div>
                     </div>
