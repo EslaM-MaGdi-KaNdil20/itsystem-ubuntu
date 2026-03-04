@@ -1,22 +1,26 @@
 const express = require('express');
 const router = express.Router();
 const ctrl = require('../controllers/attendanceController');
+const { requireAuth, requirePermission } = require('../middleware/auth');
+
+router.use(requireAuth);
+router.use(requirePermission('attendance_view'));
 
 // Devices
 router.get('/devices', ctrl.getDevices);
-router.post('/devices', ctrl.addDevice);
-router.put('/devices/:id', ctrl.updateDevice);
-router.delete('/devices/:id', ctrl.deleteDevice);
-router.post('/devices/test', ctrl.testConnection);
+router.post('/devices', requirePermission('attendance_manage'), ctrl.addDevice);
+router.put('/devices/:id', requirePermission('attendance_manage'), ctrl.updateDevice);
+router.delete('/devices/:id', requirePermission('attendance_manage'), ctrl.deleteDevice);
+router.post('/devices/test', requirePermission('attendance_manage'), ctrl.testConnection);
 
 // Sync
-router.post('/devices/:device_id/sync-users', ctrl.syncUsers);
-router.post('/devices/:device_id/sync-attendance', ctrl.syncAttendance);
+router.post('/devices/:device_id/sync-users', requirePermission('attendance_manage'), ctrl.syncUsers);
+router.post('/devices/:device_id/sync-attendance', requirePermission('attendance_manage'), ctrl.syncAttendance);
 
 // Mappings
 router.get('/devices/:device_id/mappings', ctrl.getMappings);
-router.put('/mappings/:mapping_id', ctrl.mapUser);
-router.post('/bulk-sync-codes', ctrl.bulkSyncCodes);
+router.put('/mappings/:mapping_id', requirePermission('attendance_manage'), ctrl.mapUser);
+router.post('/bulk-sync-codes', requirePermission('attendance_manage'), ctrl.bulkSyncCodes);
 
 // Attendance data
 router.get('/logs', ctrl.getAttendance);

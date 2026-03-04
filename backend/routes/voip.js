@@ -1,26 +1,29 @@
 const express = require('express');
 const router = express.Router();
 const voipController = require('../controllers/voipController');
-const { requireAuth } = require('../middleware/auth');
+const { requireAuth, requirePermission } = require('../middleware/auth');
+
+router.use(requireAuth);
+router.use(requirePermission('voip_view'));
 
 // Config
-router.get('/config', requireAuth, voipController.getConfig);
-router.post('/config', requireAuth, voipController.saveConfig);
+router.get('/config', voipController.getConfig);
+router.post('/config', requirePermission('voip_manage'), voipController.saveConfig);
 
 // Connection
-router.post('/test-connection', requireAuth, voipController.testConnection);
-router.post('/reset-lockout', requireAuth, voipController.resetLockout);
+router.post('/test-connection', requirePermission('voip_manage'), voipController.testConnection);
+router.post('/reset-lockout', requirePermission('voip_manage'), voipController.resetLockout);
 
 // Sync
-router.post('/sync-extensions', requireAuth, voipController.syncExtensions);
+router.post('/sync-extensions', requirePermission('voip_manage'), voipController.syncExtensions);
 
 // Extensions
-router.get('/extensions', requireAuth, voipController.getExtensions);
-router.put('/extensions/:id/link', requireAuth, voipController.linkExtension);
-router.delete('/extensions/:id', requireAuth, voipController.deleteExtension);
+router.get('/extensions', voipController.getExtensions);
+router.put('/extensions/:id/link', requirePermission('voip_manage'), voipController.linkExtension);
+router.delete('/extensions/:id', requirePermission('voip_manage'), voipController.deleteExtension);
 
 // Stats & Logs
-router.get('/stats', requireAuth, voipController.getStats);
-router.get('/sync-logs', requireAuth, voipController.getSyncLogs);
+router.get('/stats', voipController.getStats);
+router.get('/sync-logs', voipController.getSyncLogs);
 
 module.exports = router;

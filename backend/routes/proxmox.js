@@ -1,9 +1,9 @@
 const express = require('express');
 const router = express.Router();
-const { requireAuth } = require('../middleware/auth');
+const { requireAuth, requirePermission } = require('../middleware/auth');
 const ctrl = require('../controllers/proxmoxController');
 
-// Inline super admin check
+// Inline super admin check (for destructive admin-only actions)
 const requireSuperAdmin = (req, res, next) => {
   if (!req.user || req.user.role !== 'super_admin') {
     return res.status(403).json({ error: 'Super admin access required' });
@@ -11,8 +11,9 @@ const requireSuperAdmin = (req, res, next) => {
   next();
 };
 
-// All routes require auth
+// All routes require auth and proxmox_view permission
 router.use(requireAuth);
+router.use(requirePermission('proxmox_view'));
 
 // Config (Super Admin only)
 router.get('/config', requireSuperAdmin, ctrl.getConfig);
@@ -21,7 +22,7 @@ router.put('/config/:id', requireSuperAdmin, ctrl.updateConfig);
 router.delete('/config/:id', requireSuperAdmin, ctrl.deleteConfig);
 router.post('/test-connection', requireSuperAdmin, ctrl.testConnection);
 
-// Monitoring (authenticated users)
+// Monitoring (any user with proxmox_view)
 router.get('/dashboard', ctrl.getDashboard);
 router.get('/nodes', ctrl.getNodes);
 router.get('/vms', ctrl.getVMs);

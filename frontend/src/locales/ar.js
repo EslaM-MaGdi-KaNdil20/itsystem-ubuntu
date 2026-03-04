@@ -2420,6 +2420,14 @@ const ar = {
     permActivityLogs: 'سجل النشاطات',
     permSettings: 'الإعدادات',
     permUserManagement: 'إدارة المستخدمين',
+    // Infrastructure group
+    permGroupInfrastructure: 'البنية التحتية',
+    permVoIP: 'VoIP / UCM',
+    permProxmox: 'مراقبة Proxmox',
+    // HR & Directory group
+    permGroupHR: 'الموارد البشرية والدليل',
+    permAttendance: 'الحضور والانصراف',
+    permActiveDirectory: 'Active Directory',
     // Presets
     presetITTech: 'IT فني',
     presetHRSupervisor: 'مشرف HR',

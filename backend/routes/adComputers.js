@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const adComputersController = require('../controllers/adComputersController');
-const { authenticateToken, requireAuth } = require('../middleware/auth');
+const { requireAuth, requirePermission } = require('../middleware/auth');
 const { validateAgentKey } = require('../controllers/agentController');
 
 // Middleware: accept either a valid JWT (web UI) or a valid Agent API Key (agent script)
@@ -16,12 +16,15 @@ const agentOrUserAuth = async (req, res, next) => {
   return requireAuth(req, res, next);
 };
 
-router.get('/', requireAuth, adComputersController.getCachedComputers);
-router.get('/fetch', requireAuth, adComputersController.fetchComputers);
-router.get('/collector-script', requireAuth, adComputersController.getCollectorScript);
-router.get('/gpo-script', requireAuth, adComputersController.getGPOScript);
+router.use(requireAuth);
+router.use(requirePermission('ad_view'));
+
+router.get('/', adComputersController.getCachedComputers);
+router.get('/fetch', requirePermission('ad_manage'), adComputersController.fetchComputers);
+router.get('/collector-script', adComputersController.getCollectorScript);
+router.get('/gpo-script', adComputersController.getGPOScript);
 router.post('/import-specs', agentOrUserAuth, adComputersController.importSpecs);
-router.get('/:name', requireAuth, adComputersController.getComputerDetails);
-router.post('/assign', requireAuth, adComputersController.assignEmployee);
+router.get('/:name', adComputersController.getComputerDetails);
+router.post('/assign', requirePermission('ad_manage'), adComputersController.assignEmployee);
 
 module.exports = router;

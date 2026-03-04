@@ -2420,6 +2420,14 @@ const en = {
     permActivityLogs: 'Activity Logs',
     permSettings: 'Settings',
     permUserManagement: 'User Management',
+    // Infrastructure group
+    permGroupInfrastructure: 'Infrastructure',
+    permVoIP: 'VoIP / UCM',
+    permProxmox: 'Proxmox Monitor',
+    // HR & Directory group
+    permGroupHR: 'HR & Directory',
+    permAttendance: 'Attendance',
+    permActiveDirectory: 'Active Directory',
     // Presets
     presetITTech: 'IT Technician',
     presetHRSupervisor: 'HR Supervisor',

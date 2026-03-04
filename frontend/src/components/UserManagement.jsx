@@ -44,6 +44,14 @@ const PERM_GROUPS = [
     { key: 'settings',        labelKey: 'permSettings',    single: true },
     { key: 'user_management', labelKey: 'permUserManagement', single: true },
   ]},
+  { groupKey: 'permGroupInfrastructure', icon: '🖧', perms: [
+    { key: 'voip',     labelKey: 'permVoIP' },
+    { key: 'proxmox',  labelKey: 'permProxmox', single: true },
+  ]},
+  { groupKey: 'permGroupHR', icon: '🏢', perms: [
+    { key: 'attendance', labelKey: 'permAttendance' },
+    { key: 'ad',         labelKey: 'permActiveDirectory' },
+  ]},
 ];
 
 const ROLE_LABEL_KEYS = { super_admin: 'roleSuperAdmin', admin: 'roleAdmin', support: 'roleSupport', user: 'roleUser' };
@@ -64,6 +72,8 @@ const PRESETS = {
     tickets_view: true, tickets_manage: true,
     it_servers_view: true, it_servers_manage: false,
     it_network_ips_view: true, it_network_ips_manage: false,
+    voip_view: true, voip_manage: false,
+    proxmox_view: true,
     dashboard: true,
   },
   presetHRSupervisor: {
