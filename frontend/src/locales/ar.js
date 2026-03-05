@@ -454,6 +454,23 @@ const ar = {
     confirm_delete_msg: 'هل أنت متأكد من حذف الموظف',
     confirm_delete_warn: '؟ لا يمكن التراجع عن هذا الإجراء.',
     delete_employee: 'حذف الموظف',
+    // Offboarding
+    offboarding_btn: 'مغادرة الموظف',
+    offboarding_title: 'قائمة تسليم الموظف',
+    offboarding_subtitle: 'تأكد من إتمام جميع الخطوات قبل مغادرة الموظف',
+    offboarding_progress: 'منجز',
+    offboarding_complete: 'إغلاق ملف الموظف',
+    offboarding_add_item: 'إضافة بند إضافي',
+    offboarding_cat_device: 'الأجهزة',
+    offboarding_cat_email: 'حسابات البريد',
+    offboarding_cat_password: 'كلمات المرور',
+    offboarding_cat_ad: 'Active Directory',
+    offboarding_cat_other: 'أخرى',
+    offboarding_done: 'تم',
+    offboarding_skip: 'تخطي',
+    offboarding_na: 'لا ينطبق',
+    offboarding_pending: 'قيد الانتظار',
+    offboarding_closed: 'تم إغلاق ملف الموظف بنجاح',
   },
 
   // ── Departments ──

@@ -454,6 +454,23 @@ const en = {
     confirm_delete_msg: 'Are you sure you want to delete employee',
     confirm_delete_warn: '? This action cannot be undone.',
     delete_employee: 'Delete Employee',
+    // Offboarding
+    offboarding_btn: 'Employee Offboarding',
+    offboarding_title: 'Employee Offboarding Checklist',
+    offboarding_subtitle: 'Ensure all steps are completed before the employee leaves',
+    offboarding_progress: 'Completed',
+    offboarding_complete: 'Close Employee File',
+    offboarding_add_item: 'Add Custom Item',
+    offboarding_cat_device: 'Devices',
+    offboarding_cat_email: 'Email Accounts',
+    offboarding_cat_password: 'Passwords',
+    offboarding_cat_ad: 'Active Directory',
+    offboarding_cat_other: 'Other',
+    offboarding_done: 'Done',
+    offboarding_skip: 'Skip',
+    offboarding_na: 'N/A',
+    offboarding_pending: 'Pending',
+    offboarding_closed: 'Employee file closed successfully',
   },
 
   // ── Departments ──
