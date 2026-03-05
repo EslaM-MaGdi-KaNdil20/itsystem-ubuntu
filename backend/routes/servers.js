@@ -31,8 +31,17 @@ router.post('/health/agent', (req, res, next) => {
   if (envKey && agentKey === envKey) return next();
   requireAuth(req, res, next);
 }, serversController.agentPushHealth);
-router.get('/:id/health/history', validateId, serversController.getServerHealthHistory);
+router.post('/health/check-now', requirePermission('it_servers_manage'), serversController.triggerHealthCheck);
+router.get('/health/:id/history', validateId, serversController.getServerHealthHistory);
 router.get('/:id/health', validateId, serversController.getServerHealth);
+
+// Health alerts
+router.get('/alerts/all', serversController.getAllAlerts);
+router.get('/alerts/unread-count', serversController.getUnreadAlertsCount);
+router.put('/alerts/read-all', serversController.markAllAlertsRead);
+router.put('/alerts/:alertId/read', serversController.markAlertRead);
+router.put('/alerts/:alertId/resolve', serversController.resolveAlert);
+router.get('/:id/alerts', validateId, serversController.getServerAlerts);
 
 router.get('/:id', validateId, serversController.getServerById);
 router.get('/', serversController.getAllServers);

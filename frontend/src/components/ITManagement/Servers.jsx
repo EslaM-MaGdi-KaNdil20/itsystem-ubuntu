@@ -345,6 +345,9 @@ function HealthModal({ show, onClose, server, t }) {
   const [error, setError] = useState('');
   const [lastFetch, setLastFetch] = useState(null);
   const [scriptType, setScriptType] = useState('bash');
+  const [activeTab, setActiveTab] = useState('stats');
+  const [alerts, setAlerts] = useState([]);
+  const [alertsLoading, setAlertsLoading] = useState(false);
 
   const fetchHealth = async () => {
     try {
@@ -361,12 +364,29 @@ function HealthModal({ show, onClose, server, t }) {
     }
   };
 
+  const fetchAlerts = async () => {
+    setAlertsLoading(true);
+    try {
+      const res = await fetch(`${API_URL}/servers/${server.id}/alerts`, { headers: authHeaders() });
+      const json = await res.json();
+      setAlerts(Array.isArray(json) ? json : []);
+    } catch (e) { console.error(e); }
+    finally { setAlertsLoading(false); }
+  };
+
+  const resolveAlert = async (alertId) => {
+    await fetch(`${API_URL}/servers/alerts/${alertId}/resolve`, { method: 'PUT', headers: authHeaders() });
+    fetchAlerts();
+  };
+
   useEffect(() => {
     if (!show) return;
     setLoading(true);
     setData(null);
     setError('');
+    setActiveTab('stats');
     fetchHealth();
+    fetchAlerts();
   }, [show, server?.id]);
 
   // Auto-refresh every 10s for Proxmox servers
@@ -391,6 +411,11 @@ function HealthModal({ show, onClose, server, t }) {
       });
   };
 
+  const alertTypeLabel = (type) => {
+    const labels = { disk_high: 'مساحة الديسك', ram_high: 'الذاكرة', cpu_high: 'المعالج', smart_failed: 'SMART فشل', disk_smart_warning: 'SMART تحذير' };
+    return labels[type] || type;
+  };
+
   if (!show) return null;
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
@@ -402,19 +427,40 @@ function HealthModal({ show, onClose, server, t }) {
         className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
 
         {/* Header */}
-        <div className="bg-gradient-to-r from-green-600 to-emerald-600 px-6 py-4 flex items-center justify-between">
+        <div className={`px-6 py-4 flex items-center justify-between bg-gradient-to-r ${alerts.length > 0 ? 'from-red-600 to-orange-600' : 'from-green-600 to-emerald-600'}`}>
           <div>
-            <h2 className="text-white font-bold text-lg">📊 {t('servers.healthTitle')}</h2>
-            <p className="text-green-100 text-sm">{server.name}</p>
+            <h2 className="text-white font-bold text-lg">
+              {alerts.length > 0 ? '🔴' : '📊'} {t('servers.healthTitle')}
+            </h2>
+            <p className="text-white/80 text-sm">{server.name}</p>
           </div>
           <div className="flex items-center gap-3">
-            {server.proxmox_vmid && (
-              <span className="text-xs text-green-100 animate-pulse">⟳ {t('servers.healthAutoRefresh')}</span>
+            {server.proxmox_vmid && activeTab === 'stats' && (
+              <span className="text-xs text-white/70 animate-pulse">⟳ {t('servers.healthAutoRefresh')}</span>
             )}
             <button onClick={onClose} className="text-white/70 hover:text-white">✕</button>
           </div>
         </div>
 
+        {/* Tabs */}
+        <div className="flex border-b">
+          <button onClick={() => setActiveTab('stats')}
+            className={`flex-1 py-3 text-sm font-medium transition-colors ${activeTab === 'stats' ? 'text-green-700 border-b-2 border-green-600 bg-green-50' : 'text-gray-500 hover:bg-gray-50'}`}>
+            📊 {t('servers.healthTabStats')}
+          </button>
+          <button onClick={() => { setActiveTab('alerts'); fetchAlerts(); }}
+            className={`flex-1 py-3 text-sm font-medium transition-colors relative ${activeTab === 'alerts' ? 'text-red-700 border-b-2 border-red-600 bg-red-50' : 'text-gray-500 hover:bg-gray-50'}`}>
+            🔔 {t('servers.healthTabAlerts')}
+            {alerts.length > 0 && (
+              <span className="absolute top-2 right-8 bg-red-600 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center font-bold">
+                {alerts.length > 9 ? '!' : alerts.length}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {/* Stats Tab */}
+        {activeTab === 'stats' && (
         <div className="p-6">
           {loading && (
             <div className="flex flex-col items-center gap-3 py-10">
@@ -526,12 +572,65 @@ function HealthModal({ show, onClose, server, t }) {
             </>
           )}
         </div>
+        )} {/* end Stats tab */}
+
+        {/* Alerts Tab */}
+        {activeTab === 'alerts' && (
+        <div className="p-5 max-h-96 overflow-y-auto">
+          {alertsLoading && (
+            <div className="flex justify-center py-8">
+              <div className="w-8 h-8 border-4 border-red-500 border-t-transparent rounded-full animate-spin" />
+            </div>
+          )}
+          {!alertsLoading && alerts.length === 0 && (
+            <div className="text-center py-10">
+              <div className="text-4xl mb-2">✅</div>
+              <p className="text-gray-600 font-medium">{t('servers.alertsNone')}</p>
+              <p className="text-sm text-gray-400 mt-1">{t('servers.alertsNoneDesc')}</p>
+            </div>
+          )}
+          {!alertsLoading && alerts.map(alert => (
+            <div key={alert.id}
+              className={`border rounded-xl p-3 mb-2 flex items-start justify-between gap-2
+                ${alert.severity === 'critical' ? 'bg-red-50 border-red-200' : 'bg-orange-50 border-orange-200'}`}>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 mb-0.5">
+                  <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${alert.severity === 'critical' ? 'bg-red-100 text-red-700' : 'bg-orange-100 text-orange-700'}`}>
+                    {alert.severity === 'critical' ? '🔴 حرج' : '🟠 تحذير'}
+                  </span>
+                  <span className="text-xs text-gray-500">{alertTypeLabel(alert.alert_type)}</span>
+                </div>
+                <p className="text-sm text-gray-800 font-medium leading-snug">{alert.message}</p>
+                {alert.metric_value != null && (
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    القيمة: <strong>{alert.metric_value}%</strong> | الحد: {alert.threshold}%
+                  </p>
+                )}
+                <p className="text-xs text-gray-400 mt-1">
+                  {new Date(alert.created_at).toLocaleString('ar-EG')}
+                </p>
+              </div>
+              <button onClick={() => resolveAlert(alert.id)}
+                className="text-xs px-2 py-1 bg-white border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-50 whitespace-nowrap">
+                {t('servers.alertsResolve')}
+              </button>
+            </div>
+          ))}
+        </div>
+        )} {/* end Alerts tab */}
 
         <div className="px-6 py-4 border-t flex justify-between items-center">
-          <button onClick={() => { setLoading(true); fetchHealth(); }}
-            className="px-4 py-2 text-sm border border-green-200 text-green-700 rounded-xl hover:bg-green-50">
-            ⟳ {t('servers.healthRefresh')}
-          </button>
+          {activeTab === 'stats' ? (
+            <button onClick={() => { setLoading(true); fetchHealth(); }}
+              className="px-4 py-2 text-sm border border-green-200 text-green-700 rounded-xl hover:bg-green-50">
+              ⟳ {t('servers.healthRefresh')}
+            </button>
+          ) : (
+            <button onClick={fetchAlerts}
+              className="px-4 py-2 text-sm border border-orange-200 text-orange-700 rounded-xl hover:bg-orange-50">
+              ⟳ {t('servers.healthRefresh')}
+            </button>
+          )}
           <button onClick={onClose} className="px-5 py-2 border border-gray-300 rounded-xl text-gray-600 hover:bg-gray-50 text-sm font-medium">
             {t('servers.healthClose')}
           </button>
@@ -771,6 +870,7 @@ const Servers = () => {
   const [backupServer, setBackupServer] = useState(null);
   const [accessLogServer, setAccessLogServer] = useState(null);
   const [healthServer, setHealthServer] = useState(null);
+  const [serverAlerts, setServerAlerts] = useState({}); // { server_id: [{...}] }
 
   const [formData, setFormData] = useState({
     name: '', hostname: '', public_ip: '', private_ip: '', ssh_port: '22',
@@ -800,7 +900,22 @@ const Servers = () => {
     } catch (error) { console.error(error); }
   };
 
-  useEffect(() => { fetchServers(); fetchStats(); }, [filterStatus]);
+  const fetchAlerts = async () => {
+    try {
+      const res = await fetch(`${API_URL}/servers/alerts/all`, { headers: authHeaders() });
+      if (!res.ok) return;
+      const data = await res.json();
+      // Build map: server_id → array of alerts
+      const map = {};
+      data.forEach(a => {
+        if (!map[a.server_id]) map[a.server_id] = [];
+        map[a.server_id].push(a);
+      });
+      setServerAlerts(map);
+    } catch (e) { console.error('fetchAlerts:', e.message); }
+  };
+
+  useEffect(() => { fetchServers(); fetchStats(); fetchAlerts(); }, [filterStatus]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -924,9 +1039,15 @@ const Servers = () => {
             <div className="flex justify-end gap-2 mt-4 pt-2 border-t flex-wrap">
               <button onClick={() => setHealthServer(server)}
                 title={t('servers.healthTitle')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-green-50 text-green-700 hover:bg-green-100 border border-green-200 transition-all">
+                className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all
+                  ${serverAlerts[server.id]?.length ? 'bg-red-50 text-red-700 hover:bg-red-100 border border-red-300' : 'bg-green-50 text-green-700 hover:bg-green-100 border border-green-200'}`}>
                 <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
                 {t('servers.health')}
+                {serverAlerts[server.id]?.length > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 bg-red-600 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center font-bold">
+                    {serverAlerts[server.id].length > 9 ? '!' : serverAlerts[server.id].length}
+                  </span>
+                )}
               </button>
               <button onClick={() => setAccessLogServer(server)}
                 title={t('servers.accessLog')}

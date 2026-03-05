@@ -1722,6 +1722,11 @@ const ar = {
     healthClose: 'إغلاق',
     healthLoading: 'جارٍ جلب بيانات الصحة...',
     healthRetry: 'إعادة المحاولة',
+    healthTabStats: 'المقاييس',
+    healthTabAlerts: 'التنبيهات',
+    alertsNone: 'لا توجد تنبيهات نشطة',
+    alertsNoneDesc: 'جميع المقاييس ضمن النطاق الطبيعي',
+    alertsResolve: 'حل',
   },
 
   // ── Email Accounts ──

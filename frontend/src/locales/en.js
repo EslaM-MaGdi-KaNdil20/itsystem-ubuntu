@@ -1722,6 +1722,11 @@ const en = {
     healthClose: 'Close',
     healthLoading: 'Fetching health data...',
     healthRetry: 'Retry',
+    healthTabStats: 'Stats',
+    healthTabAlerts: 'Alerts',
+    alertsNone: 'No active alerts',
+    alertsNoneDesc: 'All metrics are within normal range',
+    alertsResolve: 'Resolve',
   },
 
   // ── Email Accounts ──

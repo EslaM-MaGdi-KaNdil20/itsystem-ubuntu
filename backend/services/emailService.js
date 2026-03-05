@@ -252,6 +252,71 @@ const sendADComputerErrorAlert = async (error, recipients) => {
   }
 };
 
+// Send server hardware health alert
+const sendServerHealthAlert = async (alert, serverName, recipients) => {
+  try {
+    const to = recipients || process.env.EMAIL_RECIPIENT || process.env.EMAIL_USER;
+    if (!to) throw new Error('No recipient configured');
+    const isCritical = alert.severity === 'critical';
+    const headerColor = isCritical ? '#dc2626' : '#d97706';
+    const icon = isCritical ? '🔴' : '🟠';
+    const alertLabels = {
+      disk_high: 'مساحة القرص مرتفعة',
+      ram_high: 'استخدام الذاكرة مرتفع',
+      cpu_high: 'استخدام المعالج مرتفع',
+      smart_failed: 'فشل فحص SMART للقرص الصلب',
+      disk_smart_warning: 'تحذير SMART للقرص الصلب',
+    };
+    const alertLabel = alertLabels[alert.alert_type] || alert.alert_type;
+    const mailOptions = {
+      from: `"IT System" <${process.env.EMAIL_USER}>`,
+      to,
+      subject: `${icon} تنبيه سيرفر: ${alertLabel} — ${serverName}`,
+      html: `
+        <!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="UTF-8">
+        <style>
+          body{font-family:'Segoe UI',sans-serif;background:#f4f4f4;padding:20px;direction:rtl;}
+          .container{max-width:600px;margin:0 auto;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.1);}
+          .header{background:${headerColor};color:#fff;padding:30px;text-align:center;}
+          .content{padding:30px;}
+          .server-box{background:#f0f4ff;border-right:4px solid #2563eb;padding:16px 20px;border-radius:8px;margin:18px 0;}
+          .detail-table{width:100%;border-collapse:collapse;margin-top:16px;}
+          .detail-table td{padding:10px 12px;border-bottom:1px solid #eee;font-size:14px;}
+          .detail-table td:first-child{color:#666;font-weight:600;width:35%;}
+          .footer{background:#f8f9fa;padding:18px 30px;text-align:center;color:#888;font-size:12px;border-top:1px solid #eee;}
+        </style></head><body>
+        <div class="container">
+          <div class="header"><h1>${icon} تنبيه أجهزة السيرفر</h1><p>${isCritical ? 'تحذير حرج — يتطلب تدخل فوري' : 'تحذير — يرجى المتابعة'}</p></div>
+          <div class="content">
+            <div class="server-box">
+              <div style="font-size:12px;color:#666;">السيرفر</div>
+              <div style="font-size:22px;font-weight:bold;color:#1e3a5f;">🖥️ ${serverName}</div>
+            </div>
+            <table class="detail-table">
+              <tr><td>نوع التنبيه</td><td><strong>${alertLabel}</strong></td></tr>
+              <tr><td>الخطورة</td><td style="color:${headerColor};font-weight:bold;">${isCritical ? 'حرج' : 'تحذير'}</td></tr>
+              <tr><td>القيمة الحالية</td><td>${alert.metric_value != null ? alert.metric_value + '%' : 'N/A'}</td></tr>
+              <tr><td>الحد المسموح</td><td>${alert.threshold != null ? alert.threshold + '%' : 'N/A'}</td></tr>
+              <tr><td>الرسالة</td><td>${alert.message}</td></tr>
+              <tr><td>وقت الاكتشاف</td><td>${new Date().toLocaleString('ar-EG')}</td></tr>
+            </table>
+            <div style="margin-top:20px;padding:14px;background:#fef9c3;border-radius:8px;font-size:13px;color:#713f12;text-align:center;">
+              💡 يرجى فحص السيرفر واتخاذ الإجراء المناسب في أقرب وقت
+            </div>
+          </div>
+          <div class="footer"><p>رسالة تلقائية من نظام إدارة تكنولوجيا المعلومات</p><p>${new Date().toLocaleString('ar-EG')}</p></div>
+        </div></body></html>
+      `,
+    };
+    const info = await transporter.sendMail(mailOptions);
+    console.log(`✅ Server health alert email sent for [${serverName}] ${alert.alert_type} — ${info.messageId}`);
+    return info;
+  } catch (err) {
+    console.error('❌ Server health alert email error:', err.message);
+    throw err;
+  }
+};
+
 // Test email connection
 const testConnection = async () => {
   try {
@@ -267,5 +332,6 @@ const testConnection = async () => {
 module.exports = {
   sendSubscriptionAlert,
   sendADComputerErrorAlert,
+  sendServerHealthAlert,
   testConnection,
 };

@@ -156,6 +156,12 @@ class ProxmoxService {
     } catch (e) { return null; }
   }
 
+  async getNodeDisks(node) {
+    try {
+      return await this.request('GET', '/nodes/' + node + '/disks/list');
+    } catch (e) { return []; }
+  }
+
   async getTasks(node, limit) {
     return this.request('GET', '/nodes/' + node + '/tasks?limit=' + (limit || 50));
   }

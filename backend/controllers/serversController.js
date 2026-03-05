@@ -503,3 +503,80 @@ curl -s -X POST "$SERVER_URL/api/servers/health/agent" \\
     res.status(500).json({ error: 'حدث خطأ' });
   }
 };
+
+// ── Health Alerts ──
+
+// GET /api/servers/:id/alerts — all alerts for one server
+exports.getServerAlerts = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { resolved } = req.query;
+    let q = 'SELECT * FROM server_health_alerts WHERE server_id=$1';
+    const params = [id];
+    if (!resolved || resolved === 'false') {
+      q += ' AND is_resolved=false';
+    }
+    q += ' ORDER BY created_at DESC LIMIT 100';
+    const r = await pool.query(q, params);
+    res.json(r.rows);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+};
+
+// GET /api/servers/alerts/all — all unresolved alerts across all servers (for badge)
+exports.getAllAlerts = async (req, res) => {
+  try {
+    const r = await pool.query(`
+      SELECT sha.*, s.name AS server_name
+      FROM server_health_alerts sha
+      JOIN servers s ON s.id = sha.server_id
+      WHERE sha.is_resolved = false
+      ORDER BY sha.created_at DESC
+      LIMIT 200
+    `);
+    res.json(r.rows);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+};
+
+// GET /api/servers/alerts/unread-count
+exports.getUnreadAlertsCount = async (req, res) => {
+  try {
+    const r = await pool.query(`SELECT COUNT(*) FROM server_health_alerts WHERE is_read=false AND is_resolved=false`);
+    res.json({ count: parseInt(r.rows[0].count) });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+};
+
+// PUT /api/servers/alerts/:alertId/read — mark single alert read
+exports.markAlertRead = async (req, res) => {
+  try {
+    await pool.query('UPDATE server_health_alerts SET is_read=true WHERE id=$1', [req.params.alertId]);
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+};
+
+// PUT /api/servers/alerts/read-all — mark all alerts read
+exports.markAllAlertsRead = async (req, res) => {
+  try {
+    await pool.query('UPDATE server_health_alerts SET is_read=true WHERE is_read=false');
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+};
+
+// PUT /api/servers/alerts/:alertId/resolve — manually resolve alert
+exports.resolveAlert = async (req, res) => {
+  try {
+    await pool.query(
+      'UPDATE server_health_alerts SET is_resolved=true, resolved_at=NOW(), is_read=true WHERE id=$1',
+      [req.params.alertId]
+    );
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+};
+
+// POST /api/servers/health/check-now — manually trigger a health check (superadmin)
+exports.triggerHealthCheck = async (req, res) => {
+  try {
+    const { runHealthCheck } = require('../jobs/healthMonitor');
+    res.json({ ok: true, message: 'تم بدء الفحص اليدوي' });
+    runHealthCheck(); // fire and forget
+  } catch (e) { res.status(500).json({ error: e.message }); }
+};

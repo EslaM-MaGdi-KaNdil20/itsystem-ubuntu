@@ -228,6 +228,11 @@ async function startServer() {
     }, 60 * 60 * 1000);
     console.log('🖥️  AD computers issue checker running every hour');
 
+    // Server hardware health monitor — runs every 15 minutes
+    const { startHealthMonitor } = require('./jobs/healthMonitor');
+    startHealthMonitor();
+    console.log('📊 Server health monitor started (every 15 min)');
+
     // cPanel email auto-sync
     await startHostingAutoSync();
   } catch (error) {
