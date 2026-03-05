@@ -194,3 +194,108 @@ exports.clearRead = async (req, res) => {
     res.status(500).json({ error: 'حدث خطأ' });
   }
 };
+
+// GET /api/notifications/:id/context
+// Returns notification + full context data based on type (for Notification Detail Drawer)
+exports.getContext = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const notifResult = await pool.query('SELECT * FROM notifications WHERE id=$1', [id]);
+    if (!notifResult.rows.length) return res.status(404).json({ error: 'Notification not found' });
+    const notif = notifResult.rows[0];
+
+    // Mark as read
+    await pool.query('UPDATE notifications SET is_read=true WHERE id=$1', [id]);
+
+    const context = { notification: { ...notif, is_read: true } };
+
+    if (notif.ref_id) {
+      try {
+        switch (notif.type) {
+
+          case 'license_expiry': {
+            const r = await pool.query(`
+              SELECT l.*, e.full_name AS assigned_to_name
+              FROM licenses l
+              LEFT JOIN employees e ON e.id = l.assigned_employee_id
+              WHERE l.id = $1
+            `, [notif.ref_id]);
+            context.license = r.rows[0] || null;
+            break;
+          }
+
+          case 'email_quota': {
+            const r = await pool.query(`
+              SELECT ea.*, d.name_ar AS department_name
+              FROM email_accounts ea
+              LEFT JOIN departments d ON ea.department_id = d.id
+              WHERE ea.id = $1
+            `, [notif.ref_id]);
+            context.emailAccount = r.rows[0] || null;
+            break;
+          }
+
+          case 'server_health_alert': {
+            const alertResult = await pool.query(`
+              SELECT sha.*,
+                s.name AS server_name, s.public_ip, s.os, s.cpu AS server_cpu,
+                s.ram AS server_ram, s.storage AS server_storage,
+                s.server_type, s.proxmox_vmid, s.proxmox_node,
+                s.provider, s.location, s.status AS server_status, s.id AS server_id
+              FROM server_health_alerts sha
+              JOIN servers s ON s.id = sha.server_id
+              WHERE sha.id = $1
+            `, [notif.ref_id]);
+            context.serverAlert = alertResult.rows[0] || null;
+            // Also get latest health snapshot
+            if (alertResult.rows[0]) {
+              const snap = await pool.query(`
+                SELECT * FROM server_health_snapshots WHERE server_id=$1 ORDER BY recorded_at DESC LIMIT 1
+              `, [alertResult.rows[0].server_id]);
+              context.healthSnapshot = snap.rows[0] || null;
+            }
+            break;
+          }
+
+          case 'ad_computer_error': {
+            const r = await pool.query(`
+              SELECT ace.*,
+                ac.ip_address, ac.os_version, ac.ram_gb,
+                ac.disk_size_gb, ac.disk_free_gb, ac.last_seen
+              FROM ad_computer_errors ace
+              LEFT JOIN ad_computers ac ON ac.name = ace.computer_name
+              WHERE ace.id = $1
+            `, [notif.ref_id]);
+            context.adError = r.rows[0] || null;
+            break;
+          }
+
+          case 'sla_breach': {
+            const r = await pool.query('SELECT * FROM tickets WHERE id=$1', [notif.ref_id]);
+            context.ticket = r.rows[0] || null;
+            break;
+          }
+
+          case 'task_assigned': {
+            const r = await pool.query(`
+              SELECT t.*, e.full_name AS assigned_to_name
+              FROM tasks t
+              LEFT JOIN employees e ON e.id = t.assigned_to
+              WHERE t.id = $1
+            `, [notif.ref_id]);
+            context.task = r.rows[0] || null;
+            break;
+          }
+
+        }
+      } catch (contextErr) {
+        console.error('Context fetch error:', contextErr.message);
+      }
+    }
+
+    res.json(context);
+  } catch (error) {
+    console.error('getContext error:', error);
+    res.status(500).json({ error: error.message });
+  }
+};

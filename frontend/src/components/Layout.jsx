@@ -6,6 +6,7 @@ import { apiGet } from '../utils/api';
 import { usePermissions } from '../hooks/usePermissions';
 import { useTheme } from '../contexts/ThemeContext';
 import { useLang } from '../contexts/LanguageContext';
+import NotificationDrawer from './NotificationDrawer';
 
 export default function Layout({ children }) {
   const navigate = useNavigate();
@@ -23,6 +24,7 @@ export default function Layout({ children }) {
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [detailNotif, setDetailNotif] = useState(null);
   const userMenuRef = useRef(null);
   const notifRef = useRef(null);
 
@@ -85,7 +87,7 @@ export default function Layout({ children }) {
     try { await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/notifications/${notif.id}/read`, { method: 'PUT', headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }); } catch { /* silent */ }
     setNotifications(prev => prev.map(n => n.id === notif.id ? { ...n, is_read: true } : n));
     setNotifOpen(false);
-    if (notif.link) navigate(notif.link);
+    setDetailNotif(notif);
   };
 
   const markAllRead = async () => {
@@ -460,6 +462,17 @@ export default function Layout({ children }) {
           {children}
         </main>
       </div>
+
+      {/* ═══════════════════════ NOTIFICATION DRAWER ═══════════════════════ */}
+      {detailNotif && (
+        <NotificationDrawer
+          notif={detailNotif}
+          onClose={() => setDetailNotif(null)}
+          navigate={navigate}
+          darkMode={darkMode}
+          lang={lang}
+        />
+      )}
     </div>
   );
 }
