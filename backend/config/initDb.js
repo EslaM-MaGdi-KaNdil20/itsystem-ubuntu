@@ -488,6 +488,27 @@ const createITAccessLogsTable = async () => {
   console.log('✅ IT Access Logs table created/verified');
 };
 
+// Server Remote Access Logs table
+const createServerRemoteAccessLogsTable = async () => {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS server_remote_access_logs (
+      id SERIAL PRIMARY KEY,
+      server_id INTEGER NOT NULL REFERENCES servers(id) ON DELETE CASCADE,
+      accessed_by VARCHAR(255) NOT NULL,
+      user_id INTEGER,
+      access_type VARCHAR(50) DEFAULT 'SSH',
+      access_start TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      access_end TIMESTAMP,
+      duration_minutes INTEGER,
+      purpose TEXT,
+      status VARCHAR(20) DEFAULT 'success',
+      notes TEXT,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  console.log('\u2705 Server Remote Access Logs table created/verified');
+};
+
 // Initialize IT Management tables
 const initITManagement = async () => {
   await createSubscriptionsTable();
@@ -496,6 +517,7 @@ const initITManagement = async () => {
   await createPasswordVaultTable();
   await createEmailAccountsTable();
   await createITAccessLogsTable();
+  await createServerRemoteAccessLogsTable();
 };
 
 module.exports.initITManagement = initITManagement;

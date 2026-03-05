@@ -15,6 +15,13 @@ router.use(requirePermission('it_servers_view'));
 
 router.get('/stats', serversController.getServerStats);
 router.post('/import-from-proxmox', requirePermission('it_servers_manage'), serversController.importFromProxmox);
+
+// Remote access logs
+router.get('/:id/access-logs', validateId, serversController.getAccessLogs);
+router.post('/:id/access-logs', requirePermission('it_servers_manage'), validateId, serversController.addAccessLog);
+router.put('/:id/access-logs/:logId', requirePermission('it_servers_manage'), validateId, serversController.updateAccessLog);
+router.delete('/:id/access-logs/:logId', requirePermission('it_servers_manage'), validateId, serversController.deleteAccessLog);
+
 router.get('/:id', validateId, serversController.getServerById);
 router.get('/', serversController.getAllServers);
 router.post('/', requirePermission('it_servers_manage'), validate(serverRules), serversController.createServer);

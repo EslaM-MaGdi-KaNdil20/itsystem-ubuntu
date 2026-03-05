@@ -302,6 +302,222 @@ function BackupHistoryModal({ show, onClose, server, t }) {
   );
 }
 
+// ── Remote Access Log Modal ──
+function AccessLogModal({ show, onClose, server, t }) {
+  const [logs, setLogs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [deleteConfirmId, setDeleteConfirmId] = useState(null);
+  const [form, setForm] = useState({
+    access_type: 'SSH', access_start: '', access_end: '',
+    purpose: '', status: 'success', notes: ''
+  });
+
+  const fetchLogs = () => {
+    if (!server?.id) return;
+    setLoading(true);
+    fetch(`${API_URL}/servers/${server.id}/access-logs`, { headers: authHeaders() })
+      .then(r => r.json())
+      .then(data => { setLogs(Array.isArray(data) ? data : []); setLoading(false); })
+      .catch(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    if (!show) return;
+    setShowForm(false);
+    setDeleteConfirmId(null);
+    // default start = now
+    const now = new Date();
+    now.setSeconds(0, 0);
+    setForm({ access_type: 'SSH', access_start: now.toISOString().slice(0, 16), access_end: '', purpose: '', status: 'success', notes: '' });
+    fetchLogs();
+  }, [show, server]);
+
+  const handleSave = async () => {
+    if (!form.access_start) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`${API_URL}/servers/${server.id}/access-logs`, {
+        method: 'POST', headers: authHeaders(),
+        body: JSON.stringify({ ...form, access_start: form.access_start ? new Date(form.access_start).toISOString() : null, access_end: form.access_end ? new Date(form.access_end).toISOString() : null })
+      });
+      if (res.ok) { setShowForm(false); fetchLogs(); }
+    } finally { setSaving(false); }
+  };
+
+  const handleDelete = async (logId) => {
+    await fetch(`${API_URL}/servers/${server.id}/access-logs/${logId}`, { method: 'DELETE', headers: authHeaders() });
+    setDeleteConfirmId(null);
+    fetchLogs();
+  };
+
+  const formatDuration = (min) => {
+    if (!min && min !== 0) return '-';
+    if (min < 60) return t('servers.accessDurationMin').replace('{n}', min);
+    return t('servers.accessDurationHr').replace('{h}', Math.floor(min / 60)).replace('{m}', min % 60);
+  };
+
+  const formatDt = (dt) => {
+    if (!dt) return '-';
+    return new Date(dt).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  };
+
+  const statusBadge = (s) => {
+    const map = {
+      success: 'bg-green-100 text-green-700',
+      failed: 'bg-red-100 text-red-700',
+      partial: 'bg-yellow-100 text-yellow-700'
+    };
+    const labels = { success: t('servers.accessSuccess'), failed: t('servers.accessFailed'), partial: t('servers.accessPartial') };
+    return <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${map[s] || 'bg-gray-100 text-gray-600'}`}>{labels[s] || s}</span>;
+  };
+
+  const typeIcon = { SSH: '🖥️', RDP: '🖱️', VNC: '📺', IPMI: '⚡', Console: '🔌', Other: '🔗' };
+
+  if (!show) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
+        onClick={e => e.stopPropagation()}
+        className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col">
+
+        {/* Header */}
+        <div className="bg-gradient-to-r from-teal-600 to-cyan-600 px-6 py-5 rounded-t-2xl flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center text-xl">🔐</div>
+            <div>
+              <h2 className="text-xl font-bold text-white">{t('servers.accessLogTitle')}</h2>
+              <p className="text-teal-100 text-sm">{server?.name} — {t('servers.accessLogSubtitle')}</p>
+            </div>
+          </div>
+          <button onClick={onClose} className="w-8 h-8 bg-white/20 hover:bg-white/30 rounded-lg flex items-center justify-center text-white">✕</button>
+        </div>
+
+        {/* Add form toggle */}
+        <div className="px-6 pt-4 pb-2 flex justify-between items-center">
+          {!showForm ? (
+            <button onClick={() => setShowForm(true)}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-teal-600 text-white rounded-xl text-sm font-medium hover:bg-teal-700 transition-colors">
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
+              {t('servers.accessLogAdd')}
+            </button>
+          ) : (
+            <div className="w-full bg-teal-50 border border-teal-200 rounded-xl p-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">{t('servers.accessType')}</label>
+                  <select value={form.access_type} onChange={e => setForm({...form, access_type: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white focus:ring-2 focus:ring-teal-500">
+                    {['SSH','RDP','VNC','IPMI','Console','Other'].map(v => <option key={v}>{v}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">{t('servers.accessStatus')}</label>
+                  <select value={form.status} onChange={e => setForm({...form, status: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white focus:ring-2 focus:ring-teal-500">
+                    <option value="success">{t('servers.accessSuccess')}</option>
+                    <option value="failed">{t('servers.accessFailed')}</option>
+                    <option value="partial">{t('servers.accessPartial')}</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">{t('servers.accessStart')}</label>
+                  <input type="datetime-local" value={form.access_start} onChange={e => setForm({...form, access_start: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white focus:ring-2 focus:ring-teal-500" required />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">{t('servers.accessEnd')}</label>
+                  <input type="datetime-local" value={form.access_end} onChange={e => setForm({...form, access_end: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white focus:ring-2 focus:ring-teal-500" />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-medium text-gray-600 mb-1">{t('servers.accessPurpose')}</label>
+                  <input type="text" value={form.purpose} onChange={e => setForm({...form, purpose: e.target.value})}
+                    placeholder={t('servers.accessPurposePh')}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white focus:ring-2 focus:ring-teal-500" />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-medium text-gray-600 mb-1">{t('servers.accessNotes')}</label>
+                  <textarea value={form.notes} onChange={e => setForm({...form, notes: e.target.value})}
+                    placeholder={t('servers.accessNotesPh')} rows={2}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white focus:ring-2 focus:ring-teal-500 resize-none" />
+                </div>
+              </div>
+              <div className="flex gap-2 mt-3 justify-end">
+                <button onClick={() => setShowForm(false)} className="px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-600 hover:bg-gray-50">{t('servers.accessCancel')}</button>
+                <button onClick={handleSave} disabled={saving || !form.access_start}
+                  className="px-4 py-2 bg-teal-600 text-white rounded-lg text-sm font-medium hover:bg-teal-700 disabled:opacity-50">
+                  {saving ? '...' : t('servers.accessSave')}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Log list */}
+        <div className="flex-1 overflow-y-auto px-6 pb-4">
+          {loading ? (
+            <div className="flex justify-center py-10"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-teal-500" /></div>
+          ) : logs.length === 0 ? (
+            <div className="text-center py-12">
+              <p className="text-5xl mb-3">📋</p>
+              <p className="text-gray-600 font-semibold">{t('servers.accessLogEmpty')}</p>
+              <p className="text-gray-400 text-sm mt-1">{t('servers.accessLogEmptyDesc')}</p>
+            </div>
+          ) : (
+            <div className="space-y-3 mt-2">
+              {logs.map(log => (
+                <div key={log.id} className="border border-gray-100 rounded-xl p-4 hover:border-teal-200 hover:bg-teal-50/20 transition-all">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-teal-100 rounded-xl flex items-center justify-center text-lg flex-shrink-0">
+                        {typeIcon[log.access_type] || '🔗'}
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-semibold text-gray-800 text-sm">{log.access_type}</span>
+                          {statusBadge(log.status)}
+                          <span className="text-xs text-gray-500">{t('servers.accessBy')}: <span className="font-medium text-gray-700">{log.accessed_by}</span></span>
+                        </div>
+                        <div className="flex items-center gap-3 mt-1 text-xs text-gray-500 flex-wrap">
+                          <span>📅 {formatDt(log.access_start)}</span>
+                          {log.access_end && <><span className="text-gray-300">→</span><span>🕐 {formatDt(log.access_end)}</span></>}
+                          {log.duration_minutes != null && <span className="text-teal-600 font-medium">⏱ {formatDuration(log.duration_minutes)}</span>}
+                        </div>
+                        {log.purpose && <p className="text-sm text-gray-700 mt-1.5">📌 {log.purpose}</p>}
+                        {log.notes && <p className="text-xs text-gray-400 mt-0.5 italic">{log.notes}</p>}
+                      </div>
+                    </div>
+                    <div className="flex-shrink-0">
+                      {deleteConfirmId === log.id ? (
+                        <div className="flex gap-1">
+                          <button onClick={() => handleDelete(log.id)} className="px-2 py-1 bg-red-600 text-white rounded-lg text-xs">✓</button>
+                          <button onClick={() => setDeleteConfirmId(null)} className="px-2 py-1 bg-gray-200 rounded-lg text-xs">✕</button>
+                        </div>
+                      ) : (
+                        <button onClick={() => setDeleteConfirmId(log.id)} className="p-1.5 text-gray-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition-colors">
+                          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="px-6 py-4 border-t flex justify-between items-center">
+          <span className="text-sm text-gray-500">{logs.length} {logs.length === 1 ? 'record' : 'records'}</span>
+          <button onClick={onClose} className="px-5 py-2.5 border border-gray-300 rounded-xl text-gray-600 hover:bg-gray-50 font-medium">{t('servers.accessClose')}</button>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
 const Servers = () => {
   const { t, lang } = useLang();
   const [servers, setServers] = useState([]);
@@ -314,6 +530,7 @@ const Servers = () => {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState(null);
   const [backupServer, setBackupServer] = useState(null);
+  const [accessLogServer, setAccessLogServer] = useState(null);
 
   const [formData, setFormData] = useState({
     name: '', hostname: '', public_ip: '', private_ip: '', ssh_port: '22',
@@ -464,7 +681,13 @@ const Servers = () => {
               {server.os && <div className="flex justify-between"><span className="text-gray-500">OS:</span><span>{server.os}</span></div>}
               <div className="flex justify-between"><span className="text-gray-500">{t('servers.specs')}</span><span>{server.cpu} / {server.ram} / {server.storage}</span></div>
             </div>
-            <div className="flex justify-end gap-2 mt-4 pt-2 border-t">
+            <div className="flex justify-end gap-2 mt-4 pt-2 border-t flex-wrap">
+              <button onClick={() => setAccessLogServer(server)}
+                title={t('servers.accessLog')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-teal-50 text-teal-700 hover:bg-teal-100 border border-teal-200 transition-all">
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" /></svg>
+                {t('servers.accessLog')}
+              </button>
               {server.proxmox_vmid && (
                 <button onClick={() => setBackupServer(server)}
                   title={t('servers.backupHistory')}
@@ -708,6 +931,17 @@ const Servers = () => {
             show={!!backupServer}
             server={backupServer}
             onClose={() => setBackupServer(null)}
+            t={t}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {accessLogServer && (
+          <AccessLogModal
+            show={!!accessLogServer}
+            server={accessLogServer}
+            onClose={() => setAccessLogServer(null)}
             t={t}
           />
         )}

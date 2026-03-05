@@ -218,3 +218,115 @@ exports.importFromProxmox = async (req, res) => {
     res.status(500).json({ error: 'Import error' });
   }
 };
+
+// ── Remote Access Logs ──
+
+// Get access logs for a server
+exports.getAccessLogs = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const result = await pool.query(`
+      SELECT l.*, s.name as server_name
+      FROM server_remote_access_logs l
+      JOIN servers s ON s.id = l.server_id
+      WHERE l.server_id = $1
+      ORDER BY l.access_start DESC
+      LIMIT 100
+    `, [id]);
+    res.json(result.rows);
+  } catch (error) {
+    console.error('Error fetching access logs:', error);
+    res.status(500).json({ error: 'حدث خطأ في جلب السجل' });
+  }
+};
+
+// Add access log entry
+exports.addAccessLog = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { access_type, access_start, access_end, purpose, status, notes } = req.body;
+
+    // Auto-fill accessed_by from token
+    const accessed_by = req.user?.name || req.user?.email || req.user?.username || 'Unknown';
+    const user_id = req.user?.id || null;
+
+    // Calculate duration if both times provided
+    let duration_minutes = null;
+    if (access_start && access_end) {
+      const start = new Date(access_start);
+      const end = new Date(access_end);
+      duration_minutes = Math.round((end - start) / 60000);
+      if (duration_minutes < 0) duration_minutes = null;
+    }
+
+    const result = await pool.query(`
+      INSERT INTO server_remote_access_logs
+        (server_id, accessed_by, user_id, access_type, access_start, access_end, duration_minutes, purpose, status, notes)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      RETURNING *
+    `, [
+      id, accessed_by, user_id,
+      access_type || 'SSH',
+      access_start || new Date(),
+      access_end || null,
+      duration_minutes,
+      purpose || null,
+      status || 'success',
+      notes || null
+    ]);
+
+    logActivity(req, ACTIONS.CREATE, ENTITIES.SERVER, id,
+      accessed_by, `وصول عن بعد للسيرفر #${id} عبر ${access_type || 'SSH'}`);
+
+    res.status(201).json(result.rows[0]);
+  } catch (error) {
+    console.error('Error adding access log:', error);
+    res.status(500).json({ error: 'حدث خطأ في إضافة السجل' });
+  }
+};
+
+// Update access log (e.g. set end time)
+exports.updateAccessLog = async (req, res) => {
+  try {
+    const { id, logId } = req.params;
+    const { access_end, purpose, status, notes } = req.body;
+
+    // Recalculate duration
+    const existing = await pool.query('SELECT access_start FROM server_remote_access_logs WHERE id=$1 AND server_id=$2', [logId, id]);
+    if (existing.rows.length === 0) return res.status(404).json({ error: 'السجل غير موجود' });
+
+    let duration_minutes = null;
+    if (access_end && existing.rows[0].access_start) {
+      duration_minutes = Math.round((new Date(access_end) - new Date(existing.rows[0].access_start)) / 60000);
+      if (duration_minutes < 0) duration_minutes = null;
+    }
+
+    const result = await pool.query(`
+      UPDATE server_remote_access_logs SET
+        access_end = COALESCE($1, access_end),
+        duration_minutes = COALESCE($2, duration_minutes),
+        purpose = COALESCE($3, purpose),
+        status = COALESCE($4, status),
+        notes = COALESCE($5, notes)
+      WHERE id = $6 AND server_id = $7
+      RETURNING *
+    `, [access_end || null, duration_minutes, purpose || null, status || null, notes || null, logId, id]);
+
+    res.json(result.rows[0]);
+  } catch (error) {
+    console.error('Error updating access log:', error);
+    res.status(500).json({ error: 'حدث خطأ في تحديث السجل' });
+  }
+};
+
+// Delete access log
+exports.deleteAccessLog = async (req, res) => {
+  try {
+    const { id, logId } = req.params;
+    await pool.query('DELETE FROM server_remote_access_logs WHERE id=$1 AND server_id=$2', [logId, id]);
+    res.json({ message: 'تم الحذف' });
+  } catch (error) {
+    console.error('Error deleting access log:', error);
+    res.status(500).json({ error: 'حدث خطأ في الحذف' });
+  }
+};
