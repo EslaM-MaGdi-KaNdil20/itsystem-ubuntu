@@ -322,7 +322,7 @@ async function handleDiskAlerts(config, nearFullAccounts) {
           'email_quota',
           `${urgency} مساحة بريد ${account.email.split('@')[0]} قاربت على الامتلاء`,
           `البريد ${account.email} يستخدم ${account.usagePercent}% من المساحة (${account.diskUsedMb} MB من ${account.quotaMb} MB) — يرجى تنظيف أو زيادة المساحة`,
-          '/email-accounts',
+          '/it/email-accounts',
           refId
         ]);
         console.log(`   🔔 إشعار: ${account.email} (${account.usagePercent}%)`);

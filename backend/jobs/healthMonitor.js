@@ -60,7 +60,7 @@ async function fireAlert(server, alertType, severity, metricValue, threshold, me
   const icon = severity === 'critical' ? '🔴' : '🟠';
   const notifTitle = `${icon} ${message}`;
   const notifMsg   = `السيرفر: ${server.name} | ${alertType} = ${metricValue}%`;
-  await createNotification('server_health_alert', notifTitle, notifMsg, '/servers', alertRow.id);
+  await createNotification('server_health_alert', notifTitle, notifMsg, '/it/servers', alertRow.id);
   await pool.query(`UPDATE server_health_alerts SET notification_sent=true WHERE id=$1`, [alertRow.id]);
 
   // Email only for critical

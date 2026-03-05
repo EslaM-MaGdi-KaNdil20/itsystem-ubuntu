@@ -358,20 +358,41 @@ export default function Layout({ children }) {
                         </div>
                       ) : (
                         notifications.map(n => {
-                          const icon = n.type === 'license_expiry' ? '🔑' : n.type === 'warranty_expiry' ? '🛡️' : n.type === 'task_assigned' ? '📋' : '🔔';
-                          const isAlert = n.title.includes('🔴') || n.title.includes('عاجل');
+                          // Icon + color per notification type
+                          const typeConfig = {
+                            license_expiry:     { icon: '🔑', bg: 'bg-amber-100',  text: 'text-amber-600',  label: 'التراخيص' },
+                            warranty_expiry:    { icon: '🛡️', bg: 'bg-blue-100',   text: 'text-blue-600',   label: 'الضمانات' },
+                            task_assigned:      { icon: '📋', bg: 'bg-indigo-100', text: 'text-indigo-600', label: 'المهام' },
+                            sla_breach:         { icon: '⏱️', bg: 'bg-orange-100', text: 'text-orange-600', label: 'التذاكر' },
+                            ad_computer_error:  { icon: '🖥️', bg: 'bg-red-100',    text: 'text-red-600',    label: 'Active Directory' },
+                            server_health_alert:{ icon: '📊', bg: 'bg-rose-100',   text: 'text-rose-600',   label: 'السيرفرات' },
+                            email_quota:        { icon: '📧', bg: 'bg-sky-100',    text: 'text-sky-600',    label: 'البريد الإلكتروني' },
+                          };
+                          const cfg = typeConfig[n.type] || { icon: '🔔', bg: 'bg-indigo-100', text: 'text-indigo-600', label: null };
+                          const isCritical = n.title.includes('🔴') || n.title.includes('عاجل') || n.title.includes('حرج');
+                          const isWarning  = n.title.includes('🟠') || n.title.includes('🟡');
+                          const borderColor = isCritical ? 'border-r-2 border-r-rose-400' : isWarning ? 'border-r-2 border-r-amber-400' : '';
                           return (
                             <button key={n.id} onClick={() => handleNotifClick(n)}
-                              className={`w-full text-start px-4 py-3 flex items-start gap-3 transition-colors border-b last:border-0 ${darkMode ? 'hover:bg-slate-700 border-slate-700' : 'hover:bg-slate-50 border-slate-50'} ${!n.is_read ? (darkMode ? 'bg-indigo-900/20' : 'bg-indigo-50/30') : ''}`}>
-                              <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${isAlert ? 'bg-rose-100 text-rose-600' : 'bg-indigo-100 text-indigo-600'}`}>
-                                <span className="text-sm">{icon}</span>
+                              className={`w-full text-start px-4 py-3 flex items-start gap-3 transition-colors border-b last:border-0 ${borderColor} ${darkMode ? 'hover:bg-slate-700 border-b-slate-700' : 'hover:bg-slate-50 border-b-slate-100'} ${!n.is_read ? (darkMode ? 'bg-indigo-900/20' : 'bg-indigo-50/40') : ''}`}>
+                              <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${isCritical ? 'bg-rose-100 text-rose-600' : cfg.bg + ' ' + cfg.text}`}>
+                                <span className="text-sm">{cfg.icon}</span>
                               </div>
                               <div className="flex-1 min-w-0">
-                                <p className={`text-sm font-bold truncate ${isAlert ? 'text-rose-600' : (darkMode ? 'text-slate-200' : 'text-slate-800')}`}>{n.title.replace(/🔴|🟠|🟡/g, '')}</p>
-                                <p className={`text-xs mt-0.5 line-clamp-2 leading-relaxed ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>{n.message}</p>
-                                <p className={`text-[10px] mt-1.5 font-medium ${darkMode ? 'text-slate-500' : 'text-slate-400'}`}>
-                                  {new Date(n.created_at).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                                <p className={`text-sm font-bold truncate ${isCritical ? 'text-rose-600' : (darkMode ? 'text-slate-200' : 'text-slate-800')}`}>
+                                  {n.title.replace(/🔴|🟠|🟡/g, '').trim()}
                                 </p>
+                                <p className={`text-xs mt-0.5 line-clamp-2 leading-relaxed ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>{n.message}</p>
+                                <div className="flex items-center gap-2 mt-1.5">
+                                  <p className={`text-[10px] font-medium ${darkMode ? 'text-slate-500' : 'text-slate-400'}`}>
+                                    {new Date(n.created_at).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                                  </p>
+                                  {cfg.label && n.link && (
+                                    <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${darkMode ? 'bg-slate-700 text-slate-400' : 'bg-slate-100 text-slate-500'}`}>
+                                      ↗ {cfg.label}
+                                    </span>
+                                  )}
+                                </div>
                               </div>
                               {!n.is_read && <span className="w-2 h-2 bg-indigo-500 rounded-full mt-2 shrink-0 shadow-sm shadow-indigo-200" />}
                             </button>
