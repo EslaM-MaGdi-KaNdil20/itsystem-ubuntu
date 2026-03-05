@@ -885,8 +885,7 @@ const Servers = () => {
 
   const fetchServers = async () => {
     try {
-      const params = filterStatus ? `?status=${filterStatus}` : '';
-      const response = await fetch(`${API_URL}/servers${params}`, { headers: authHeaders() });
+      const response = await fetch(`${API_URL}/servers`, { headers: authHeaders() });
       const data = await response.json();
       setServers(data);
     } catch (error) {
@@ -916,7 +915,7 @@ const Servers = () => {
     } catch (e) { console.error('fetchAlerts:', e.message); }
   };
 
-  useEffect(() => { fetchServers(); fetchStats(); fetchAlerts(); }, [filterStatus]);
+  useEffect(() => { fetchServers(); fetchStats(); fetchAlerts(); }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -962,7 +961,12 @@ const Servers = () => {
   };
 
   const statusColors = { active: 'bg-green-100 text-green-700', maintenance: 'bg-yellow-100 text-yellow-700', inactive: 'bg-red-100 text-red-700' };
-  const typeIcons = { virtual: '\uD83D\uDDA5\uFE0F', container: '\uD83D\uDCE6', vps: '\u2601\uFE0F', dedicated: '\uD83C\uDFE2', cloud: '\u2601\uFE0F' };
+  const typeIcons = { virtual: '🖥️', container: '📦', vps: '☁️', dedicated: '🏢', cloud: '☁️', active_directory: '🏛️' };
+
+  const filteredByStatus = filterStatus ? servers.filter(s => s.status === filterStatus) : servers;
+  const adServers     = filteredByStatus.filter(s => s.server_type === 'active_directory' || s.proxmox_vmid);
+  const manualServers = filteredByStatus.filter(s => s.server_type !== 'active_directory' && !s.proxmox_vmid);
+  const displayedServers = serverTab === 'ad' ? adServers : manualServers;
 
   if (loading) return <div className="flex justify-center items-center h-64"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div></div>;
 
