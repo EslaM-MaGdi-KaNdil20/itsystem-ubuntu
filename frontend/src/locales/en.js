@@ -1727,6 +1727,11 @@ const en = {
     alertsNone: 'No active alerts',
     alertsNoneDesc: 'All metrics are within normal range',
     alertsResolve: 'Resolve',
+    tabADLabel: 'Active Directory',
+    tabADSub: 'Proxmox / Domain',
+    tabManualLabel: 'Manual Servers',
+    tabManualSub: 'VPS · Dedicated · Cloud',
+    tabAddServer: 'Add Server',
   },
 
   // ── Email Accounts ──
@@ -1776,6 +1781,11 @@ const en = {
     filterAll: 'All',
     filterHosting: 'From Hosting',
     filterManual: 'Manual',
+    tabHostingLabel: 'Hosting Email',
+    tabHostingSub: 'cPanel',
+    tabExternalLabel: 'External Email',
+    tabExternalSub: 'Google · Outlook · Other',
+    tabAddExternal: 'Add External Email',
     syncLogs: 'Sync Logs',
     hostingSettings: 'Hosting Settings',
     autoLink: 'Auto Link',

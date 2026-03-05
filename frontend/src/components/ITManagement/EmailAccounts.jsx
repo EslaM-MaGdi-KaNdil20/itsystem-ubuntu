@@ -381,8 +381,8 @@ const EmailAccounts = () => {
             </svg>
           </span>
           <div className="text-start">
-            <div className={`text-[11px] font-medium leading-none mb-0.5 ${filter === 'cpanel' ? 'text-white/70' : 'text-gray-400'}`}>cPanel</div>
-            <div>بريد الاستضافة</div>
+            <div className={`text-[11px] font-medium leading-none mb-0.5 ${filter === 'cpanel' ? 'text-white/70' : 'text-gray-400'}`}>{t('emailAccounts.tabHostingSub')}</div>
+            <div>{t('emailAccounts.tabHostingLabel')}</div>
           </div>
           <span className={`mr-1 min-w-[26px] text-center px-2 py-0.5 rounded-full text-xs font-black ${
             filter === 'cpanel' ? 'bg-white/25 text-white' : 'bg-cyan-100 text-cyan-700'
@@ -406,8 +406,8 @@ const EmailAccounts = () => {
             </svg>
           </span>
           <div className="text-start">
-            <div className={`text-[11px] font-medium leading-none mb-0.5 ${filter === 'manual' ? 'text-white/70' : 'text-gray-400'}`}>Google · Outlook · غيره</div>
-            <div>بريد خارجي</div>
+            <div className={`text-[11px] font-medium leading-none mb-0.5 ${filter === 'manual' ? 'text-white/70' : 'text-gray-400'}`}>{t('emailAccounts.tabExternalSub')}</div>
+            <div>{t('emailAccounts.tabExternalLabel')}</div>
           </div>
           <span className={`mr-1 min-w-[26px] text-center px-2 py-0.5 rounded-full text-xs font-black ${
             filter === 'manual' ? 'bg-white/25 text-white' : 'bg-indigo-100 text-indigo-700'
@@ -460,7 +460,7 @@ const EmailAccounts = () => {
             <button onClick={() => setShowModal(true)}
               className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 text-sm flex items-center gap-2">
               <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 5v14M5 12h14"/></svg>
-              إضافة بريد خارجي
+              {t('emailAccounts.tabAddExternal')}
             </button>
           )}
         </div>

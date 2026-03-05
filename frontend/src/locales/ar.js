@@ -1727,6 +1727,11 @@ const ar = {
     alertsNone: 'لا توجد تنبيهات نشطة',
     alertsNoneDesc: 'جميع المقاييس ضمن النطاق الطبيعي',
     alertsResolve: 'حل',
+    tabADLabel: 'Active Directory',
+    tabADSub: 'Proxmox / Domain',
+    tabManualLabel: 'سيرفرات عادية',
+    tabManualSub: 'VPS · Dedicated · Cloud',
+    tabAddServer: 'إضافة سيرفر',
   },
 
   // ── Email Accounts ──
@@ -1776,6 +1781,11 @@ const ar = {
     filterAll: 'الكل',
     filterHosting: 'من الاستضافة',
     filterManual: 'يدوي',
+    tabHostingLabel: 'بريد الاستضافة',
+    tabHostingSub: 'cPanel',
+    tabExternalLabel: 'بريد خارجي',
+    tabExternalSub: 'Google · Outlook · غيره',
+    tabAddExternal: 'إضافة بريد خارجي',
     syncLogs: 'سجل المزامنة',
     hostingSettings: 'إعدادات الاستضافة',
     autoLink: 'ربط تلقائي',

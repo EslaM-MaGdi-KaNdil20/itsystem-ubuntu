@@ -1019,8 +1019,8 @@ const Servers = () => {
             </svg>
           </span>
           <div className="text-start">
-            <div className={`text-[11px] font-medium leading-none mb-0.5 ${serverTab === 'ad' ? 'text-white/70' : 'text-gray-400'}`}>Proxmox / Domain</div>
-            <div>Active Directory</div>
+            <div className={`text-[11px] font-medium leading-none mb-0.5 ${serverTab === 'ad' ? 'text-white/70' : 'text-gray-400'}`}>{t('servers.tabADSub')}</div>
+            <div>{t('servers.tabADLabel')}</div>
           </div>
           <span className={`mr-1 min-w-[26px] text-center px-2 py-0.5 rounded-full text-xs font-black ${
             serverTab === 'ad' ? 'bg-white/25 text-white' : 'bg-purple-100 text-purple-700'
@@ -1046,8 +1046,8 @@ const Servers = () => {
             </svg>
           </span>
           <div className="text-start">
-            <div className={`text-[11px] font-medium leading-none mb-0.5 ${serverTab === 'manual' ? 'text-white/70' : 'text-gray-400'}`}>VPS · Dedicated · Cloud</div>
-            <div>سيرفرات عادية</div>
+            <div className={`text-[11px] font-medium leading-none mb-0.5 ${serverTab === 'manual' ? 'text-white/70' : 'text-gray-400'}`}>{t('servers.tabManualSub')}</div>
+            <div>{t('servers.tabManualLabel')}</div>
           </div>
           <span className={`mr-1 min-w-[26px] text-center px-2 py-0.5 rounded-full text-xs font-black ${
             serverTab === 'manual' ? 'bg-white/25 text-white' : 'bg-blue-100 text-blue-700'
