@@ -42,6 +42,7 @@ const en = {
     attendance: 'Attendance',
     voip: 'VoIP System',
     proxmox: 'Proxmox Monitor',
+    onboarding: 'Employee Onboarding',
     submit_ticket: 'Submit Ticket',
     profile: 'Profile',
     my_activity: 'My Activity',

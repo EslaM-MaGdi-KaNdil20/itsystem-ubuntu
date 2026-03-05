@@ -1,0 +1,26 @@
+const express = require('express');
+const router  = express.Router();
+const { requireAuth } = require('../middleware/auth');
+const ctrl = require('../controllers/onboardingController');
+
+// Settings
+router.get('/settings',         requireAuth, ctrl.getSettings);
+router.put('/settings',         requireAuth, ctrl.updateSettings);
+
+// Templates
+router.get('/templates',        requireAuth, ctrl.getTemplates);
+router.post('/templates',       requireAuth, ctrl.createTemplate);
+router.put('/templates/:id',    requireAuth, ctrl.updateTemplate);
+router.delete('/templates/:id', requireAuth, ctrl.deleteTemplate);
+
+// Requests history
+router.get('/requests',         requireAuth, ctrl.getRequests);
+router.get('/requests/:id',     requireAuth, ctrl.getRequest);
+
+// Preview (name → email/username)
+router.get('/preview',          requireAuth, ctrl.preview);
+
+// Execute onboarding
+router.post('/execute',         requireAuth, ctrl.execute);
+
+module.exports = router;

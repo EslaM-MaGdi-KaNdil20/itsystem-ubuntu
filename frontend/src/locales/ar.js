@@ -42,6 +42,7 @@ const ar = {
     attendance: 'الحضور والانصراف',
     voip: 'نظام الهاتف',
     proxmox: 'مراقبة Proxmox',
+    onboarding: 'Onboarding الموظفين',
     submit_ticket: 'طلب دعم',
     profile: 'الملف الشخصي',
     my_activity: 'سجل نشاطاتي',

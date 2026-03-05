@@ -53,6 +53,7 @@ const hostingRoutes = require('./routes/hosting');
 const voipRoutes = require('./routes/voip');
 const proxmoxRoutes = require('./routes/proxmox');
 const offboardingRoutes = require('./routes/offboarding');
+const onboardingRoutes  = require('./routes/onboarding');
 const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 const { startHostingAutoSync } = require('./services/hostingSyncService');
 
@@ -131,6 +132,7 @@ app.use('/api/hosting', hostingRoutes);
 app.use('/api/voip', voipRoutes);
 app.use('/api/proxmox', proxmoxRoutes);
 app.use('/api/offboarding', offboardingRoutes);
+app.use('/api/onboarding',  onboardingRoutes);
 // Serve uploaded files
 app.use('/uploads', express.static('uploads'));
 app.use('/assets', express.static('public/assets'));
@@ -168,6 +170,8 @@ async function startServer() {
     await initProxmox();
     const initOffboarding = require('./config/initOffboarding');
     await initOffboarding();
+    const initOnboarding = require('./config/initOnboarding');
+    await initOnboarding();
     const { startAlertChecker } = require('./services/proxmoxAlertChecker');
     startAlertChecker(5);
     const { checkAndCreateTasks } = require('./controllers/maintenanceSchedulesController');

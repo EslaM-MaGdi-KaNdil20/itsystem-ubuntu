@@ -39,6 +39,7 @@ import ActiveDirectory from './components/ActiveDirectory';
 import ADComputers from './components/ADComputers';
 import Attendance from './components/Attendance';
 import VoIP from './components/ITManagement/VoIP';
+import Onboarding from './components/Onboarding/Onboarding';
 
 function App() {
   return (
@@ -87,6 +88,7 @@ function App() {
         <Route path="/ad-computers" element={<Layout><ADComputers /></Layout>} />
         <Route path="/attendance" element={<Layout><Attendance /></Layout>} />
         <Route path="/voip" element={<Layout><VoIP /></Layout>} />
+        <Route path="/onboarding" element={<Layout><Onboarding /></Layout>} />
 
         {/* Public User Portal - No Layout */}
         <Route path="/submit-ticket" element={<UserTicketPortal />} />
