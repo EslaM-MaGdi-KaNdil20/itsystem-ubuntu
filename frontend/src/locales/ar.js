@@ -1673,6 +1673,9 @@ const ar = {
     addDesc: 'إضافة سيرفر جديد للنظام',
     notesPlaceholder: 'أضف ملاحظات إضافية...',
     add: 'إضافة',
+    backupHistory: 'سجل النسخ الاحتياطية',
+    backupHistoryTitle: 'سجل النسخ الاحتياطية',
+    backupClose: 'إغلاق',
   },
 
   // ── Email Accounts ──

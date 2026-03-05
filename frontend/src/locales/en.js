@@ -1673,6 +1673,9 @@ const en = {
     addDesc: 'Add a new server to the system',
     notesPlaceholder: 'Add additional notes...',
     add: 'Add',
+    backupHistory: 'Backup History',
+    backupHistoryTitle: 'Backup History',
+    backupClose: 'Close',
   },
 
   // ── Email Accounts ──

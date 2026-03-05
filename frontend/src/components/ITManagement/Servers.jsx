@@ -223,7 +223,7 @@ function BackupHistoryModal({ show, onClose, server, t }) {
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center text-xl">📦</div>
             <div>
-              <h2 className="text-xl font-bold text-white">Backup History</h2>
+              <h2 className="text-xl font-bold text-white">{t('servers.backupHistoryTitle')}</h2>
               <p className="text-purple-100 text-sm">{server?.name} — VMID: {server?.proxmox_vmid}</p>
             </div>
           </div>
@@ -295,7 +295,7 @@ function BackupHistoryModal({ show, onClose, server, t }) {
         </div>
 
         <div className="px-6 py-4 border-t flex justify-end">
-          <button onClick={onClose} className="px-5 py-2.5 border border-gray-300 rounded-xl text-gray-600 hover:bg-gray-50 font-medium">Close</button>
+          <button onClick={onClose} className="px-5 py-2.5 border border-gray-300 rounded-xl text-gray-600 hover:bg-gray-50 font-medium">{t('servers.backupClose')}</button>
         </div>
       </motion.div>
     </div>
@@ -467,12 +467,24 @@ const Servers = () => {
             <div className="flex justify-end gap-2 mt-4 pt-2 border-t">
               {server.proxmox_vmid && (
                 <button onClick={() => setBackupServer(server)}
-                  className="text-purple-600 text-sm hover:underline flex items-center gap-1">
-                  📦 Backups
+                  title={t('servers.backupHistory')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 transition-all">
+                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7M4 7c0-2 1-3 3-3h10c2 0 3 1 3 3M4 7h16M8 11h8M8 15h5" /></svg>
+                  {t('servers.backupHistory')}
                 </button>
               )}
-              <button onClick={() => openEdit(server)} className="text-blue-600 text-sm">{t('servers.edit')}</button>
-              <button onClick={() => handleDelete(server.id)} className="text-red-600 text-sm">{t('servers.delete')}</button>
+              <button onClick={() => openEdit(server)}
+                title={t('servers.edit')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition-all">
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                {t('servers.edit')}
+              </button>
+              <button onClick={() => handleDelete(server.id)}
+                title={t('servers.delete')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 transition-all">
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                {t('servers.delete')}
+              </button>
             </div>
           </motion.div>
         ))}
