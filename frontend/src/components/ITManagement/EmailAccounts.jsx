@@ -20,7 +20,7 @@ const EmailAccounts = () => {
   const [syncing, setSyncing] = useState(false);
   const [testingConnection, setTestingConnection] = useState(false);
   const [syncLogs, setSyncLogs] = useState([]);
-  const [filter, setFilter] = useState('all'); // all, cpanel, manual
+  const [filter, setFilter] = useState('cpanel'); // cpanel, manual
   const [searchQuery, setSearchQuery] = useState('');
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState(null);
@@ -280,6 +280,9 @@ const EmailAccounts = () => {
   const typeLabels = { work: t('emailAccounts.typeWork'), personal: t('emailAccounts.typePersonal'), shared: t('emailAccounts.typeShared') };
 
   // Filter emails
+  const cpanelCount = emails.filter(e => e.source === 'cpanel').length;
+  const manualCount = emails.filter(e => e.source !== 'cpanel').length;
+
   const filteredEmails = emails.filter(e => {
     if (filter === 'cpanel' && e.source !== 'cpanel') return false;
     if (filter === 'manual' && e.source === 'cpanel') return false;
@@ -358,6 +361,60 @@ const EmailAccounts = () => {
         </div>
       )}
 
+      {/* ── Tabs ── */}
+      <div className="flex gap-3 mb-4">
+        <button
+          onClick={() => { setFilter('cpanel'); setSearchQuery(''); }}
+          className={`relative flex items-center gap-3 px-5 py-3.5 rounded-2xl font-bold text-sm transition-all duration-200 shadow-sm border ${
+            filter === 'cpanel'
+              ? 'bg-gradient-to-r from-cyan-500 to-sky-600 text-white border-transparent shadow-cyan-200 shadow-md scale-[1.02]'
+              : 'bg-white text-gray-500 border-gray-200 hover:border-cyan-300 hover:text-cyan-600'
+          }`}
+        >
+          <span className={`flex items-center justify-center w-9 h-9 rounded-xl ${
+            filter === 'cpanel' ? 'bg-white/20' : 'bg-cyan-50'
+          }`}>
+            <svg className={`w-5 h-5 ${filter === 'cpanel' ? 'text-white' : 'text-cyan-500'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="2" y="3" width="20" height="14" rx="2"/>
+              <path d="M8 21h8M12 17v4"/>
+              <path d="M7 8h.01M10 8h4"/>
+            </svg>
+          </span>
+          <div className="text-start">
+            <div className={`text-[11px] font-medium leading-none mb-0.5 ${filter === 'cpanel' ? 'text-white/70' : 'text-gray-400'}`}>cPanel</div>
+            <div>بريد الاستضافة</div>
+          </div>
+          <span className={`mr-1 min-w-[26px] text-center px-2 py-0.5 rounded-full text-xs font-black ${
+            filter === 'cpanel' ? 'bg-white/25 text-white' : 'bg-cyan-100 text-cyan-700'
+          }`}>{cpanelCount}</span>
+        </button>
+
+        <button
+          onClick={() => { setFilter('manual'); setSearchQuery(''); }}
+          className={`relative flex items-center gap-3 px-5 py-3.5 rounded-2xl font-bold text-sm transition-all duration-200 shadow-sm border ${
+            filter === 'manual'
+              ? 'bg-gradient-to-r from-indigo-500 to-violet-600 text-white border-transparent shadow-indigo-200 shadow-md scale-[1.02]'
+              : 'bg-white text-gray-500 border-gray-200 hover:border-indigo-300 hover:text-indigo-600'
+          }`}
+        >
+          <span className={`flex items-center justify-center w-9 h-9 rounded-xl ${
+            filter === 'manual' ? 'bg-white/20' : 'bg-indigo-50'
+          }`}>
+            <svg className={`w-5 h-5 ${filter === 'manual' ? 'text-white' : 'text-indigo-500'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+            </svg>
+          </span>
+          <div className="text-start">
+            <div className={`text-[11px] font-medium leading-none mb-0.5 ${filter === 'manual' ? 'text-white/70' : 'text-gray-400'}`}>Google · Outlook · غيره</div>
+            <div>بريد خارجي</div>
+          </div>
+          <span className={`mr-1 min-w-[26px] text-center px-2 py-0.5 rounded-full text-xs font-black ${
+            filter === 'manual' ? 'bg-white/25 text-white' : 'bg-indigo-100 text-indigo-700'
+          }`}>{manualCount}</span>
+        </button>
+      </div>
+
       {/* Toolbar */}
       <div className="bg-white rounded-lg shadow-md p-4 mb-6 flex flex-wrap justify-between items-center gap-3">
         <div className="flex items-center gap-2">
@@ -377,35 +434,35 @@ const EmailAccounts = () => {
               </button>
             )}
           </div>
-          {/* Filter */}
-          <select value={filter} onChange={(e) => setFilter(e.target.value)}
-            className="px-3 py-2 border rounded-lg text-sm bg-gray-50">
-            <option value="all">{t('emailAccounts.filterAll')} ({emails.length})</option>
-            <option value="cpanel">{t('emailAccounts.filterHosting')} ({emails.filter(item => item.source === 'cpanel').length})</option>
-            <option value="manual">{t('emailAccounts.filterManual')} ({emails.filter(item => item.source !== 'cpanel').length})</option>
-          </select>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={openSyncLogs}
-            className="px-4 py-2 text-gray-600 border rounded-lg hover:bg-gray-50 text-sm">
-            📋 {t('emailAccounts.syncLogs')}
-          </button>
-          <button onClick={openConfigModal}
-            className="px-4 py-2 text-gray-600 border rounded-lg hover:bg-gray-50 text-sm">
-            ⚙️ {t('emailAccounts.hostingSettings')}
-          </button>
-          <button onClick={handleAutoLinkAll} disabled={autoLinking}
-            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 text-sm flex items-center gap-2">
-            {autoLinking ? <span className="animate-spin">⏳</span> : '🔗'} {t('emailAccounts.autoLink')}
-          </button>
-          <button onClick={handleSync} disabled={syncing}
-            className="px-4 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 disabled:opacity-50 text-sm flex items-center gap-2">
-            {syncing ? <span className="animate-spin">⏳</span> : '🔄'} {t('emailAccounts.syncFromCpanel')}
-          </button>
-          <button onClick={() => setShowModal(true)}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm">
-            {t('emailAccounts.addManual')}
-          </button>
+          {filter === 'cpanel' && (
+            <>
+              <button onClick={openSyncLogs}
+                className="px-4 py-2 text-gray-600 border rounded-lg hover:bg-gray-50 text-sm">
+                📋 {t('emailAccounts.syncLogs')}
+              </button>
+              <button onClick={openConfigModal}
+                className="px-4 py-2 text-gray-600 border rounded-lg hover:bg-gray-50 text-sm">
+                ⚙️ {t('emailAccounts.hostingSettings')}
+              </button>
+              <button onClick={handleAutoLinkAll} disabled={autoLinking}
+                className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 text-sm flex items-center gap-2">
+                {autoLinking ? <span className="animate-spin">⏳</span> : '🔗'} {t('emailAccounts.autoLink')}
+              </button>
+              <button onClick={handleSync} disabled={syncing}
+                className="px-4 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 disabled:opacity-50 text-sm flex items-center gap-2">
+                {syncing ? <span className="animate-spin">⏳</span> : '🔄'} {t('emailAccounts.syncFromCpanel')}
+              </button>
+            </>
+          )}
+          {filter === 'manual' && (
+            <button onClick={() => setShowModal(true)}
+              className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 text-sm flex items-center gap-2">
+              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 5v14M5 12h14"/></svg>
+              إضافة بريد خارجي
+            </button>
+          )}
         </div>
       </div>
 
@@ -413,7 +470,7 @@ const EmailAccounts = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredEmails.map((email) => (
           <motion.div key={email.id} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
-            className={`bg-white rounded-lg shadow-md p-6 border-r-4 ${email.source === 'cpanel' ? 'border-r-cyan-500' : 'border-r-blue-500'}`}>
+            className={`bg-white rounded-lg shadow-md p-6 border-r-4 ${email.source === 'cpanel' ? 'border-r-cyan-500' : 'border-r-indigo-500'}`}>
             <div className="flex justify-between items-start mb-4">
               <div className="min-w-0 flex-1">
                 <h3 className="font-semibold text-lg truncate" dir="ltr">{email.email_address}</h3>
@@ -486,8 +543,28 @@ const EmailAccounts = () => {
               )}
             </div>
             <div className="mt-4 pt-4 border-t flex justify-end gap-2">
-              <button onClick={() => openEdit(email)} className="text-blue-600 text-sm hover:underline">{t('emailAccounts.edit')}</button>
-              <button onClick={() => handleDelete(email.id)} className="text-red-600 text-sm hover:underline">{t('emailAccounts.delete')}</button>
+              <button
+                onClick={() => openEdit(email)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 hover:text-blue-700 border border-blue-100 hover:border-blue-200 transition-all duration-150 group"
+              >
+                <svg className="w-3.5 h-3.5 transition-transform group-hover:scale-110" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                </svg>
+                {t('emailAccounts.edit')}
+              </button>
+              <button
+                onClick={() => handleDelete(email.id)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-red-500 bg-red-50 hover:bg-red-100 hover:text-red-700 border border-red-100 hover:border-red-200 transition-all duration-150 group"
+              >
+                <svg className="w-3.5 h-3.5 transition-transform group-hover:scale-110" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <polyline points="3 6 5 6 21 6"/>
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                  <path d="M10 11v6M14 11v6"/>
+                  <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                </svg>
+                {t('emailAccounts.delete')}
+              </button>
             </div>
           </motion.div>
         ))}
