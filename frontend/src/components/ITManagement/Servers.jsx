@@ -865,6 +865,7 @@ const Servers = () => {
   const [showImportModal, setShowImportModal] = useState(false);
   const [editingServer, setEditingServer] = useState(null);
   const [filterStatus, setFilterStatus] = useState('');
+  const [serverTab, setServerTab] = useState('ad'); // ad | manual
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState(null);
   const [backupServer, setBackupServer] = useState(null);
@@ -994,27 +995,94 @@ const Servers = () => {
         </div>
       )}
 
+      {/* ── Tabs ── */}
+      <div className="flex gap-3 mb-4">
+        <button
+          onClick={() => setServerTab('ad')}
+          className={`relative flex items-center gap-3 px-5 py-3.5 rounded-2xl font-bold text-sm transition-all duration-200 shadow-sm border ${
+            serverTab === 'ad'
+              ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white border-transparent shadow-purple-200 shadow-md scale-[1.02]'
+              : 'bg-white text-gray-500 border-gray-200 hover:border-purple-300 hover:text-purple-600'
+          }`}
+        >
+          <span className={`flex items-center justify-center w-9 h-9 rounded-xl ${
+            serverTab === 'ad' ? 'bg-white/20' : 'bg-purple-50'
+          }`}>
+            <svg className={`w-5 h-5 ${serverTab === 'ad' ? 'text-white' : 'text-purple-500'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="2" y="3" width="20" height="14" rx="2"/>
+              <path d="M8 21h8M12 17v4"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+          </span>
+          <div className="text-start">
+            <div className={`text-[11px] font-medium leading-none mb-0.5 ${serverTab === 'ad' ? 'text-white/70' : 'text-gray-400'}`}>Proxmox / Domain</div>
+            <div>Active Directory</div>
+          </div>
+          <span className={`mr-1 min-w-[26px] text-center px-2 py-0.5 rounded-full text-xs font-black ${
+            serverTab === 'ad' ? 'bg-white/25 text-white' : 'bg-purple-100 text-purple-700'
+          }`}>{adServers.length}</span>
+        </button>
+
+        <button
+          onClick={() => setServerTab('manual')}
+          className={`relative flex items-center gap-3 px-5 py-3.5 rounded-2xl font-bold text-sm transition-all duration-200 shadow-sm border ${
+            serverTab === 'manual'
+              ? 'bg-gradient-to-r from-blue-500 to-sky-600 text-white border-transparent shadow-blue-200 shadow-md scale-[1.02]'
+              : 'bg-white text-gray-500 border-gray-200 hover:border-blue-300 hover:text-blue-600'
+          }`}
+        >
+          <span className={`flex items-center justify-center w-9 h-9 rounded-xl ${
+            serverTab === 'manual' ? 'bg-white/20' : 'bg-blue-50'
+          }`}>
+            <svg className={`w-5 h-5 ${serverTab === 'manual' ? 'text-white' : 'text-blue-500'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="2" y="2" width="20" height="8" rx="2"/>
+              <rect x="2" y="14" width="20" height="8" rx="2"/>
+              <line x1="6" y1="6" x2="6.01" y2="6"/>
+              <line x1="6" y1="18" x2="6.01" y2="18"/>
+            </svg>
+          </span>
+          <div className="text-start">
+            <div className={`text-[11px] font-medium leading-none mb-0.5 ${serverTab === 'manual' ? 'text-white/70' : 'text-gray-400'}`}>VPS · Dedicated · Cloud</div>
+            <div>سيرفرات عادية</div>
+          </div>
+          <span className={`mr-1 min-w-[26px] text-center px-2 py-0.5 rounded-full text-xs font-black ${
+            serverTab === 'manual' ? 'bg-white/25 text-white' : 'bg-blue-100 text-blue-700'
+          }`}>{manualServers.length}</span>
+        </button>
+      </div>
+
       <div className="bg-white rounded-lg shadow-md p-4 mb-6 flex flex-wrap justify-between items-center gap-3">
-        <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="px-4 py-2 border rounded-lg">
+        <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="px-4 py-2 border rounded-lg text-sm bg-gray-50">
           <option value="">{t('servers.allStatuses')}</option>
           <option value="active">{t('servers.active')}</option>
           <option value="maintenance">{t('servers.maintenance')}</option>
           <option value="inactive">{t('servers.inactive')}</option>
         </select>
         <div className="flex gap-2">
-          {isSuperAdmin() && (
+          {serverTab === 'ad' && isSuperAdmin() && (
             <button onClick={() => setShowImportModal(true)}
               className="bg-emerald-600 text-white px-5 py-2 rounded-lg hover:bg-emerald-700 flex items-center gap-2 text-sm font-medium">
-              {'\uD83D\uDDA5\uFE0F'} {t('servers.importFromProxmox')}
+              🖥️ {t('servers.importFromProxmox')}
             </button>
           )}
-          <button onClick={() => setShowModal(true)} className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700">{t('servers.addServer')}</button>
+          {serverTab === 'manual' && (
+            <button onClick={() => { setFormData(f => ({ ...f, server_type: 'vps' })); setShowModal(true); }}
+              className="bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700 flex items-center gap-2 text-sm font-medium">
+              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 5v14M5 12h14"/></svg>
+              إضافة سيرفر
+            </button>
+          )}
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {servers.map((server) => (
-          <motion.div key={server.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-white rounded-lg shadow-md p-4">
+        {displayedServers.map((server) => (
+          <motion.div key={server.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+            className={`bg-white rounded-lg shadow-md p-4 border-r-4 ${
+              server.server_type === 'active_directory' || server.proxmox_vmid
+                ? 'border-r-purple-500'
+                : 'border-r-blue-500'
+            }`}>
             <div className="flex justify-between items-start mb-3">
               <div>
                 <h3 className="font-bold text-lg flex items-center gap-1.5">
@@ -1141,6 +1209,7 @@ const Servers = () => {
                           <option value="cloud">{t('servers.typeCloud')}</option>
                           <option value="virtual">{t('servers.typeVirtual')}</option>
                           <option value="container">{t('servers.typeContainer')}</option>
+                          <option value="active_directory">🏛️ Active Directory</option>
                         </select>
                       </div>
                       <div>
