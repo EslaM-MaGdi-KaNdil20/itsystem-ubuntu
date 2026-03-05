@@ -188,6 +188,7 @@ exports.getBackups = async (req, res) => {
     if (!config) return res.status(404).json({ error: 'No active Proxmox configuration found' });
     var svc = getProxmoxInstance(config);
     var node = req.query.node || config.node_name;
+    var vmid = req.query.vmid ? parseInt(req.query.vmid) : null;
     var nodes = await svc.getNodes();
     var targetNode = node || nodes[0].node;
 
@@ -197,8 +198,19 @@ exports.getBackups = async (req, res) => {
     var allBackups = [];
     for (var i = 0; i < backupStorages.length; i++) {
       var bk = await svc.getBackups(targetNode, backupStorages[i].storage);
+      // attach storage name to each backup
+      bk = bk.map(function(b) { return Object.assign({}, b, { storage_name: backupStorages[i].storage }); });
       allBackups = allBackups.concat(bk);
     }
+
+    // Filter by vmid if provided
+    if (vmid) {
+      allBackups = allBackups.filter(function(b) { return parseInt(b.vmid) === vmid; });
+    }
+
+    // Sort by ctime descending (newest first)
+    allBackups.sort(function(a, b) { return (b.ctime || 0) - (a.ctime || 0); });
+
     res.json(allBackups);
   } catch (error) {
     res.status(500).json({ error: error.message });

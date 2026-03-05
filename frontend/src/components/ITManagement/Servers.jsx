@@ -173,6 +173,135 @@ function ProxmoxImportModal({ show, onClose, onImported, t }) {
   );
 }
 
+function BackupHistoryModal({ show, onClose, server, t }) {
+  const [backups, setBackups] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!show || !server?.proxmox_vmid) return;
+    setLoading(true);
+    setError('');
+    fetch(`${API_URL}/proxmox/backups?vmid=${server.proxmox_vmid}`, { headers: authHeaders() })
+      .then(r => { if (!r.ok) throw new Error('Failed to fetch backups'); return r.json(); })
+      .then(data => { setBackups(data); setLoading(false); })
+      .catch(e => { setError(e.message); setLoading(false); });
+  }, [show, server]);
+
+  if (!show) return null;
+
+  const formatDate = (ts) => {
+    if (!ts) return '-';
+    return new Date(ts * 1000).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  };
+
+  const getAge = (ts) => {
+    if (!ts) return '';
+    const diff = Math.floor((Date.now() / 1000 - ts) / 86400);
+    if (diff === 0) return 'Today';
+    if (diff === 1) return '1 day ago';
+    return `${diff} days ago`;
+  };
+
+  // Extract format/type from volid e.g. vzdump-qemu-100-...tar.zst => QEMU / tar.zst
+  const parseVolid = (volid = '') => {
+    const parts = volid.split('/').pop() || volid;
+    const type = parts.includes('-qemu-') ? 'VM' : parts.includes('-lxc-') ? 'CT' : '?';
+    const fmt = parts.split('.').slice(1).join('.') || '-';
+    return { type, fmt };
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+        exit={{ scale: 0.95, opacity: 0 }}
+        onClick={e => e.stopPropagation()}
+        className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col">
+
+        {/* Header */}
+        <div className="bg-gradient-to-r from-purple-600 to-indigo-600 px-6 py-5 rounded-t-2xl flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center text-xl">📦</div>
+            <div>
+              <h2 className="text-xl font-bold text-white">Backup History</h2>
+              <p className="text-purple-100 text-sm">{server?.name} — VMID: {server?.proxmox_vmid}</p>
+            </div>
+          </div>
+          <button onClick={onClose} className="w-8 h-8 bg-white/20 hover:bg-white/30 rounded-lg flex items-center justify-center text-white">✕</button>
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 overflow-y-auto p-6">
+          {loading ? (
+            <div className="flex justify-center py-12"><div className="animate-spin rounded-full h-10 w-10 border-b-2 border-purple-500" /></div>
+          ) : error ? (
+            <div className="text-center py-12">
+              <p className="text-4xl mb-2">❌</p>
+              <p className="text-red-600 font-medium">{error}</p>
+              <p className="text-gray-400 text-sm mt-1">Make sure Proxmox is configured and backup storage is available.</p>
+            </div>
+          ) : backups.length === 0 ? (
+            <div className="text-center py-12">
+              <p className="text-5xl mb-3">🗃️</p>
+              <p className="text-gray-600 font-semibold">No backups found</p>
+              <p className="text-gray-400 text-sm mt-1">VMID {server?.proxmox_vmid} has no backup files in Proxmox storage.</p>
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center justify-between mb-4">
+                <p className="text-sm text-gray-500">{backups.length} backup{backups.length !== 1 ? 's' : ''} found</p>
+                <div className="flex items-center gap-2 text-xs text-purple-600 bg-purple-50 px-3 py-1.5 rounded-full">
+                  <span>🔄</span><span>Live from Proxmox</span>
+                </div>
+              </div>
+              <div className="space-y-3">
+                {backups.map((bk, idx) => {
+                  const { type, fmt } = parseVolid(bk.volid);
+                  return (
+                    <div key={idx} className="border border-gray-100 rounded-xl p-4 hover:border-purple-200 hover:bg-purple-50/30 transition-all">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 bg-purple-100 rounded-xl flex items-center justify-center text-lg flex-shrink-0">
+                            {type === 'VM' ? '🖥️' : '📦'}
+                          </div>
+                          <div>
+                            <p className="font-semibold text-gray-800 text-sm font-mono truncate max-w-sm" title={bk.volid}>
+                              {(bk.volid || '').split('/').pop()}
+                            </p>
+                            <div className="flex items-center gap-3 mt-1 text-xs text-gray-500">
+                              <span>📅 {formatDate(bk.ctime)}</span>
+                              <span className="text-gray-300">•</span>
+                              <span className="text-blue-500">{getAge(bk.ctime)}</span>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
+                          <span className="px-2 py-0.5 bg-gray-100 text-gray-600 rounded-full text-xs font-mono">{fmt}</span>
+                          <span className="text-sm font-semibold text-gray-700">{formatBytes(bk.size)}</span>
+                        </div>
+                      </div>
+                      {(bk.notes || bk.storage_name) && (
+                        <div className="mt-3 pt-3 border-t border-gray-100 flex items-center gap-4 text-xs text-gray-500">
+                          {bk.storage_name && <span>🗄️ {bk.storage_name}</span>}
+                          {bk.notes && <span>📝 {bk.notes}</span>}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </div>
+
+        <div className="px-6 py-4 border-t flex justify-end">
+          <button onClick={onClose} className="px-5 py-2.5 border border-gray-300 rounded-xl text-gray-600 hover:bg-gray-50 font-medium">Close</button>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
 const Servers = () => {
   const { t, lang } = useLang();
   const [servers, setServers] = useState([]);
@@ -184,6 +313,7 @@ const Servers = () => {
   const [filterStatus, setFilterStatus] = useState('');
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState(null);
+  const [backupServer, setBackupServer] = useState(null);
 
   const [formData, setFormData] = useState({
     name: '', hostname: '', public_ip: '', private_ip: '', ssh_port: '22',
@@ -335,6 +465,12 @@ const Servers = () => {
               <div className="flex justify-between"><span className="text-gray-500">{t('servers.specs')}</span><span>{server.cpu} / {server.ram} / {server.storage}</span></div>
             </div>
             <div className="flex justify-end gap-2 mt-4 pt-2 border-t">
+              {server.proxmox_vmid && (
+                <button onClick={() => setBackupServer(server)}
+                  className="text-purple-600 text-sm hover:underline flex items-center gap-1">
+                  📦 Backups
+                </button>
+              )}
               <button onClick={() => openEdit(server)} className="text-blue-600 text-sm">{t('servers.edit')}</button>
               <button onClick={() => handleDelete(server.id)} className="text-red-600 text-sm">{t('servers.delete')}</button>
             </div>
@@ -553,6 +689,17 @@ const Servers = () => {
         onImported={() => { fetchServers(); fetchStats(); }}
         t={t}
       />
+
+      <AnimatePresence>
+        {backupServer && (
+          <BackupHistoryModal
+            show={!!backupServer}
+            server={backupServer}
+            onClose={() => setBackupServer(null)}
+            t={t}
+          />
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {showDeleteModal && (
