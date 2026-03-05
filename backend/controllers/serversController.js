@@ -330,3 +330,176 @@ exports.deleteAccessLog = async (req, res) => {
     res.status(500).json({ error: 'حدث خطأ في الحذف' });
   }
 };
+
+// ── Hardware Health Monitoring ──
+
+// GET /api/servers/:id/health — returns latest stats (live from Proxmox if linked, else from DB)
+exports.getServerHealth = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Get server info
+    const serverResult = await pool.query('SELECT * FROM servers WHERE id = $1', [id]);
+    if (serverResult.rows.length === 0) return res.status(404).json({ error: 'السيرفر غير موجود' });
+    const server = serverResult.rows[0];
+
+    // If server has proxmox_vmid → fetch live from Proxmox
+    if (server.proxmox_vmid && server.proxmox_node) {
+      try {
+        const ProxmoxService = require('../services/proxmoxService');
+        const cfgResult = await pool.query('SELECT * FROM proxmox_config WHERE is_active = true LIMIT 1');
+        if (cfgResult.rows.length > 0) {
+          const cfg = cfgResult.rows[0];
+          const svc = new ProxmoxService(cfg);
+          // Try QEMU first, then LXC
+          let stats = await svc.getGuestHealthStats(server.proxmox_node, server.proxmox_vmid, 'qemu');
+          if (!stats) stats = await svc.getGuestHealthStats(server.proxmox_node, server.proxmox_vmid, 'lxc');
+          if (stats) {
+            // Cache snapshot
+            await pool.query(`
+              INSERT INTO server_health_snapshots
+                (server_id, cpu_percent, ram_total_gb, ram_used_gb, ram_percent, disk_total_gb, disk_used_gb, disk_percent, uptime_seconds, source)
+              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'proxmox')
+            `, [id, stats.cpu_percent, stats.ram_total_gb, stats.ram_used_gb, stats.ram_percent,
+                stats.disk_total_gb, stats.disk_used_gb, stats.disk_percent, stats.uptime_seconds]);
+            return res.json({ ...stats, recorded_at: new Date(), server_name: server.name });
+          }
+        }
+      } catch (proxErr) {
+        console.error('Proxmox health fetch error:', proxErr.message);
+      }
+    }
+
+    // Fallback: latest snapshot from DB
+    const snap = await pool.query(`
+      SELECT * FROM server_health_snapshots WHERE server_id=$1 ORDER BY recorded_at DESC LIMIT 1
+    `, [id]);
+    if (snap.rows.length > 0) {
+      return res.json({ ...snap.rows[0], server_name: server.name });
+    }
+
+    res.json({ server_name: server.name, no_data: true });
+  } catch (error) {
+    console.error('Error fetching server health:', error);
+    res.status(500).json({ error: 'حدث خطأ' });
+  }
+};
+
+// GET /api/servers/:id/health/history — last 48 snapshots for mini-chart
+exports.getServerHealthHistory = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const result = await pool.query(`
+      SELECT cpu_percent, ram_percent, disk_percent, recorded_at, source
+      FROM server_health_snapshots
+      WHERE server_id = $1
+      ORDER BY recorded_at DESC
+      LIMIT 48
+    `, [id]);
+    res.json(result.rows.reverse());
+  } catch (error) {
+    res.status(500).json({ error: 'حدث خطأ' });
+  }
+};
+
+// POST /api/servers/health/agent — agent pushes stats (auth by X-Agent-Key or token)
+exports.agentPushHealth = async (req, res) => {
+  try {
+    // Accept agent key OR normal JWT (handled in route)
+    const { server_id, cpu_percent, ram_total_gb, ram_used_gb, ram_percent,
+            disk_total_gb, disk_used_gb, disk_percent, uptime_seconds, load_avg } = req.body;
+
+    if (!server_id) return res.status(400).json({ error: 'server_id مطلوب' });
+
+    const serverCheck = await pool.query('SELECT id FROM servers WHERE id=$1', [server_id]);
+    if (serverCheck.rows.length === 0) return res.status(404).json({ error: 'السيرفر غير موجود' });
+
+    await pool.query(`
+      INSERT INTO server_health_snapshots
+        (server_id, cpu_percent, ram_total_gb, ram_used_gb, ram_percent,
+         disk_total_gb, disk_used_gb, disk_percent, uptime_seconds, load_avg, source)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'agent')
+    `, [server_id, cpu_percent || null, ram_total_gb || null, ram_used_gb || null,
+        ram_percent || null, disk_total_gb || null, disk_used_gb || null,
+        disk_percent || null, uptime_seconds || null, load_avg || null]);
+
+    // Prune old snapshots (keep last 1000 per server)
+    await pool.query(`
+      DELETE FROM server_health_snapshots WHERE server_id=$1
+      AND id NOT IN (SELECT id FROM server_health_snapshots WHERE server_id=$1 ORDER BY recorded_at DESC LIMIT 1000)
+    `, [server_id]);
+
+    res.json({ ok: true });
+  } catch (error) {
+    console.error('Agent health push error:', error);
+    res.status(500).json({ error: 'حدث خطأ' });
+  }
+};
+
+// GET /api/servers/health/agent-script — returns bash/PowerShell script for agent setup
+exports.getAgentScript = async (req, res) => {
+  try {
+    const { server_id, type = 'bash' } = req.query;
+    const serverUrl = `${req.protocol}://${req.get('host')}`;
+    const agentKey = process.env.AGENT_KEY || process.env.JWT_SECRET?.slice(0, 32) || 'change-me';
+
+    if (type === 'powershell') {
+      const script = `# IT System Health Agent - PowerShell (Windows)
+# Run as scheduled task every 5 minutes
+$ServerUrl = "${serverUrl}"
+$AgentKey  = "${agentKey}"
+$ServerId  = ${server_id || 'YOUR_SERVER_ID'}
+
+$cpu = (Get-WmiObject Win32_Processor | Measure-Object -Property LoadPercentage -Average).Average
+$os  = Get-WmiObject Win32_OperatingSystem
+$ramTotalGB  = [math]::Round($os.TotalVisibleMemorySize / 1MB, 2)
+$ramFreeGB   = [math]::Round($os.FreePhysicalMemory / 1MB, 2)
+$ramUsedGB   = [math]::Round($ramTotalGB - $ramFreeGB, 2)
+$ramPct      = [math]::Round(($ramUsedGB / $ramTotalGB) * 100, 1)
+$disk        = Get-WmiObject Win32_LogicalDisk -Filter "DeviceID='C:'"
+$diskTotalGB = [math]::Round($disk.Size / 1GB, 2)
+$diskUsedGB  = [math]::Round(($disk.Size - $disk.FreeSpace) / 1GB, 2)
+$diskPct     = [math]::Round(($diskUsedGB / $diskTotalGB) * 100, 1)
+$uptime      = (Get-Date) - (gcim Win32_OperatingSystem).LastBootUpTime
+$uptimeSec   = [int]$uptime.TotalSeconds
+
+$body = @{ server_id=$ServerId; cpu_percent=$cpu; ram_total_gb=$ramTotalGB; ram_used_gb=$ramUsedGB; ram_percent=$ramPct; disk_total_gb=$diskTotalGB; disk_used_gb=$diskUsedGB; disk_percent=$diskPct; uptime_seconds=$uptimeSec } | ConvertTo-Json
+try { Invoke-RestMethod -Uri "$ServerUrl/api/servers/health/agent" -Method POST -Headers @{"X-Agent-Key"=$AgentKey;"Content-Type"="application/json"} -Body $body -TimeoutSec 15 | Out-Null } catch {}`;
+      res.setHeader('Content-Type', 'text/plain');
+      res.setHeader('Content-Disposition', 'attachment; filename="health-agent.ps1"');
+      return res.send(script);
+    }
+
+    // bash script (Linux)
+    const script = `#!/bin/bash
+# IT System Health Agent - Bash (Linux)
+# Add to crontab: */5 * * * * /opt/health-agent.sh
+SERVER_URL="${serverUrl}"
+AGENT_KEY="${agentKey}"
+SERVER_ID=${server_id || 'YOUR_SERVER_ID'}
+
+CPU=$(top -bn1 | grep "Cpu(s)" | awk '{print $2}' | cut -d. -f1 2>/dev/null || echo 0)
+RAM_TOTAL=$(awk '/MemTotal/{print $2}' /proc/meminfo)
+RAM_FREE=$(awk '/MemAvailable/{print $2}' /proc/meminfo)
+RAM_USED=$((RAM_TOTAL-RAM_FREE))
+RAM_TOTAL_GB=$(echo "scale=2; $RAM_TOTAL/1048576" | bc)
+RAM_USED_GB=$(echo "scale=2; $RAM_USED/1048576" | bc)
+RAM_PCT=$(echo "scale=1; $RAM_USED*100/$RAM_TOTAL" | bc)
+DISK=$(df / | awk 'NR==2{print $2,$3,$5}')
+DISK_TOTAL_GB=$(echo "$DISK" | awk '{printf "%.2f", $1/1048576}')
+DISK_USED_GB=$(echo "$DISK" | awk '{printf "%.2f", $2/1048576}')
+DISK_PCT=$(echo "$DISK" | awk '{print $3}' | tr -d '%')
+UPTIME=$(cat /proc/uptime | awk '{print int($1)}')
+LOAD=$(cat /proc/loadavg | awk '{print $1","$2","$3}')
+
+curl -s -X POST "$SERVER_URL/api/servers/health/agent" \\
+  -H "X-Agent-Key: $AGENT_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d "{\\\"server_id\\\":$SERVER_ID,\\\"cpu_percent\\\":$CPU,\\\"ram_total_gb\\\":$RAM_TOTAL_GB,\\\"ram_used_gb\\\":$RAM_USED_GB,\\\"ram_percent\\\":$RAM_PCT,\\\"disk_total_gb\\\":$DISK_TOTAL_GB,\\\"disk_used_gb\\\":$DISK_USED_GB,\\\"disk_percent\\\":$DISK_PCT,\\\"uptime_seconds\\\":$UPTIME,\\\"load_avg\\\":\\\"$LOAD\\\"}" >/dev/null 2>&1`;
+    res.setHeader('Content-Type', 'text/plain');
+    res.setHeader('Content-Disposition', 'attachment; filename="health-agent.sh"');
+    return res.send(script);
+  } catch (error) {
+    res.status(500).json({ error: 'حدث خطأ' });
+  }
+};

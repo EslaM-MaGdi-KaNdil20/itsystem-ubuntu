@@ -302,6 +302,245 @@ function BackupHistoryModal({ show, onClose, server, t }) {
   );
 }
 
+// ── Hardware Health Monitor Modal ──
+function GaugeCircle({ value, max = 100, label, color }) {
+  const pct = Math.min(100, Math.max(0, isNaN(value) ? 0 : value));
+  const r = 38, cx = 45, cy = 45, circ = 2 * Math.PI * r;
+  const arc = circ * (pct / 100);
+  const remaining = circ - arc;
+  const trackColor = color === 'red' ? '#fee2e2' : color === 'yellow' ? '#fef9c3' : '#dcfce7';
+  const fillColor = pct >= 85 ? '#ef4444' : pct >= 65 ? '#f59e0b' : '#22c55e';
+  return (
+    <div className="flex flex-col items-center gap-1">
+      <svg width="90" height="90" viewBox="0 0 90 90">
+        <circle cx={cx} cy={cy} r={r} fill="none" stroke={trackColor} strokeWidth="10" />
+        <circle cx={cx} cy={cy} r={r} fill="none" stroke={fillColor} strokeWidth="10"
+          strokeDasharray={`${arc} ${remaining}`}
+          strokeLinecap="round"
+          transform={`rotate(-90 ${cx} ${cy})`}
+          style={{ transition: 'stroke-dasharray 0.6s ease' }}
+        />
+        <text x={cx} y={cy + 5} textAnchor="middle" fontSize="14" fontWeight="bold" fill={fillColor}>
+          {isNaN(value) ? '--' : `${Math.round(pct)}%`}
+        </text>
+      </svg>
+      <span className="text-xs font-medium text-gray-600">{label}</span>
+    </div>
+  );
+}
+
+function formatUptime(seconds) {
+  if (!seconds) return '--';
+  const d = Math.floor(seconds / 86400);
+  const h = Math.floor((seconds % 86400) / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  if (d > 0) return `${d}d ${h}h`;
+  if (h > 0) return `${h}h ${m}m`;
+  return `${m}m`;
+}
+
+function HealthModal({ show, onClose, server, t }) {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [lastFetch, setLastFetch] = useState(null);
+  const [scriptType, setScriptType] = useState('bash');
+
+  const fetchHealth = async () => {
+    try {
+      const res = await fetch(`${API_URL}/servers/${server.id}/health`, { headers: authHeaders() });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Failed');
+      setData(json);
+      setLastFetch(new Date());
+      setError('');
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!show) return;
+    setLoading(true);
+    setData(null);
+    setError('');
+    fetchHealth();
+  }, [show, server?.id]);
+
+  // Auto-refresh every 10s for Proxmox servers
+  useEffect(() => {
+    if (!show) return;
+    if (!server?.proxmox_vmid) return;
+    const interval = setInterval(fetchHealth, 10000);
+    return () => clearInterval(interval);
+  }, [show, server?.id]);
+
+  const downloadScript = () => {
+    const url = `${API_URL}/servers/health/agent-script?server_id=${server.id}&type=${scriptType}`;
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = scriptType === 'powershell' ? 'health-agent.ps1' : 'health-agent.sh';
+    fetch(url, { headers: authHeaders() })
+      .then(r => r.text())
+      .then(text => {
+        const blob = new Blob([text], { type: 'text/plain' });
+        a.href = URL.createObjectURL(blob);
+        a.click();
+      });
+  };
+
+  if (!show) return null;
+  return (
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <motion.div
+        initial={{ scale: 0.9, opacity: 0, y: 20 }}
+        animate={{ scale: 1, opacity: 1, y: 0 }}
+        exit={{ scale: 0.95, opacity: 0 }}
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+
+        {/* Header */}
+        <div className="bg-gradient-to-r from-green-600 to-emerald-600 px-6 py-4 flex items-center justify-between">
+          <div>
+            <h2 className="text-white font-bold text-lg">📊 {t('servers.healthTitle')}</h2>
+            <p className="text-green-100 text-sm">{server.name}</p>
+          </div>
+          <div className="flex items-center gap-3">
+            {server.proxmox_vmid && (
+              <span className="text-xs text-green-100 animate-pulse">⟳ {t('servers.healthAutoRefresh')}</span>
+            )}
+            <button onClick={onClose} className="text-white/70 hover:text-white">✕</button>
+          </div>
+        </div>
+
+        <div className="p-6">
+          {loading && (
+            <div className="flex flex-col items-center gap-3 py-10">
+              <div className="w-10 h-10 border-4 border-green-500 border-t-transparent rounded-full animate-spin" />
+              <p className="text-gray-500">{t('servers.healthLoading')}</p>
+            </div>
+          )}
+
+          {!loading && error && (
+            <div className="text-center py-6">
+              <p className="text-red-500 mb-2">⚠️ {error}</p>
+              <button onClick={() => { setLoading(true); fetchHealth(); }}
+                className="text-sm text-blue-600 hover:underline">{t('servers.healthRetry')}</button>
+            </div>
+          )}
+
+          {!loading && !error && data?.no_data && (
+            <div className="text-center py-6">
+              <div className="text-5xl mb-3">📡</div>
+              <h3 className="font-bold text-gray-700 mb-1">{t('servers.healthNoData')}</h3>
+              <p className="text-sm text-gray-500 mb-4">{t('servers.healthNoDataDesc')}</p>
+              <div className="bg-gray-50 rounded-xl p-4 text-left border">
+                <p className="text-xs font-semibold text-gray-600 mb-2">{t('servers.healthGetScript')}</p>
+                <div className="flex gap-2 mb-2">
+                  {['bash', 'powershell'].map(s => (
+                    <button key={s} onClick={() => setScriptType(s)}
+                      className={`px-3 py-1 rounded-lg text-xs font-medium border transition-all
+                        ${scriptType === s ? 'bg-green-600 text-white border-green-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>
+                      {s === 'bash' ? '🐧 Bash (Linux)' : '🪟 PowerShell (Win)'}
+                    </button>
+                  ))}
+                </div>
+                <button onClick={downloadScript}
+                  className="w-full bg-green-600 text-white py-2 rounded-lg text-sm font-medium hover:bg-green-700">
+                  ⬇️ {t('servers.healthDownloadScript')}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {!loading && !error && data && !data.no_data && (
+            <>
+              {/* Source badge */}
+              <div className="flex items-center justify-between mb-5">
+                <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                  data.source === 'proxmox' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'
+                }`}>
+                  {data.source === 'proxmox' ? '⚡ ' + t('servers.healthLiveProxmox') : '🤖 ' + t('servers.healthAgent')}
+                </span>
+                {lastFetch && <span className="text-xs text-gray-400">{t('servers.healthLastSeen')}: {lastFetch.toLocaleTimeString()}</span>}
+              </div>
+
+              {/* Gauges */}
+              <div className="flex justify-around mb-5">
+                <GaugeCircle value={data.cpu_percent} label={t('servers.healthCPU')} />
+                <GaugeCircle value={data.ram_percent} label={t('servers.healthRAM')} />
+                <GaugeCircle value={data.disk_percent} label={t('servers.healthDisk')} />
+              </div>
+
+              {/* Resource details */}
+              <div className="grid grid-cols-3 gap-3 mb-4">
+                <div className="bg-gray-50 rounded-xl p-3 text-center">
+                  <p className="text-xs text-gray-500 mb-0.5">{t('servers.healthCPU')}</p>
+                  <p className="font-bold text-gray-800">{data.cpu_percent != null ? `${Math.round(data.cpu_percent)}%` : '--'}</p>
+                </div>
+                <div className="bg-gray-50 rounded-xl p-3 text-center">
+                  <p className="text-xs text-gray-500 mb-0.5">{t('servers.healthRAM')}</p>
+                  <p className="font-bold text-gray-800">{data.ram_used_gb != null ? `${parseFloat(data.ram_used_gb).toFixed(1)}/${parseFloat(data.ram_total_gb).toFixed(1)} GB` : '--'}</p>
+                </div>
+                <div className="bg-gray-50 rounded-xl p-3 text-center">
+                  <p className="text-xs text-gray-500 mb-0.5">{t('servers.healthDisk')}</p>
+                  <p className="font-bold text-gray-800">{data.disk_used_gb != null ? `${parseFloat(data.disk_used_gb).toFixed(0)}/${parseFloat(data.disk_total_gb).toFixed(0)} GB` : '--'}</p>
+                </div>
+              </div>
+
+              {/* Uptime + Load */}
+              <div className="flex gap-3">
+                <div className="flex-1 bg-green-50 rounded-xl p-3 text-center">
+                  <p className="text-xs text-gray-500 mb-0.5">{t('servers.healthUptime')}</p>
+                  <p className="font-bold text-green-700">{formatUptime(data.uptime_seconds)}</p>
+                </div>
+                {data.load_avg && (
+                  <div className="flex-1 bg-blue-50 rounded-xl p-3 text-center">
+                    <p className="text-xs text-gray-500 mb-0.5">Load Avg</p>
+                    <p className="font-bold text-blue-700 text-xs font-mono">{data.load_avg}</p>
+                  </div>
+                )}
+              </div>
+
+              {/* Agent script section for non-Proxmox */}
+              {!server.proxmox_vmid && (
+                <div className="mt-4 bg-gray-50 rounded-xl p-3 border">
+                  <p className="text-xs font-semibold text-gray-600 mb-2">{t('servers.healthGetScript')}</p>
+                  <div className="flex gap-2">
+                    {['bash', 'powershell'].map(s => (
+                      <button key={s} onClick={() => setScriptType(s)}
+                        className={`px-2 py-1 rounded-lg text-xs font-medium border transition-all flex-1
+                          ${scriptType === s ? 'bg-green-600 text-white border-green-600' : 'bg-white text-gray-600 border-gray-300'}`}>
+                        {s === 'bash' ? '🐧 Linux' : '🪟 Windows'}
+                      </button>
+                    ))}
+                    <button onClick={downloadScript}
+                      className="px-3 py-1 bg-green-600 text-white rounded-lg text-xs font-medium hover:bg-green-700 flex-1">
+                      ⬇️ {t('servers.healthDownloadScript')}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        <div className="px-6 py-4 border-t flex justify-between items-center">
+          <button onClick={() => { setLoading(true); fetchHealth(); }}
+            className="px-4 py-2 text-sm border border-green-200 text-green-700 rounded-xl hover:bg-green-50">
+            ⟳ {t('servers.healthRefresh')}
+          </button>
+          <button onClick={onClose} className="px-5 py-2 border border-gray-300 rounded-xl text-gray-600 hover:bg-gray-50 text-sm font-medium">
+            {t('servers.healthClose')}
+          </button>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
 // ── Remote Access Log Modal ──
 function AccessLogModal({ show, onClose, server, t }) {
   const [logs, setLogs] = useState([]);
@@ -531,6 +770,7 @@ const Servers = () => {
   const [deleteTargetId, setDeleteTargetId] = useState(null);
   const [backupServer, setBackupServer] = useState(null);
   const [accessLogServer, setAccessLogServer] = useState(null);
+  const [healthServer, setHealthServer] = useState(null);
 
   const [formData, setFormData] = useState({
     name: '', hostname: '', public_ip: '', private_ip: '', ssh_port: '22',
@@ -682,6 +922,12 @@ const Servers = () => {
               <div className="flex justify-between"><span className="text-gray-500">{t('servers.specs')}</span><span>{server.cpu} / {server.ram} / {server.storage}</span></div>
             </div>
             <div className="flex justify-end gap-2 mt-4 pt-2 border-t flex-wrap">
+              <button onClick={() => setHealthServer(server)}
+                title={t('servers.healthTitle')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-green-50 text-green-700 hover:bg-green-100 border border-green-200 transition-all">
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
+                {t('servers.health')}
+              </button>
               <button onClick={() => setAccessLogServer(server)}
                 title={t('servers.accessLog')}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-teal-50 text-teal-700 hover:bg-teal-100 border border-teal-200 transition-all">
@@ -924,6 +1170,17 @@ const Servers = () => {
         onImported={() => { fetchServers(); fetchStats(); }}
         t={t}
       />
+
+      <AnimatePresence>
+        {healthServer && (
+          <HealthModal
+            show={!!healthServer}
+            server={healthServer}
+            onClose={() => setHealthServer(null)}
+            t={t}
+          />
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {backupServer && (

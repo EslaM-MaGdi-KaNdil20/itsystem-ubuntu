@@ -124,6 +124,38 @@ class ProxmoxService {
     } catch (e) { return []; }
   }
 
+  // Get live health stats for a single VM or container
+  async getGuestHealthStats(node, vmid, type) {
+    try {
+      var path = type === 'lxc'
+        ? '/nodes/' + node + '/lxc/' + vmid + '/status/current'
+        : '/nodes/' + node + '/qemu/' + vmid + '/status/current';
+      var status = await this.request('GET', path);
+      if (!status) return null;
+
+      var cpuPercent = status.cpu != null ? parseFloat((status.cpu * 100).toFixed(2)) : null;
+      var ramTotal = status.maxmem ? parseFloat((status.maxmem / 1073741824).toFixed(2)) : null;
+      var ramUsed  = status.mem   ? parseFloat((status.mem   / 1073741824).toFixed(2)) : null;
+      var ramPct   = ramTotal && ramUsed ? parseFloat(((ramUsed / ramTotal) * 100).toFixed(1)) : null;
+      var diskTotal = status.maxdisk ? parseFloat((status.maxdisk / 1073741824).toFixed(2)) : null;
+      var diskUsed  = status.disk    ? parseFloat((status.disk    / 1073741824).toFixed(2)) : null;
+      var diskPct   = diskTotal && diskUsed ? parseFloat(((diskUsed / diskTotal) * 100).toFixed(1)) : null;
+
+      return {
+        cpu_percent: cpuPercent,
+        ram_total_gb: ramTotal,
+        ram_used_gb: ramUsed,
+        ram_percent: ramPct,
+        disk_total_gb: diskTotal,
+        disk_used_gb: diskUsed,
+        disk_percent: diskPct,
+        uptime_seconds: status.uptime || null,
+        vmstatus: status.status,
+        source: 'proxmox'
+      };
+    } catch (e) { return null; }
+  }
+
   async getTasks(node, limit) {
     return this.request('GET', '/nodes/' + node + '/tasks?limit=' + (limit || 50));
   }

@@ -22,6 +22,18 @@ router.post('/:id/access-logs', requirePermission('it_servers_manage'), validate
 router.put('/:id/access-logs/:logId', requirePermission('it_servers_manage'), validateId, serversController.updateAccessLog);
 router.delete('/:id/access-logs/:logId', requirePermission('it_servers_manage'), validateId, serversController.deleteAccessLog);
 
+// Hardware health monitoring
+router.get('/health/agent-script', serversController.getAgentScript);
+router.post('/health/agent', (req, res, next) => {
+  // Allow agent key OR normal JWT
+  const agentKey = req.headers['x-agent-key'];
+  const envKey = process.env.AGENT_KEY;
+  if (envKey && agentKey === envKey) return next();
+  requireAuth(req, res, next);
+}, serversController.agentPushHealth);
+router.get('/:id/health/history', validateId, serversController.getServerHealthHistory);
+router.get('/:id/health', validateId, serversController.getServerHealth);
+
 router.get('/:id', validateId, serversController.getServerById);
 router.get('/', serversController.getAllServers);
 router.post('/', requirePermission('it_servers_manage'), validate(serverRules), serversController.createServer);
