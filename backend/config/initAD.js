@@ -28,6 +28,9 @@ async function initAD() {
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )
     `);
+    // Add Onboarding-specific fields to ad_config (migration-safe)
+    await pool.query(`ALTER TABLE ad_config ADD COLUMN IF NOT EXISTS users_ou VARCHAR(500)`);
+    await pool.query(`ALTER TABLE ad_config ADD COLUMN IF NOT EXISTS default_groups TEXT`);
     console.log('✅ AD Config table created/verified');
 
     // AD Users cache table — stores imported AD users

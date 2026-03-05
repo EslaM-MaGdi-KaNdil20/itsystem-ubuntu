@@ -27,7 +27,8 @@ export default function ActiveDirectory() {
     search_filter: '(&(objectClass=user)(objectCategory=person))',
     use_ssl: false, port: 389, sync_interval_minutes: 60,
     auto_sync_enabled: false, auto_create_users: false,
-    default_role: 'user', sync_employees: true
+    default_role: 'user', sync_employees: true,
+    users_ou: '', default_groups: ''
   });
   const [configured, setConfigured] = useState(false);
   const [testing, setTesting] = useState(false);
@@ -560,6 +561,112 @@ export default function ActiveDirectory() {
                   </label>
                   <input type="text" value={config.search_filter} onChange={e => setConfig({ ...config, search_filter: e.target.value })}
                     className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono text-sm" />
+                </div>
+
+                {/* Users OU — picker from AD */}
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-bold text-gray-700 mb-1.5">
+                    <FiDatabase className="inline ml-1 text-purple-500" />
+                    {lang === 'ar' ? 'مسار OU إنشاء المستخدمين (Onboarding)' : 'Users OU for Onboarding'}
+                  </label>
+                  <div className="flex gap-2">
+                    <div className="relative flex-1">
+                      <select
+                        value={config.users_ou || ''}
+                        onChange={e => setConfig({ ...config, users_ou: e.target.value })}
+                        className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm appearance-none bg-white"
+                      >
+                        <option value="">{lang === 'ar' ? '— استخدام Base DN الافتراضي —' : '— Use default Base DN —'}</option>
+                        {(ousList || []).map(ou => (
+                          <option key={ou.distinguished_name} value={ou.distinguished_name}>
+                            {ou.name} — {ou.distinguished_name}
+                          </option>
+                        ))}
+                      </select>
+                      <FiChevronDown className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                    </div>
+                    <button type="button" onClick={handleFetchOUs}
+                      disabled={fetchingOUs}
+                      className="px-4 py-2.5 bg-purple-50 text-purple-600 border border-purple-200 rounded-lg hover:bg-purple-100 transition-all disabled:opacity-50 flex items-center gap-1.5 whitespace-nowrap text-sm font-medium"
+                    >
+                      <FiRefreshCw className={fetchingOUs ? 'animate-spin' : ''} size={14} />
+                      {fetchingOUs
+                        ? (lang === 'ar' ? 'جاري السحب...' : 'Fetching...')
+                        : (lang === 'ar' ? 'سحب من AD' : 'Fetch from AD')}
+                    </button>
+                  </div>
+                  {config.users_ou && (
+                    <p className="text-xs text-purple-500 mt-1.5 font-mono bg-purple-50 px-2 py-1 rounded">
+                      {config.users_ou}
+                    </p>
+                  )}
+                  <p className="text-xs text-gray-400 mt-1">
+                    {lang === 'ar'
+                      ? 'اختار الـ OU اللي هيتضاف فيها حسابات الموظفين الجدد تلقائياً — اضغط "سحب من AD" لجلب القائمة'
+                      : 'Select the OU where new employee accounts will be created — click "Fetch from AD" to load the list'}
+                  </p>
+                </div>
+
+                {/* Default Groups — multi-select from AD */}
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-bold text-gray-700 mb-1.5">
+                    <FiUsers className="inline ml-1 text-purple-500" />
+                    {lang === 'ar' ? 'الجروبات الافتراضية عند الإنشاء' : 'Default Groups on Creation'}
+                  </label>
+                  <div className="flex gap-2">
+                    <div className="relative flex-1">
+                      <select
+                        value=""
+                        onChange={e => {
+                          if (!e.target.value) return;
+                          const current = (config.default_groups || '').split(',').map(s => s.trim()).filter(Boolean);
+                          if (!current.includes(e.target.value)) {
+                            setConfig({ ...config, default_groups: [...current, e.target.value].join(',') });
+                          }
+                          e.target.value = '';
+                        }}
+                        className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm appearance-none bg-white"
+                      >
+                        <option value="">{lang === 'ar' ? '— اختر جروب لإضافته —' : '— Select a group to add —'}</option>
+                        {(groupsList || []).map(g => (
+                          <option key={g.distinguished_name || g.name} value={g.name}>
+                            {g.name}{g.member_count ? ` (${g.member_count})` : ''}
+                          </option>
+                        ))}
+                      </select>
+                      <FiChevronDown className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                    </div>
+                    <button type="button" onClick={handleFetchGroups}
+                      disabled={fetchingGroups}
+                      className="px-4 py-2.5 bg-purple-50 text-purple-600 border border-purple-200 rounded-lg hover:bg-purple-100 transition-all disabled:opacity-50 flex items-center gap-1.5 whitespace-nowrap text-sm font-medium"
+                    >
+                      <FiRefreshCw className={fetchingGroups ? 'animate-spin' : ''} size={14} />
+                      {fetchingGroups
+                        ? (lang === 'ar' ? 'جاري السحب...' : 'Fetching...')
+                        : (lang === 'ar' ? 'سحب من AD' : 'Fetch from AD')}
+                    </button>
+                  </div>
+                  {/* Selected groups chips */}
+                  {config.default_groups && (
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {config.default_groups.split(',').map(s => s.trim()).filter(Boolean).map(grp => (
+                        <span key={grp} className="inline-flex items-center gap-1 px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-xs font-medium">
+                          <FiShield size={12} /> {grp}
+                          <button type="button" onClick={() => {
+                            const updated = config.default_groups.split(',').map(s => s.trim()).filter(g => g && g !== grp).join(',');
+                            setConfig({ ...config, default_groups: updated });
+                          }} className="mr-1 hover:text-red-600 transition-colors">
+                            <FiX size={12} />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  <p className="text-xs text-gray-400 mt-1">
+                    {lang === 'ar'
+                      ? 'اختار الجروبات اللي المستخدم الجديد هيتضاف ليها تلقائياً — ممكن تختار أكتر من واحد'
+                      : 'Select groups new users should be added to automatically — you can select multiple'}
+                  </p>
                 </div>
               </div>
 

@@ -202,7 +202,7 @@ const saveConfig = async (req, res) => {
       domain_name, server_url, base_dn, bind_dn, bind_password,
       search_filter, use_ssl, port, sync_interval_minutes,
       auto_sync_enabled, auto_create_users, default_role,
-      sync_employees
+      sync_employees, users_ou, default_groups
     } = req.body;
 
     if (!domain_name || !server_url || !base_dn || !bind_dn) {
@@ -218,13 +218,14 @@ const saveConfig = async (req, res) => {
       await pool.query(`
         INSERT INTO ad_config (id, domain_name, server_url, base_dn, bind_dn, bind_password,
           search_filter, use_ssl, port, sync_interval_minutes, auto_sync_enabled,
-          auto_create_users, default_role, sync_employees)
-        VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+          auto_create_users, default_role, sync_employees, users_ou, default_groups)
+        VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
       `, [domain_name, server_url, base_dn, bind_dn, actualPassword,
           search_filter || '(&(objectClass=user)(objectCategory=person))',
           use_ssl || false, port || 389, sync_interval_minutes || 60,
           auto_sync_enabled || false, auto_create_users || false,
-          default_role || 'user', sync_employees !== false]);
+          default_role || 'user', sync_employees !== false,
+          users_ou || null, default_groups || null]);
     } else {
       await pool.query(`
         UPDATE ad_config SET
@@ -232,11 +233,13 @@ const saveConfig = async (req, res) => {
           bind_password = $5, search_filter = $6, use_ssl = $7, port = $8,
           sync_interval_minutes = $9, auto_sync_enabled = $10,
           auto_create_users = $11, default_role = $12, sync_employees = $13,
+          users_ou = $14, default_groups = $15,
           updated_at = CURRENT_TIMESTAMP
         WHERE id = 1
       `, [domain_name, server_url, base_dn, bind_dn, actualPassword,
           search_filter, use_ssl, port, sync_interval_minutes,
-          auto_sync_enabled, auto_create_users, default_role, sync_employees]);
+          auto_sync_enabled, auto_create_users, default_role, sync_employees,
+          users_ou || null, default_groups || null]);
     }
 
     res.json({ success: true, message: 'تم حفظ إعدادات Active Directory بنجاح' });

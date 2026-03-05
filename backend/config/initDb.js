@@ -42,6 +42,8 @@ async function initDatabase() {
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
     `);
+    // Add AD OU column to departments (migration-safe)
+    await pool.query(`ALTER TABLE departments ADD COLUMN IF NOT EXISTS ad_ou VARCHAR(500)`);
     console.log('✅ Departments table created/verified');
 
     // Employees table

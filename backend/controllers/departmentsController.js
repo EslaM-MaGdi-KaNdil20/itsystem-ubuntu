@@ -41,17 +41,17 @@ exports.getById = async (req, res) => {
 // Create department
 exports.create = async (req, res) => {
   try {
-    const { name, code, location, manager_name, phone } = req.body;
+    const { name, code, location, manager_name, phone, ad_ou } = req.body;
     
     if (!name) {
       return res.status(400).json({ error: 'اسم القسم مطلوب' });
     }
     
     const result = await pool.query(
-      `INSERT INTO departments (name, code, location, manager_name, phone)
-       VALUES ($1, $2, $3, $4, $5)
+      `INSERT INTO departments (name, code, location, manager_name, phone, ad_ou)
+       VALUES ($1, $2, $3, $4, $5, $6)
        RETURNING *`,
-      [name, code, location, manager_name, phone]
+      [name, code, location, manager_name, phone, ad_ou || null]
     );
     
     // Log activity
@@ -72,14 +72,14 @@ exports.create = async (req, res) => {
 exports.update = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, code, location, manager_name, phone } = req.body;
+    const { name, code, location, manager_name, phone, ad_ou } = req.body;
     
     const result = await pool.query(
       `UPDATE departments 
-       SET name = $1, code = $2, location = $3, manager_name = $4, phone = $5, updated_at = CURRENT_TIMESTAMP
-       WHERE id = $6 AND is_active = true
+       SET name = $1, code = $2, location = $3, manager_name = $4, phone = $5, ad_ou = $6, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $7 AND is_active = true
        RETURNING *`,
-      [name, code, location, manager_name, phone, id]
+      [name, code, location, manager_name, phone, ad_ou || null, id]
     );
     
     if (result.rows.length === 0) {

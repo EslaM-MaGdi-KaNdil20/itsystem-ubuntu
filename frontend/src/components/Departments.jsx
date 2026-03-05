@@ -16,12 +16,35 @@ export default function Departments() {
   const [showImportModal, setShowImportModal] = useState(false);
   const [editingDept, setEditingDept] = useState(null);
   const [formData, setFormData] = useState({
+    ad_ou: '',
     name: '',
     code: '',
     location: '',
     manager_name: '',
     phone: ''
   });
+
+  // AD OU picker state
+  const [adOuList, setAdOuList] = useState([]);
+  const [fetchingOUs, setFetchingOUs] = useState(false);
+
+  const handleFetchOUs = async () => {
+    setFetchingOUs(true);
+    try {
+      const res = await fetch(`${API_URL}/ad/fetch-ous`, {
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+      });
+      const data = await res.json();
+      if (data.ous) {
+        setAdOuList(data.ous);
+        toast.success(`تم جلب ${data.count || data.ous.length} OU من الـ Active Directory`);
+      } else {
+        toast.error(data.error || 'فشل جلب الـ OUs');
+      }
+    } catch (e) {
+      toast.error('فشل الاتصال بالـ AD — تأكد من إعدادات Active Directory');
+    } finally { setFetchingOUs(false); }
+  };
 
   useEffect(() => {
     fetchDepartments();
@@ -48,7 +71,7 @@ export default function Departments() {
       
       const res = await fetch(url, {
         method: editingDept ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('token')}` },
         body: JSON.stringify(formData)
       });
 
@@ -123,7 +146,8 @@ export default function Departments() {
         code: dept.code || '',
         location: dept.location || '',
         manager_name: dept.manager_name || '',
-        phone: dept.phone || ''
+        phone: dept.phone || '',
+        ad_ou: dept.ad_ou || ''
       });
     } else {
       setEditingDept(null);
@@ -132,7 +156,8 @@ export default function Departments() {
         code: '',
         location: '',
         manager_name: '',
-        phone: ''
+        phone: '',
+        ad_ou: ''
       });
     }
     setShowModal(true);
@@ -146,7 +171,8 @@ export default function Departments() {
       code: '',
       location: '',
       manager_name: '',
-      phone: ''
+      phone: '',
+      ad_ou: ''
     });
   };
 
@@ -368,6 +394,48 @@ export default function Departments() {
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     dir="ltr"
                   />
+                </div>
+
+                <div className="bg-purple-50 rounded-xl p-4 border border-purple-100">
+                  <label className="block text-sm font-bold text-purple-800 mb-1">
+                    🏛️ مسار الـ OU في Active Directory
+                  </label>
+                  <div className="flex gap-2">
+                    <div className="relative flex-1">
+                      <select
+                        value={formData.ad_ou || ''}
+                        onChange={(e) => setFormData({ ...formData, ad_ou: e.target.value })}
+                        className="w-full px-3 py-2 border border-purple-200 rounded-lg focus:ring-2 focus:ring-purple-400 focus:border-transparent text-sm bg-white appearance-none"
+                        dir="ltr"
+                      >
+                        <option value="">— استخدام OU الافتراضي —</option>
+                        {adOuList.map(ou => (
+                          <option key={ou.distinguished_name} value={ou.distinguished_name}>
+                            {ou.name}  ←  {ou.distinguished_name}
+                          </option>
+                        ))}
+                      </select>
+                      <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-purple-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleFetchOUs}
+                      disabled={fetchingOUs}
+                      className="px-3 py-2 bg-purple-100 text-purple-700 border border-purple-200 rounded-lg hover:bg-purple-200 transition-all disabled:opacity-50 flex items-center gap-1.5 whitespace-nowrap text-sm font-medium"
+                    >
+                      <svg className={`w-4 h-4 ${fetchingOUs ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                      {fetchingOUs ? 'جاري السحب...' : 'سحب من AD'}
+                    </button>
+                  </div>
+                  {formData.ad_ou && (
+                    <p className="text-xs text-purple-600 mt-1.5 font-mono bg-white px-2 py-1 rounded border border-purple-100" dir="ltr">
+                      {formData.ad_ou}
+                    </p>
+                  )}
+                  <p className="text-[11px] text-purple-600 mt-1.5 leading-relaxed">
+                    اضغط "سحب من AD" لجلب الـ OUs من الـ Active Directory واختار الـ OU المناسبة لهذا القسم.<br/>
+                    لو فاضي: هيستخدم الـ OU الافتراضي من إعدادات Active Directory.
+                  </p>
                 </div>
 
                 <div className="flex gap-3 pt-4">

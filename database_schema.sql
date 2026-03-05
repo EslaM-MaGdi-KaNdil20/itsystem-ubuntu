@@ -3974,6 +3974,404 @@ ALTER TABLE ONLY public.zk_employee_map
 
 
 --
+-- New tables added 2026-03-05
+--
+
+-- ==========================================
+
+-- Table: ad_alert_settings (added 2026-03-05)
+
+-- ==========================================
+
+CREATE SEQUENCE public.ad_alert_settings_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+CREATE TABLE public.ad_alert_settings (
+    id integer NOT NULL,
+    email_alerts_enabled boolean DEFAULT true,
+    email_recipients text DEFAULT ''::text,
+    system_notifications boolean DEFAULT true,
+    notify_offline_computers boolean DEFAULT true,
+    offline_days_threshold integer DEFAULT 30,
+    notify_low_disk boolean DEFAULT true,
+    low_disk_threshold_gb numeric(10,2) DEFAULT 10,
+    notify_agent_errors boolean DEFAULT true,
+    notify_disabled_accounts boolean DEFAULT false,
+    check_interval_minutes integer DEFAULT 60,
+    created_at timestamp without time zone DEFAULT now(),
+    updated_at timestamp without time zone DEFAULT now()
+);
+
+ALTER TABLE ONLY public.ad_alert_settings ALTER COLUMN id SET DEFAULT nextval('public.ad_alert_settings_id_seq'::regclass);
+
+ALTER TABLE ONLY public.ad_alert_settings
+    ADD CONSTRAINT ad_alert_settings_pkey PRIMARY KEY (id);
+
+
+-- ==========================================
+
+-- Table: ad_computer_errors (added 2026-03-05)
+
+-- ==========================================
+
+CREATE SEQUENCE public.ad_computer_errors_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+CREATE TABLE public.ad_computer_errors (
+    id integer NOT NULL,
+    computer_name character varying(255) NOT NULL,
+    error_type character varying(100) NOT NULL,
+    severity character varying(20) DEFAULT 'warning'::character varying,
+    title character varying(255) NOT NULL,
+    details text,
+    is_resolved boolean DEFAULT false,
+    resolved_at timestamp without time zone,
+    resolved_by character varying(255),
+    email_sent boolean DEFAULT false,
+    notification_sent boolean DEFAULT false,
+    created_at timestamp without time zone DEFAULT now(),
+    updated_at timestamp without time zone DEFAULT now()
+);
+
+ALTER TABLE ONLY public.ad_computer_errors ALTER COLUMN id SET DEFAULT nextval('public.ad_computer_errors_id_seq'::regclass);
+
+ALTER TABLE ONLY public.ad_computer_errors
+    ADD CONSTRAINT ad_computer_errors_pkey PRIMARY KEY (id);
+
+CREATE INDEX idx_ad_errors_computer ON public.ad_computer_errors USING btree (computer_name);
+
+CREATE INDEX idx_ad_errors_created ON public.ad_computer_errors USING btree (created_at DESC);
+
+CREATE INDEX idx_ad_errors_resolved ON public.ad_computer_errors USING btree (is_resolved);
+
+
+-- ==========================================
+
+-- Table: offboarding_checklists (added 2026-03-05)
+
+-- ==========================================
+
+CREATE SEQUENCE public.offboarding_checklists_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+CREATE TABLE public.offboarding_checklists (
+    id integer NOT NULL,
+    employee_id integer,
+    employee_name character varying(255),
+    department_name character varying(255),
+    job_title character varying(255),
+    initiated_by integer,
+    initiated_by_name character varying(255),
+    last_working_day date,
+    status character varying(20) DEFAULT 'in_progress'::character varying,
+    notes text,
+    created_at timestamp without time zone DEFAULT now(),
+    completed_at timestamp without time zone
+);
+
+ALTER TABLE ONLY public.offboarding_checklists ALTER COLUMN id SET DEFAULT nextval('public.offboarding_checklists_id_seq'::regclass);
+
+ALTER TABLE ONLY public.offboarding_checklists
+    ADD CONSTRAINT offboarding_checklists_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.offboarding_checklists
+    ADD CONSTRAINT offboarding_checklists_employee_id_fkey FOREIGN KEY (employee_id) REFERENCES public.employees(id);
+
+ALTER TABLE ONLY public.offboarding_checklists
+    ADD CONSTRAINT offboarding_checklists_initiated_by_fkey FOREIGN KEY (initiated_by) REFERENCES public.users(id);
+
+CREATE INDEX idx_offboarding_employee ON public.offboarding_checklists USING btree (employee_id);
+
+
+-- ==========================================
+
+-- Table: offboarding_items (added 2026-03-05)
+
+-- ==========================================
+
+CREATE SEQUENCE public.offboarding_items_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+CREATE TABLE public.offboarding_items (
+    id integer NOT NULL,
+    checklist_id integer,
+    category character varying(50),
+    item_type character varying(100),
+    ref_id integer,
+    title text NOT NULL,
+    description text,
+    status character varying(20) DEFAULT 'pending'::character varying,
+    completed_by integer,
+    completed_by_name character varying(255),
+    completed_at timestamp without time zone,
+    notes text,
+    created_at timestamp without time zone DEFAULT now()
+);
+
+ALTER TABLE ONLY public.offboarding_items ALTER COLUMN id SET DEFAULT nextval('public.offboarding_items_id_seq'::regclass);
+
+ALTER TABLE ONLY public.offboarding_items
+    ADD CONSTRAINT offboarding_items_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.offboarding_items
+    ADD CONSTRAINT offboarding_items_checklist_id_fkey FOREIGN KEY (checklist_id) REFERENCES public.offboarding_checklists(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.offboarding_items
+    ADD CONSTRAINT offboarding_items_completed_by_fkey FOREIGN KEY (completed_by) REFERENCES public.users(id);
+
+CREATE INDEX idx_offboarding_items_checklist ON public.offboarding_items USING btree (checklist_id);
+
+
+-- ==========================================
+
+-- Table: onboarding_requests (added 2026-03-05)
+
+-- ==========================================
+
+CREATE SEQUENCE public.onboarding_requests_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+CREATE TABLE public.onboarding_requests (
+    id integer NOT NULL,
+    employee_id integer,
+    employee_name character varying(255),
+    status character varying(50) DEFAULT 'pending'::character varying,
+    steps jsonb DEFAULT '[]'::jsonb,
+    created_by integer,
+    created_at timestamp without time zone DEFAULT now(),
+    completed_at timestamp without time zone,
+    dept_name character varying(255),
+    job_title character varying(255)
+);
+
+ALTER TABLE ONLY public.onboarding_requests ALTER COLUMN id SET DEFAULT nextval('public.onboarding_requests_id_seq'::regclass);
+
+ALTER TABLE ONLY public.onboarding_requests
+    ADD CONSTRAINT onboarding_requests_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.onboarding_requests
+    ADD CONSTRAINT onboarding_requests_employee_id_fkey FOREIGN KEY (employee_id) REFERENCES public.employees(id) ON DELETE SET NULL;
+
+CREATE INDEX idx_onboarding_requests_employee ON public.onboarding_requests USING btree (employee_id);
+
+
+-- ==========================================
+
+-- Table: onboarding_settings (added 2026-03-05)
+
+-- ==========================================
+
+CREATE SEQUENCE public.onboarding_settings_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+CREATE TABLE public.onboarding_settings (
+    id integer NOT NULL,
+    key character varying(100) NOT NULL,
+    value text,
+    label character varying(255),
+    description text,
+    setting_type character varying(50) DEFAULT 'text'::character varying,
+    category character varying(50) DEFAULT 'general'::character varying,
+    sort_order integer DEFAULT 0,
+    updated_at timestamp without time zone DEFAULT now()
+);
+
+ALTER TABLE ONLY public.onboarding_settings ALTER COLUMN id SET DEFAULT nextval('public.onboarding_settings_id_seq'::regclass);
+
+ALTER TABLE ONLY public.onboarding_settings
+    ADD CONSTRAINT onboarding_settings_pkey PRIMARY KEY (id);
+
+
+-- ==========================================
+
+-- Table: onboarding_templates (added 2026-03-05)
+
+-- ==========================================
+
+CREATE SEQUENCE public.onboarding_templates_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+CREATE TABLE public.onboarding_templates (
+    id integer NOT NULL,
+    name character varying(255) NOT NULL,
+    department_id integer,
+    ad_groups text,
+    email_format character varying(100),
+    default_devices text,
+    notes text,
+    is_default boolean DEFAULT false,
+    created_at timestamp without time zone DEFAULT now(),
+    updated_at timestamp without time zone DEFAULT now()
+);
+
+ALTER TABLE ONLY public.onboarding_templates ALTER COLUMN id SET DEFAULT nextval('public.onboarding_templates_id_seq'::regclass);
+
+ALTER TABLE ONLY public.onboarding_templates
+    ADD CONSTRAINT onboarding_templates_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.onboarding_templates
+    ADD CONSTRAINT onboarding_templates_department_id_fkey FOREIGN KEY (department_id) REFERENCES public.departments(id) ON DELETE SET NULL;
+
+
+-- ==========================================
+
+-- Table: server_health_alerts (added 2026-03-05)
+
+-- ==========================================
+
+CREATE SEQUENCE public.server_health_alerts_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+CREATE TABLE public.server_health_alerts (
+    id integer NOT NULL,
+    server_id integer NOT NULL,
+    alert_type character varying(50) NOT NULL,
+    severity character varying(20) DEFAULT 'warning'::character varying NOT NULL,
+    metric_value numeric(8,2),
+    threshold numeric(8,2),
+    message text NOT NULL,
+    details jsonb,
+    is_read boolean DEFAULT false,
+    is_resolved boolean DEFAULT false,
+    resolved_at timestamp without time zone,
+    notification_sent boolean DEFAULT false,
+    email_sent boolean DEFAULT false,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+ALTER TABLE ONLY public.server_health_alerts ALTER COLUMN id SET DEFAULT nextval('public.server_health_alerts_id_seq'::regclass);
+
+ALTER TABLE ONLY public.server_health_alerts
+    ADD CONSTRAINT server_health_alerts_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.server_health_alerts
+    ADD CONSTRAINT server_health_alerts_server_id_fkey FOREIGN KEY (server_id) REFERENCES public.servers(id) ON DELETE CASCADE;
+
+CREATE INDEX idx_health_alerts_server ON public.server_health_alerts USING btree (server_id, is_resolved, created_at DESC);
+
+CREATE INDEX idx_health_alerts_unread ON public.server_health_alerts USING btree (is_read, is_resolved);
+
+
+-- ==========================================
+
+-- Table: server_health_snapshots (added 2026-03-05)
+
+-- ==========================================
+
+CREATE SEQUENCE public.server_health_snapshots_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+CREATE TABLE public.server_health_snapshots (
+    id integer NOT NULL,
+    server_id integer NOT NULL,
+    cpu_percent numeric(5,2),
+    ram_total_gb numeric(10,2),
+    ram_used_gb numeric(10,2),
+    ram_percent numeric(5,2),
+    disk_total_gb numeric(10,2),
+    disk_used_gb numeric(10,2),
+    disk_percent numeric(5,2),
+    uptime_seconds bigint,
+    load_avg text,
+    source character varying(20) DEFAULT 'agent'::character varying,
+    recorded_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+ALTER TABLE ONLY public.server_health_snapshots ALTER COLUMN id SET DEFAULT nextval('public.server_health_snapshots_id_seq'::regclass);
+
+ALTER TABLE ONLY public.server_health_snapshots
+    ADD CONSTRAINT server_health_snapshots_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.server_health_snapshots
+    ADD CONSTRAINT server_health_snapshots_server_id_fkey FOREIGN KEY (server_id) REFERENCES public.servers(id) ON DELETE CASCADE;
+
+CREATE INDEX idx_health_server_time ON public.server_health_snapshots USING btree (server_id, recorded_at DESC);
+
+
+-- ==========================================
+
+-- Table: server_remote_access_logs (added 2026-03-05)
+
+-- ==========================================
+
+CREATE SEQUENCE public.server_remote_access_logs_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+CREATE TABLE public.server_remote_access_logs (
+    id integer NOT NULL,
+    server_id integer NOT NULL,
+    accessed_by character varying(255) NOT NULL,
+    user_id integer,
+    access_type character varying(50) DEFAULT 'SSH'::character varying,
+    access_start timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    access_end timestamp without time zone,
+    duration_minutes integer,
+    purpose text,
+    status character varying(20) DEFAULT 'success'::character varying,
+    notes text,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+ALTER TABLE ONLY public.server_remote_access_logs ALTER COLUMN id SET DEFAULT nextval('public.server_remote_access_logs_id_seq'::regclass);
+
+ALTER TABLE ONLY public.server_remote_access_logs
+    ADD CONSTRAINT server_remote_access_logs_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.server_remote_access_logs
+    ADD CONSTRAINT server_remote_access_logs_server_id_fkey FOREIGN KEY (server_id) REFERENCES public.servers(id) ON DELETE CASCADE;
+
+
+--
 -- PostgreSQL database dump complete
 --
 

@@ -610,138 +610,203 @@ const EmailAccounts = () => {
       <AnimatePresence>
         {showConfigModal && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-            <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+            onClick={() => setShowConfigModal(false)}>
+            <motion.div initial={{ scale: 0.95, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.95, opacity: 0, y: 20 }} transition={{ type: 'spring', stiffness: 300, damping: 30 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-lg p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 bg-cyan-100 rounded-lg flex items-center justify-center text-xl">🌐</div>
-                <div>
-                  <h2 className="text-xl font-bold">{t('emailAccounts.configTitle')}</h2>
-                  <p className="text-sm text-gray-500">{t('emailAccounts.configSubtitle')}</p>
+              className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[92vh] overflow-hidden flex flex-col">
+
+              {/* Header */}
+              <div className="relative bg-gradient-to-l from-cyan-600 to-teal-600 px-7 py-5 flex items-center justify-between flex-shrink-0">
+                <div className="absolute inset-0 opacity-10" style={{backgroundImage:'radial-gradient(circle at 20% 50%, white 1px, transparent 1px)', backgroundSize:'24px 24px'}} />
+                <div className="relative flex items-center gap-4">
+                  <div className="w-12 h-12 bg-white/20 backdrop-blur rounded-2xl flex items-center justify-center text-2xl shadow-lg">🌐</div>
+                  <div>
+                    <h2 className="text-xl font-black text-white tracking-tight">{t('emailAccounts.configTitle')}</h2>
+                    <p className="text-cyan-100 text-sm font-medium">{t('emailAccounts.configSubtitle')}</p>
+                  </div>
                 </div>
+                <button onClick={() => setShowConfigModal(false)}
+                  className="relative w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors text-lg font-bold">
+                  ✕
+                </button>
               </div>
 
-              <form onSubmit={handleSaveConfig} className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="col-span-2">
-                    <label className="block text-sm font-medium mb-1">{t('emailAccounts.serverUrl')}</label>
-                    <input type="text" required value={hostingConfig.server_url}
-                      onChange={(e) => setHostingConfig({...hostingConfig, server_url: e.target.value})}
-                      className="w-full px-3 py-2 border rounded-lg" dir="ltr"
-                      placeholder="server.example.com" />
+              <form onSubmit={handleSaveConfig} className="flex-1 overflow-y-auto">
+                <div className="p-7 space-y-6">
+
+                  {/* ── Connection ── */}
+                  <div className="rounded-2xl border border-cyan-100 bg-gradient-to-br from-cyan-50/60 to-teal-50/40 p-5">
+                    <h3 className="font-black text-cyan-700 mb-4 flex items-center gap-2 text-sm uppercase tracking-wider">
+                      🔌 {lang === 'ar' ? 'إعدادات الاتصال' : 'Connection Settings'}
+                    </h3>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="col-span-2">
+                        <label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wide">{t('emailAccounts.serverUrl')}</label>
+                        <input type="text" required value={hostingConfig.server_url}
+                          onChange={(e) => setHostingConfig({...hostingConfig, server_url: e.target.value})}
+                          className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-4 focus:ring-cyan-500/10 focus:border-cyan-500 outline-none text-sm font-mono bg-white shadow-sm transition-all" dir="ltr"
+                          placeholder="server.example.com" />
+                        <p className="text-[11px] text-gray-400 mt-1">IP أو hostname الخاص بـ cPanel server</p>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wide">{t('emailAccounts.port')}</label>
+                        <input type="number" value={hostingConfig.port}
+                          onChange={(e) => setHostingConfig({...hostingConfig, port: parseInt(e.target.value) || 2083})}
+                          className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-4 focus:ring-cyan-500/10 focus:border-cyan-500 outline-none text-sm font-mono bg-white shadow-sm transition-all" dir="ltr" />
+                        <p className="text-[11px] text-gray-400 mt-1">2083 (SSL) أو 2082</p>
+                      </div>
+
+                      <div className="flex items-center">
+                        <div className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 shadow-sm">
+                          <label className="flex items-center justify-between cursor-pointer">
+                            <span className="text-sm font-bold text-gray-700">{t('emailAccounts.useSSL')}</span>
+                            <div className="relative">
+                              <input type="checkbox" checked={hostingConfig.use_ssl}
+                                onChange={(e) => setHostingConfig({...hostingConfig, use_ssl: e.target.checked})}
+                                className="sr-only peer" />
+                              <div className="w-11 h-6 bg-gray-200 peer-focus:ring-4 peer-focus:ring-cyan-100 rounded-full peer peer-checked:after:translate-x-full peer-checked:bg-cyan-500 after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all after:shadow-sm"></div>
+                            </div>
+                          </label>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wide">{t('emailAccounts.cpanelUsername')}</label>
+                        <input type="text" required value={hostingConfig.username}
+                          onChange={(e) => setHostingConfig({...hostingConfig, username: e.target.value, cpanel_user: e.target.value})}
+                          className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-4 focus:ring-cyan-500/10 focus:border-cyan-500 outline-none text-sm font-mono bg-white shadow-sm transition-all" dir="ltr"
+                          placeholder="root / admin" />
+                        <p className="text-[11px] text-gray-400 mt-1">{t('emailAccounts.cpanelUserHint')}</p>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wide">{t('emailAccounts.domainLabel')}</label>
+                        <input type="text" required value={hostingConfig.domain}
+                          onChange={(e) => setHostingConfig({...hostingConfig, domain: e.target.value})}
+                          className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-4 focus:ring-cyan-500/10 focus:border-cyan-500 outline-none text-sm font-mono bg-white shadow-sm transition-all" dir="ltr"
+                          placeholder="sobek.com.eg" />
+                        <p className="text-[11px] text-gray-400 mt-1">الدومين الرئيسي على الاستضافة</p>
+                      </div>
+
+                      <div className="col-span-2">
+                        <label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wide">{t('emailAccounts.apiToken')}</label>
+                        <input type="password" required value={hostingConfig.api_token}
+                          onChange={(e) => setHostingConfig({...hostingConfig, api_token: e.target.value})}
+                          className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-4 focus:ring-cyan-500/10 focus:border-cyan-500 outline-none text-sm font-mono bg-white shadow-sm transition-all tracking-widest" dir="ltr"
+                          placeholder="••••••••••••••••••••••••••••••••" />
+                        <p className="text-[11px] text-gray-400 mt-1">
+                          {t('emailAccounts.apiTokenHint')} — cPanel → Security → Manage API Tokens → Create
+                        </p>
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-1">{t('emailAccounts.port')}</label>
-                    <input type="number" value={hostingConfig.port}
-                      onChange={(e) => setHostingConfig({...hostingConfig, port: parseInt(e.target.value) || 2083})}
-                      className="w-full px-3 py-2 border rounded-lg" dir="ltr" />
+
+                  {/* ── Auto Sync ── */}
+                  <div className="rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50/60 to-indigo-50/40 p-5">
+                    <h3 className="font-black text-blue-700 mb-4 flex items-center gap-2 text-sm uppercase tracking-wider">
+                      🔄 {t('emailAccounts.autoSyncTitle')}
+                    </h3>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="bg-white border border-gray-200 rounded-xl px-4 py-3 shadow-sm">
+                        <label className="flex items-center justify-between cursor-pointer">
+                          <div>
+                            <p className="text-sm font-bold text-gray-700">{t('emailAccounts.enableAutoSync')}</p>
+                            <p className="text-[11px] text-gray-400 mt-0.5">مزامنة تلقائية دورية مع cPanel</p>
+                          </div>
+                          <div className="relative mr-2">
+                            <input type="checkbox" checked={hostingConfig.auto_sync_enabled}
+                              onChange={(e) => setHostingConfig({...hostingConfig, auto_sync_enabled: e.target.checked})}
+                              className="sr-only peer" />
+                            <div className="w-11 h-6 bg-gray-200 peer-focus:ring-4 peer-focus:ring-blue-100 rounded-full peer peer-checked:after:translate-x-full peer-checked:bg-blue-500 after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all after:shadow-sm"></div>
+                          </div>
+                        </label>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wide">{t('emailAccounts.everyMinutes')}</label>
+                        <div className="flex items-center gap-2">
+                          <input type="number" min="1" max="1440" value={hostingConfig.sync_interval_minutes}
+                            onChange={(e) => setHostingConfig({...hostingConfig, sync_interval_minutes: parseInt(e.target.value) || 4})}
+                            className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none text-sm font-mono bg-white shadow-sm transition-all" dir="ltr" />
+                          <span className="text-xs text-gray-500 whitespace-nowrap">دقيقة</span>
+                        </div>
+                      </div>
+                    </div>
+                    {hostingConfig.auto_sync_enabled && (
+                      <div className="mt-3 flex items-center gap-2 text-xs text-green-700 bg-green-50 border border-green-100 rounded-xl px-3 py-2">
+                        <span className="text-green-500 text-base">✅</span>
+                        {t('emailAccounts.autoSyncEnabled').replace('{minutes}', hostingConfig.sync_interval_minutes)}
+                      </div>
+                    )}
                   </div>
-                  <div className="flex items-end">
-                    <label className="flex items-center gap-2 cursor-pointer pb-2">
-                      <input type="checkbox" checked={hostingConfig.use_ssl}
-                        onChange={(e) => setHostingConfig({...hostingConfig, use_ssl: e.target.checked})}
-                        className="w-4 h-4" />
-                      <span className="text-sm">{t('emailAccounts.useSSL')}</span>
-                    </label>
+
+                  {/* ── Alerts ── */}
+                  <div className="rounded-2xl border border-amber-100 bg-gradient-to-br from-amber-50/60 to-orange-50/40 p-5">
+                    <h3 className="font-black text-amber-700 mb-4 flex items-center gap-2 text-sm uppercase tracking-wider">
+                      🔔 {t('emailAccounts.alertTitle')}
+                    </h3>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="bg-white border border-gray-200 rounded-xl px-4 py-3 shadow-sm">
+                        <label className="flex items-center justify-between cursor-pointer">
+                          <div>
+                            <p className="text-sm font-bold text-gray-700">{t('emailAccounts.enableAlerts')}</p>
+                            <p className="text-[11px] text-gray-400 mt-0.5">تنبيه لما الكوتا تكتمل</p>
+                          </div>
+                          <div className="relative mr-2">
+                            <input type="checkbox" checked={hostingConfig.alert_enabled}
+                              onChange={(e) => setHostingConfig({...hostingConfig, alert_enabled: e.target.checked})}
+                              className="sr-only peer" />
+                            <div className="w-11 h-6 bg-gray-200 peer-focus:ring-4 peer-focus:ring-amber-100 rounded-full peer peer-checked:after:translate-x-full peer-checked:bg-amber-500 after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all after:shadow-sm"></div>
+                          </div>
+                        </label>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wide">{t('emailAccounts.alertThreshold')}</label>
+                        <div className="flex items-center gap-2">
+                          <input type="number" min="50" max="99" value={hostingConfig.alert_threshold_percent}
+                            onChange={(e) => setHostingConfig({...hostingConfig, alert_threshold_percent: parseInt(e.target.value) || 85})}
+                            className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-4 focus:ring-amber-500/10 focus:border-amber-500 outline-none text-sm font-mono bg-white shadow-sm transition-all" dir="ltr" />
+                          <span className="text-xs text-gray-500">%</span>
+                        </div>
+                      </div>
+                      <div className="col-span-2">
+                        <label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wide">{t('emailAccounts.alertEmail')}</label>
+                        <input type="email" value={hostingConfig.alert_email}
+                          onChange={(e) => setHostingConfig({...hostingConfig, alert_email: e.target.value})}
+                          className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-4 focus:ring-amber-500/10 focus:border-amber-500 outline-none text-sm bg-white shadow-sm transition-all" dir="ltr"
+                          placeholder="admin@company.com" />
+                        <p className="text-[11px] text-gray-400 mt-1">{t('emailAccounts.alertEmailHint')}</p>
+                      </div>
+                    </div>
+                    {hostingConfig.alert_enabled && (
+                      <div className="mt-3 flex items-center gap-2 text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2">
+                        <span className="text-amber-500 text-base">⚠️</span>
+                        {t('emailAccounts.alertThresholdMsg').replace('{percent}', hostingConfig.alert_threshold_percent)}
+                      </div>
+                    )}
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-1">{t('emailAccounts.cpanelUsername')}</label>
-                    <input type="text" required value={hostingConfig.username}
-                      onChange={(e) => {
-                        setHostingConfig({...hostingConfig, username: e.target.value, cpanel_user: e.target.value});
-                      }}
-                      className="w-full px-3 py-2 border rounded-lg" dir="ltr"
-                      placeholder={t('emailAccounts.cpanelUserHint')} />
-                    <p className="text-xs text-gray-400 mt-1">{t('emailAccounts.cpanelUserHint')}</p>
-                  </div>
-                  <div className="col-span-2">
-                    <label className="block text-sm font-medium mb-1">{t('emailAccounts.apiToken')}</label>
-                    <input type="password" required value={hostingConfig.api_token}
-                      onChange={(e) => setHostingConfig({...hostingConfig, api_token: e.target.value})}
-                      className="w-full px-3 py-2 border rounded-lg font-mono" dir="ltr"
-                      placeholder={lang === 'ar' ? 'من cPanel > Manage API Tokens' : 'From cPanel > Manage API Tokens'} />
-                    <p className="text-xs text-gray-400 mt-1">
-                      {t('emailAccounts.apiTokenHint')}
-                    </p>
-                  </div>
-                  <div className="col-span-2">
-                    <label className="block text-sm font-medium mb-1">{t('emailAccounts.domainLabel')}</label>
-                    <input type="text" required value={hostingConfig.domain}
-                      onChange={(e) => setHostingConfig({...hostingConfig, domain: e.target.value})}
-                      className="w-full px-3 py-2 border rounded-lg" dir="ltr"
-                      placeholder="sobek.com.eg" />
-                  </div>
+
                 </div>
 
-                {/* ─── Auto Sync Settings ─── */}
-                <div className="border-t pt-4 mt-4">
-                  <h3 className="font-semibold text-gray-700 mb-3 flex items-center gap-2">🔄 {t('emailAccounts.autoSyncTitle')}</h3>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="flex items-center">
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" checked={hostingConfig.auto_sync_enabled}
-                          onChange={(e) => setHostingConfig({...hostingConfig, auto_sync_enabled: e.target.checked})}
-                          className="w-4 h-4 text-cyan-600" />
-                        <span className="text-sm">{t('emailAccounts.enableAutoSync')}</span>
-                      </label>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium mb-1">{t('emailAccounts.everyMinutes')}</label>
-                      <input type="number" min="1" max="1440" value={hostingConfig.sync_interval_minutes}
-                        onChange={(e) => setHostingConfig({...hostingConfig, sync_interval_minutes: parseInt(e.target.value) || 4})}
-                        className="w-full px-3 py-2 border rounded-lg" dir="ltr" />
-                    </div>
-                  </div>
-                  {hostingConfig.auto_sync_enabled && (
-                    <p className="text-xs text-green-600 mt-2">✅ {t('emailAccounts.autoSyncEnabled').replace('{minutes}', hostingConfig.sync_interval_minutes)}</p>
-                  )}
-                </div>
-
-                {/* ─── Alert Settings ─── */}
-                <div className="border-t pt-4 mt-4">
-                  <h3 className="font-semibold text-gray-700 mb-3 flex items-center gap-2">🔔 {t('emailAccounts.alertTitle')}</h3>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="flex items-center">
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" checked={hostingConfig.alert_enabled}
-                          onChange={(e) => setHostingConfig({...hostingConfig, alert_enabled: e.target.checked})}
-                          className="w-4 h-4 text-cyan-600" />
-                        <span className="text-sm">{t('emailAccounts.enableAlerts')}</span>
-                      </label>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium mb-1">{t('emailAccounts.alertThreshold')}</label>
-                      <input type="number" min="50" max="99" value={hostingConfig.alert_threshold_percent}
-                        onChange={(e) => setHostingConfig({...hostingConfig, alert_threshold_percent: parseInt(e.target.value) || 85})}
-                        className="w-full px-3 py-2 border rounded-lg" dir="ltr" />
-                    </div>
-                    <div className="col-span-2">
-                      <label className="block text-sm font-medium mb-1">{t('emailAccounts.alertEmail')}</label>
-                      <input type="email" value={hostingConfig.alert_email}
-                        onChange={(e) => setHostingConfig({...hostingConfig, alert_email: e.target.value})}
-                        className="w-full px-3 py-2 border rounded-lg" dir="ltr"
-                        placeholder="your@email.com" />
-                      <p className="text-xs text-gray-400 mt-1">{t('emailAccounts.alertEmailHint')}</p>
-                    </div>
-                  </div>
-                  {hostingConfig.alert_enabled && (
-                    <div className="mt-2 p-2 bg-amber-50 rounded text-xs text-amber-700">
-                      ⚠️ {t('emailAccounts.alertThresholdMsg').replace('{percent}', hostingConfig.alert_threshold_percent)}
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-between pt-4 border-t">
+                {/* Footer */}
+                <div className="flex items-center justify-between px-7 py-4 border-t bg-gray-50/80 flex-shrink-0">
                   <button type="button" onClick={handleTestConnection} disabled={testingConnection}
-                    className="px-4 py-2 border border-cyan-500 text-cyan-600 rounded-lg hover:bg-cyan-50 disabled:opacity-50 flex items-center gap-2 text-sm">
-                    {testingConnection ? <span className="animate-spin">⏳</span> : '🔌'} {t('emailAccounts.testConnection')}
+                    className="px-5 py-2.5 border border-cyan-300 text-cyan-700 rounded-xl hover:bg-cyan-50 disabled:opacity-50 flex items-center gap-2 text-sm font-bold transition-all">
+                    {testingConnection
+                      ? <><svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg> جاري الاختبار...</>
+                      : <><span>🔌</span> {t('emailAccounts.testConnection')}</>}
                   </button>
-                  <div className="flex gap-2">
+                  <div className="flex gap-3">
                     <button type="button" onClick={() => setShowConfigModal(false)}
-                      className="px-6 py-2 border rounded-lg">{t('emailAccounts.cancel')}</button>
+                      className="px-6 py-2.5 border border-gray-200 text-gray-600 rounded-xl hover:bg-gray-100 text-sm font-bold transition-all">
+                      {t('emailAccounts.cancel')}
+                    </button>
                     <button type="submit"
-                      className="px-6 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700">💾 {t('emailAccounts.save')}</button>
+                      className="px-6 py-2.5 bg-gradient-to-l from-cyan-600 to-teal-600 text-white rounded-xl hover:from-cyan-700 hover:to-teal-700 text-sm font-bold shadow-lg shadow-cyan-200 transition-all active:scale-95 flex items-center gap-2">
+                      <span>💾</span> {t('emailAccounts.save')}
+                    </button>
                   </div>
                 </div>
               </form>
