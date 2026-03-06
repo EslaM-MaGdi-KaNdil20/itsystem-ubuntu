@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   FiPlus, FiSearch, FiFilter, FiX, FiMessageSquare, FiUser,
@@ -7,22 +7,20 @@ import {
   FiMonitor, FiCalendar, FiFlag, FiTag, FiRefreshCw, FiShield,
   FiAlertTriangle, FiArrowUp
 } from 'react-icons/fi';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { apiGet, apiPost, apiPut, apiDelete } from '../utils/api';
 import { toast } from 'react-hot-toast';
 import { useLang } from '../contexts/LanguageContext';
 import Pagination from './Pagination';
+import { useApiQuery } from '../hooks/useApi';
 
 const Tickets = () => {
-  const [tickets, setTickets] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [selectedTicket, setSelectedTicket] = useState(null);
   const [editMode, setEditMode] = useState(false);
-  const [stats, setStats] = useState(null);
-  const [employees, setEmployees] = useState([]);
-  const [itUsers, setItUsers] = useState([]);
-  const [devices, setDevices] = useState([]);
   const [filters, setFilters] = useState({
     status: '',
     priority: '',
@@ -33,18 +31,47 @@ const Tickets = () => {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState(null);
   const [page, setPage] = useState(1);
-  const [paginationData, setPaginationData] = useState(null);
-  const [formData, setFormData] = useState({
-    title: '',
-    description: '',
-    category: 'general',
-    priority: 'medium',
-    requester_id: '',
-    requester_name: '',
-    requester_email: '',
-    requester_phone: '',
-    requester_department: '',
-    device_id: ''
+
+  const ticketParams = new URLSearchParams({ page, pageSize: 12 });
+  if (filters.status) ticketParams.append('status', filters.status);
+  if (filters.priority) ticketParams.append('priority', filters.priority);
+  if (filters.category) ticketParams.append('category', filters.category);
+  if (filters.search) ticketParams.append('search', filters.search);
+  const { data: ticketData, isLoading: loading, refetch: fetchTickets } = useApiQuery(
+    ['tickets', page, filters.status, filters.priority, filters.category, filters.search],
+    `/tickets?${ticketParams}`,
+    { refetchInterval: 10000 }
+  );
+  const tickets = ticketData?.data || ticketData || [];
+  const paginationData = ticketData?.pagination || null;
+
+  const { data: stats = null, refetch: fetchStats } = useApiQuery('ticketStats', '/tickets/stats', { refetchInterval: 10000 });
+  const { data: employees = [] } = useApiQuery('employees', '/employees');
+  const { data: itUsers = [] } = useApiQuery('itUsers', '/tickets/it-users');
+  const { data: devices = [] } = useApiQuery('ticketDevices', '/devices');
+
+  const ticketSchema = z.object({
+    title: z.string().min(1),
+    description: z.string().optional().default(''),
+    category: z.string().default('general'),
+    priority: z.string().default('medium'),
+    requester_id: z.union([z.string(), z.number()]).optional().default(''),
+    requester_name: z.string().optional().default(''),
+    requester_email: z.string().optional().default(''),
+    requester_phone: z.string().optional().default(''),
+    requester_department: z.string().optional().default(''),
+    device_id: z.union([z.string(), z.number()]).optional().default(''),
+  });
+
+  const defaultValues = {
+    title: '', description: '', category: 'general', priority: 'medium',
+    requester_id: '', requester_name: '', requester_email: '',
+    requester_phone: '', requester_department: '', device_id: ''
+  };
+
+  const { register, handleSubmit, reset, setValue, formState: { errors } } = useForm({
+    resolver: zodResolver(ticketSchema),
+    defaultValues,
   });
 
   const { t, lang } = useLang();
@@ -75,82 +102,6 @@ const Tickets = () => {
     { value: 'closed', label: t('tickets.status_closed'), color: 'bg-gray-100 text-gray-700', icon: FiCheckCircle }
   ];
 
-  useEffect(() => {
-    fetchTickets();
-    fetchStats();
-    fetchEmployees();
-    fetchITUsers();
-    fetchDevices();
-
-    // Auto-refresh every 10 seconds
-    const intervalId = setInterval(() => {
-      fetchTickets();
-      fetchStats();
-    }, 10000);
-
-    // Cleanup interval on unmount
-    return () => clearInterval(intervalId);
-  }, [filters, page]);
-
-  const fetchTickets = async () => {
-    try {
-      const params = new URLSearchParams({ page, pageSize: 12 });
-      if (filters.status) params.append('status', filters.status);
-      if (filters.priority) params.append('priority', filters.priority);
-      if (filters.category) params.append('category', filters.category);
-      if (filters.search) params.append('search', filters.search);
-      
-      const data = await apiGet(`/tickets?${params}`);
-      if (data.pagination) {
-        setTickets(data.data);
-        setPaginationData(data.pagination);
-      } else {
-        setTickets(data);
-        setPaginationData(null);
-      }
-    } catch (error) {
-      console.error('Error:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchStats = async () => {
-    try {
-      const data = await apiGet('/tickets/stats');
-      setStats(data);
-    } catch (error) {
-      console.error('Error:', error);
-    }
-  };
-
-  const fetchEmployees = async () => {
-    try {
-      const data = await apiGet('/employees');
-      setEmployees(data);
-    } catch (error) {
-      console.error('Error:', error);
-    }
-  };
-
-  const fetchITUsers = async () => {
-    try {
-      const data = await apiGet('/tickets/it-users');
-      setItUsers(data);
-    } catch (error) {
-      console.error('Error:', error);
-    }
-  };
-
-  const fetchDevices = async () => {
-    try {
-      const data = await apiGet('/devices');
-      setDevices(data);
-    } catch (error) {
-      console.error('Error:', error);
-    }
-  };
-
   const fetchTicketDetails = async (id) => {
     try {
       console.log('Fetching ticket details for ID:', id);
@@ -168,8 +119,7 @@ const Tickets = () => {
     }
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const onSubmit = async (formData) => {
     try {
       if (editMode && selectedTicket) {
         await apiPut(`/tickets/${selectedTicket.id}`, formData);
@@ -257,36 +207,22 @@ const Tickets = () => {
   const handleEmployeeSelect = (employeeId) => {
     const employee = employees.find(e => e.id === parseInt(employeeId));
     if (employee) {
-      setFormData({
-        ...formData,
-        requester_id: employee.id,
-        requester_name: employee.full_name,
-        requester_email: employee.email,
-        requester_phone: employee.phone,
-        requester_department: employee.department_name || ''
-      });
+      setValue('requester_id', employee.id);
+      setValue('requester_name', employee.full_name);
+      setValue('requester_email', employee.email);
+      setValue('requester_phone', employee.phone);
+      setValue('requester_department', employee.department_name || '');
     }
   };
 
   const resetForm = () => {
-    setFormData({
-      title: '',
-      description: '',
-      category: 'general',
-      priority: 'medium',
-      requester_id: '',
-      requester_name: '',
-      requester_email: '',
-      requester_phone: '',
-      requester_department: '',
-      device_id: ''
-    });
+    reset(defaultValues);
     setEditMode(false);
     setSelectedTicket(null);
   };
 
   const openEditModal = (ticket) => {
-    setFormData({
+    reset({
       title: ticket.title,
       description: ticket.description || '',
       category: ticket.category,
@@ -722,7 +658,7 @@ const Tickets = () => {
                 </div>
               </div>
 
-              <form onSubmit={handleSubmit} className="p-6 space-y-4">
+              <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4">
                 {/* Title */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -730,10 +666,8 @@ const Tickets = () => {
                   </label>
                   <input
                     type="text"
-                    required
-                    value={formData.title}
-                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500"
+                    {...register('title')}
+                    className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 ${errors.title ? 'border-red-400' : 'border-gray-200'}`}
                     placeholder={t('tickets.ticket_title_placeholder')}
                   />
                 </div>
@@ -744,8 +678,7 @@ const Tickets = () => {
                     {t('tickets.description_label')}
                   </label>
                   <textarea
-                    value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    {...register('description')}
                     rows={3}
                     className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500"
                     placeholder={t('tickets.description_placeholder')}
@@ -757,8 +690,7 @@ const Tickets = () => {
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">{t('tickets.category')}</label>
                     <select
-                      value={formData.category}
-                      onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                      {...register('category')}
                       className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500"
                     >
                       {categories.map(c => (
@@ -769,8 +701,7 @@ const Tickets = () => {
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">{t('tickets.priority')}</label>
                     <select
-                      value={formData.priority}
-                      onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
+                      {...register('priority')}
                       className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500"
                     >
                       {priorities.map(p => (
@@ -787,7 +718,7 @@ const Tickets = () => {
                   <div className="mb-3">
                     <label className="block text-sm font-medium text-gray-700 mb-1">{t('tickets.select_employee')}</label>
                     <select
-                      value={formData.requester_id}
+                      {...register('requester_id')}
                       onChange={(e) => handleEmployeeSelect(e.target.value)}
                       className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500"
                     >
@@ -805,8 +736,7 @@ const Tickets = () => {
                       <label className="block text-sm font-medium text-gray-700 mb-1">{t('tickets.name_label')}</label>
                       <input
                         type="text"
-                        value={formData.requester_name}
-                        onChange={(e) => setFormData({ ...formData, requester_name: e.target.value })}
+                        {...register('requester_name')}
                         className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500"
                       />
                     </div>
@@ -814,8 +744,7 @@ const Tickets = () => {
                       <label className="block text-sm font-medium text-gray-700 mb-1">{t('tickets.department_label')}</label>
                       <input
                         type="text"
-                        value={formData.requester_department}
-                        onChange={(e) => setFormData({ ...formData, requester_department: e.target.value })}
+                        {...register('requester_department')}
                         className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500"
                       />
                     </div>
@@ -823,8 +752,7 @@ const Tickets = () => {
                       <label className="block text-sm font-medium text-gray-700 mb-1">{t('tickets.email_label')}</label>
                       <input
                         type="email"
-                        value={formData.requester_email}
-                        onChange={(e) => setFormData({ ...formData, requester_email: e.target.value })}
+                        {...register('requester_email')}
                         className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500"
                       />
                     </div>
@@ -832,8 +760,7 @@ const Tickets = () => {
                       <label className="block text-sm font-medium text-gray-700 mb-1">{t('tickets.phone_label')}</label>
                       <input
                         type="tel"
-                        value={formData.requester_phone}
-                        onChange={(e) => setFormData({ ...formData, requester_phone: e.target.value })}
+                        {...register('requester_phone')}
                         className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500"
                       />
                     </div>
@@ -844,8 +771,7 @@ const Tickets = () => {
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t('tickets.device_optional')}</label>
                   <select
-                    value={formData.device_id}
-                    onChange={(e) => setFormData({ ...formData, device_id: e.target.value })}
+                    {...register('device_id')}
                     className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500"
                   >
                     <option value="">{t('tickets.no_device')}</option>

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -7,8 +7,7 @@ import {
 } from 'recharts';
 import { useTheme } from '../contexts/ThemeContext';
 import { useLang } from '../contexts/LanguageContext';
-
-const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
+import { useApiQuery } from '../hooks/useApi';
 
 /* ═══════════════════════ ICONS ═══════════════════════ */
 const I = {
@@ -65,50 +64,8 @@ export default function Dashboard() {
   const { darkMode } = useTheme();
   const { t, lang } = useLang();
   const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
-  const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const { data: stats, isLoading: loading, refetch, isFetching: refreshing } = useApiQuery('dashboard', '/dashboard/stats');
   const [isReportsModalOpen, setIsReportsModalOpen] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
-
-  useEffect(() => { fetchStats(); }, []);
-
-  const fetchStats = async (isRefresh = false) => {
-    if (isRefresh) setRefreshing(true);
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 8000);
-      const res = await fetch(`${API_URL}/dashboard/stats`, {
-        signal: controller.signal,
-        credentials: 'include'
-      });
-      clearTimeout(timeoutId);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      setStats(await res.json());
-    } catch (e) {
-      console.error('Dashboard fetch error:', e);
-      setStats({
-        devices: { total_devices: 0, active_devices: 0, maintenance_devices: 0, retired_devices: 0, by_type: [] },
-        employees: { total_employees: 0, active_employees: 0 },
-        departments: { total_departments: 0 },
-        maintenance: { total_maintenance: 0, pending_maintenance: 0, in_progress_maintenance: 0, completed_maintenance: 0, total_cost: '0' },
-        assignments: { total_assignments: 0, active_assignments: 0 },
-        subscriptions: { total_subscriptions: 0, active_subscriptions: 0, expiring_soon: 0, monthly_cost: 0, yearly_cost: 0 },
-        inventory: { total_products: 0, total_quantity: 0, low_stock_items: 0 },
-        tickets: { total_tickets: 0, open_tickets: 0, in_progress_tickets: 0, resolved_tickets: 0, urgent_open: 0, today_tickets: 0, week_tickets: 0, avg_resolution_hours: 0, recent: [] },
-        tasks: { total: 0, todo: 0, in_progress: 0, review: 0, done: 0, overdue: 0 },
-        licenses: { total: 0, active: 0, expiring_soon: 0, expired: 0 },
-        servers: { total: 0, online: 0, offline: 0, maintenance: 0 },
-        email_accounts: { total: 0, active: 0, avg_usage_pct: 0, near_full: 0 },
-        network: { total: 0, active: 0, available: 0, reserved: 0 },
-        health_score: 100,
-        recent_activities: [],
-        charts: { maintenance_monthly: [], devices_monthly: [], emp_by_dept: [], tickets_monthly: [], warranty_expiring: [], top_device_depts: [], sub_cost_breakdown: [] }
-      });
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  };
 
   const totalMonthlyCost = useMemo(() => {
     if (!stats) return 0;
@@ -198,7 +155,7 @@ export default function Dashboard() {
         <div className="flex items-center gap-2">
           <motion.button
             whileTap={{ rotate: 180 }}
-            onClick={() => fetchStats(true)}
+            onClick={() => refetch()}
             disabled={refreshing}
             className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-xl shadow-sm hover:bg-slate-50 transition-all text-sm font-medium text-slate-600 disabled:opacity-50"
           >

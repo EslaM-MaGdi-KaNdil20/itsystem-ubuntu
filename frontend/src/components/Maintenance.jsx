@@ -1,9 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
-import { apiGet, apiPost, apiPut, apiDelete } from '../utils/api';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { apiPost, apiPut, apiDelete } from '../utils/api';
 import { useLang } from '../contexts/LanguageContext';
 import Pagination from './Pagination';
+import { useApiQuery } from '../hooks/useApi';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 
@@ -24,87 +28,58 @@ export default function Maintenance() {
     cancelled: t('maint.status_cancelled'),
   };
 
-  const [records, setRecords] = useState([]);
-  const [devices, setDevices] = useState([]);
-  const [maintTypes, setMaintTypes] = useState([]);
-  const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [recordToDelete, setRecordToDelete] = useState(null);
-  const [showModal, setShowModal] = useState(false);
-  const [showTypesModal, setShowTypesModal] = useState(false);
-  const [editingRecord, setEditingRecord] = useState(null);
   const [filterStatus, setFilterStatus] = useState('');
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [page, setPage] = useState(1);
-  const [paginationData, setPaginationData] = useState(null);
-  
-  const [formData, setFormData] = useState({
-    device_id: '',
-    maintenance_type: '',
-    description: '',
-    start_date: new Date().toISOString().split('T')[0],
-    end_date: '',
-    performed_by: '',
-    cost: '',
-    status: 'pending',
-    notes: ''
+
+  const maintParams = new URLSearchParams({ page, pageSize: 20 });
+  if (filterStatus) maintParams.set('status', filterStatus);
+  const { data: recordsData, isLoading: loading, refetch: fetchData } = useApiQuery(
+    ['maintenance', page, filterStatus], `/maintenance?${maintParams}`
+  );
+  const records = recordsData?.data || recordsData || [];
+  const paginationData = recordsData?.pagination || null;
+
+  const { data: devices = [] } = useApiQuery('maintDevices', '/devices');
+  const { data: maintTypesData } = useApiQuery('maintTypes', '/maintenance/types');
+  const maintTypes = maintTypesData?.data || [];
+  const { data: stats = null, refetch: fetchStats } = useApiQuery(
+    ['maintStats', selectedMonth, selectedYear],
+    `/maintenance/stats?month=${selectedMonth}&year=${selectedYear}`
+  );
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [recordToDelete, setRecordToDelete] = useState(null);
+  const [showModal, setShowModal] = useState(false);
+  const [showTypesModal, setShowTypesModal] = useState(false);
+  const [editingRecord, setEditingRecord] = useState(null);
+
+  const maintSchema = z.object({
+    device_id: z.union([z.string(), z.number()]).refine(v => v !== '', { message: 'required' }),
+    maintenance_type: z.string().optional().default(''),
+    description: z.string().optional().default(''),
+    start_date: z.string().optional().default(''),
+    end_date: z.string().optional().default(''),
+    performed_by: z.string().optional().default(''),
+    cost: z.union([z.string(), z.number()]).optional().default(''),
+    status: z.string().default('pending'),
+    notes: z.string().optional().default(''),
   });
 
-  useEffect(() => {
-    fetchData();
-    fetchStats();
-    fetchMaintTypes();
-  }, [filterStatus, page]);
-
-  const fetchMaintTypes = async () => {
-    try {
-      const data = await apiGet('/maintenance/types');
-      if (data.success) setMaintTypes(data.data);
-    } catch (error) {
-      console.error('Error fetching maintenance types:', error);
-    }
+  const maintDefaults = {
+    device_id: '', maintenance_type: '', description: '',
+    start_date: new Date().toISOString().split('T')[0], end_date: '',
+    performed_by: '', cost: '', status: 'pending', notes: ''
   };
 
-  const fetchData = async () => {
-    try {
-      const params = new URLSearchParams({ page, pageSize: 20 });
-      if (filterStatus) params.set('status', filterStatus);
-      
-      const [recordsData, devicesData] = await Promise.all([
-        apiGet(`/maintenance?${params}`),
-        apiGet('/devices')
-      ]);
-      
-      if (recordsData.pagination) {
-        setRecords(recordsData.data);
-        setPaginationData(recordsData.pagination);
-      } else {
-        setRecords(recordsData);
-        setPaginationData(null);
-      }
-      setDevices(devicesData);
-    } catch (error) {
-      console.error('Error:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { register, handleSubmit, reset, formState: { errors: formErrors } } = useForm({
+    resolver: zodResolver(maintSchema),
+    defaultValues: maintDefaults,
+  });
 
-  const fetchStats = async () => {
-    try {
-      const data = await apiGet(`/maintenance/stats?month=${selectedMonth}&year=${selectedYear}`);
-      setStats(data);
-    } catch (error) {
-      console.error('Error:', error);
-    }
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const onSubmit = async (formData) => {
     try {
       if (editingRecord) {
         await apiPut(`/maintenance/${editingRecord.id}`, formData);
@@ -146,7 +121,7 @@ export default function Maintenance() {
   const openModal = (record = null) => {
     if (record) {
       setEditingRecord(record);
-      setFormData({
+      reset({
         device_id: record.device_id || '',
         maintenance_type: record.maintenance_type || '',
         description: record.description || '',
@@ -159,17 +134,7 @@ export default function Maintenance() {
       });
     } else {
       setEditingRecord(null);
-      setFormData({
-        device_id: '',
-        maintenance_type: '',
-        description: '',
-        start_date: new Date().toISOString().split('T')[0],
-        end_date: '',
-        performed_by: '',
-        cost: '',
-        status: 'pending',
-        notes: ''
-      });
+      reset(maintDefaults);
     }
     setShowModal(true);
   };
@@ -177,6 +142,7 @@ export default function Maintenance() {
   const closeModal = () => {
     setShowModal(false);
     setEditingRecord(null);
+    reset(maintDefaults);
   };
 
   // Export Maintenance Report PDF
@@ -491,14 +457,12 @@ export default function Maintenance() {
                 </h2>
               </div>
 
-              <form onSubmit={handleSubmit} className="p-6 space-y-4">
+              <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t('maint.device_required')}</label>
                   <select
-                    value={formData.device_id}
-                    onChange={(e) => setFormData({ ...formData, device_id: e.target.value })}
+                    {...register('device_id')}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    required
                     disabled={editingRecord}
                   >
                     <option value="">{t('maint.select_device')}</option>
@@ -513,8 +477,7 @@ export default function Maintenance() {
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t('maint.type')}</label>
                   <select
-                    value={formData.maintenance_type}
-                    onChange={(e) => setFormData({ ...formData, maintenance_type: e.target.value })}
+                    {...register('maintenance_type')}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   >
                     <option value="">{t('maint.select_type')}</option>
@@ -529,8 +492,7 @@ export default function Maintenance() {
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t('maint.description')}</label>
                   <textarea
-                    value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    {...register('description')}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     rows="3"
                     placeholder={t('maint.description_placeholder')}
@@ -542,8 +504,7 @@ export default function Maintenance() {
                     <label className="block text-sm font-medium text-gray-700 mb-1">{t('maint.start_date')}</label>
                     <input
                       type="date"
-                      value={formData.start_date}
-                      onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
+                      {...register('start_date')}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     />
                   </div>
@@ -551,8 +512,7 @@ export default function Maintenance() {
                     <label className="block text-sm font-medium text-gray-700 mb-1">{t('maint.end_date')}</label>
                     <input
                       type="date"
-                      value={formData.end_date}
-                      onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
+                      {...register('end_date')}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     />
                   </div>
@@ -563,8 +523,7 @@ export default function Maintenance() {
                     <label className="block text-sm font-medium text-gray-700 mb-1">{t('maint.technician_label')}</label>
                     <input
                       type="text"
-                      value={formData.performed_by}
-                      onChange={(e) => setFormData({ ...formData, performed_by: e.target.value })}
+                      {...register('performed_by')}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     />
                   </div>
@@ -572,8 +531,7 @@ export default function Maintenance() {
                     <label className="block text-sm font-medium text-gray-700 mb-1">{t('maint.cost')}</label>
                     <input
                       type="number"
-                      value={formData.cost}
-                      onChange={(e) => setFormData({ ...formData, cost: e.target.value })}
+                      {...register('cost')}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                       step="0.01"
                     />
@@ -583,8 +541,7 @@ export default function Maintenance() {
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t('maint.status')}</label>
                   <select
-                    value={formData.status}
-                    onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                    {...register('status')}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   >
                     {Object.entries(statusColors).map(([key, value]) => (
@@ -596,8 +553,7 @@ export default function Maintenance() {
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t('maint.notes')}</label>
                   <textarea
-                    value={formData.notes}
-                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                    {...register('notes')}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     rows="2"
                   />

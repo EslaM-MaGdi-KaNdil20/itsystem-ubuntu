@@ -1,8 +1,9 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
 import { useLang } from '../contexts/LanguageContext';
+import { useApiQuery } from '../hooks/useApi';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 const headers = () => ({ 'Content-Type': 'application/json' });
@@ -479,32 +480,20 @@ function TaskDetailDrawer({ task, users, onClose, onSave, onDelete }) {
 export default function Tasks() {
   const { t, lang } = useLang();
   const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
+  const { data: tasksData, isLoading: loading, refetch: refetchTasks } = useApiQuery('tasks', '/tasks');
+  const { data: usersData } = useApiQuery('taskUsers', '/tasks/users-list');
   const [tasks, setTasks] = useState([]);
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const users = Array.isArray(usersData) ? usersData : [];
+
+  useEffect(() => {
+    if (tasksData) setTasks(Array.isArray(tasksData) ? tasksData : []);
+  }, [tasksData]);
+
   const [showCreate, setShowCreate] = useState(false);
   const [selectedTask, setSelectedTask] = useState(null);
   const [filterUser, setFilterUser] = useState('');
   const [filterPriority, setFilterPriority] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
-
-  const fetchTasks = useCallback(async () => {
-    try {
-      const [tasksRes, usersRes] = await Promise.all([
-        fetch(`${API_URL}/tasks`, { credentials: 'include', headers: headers() }),
-        fetch(`${API_URL}/tasks/users-list`, { credentials: 'include', headers: headers() })
-      ]);
-      const [tasksData, usersData] = await Promise.all([tasksRes.json(), usersRes.json()]);
-      setTasks(Array.isArray(tasksData) ? tasksData : []);
-      setUsers(Array.isArray(usersData) ? usersData : []);
-    } catch (e) {
-      toast.error(t('tasks.error_loading'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { fetchTasks(); }, [fetchTasks]);
 
   const getColumnTasks = (colId) => {
     return tasks
@@ -534,7 +523,7 @@ export default function Tasks() {
       });
     } catch (e) {
       toast.error(t('tasks.error_moving'));
-      fetchTasks(); // revert
+      refetchTasks(); // revert
     }
   };
 

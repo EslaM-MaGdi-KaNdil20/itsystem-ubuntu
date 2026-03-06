@@ -1,27 +1,35 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
 import ImportDepartmentsModal from './ImportDepartmentsModal';
 import { useLang } from '../contexts/LanguageContext';
+import { useApiQuery } from '../hooks/useApi';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 
+const deptSchema = z.object({
+  name: z.string().min(1, 'required'),
+  code: z.string().optional().default(''),
+  location: z.string().optional().default(''),
+  manager_name: z.string().optional().default(''),
+  phone: z.string().optional().default(''),
+  ad_ou: z.string().optional().default(''),
+});
+
 export default function Departments() {
   const { t, lang } = useLang();
-  const [departments, setDepartments] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { data: departments = [], isLoading: loading, refetch: fetchDepartments } = useApiQuery('departments', '/departments');
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deptToDelete, setDeptToDelete] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [editingDept, setEditingDept] = useState(null);
-  const [formData, setFormData] = useState({
-    ad_ou: '',
-    name: '',
-    code: '',
-    location: '',
-    manager_name: '',
-    phone: ''
+  const { register, handleSubmit: rhfSubmit, reset, watch, formState: { errors } } = useForm({
+    resolver: zodResolver(deptSchema),
+    defaultValues: { name: '', code: '', location: '', manager_name: '', phone: '', ad_ou: '' },
   });
 
   // AD OU picker state
@@ -46,24 +54,7 @@ export default function Departments() {
     } finally { setFetchingOUs(false); }
   };
 
-  useEffect(() => {
-    fetchDepartments();
-  }, []);
-
-  const fetchDepartments = async () => {
-    try {
-      const res = await fetch(`${API_URL}/departments`, { credentials: 'include', headers: { 'Content-Type': 'application/json' } });
-      const data = await res.json();
-      setDepartments(data);
-    } catch (error) {
-      console.error('Error:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const onSubmit = async (formData) => {
     try {
       const url = editingDept 
         ? `${API_URL}/departments/${editingDept.id}`
@@ -142,7 +133,7 @@ export default function Departments() {
   const openModal = (dept = null) => {
     if (dept) {
       setEditingDept(dept);
-      setFormData({
+      reset({
         name: dept.name || '',
         code: dept.code || '',
         location: dept.location || '',
@@ -152,14 +143,7 @@ export default function Departments() {
       });
     } else {
       setEditingDept(null);
-      setFormData({
-        name: '',
-        code: '',
-        location: '',
-        manager_name: '',
-        phone: '',
-        ad_ou: ''
-      });
+      reset({ name: '', code: '', location: '', manager_name: '', phone: '', ad_ou: '' });
     }
     setShowModal(true);
   };
@@ -167,14 +151,7 @@ export default function Departments() {
   const closeModal = () => {
     setShowModal(false);
     setEditingDept(null);
-    setFormData({
-      name: '',
-      code: '',
-      location: '',
-      manager_name: '',
-      phone: '',
-      ad_ou: ''
-    });
+    reset({ name: '', code: '', location: '', manager_name: '', phone: '', ad_ou: '' });
   };
 
   if (loading) {
@@ -348,24 +325,22 @@ export default function Departments() {
                 </h2>
               </div>
 
-              <form onSubmit={handleSubmit} className="p-6 space-y-4">
+              <form onSubmit={rhfSubmit(onSubmit)} className="p-6 space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t('departments.department_name')}</label>
                   <input
                     type="text"
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    required
+                    {...register('name')}
+                    className={`w-full px-3 py-2 border ${errors.name ? 'border-red-400' : 'border-gray-300'} rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent`}
                   />
+                  {errors.name && <p className="text-red-500 text-xs mt-1">{t('departments.name_required')}</p>}
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t('departments.department_code')}</label>
                   <input
                     type="text"
-                    value={formData.code}
-                    onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+                    {...register('code')}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     placeholder={t('departments.code_placeholder')}
                   />
@@ -375,8 +350,7 @@ export default function Departments() {
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t('departments.location')}</label>
                   <input
                     type="text"
-                    value={formData.location}
-                    onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                    {...register('location')}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     placeholder={t('departments.location_placeholder')}
                   />
@@ -386,8 +360,7 @@ export default function Departments() {
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t('departments.manager')}</label>
                   <input
                     type="text"
-                    value={formData.manager_name}
-                    onChange={(e) => setFormData({ ...formData, manager_name: e.target.value })}
+                    {...register('manager_name')}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   />
                 </div>
@@ -396,8 +369,7 @@ export default function Departments() {
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t('departments.phone')}</label>
                   <input
                     type="text"
-                    value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    {...register('phone')}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     dir="ltr"
                   />
@@ -410,8 +382,7 @@ export default function Departments() {
                   <div className="flex gap-2">
                     <div className="relative flex-1">
                       <select
-                        value={formData.ad_ou || ''}
-                        onChange={(e) => setFormData({ ...formData, ad_ou: e.target.value })}
+                        {...register('ad_ou')}
                         className="w-full px-3 py-2 border border-purple-200 rounded-lg focus:ring-2 focus:ring-purple-400 focus:border-transparent text-sm bg-white appearance-none"
                         dir="ltr"
                       >
@@ -434,9 +405,9 @@ export default function Departments() {
                       {fetchingOUs ? 'جاري السحب...' : 'سحب من AD'}
                     </button>
                   </div>
-                  {formData.ad_ou && (
+                  {watch('ad_ou') && (
                     <p className="text-xs text-purple-600 mt-1.5 font-mono bg-white px-2 py-1 rounded border border-purple-100" dir="ltr">
-                      {formData.ad_ou}
+                      {watch('ad_ou')}
                     </p>
                   )}
                   <p className="text-[11px] text-purple-600 mt-1.5 leading-relaxed">

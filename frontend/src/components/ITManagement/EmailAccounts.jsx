@@ -1,17 +1,20 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
 import { API_URL, handleAuthError } from '../../utils/api';
 import { useLang } from '../../contexts/LanguageContext';
+import { useApiQuery } from '../../hooks/useApi';
 
 const EmailAccounts = () => {
   const { t, lang } = useLang();
   const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
-  const [emails, setEmails] = useState([]);
-  const [stats, setStats] = useState(null);
-  const [hostingStats, setHostingStats] = useState(null);
-  const [employees, setEmployees] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { data: emailsRaw, isLoading: loading, refetch: fetchEmails } = useApiQuery('emails', '/email-accounts');
+  const emails = Array.isArray(emailsRaw) ? emailsRaw : [];
+  const { data: stats = null, refetch: fetchStats } = useApiQuery('emailStats', '/email-accounts/stats');
+  const { data: hostingStats = null } = useApiQuery('hostingStats', '/hosting/stats');
+  const { data: employeesRaw } = useApiQuery('emailEmployees', '/employees');
+  const employees = Array.isArray(employeesRaw) ? employeesRaw : [];
+
   const [showModal, setShowModal] = useState(false);
   const [showConfigModal, setShowConfigModal] = useState(false);
   const [showSyncLogs, setShowSyncLogs] = useState(false);
@@ -48,32 +51,6 @@ const EmailAccounts = () => {
     return response;
   };
 
-  const fetchEmails = async () => {
-    try {
-      const response = await authFetch(`${API_URL}/email-accounts`);
-      const data = await response.json();
-      setEmails(Array.isArray(data) ? data : []);
-    } catch (error) { toast.error(t('emailAccounts.loadError')); }
-    finally { setLoading(false); }
-  };
-
-  const fetchStats = async () => {
-    try {
-      const response = await authFetch(`${API_URL}/email-accounts/stats`);
-      if (response.ok) setStats(await response.json());
-    } catch (error) { console.error(error); }
-  };
-
-  const fetchHostingStats = async () => {
-    try {
-      const response = await fetch(`${API_URL}/hosting/stats`, {
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' }
-      });
-      if (response.ok) setHostingStats(await response.json());
-    } catch (error) { console.error(error); }
-  };
-
   const fetchHostingConfig = async () => {
     try {
       const response = await fetch(`${API_URL}/hosting/config`, {
@@ -97,14 +74,6 @@ const EmailAccounts = () => {
     } catch (error) { console.error(error); }
   };
 
-  const fetchEmployees = async () => {
-    try {
-      const response = await authFetch(`${API_URL}/employees`);
-      const empData = await response.json();
-      setEmployees(Array.isArray(empData) ? empData : []);
-    } catch (error) { console.error(error); }
-  };
-
   const fetchSyncLogs = async () => {
     try {
       const response = await fetch(`${API_URL}/hosting/sync-logs`, {
@@ -114,8 +83,6 @@ const EmailAccounts = () => {
       if (response.ok) setSyncLogs(await response.json());
     } catch (error) { console.error(error); }
   };
-
-  useEffect(() => { fetchEmails(); fetchStats(); fetchHostingStats(); fetchEmployees(); }, []);
 
   // ─── Email CRUD ───
   const handleSubmit = async (e) => {

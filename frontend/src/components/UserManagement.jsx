@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 import { useLang } from '../contexts/LanguageContext';
 import Pagination from './Pagination';
+import { useApiQuery } from '../hooks/useApi';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 const headers = () => ({ 'Content-Type': 'application/json' });
@@ -131,9 +132,14 @@ function Avatar({ name, size = 9 }) {
 
 export default function UserManagement() {
   const { t, lang } = useLang();
-  const [users, setUsers]               = useState([]);
-  const [loading, setLoading]           = useState(true);
   const [search, setSearch]             = useState('');
+
+  const [page, setPage] = useState(1);
+  const { data: userData, isLoading: loading, refetch: fetchUsers } = useApiQuery(
+    ['users', page], `/users?page=${page}&pageSize=20`
+  );
+  const users = userData?.data || userData || [];
+  const paginationData = userData?.pagination || null;
 
   // Modals
   const [showForm,   setShowForm]       = useState(false);
@@ -151,25 +157,6 @@ export default function UserManagement() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState(null);
   const [deleteTargetName, setDeleteTargetName] = useState('');
-  const [page, setPage] = useState(1);
-  const [paginationData, setPaginationData] = useState(null);
-
-  useEffect(() => { fetchUsers(); }, [page]);
-
-  const fetchUsers = async () => {
-    try {
-      const r = await fetch(`${API_URL}/users?page=${page}&pageSize=20`, { credentials: 'include', headers: headers() });
-      const data = await r.json();
-      if (data.pagination) {
-        setUsers(data.data);
-        setPaginationData(data.pagination);
-      } else if (Array.isArray(data)) {
-        setUsers(data);
-        setPaginationData(null);
-      }
-    } catch { toast.error(t('userManagement.fetchError')); }
-    finally { setLoading(false); }
-  };
 
   const openAdd = () => {
     setEditUser(null);

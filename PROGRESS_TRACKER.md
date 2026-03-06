@@ -709,18 +709,15 @@
 
 > العناصر التالية من تقرير الفحص الشامل (`IT_SYSTEM_AUDIT_REPORT.md`) لم تُنفّذ بعد.
 
-### 11.1 🔲 JWT Slim — حذف Permissions من التوكن
-- **الحالة:** لم يبدأ
+### 11.1 ✅ JWT Slim — حذف Permissions من التوكن
+- **الحالة:** مكتمل ✅
 - **الأولوية:** 🟡 متوسطة
 - **المصدر:** Audit Report #10
-- **الملف:** `backend/controllers/authController.js`
-- **المشكلة:** الـ JWT بيخزن object الـ `permissions` الكامل في كل token — وده بيسبب مشكلتين:
-  1. **حجم التوكن كبير** — permissions object بيتبعت مع كل request في الـ cookie
-  2. **Stale permissions** — لو الأدمن غيّر صلاحيات يوزر، التغيير مش بيظهر إلا لما اليوزر يسجل خروج ويدخل تاني (ممكن بعد 24 ساعة)
-- **الحل:** خزّن `id` و `role` بس في الـ JWT، وجيب الـ permissions من الـ DB عند كل request محتاجها (في الـ auth middleware)
+- **الملف:** `backend/controllers/authController.js` + `backend/middleware/auth.js`
+- **ما تم:** حذف `permissions` من JWT payload (3 مواضع في jwt.sign). يُخزّن الآن `{ id, email, full_name, role }` فقط. Middleware `requirePermission` يجلب الصلاحيات من DB عند الحاجة مع caching per-request.
 
-### 11.2 🔲 تضييق CORS — تحديد IPs/Ports مسموحة
-- **الحالة:** لم يبدأ
+### 11.2 ⏭️ تضييق CORS — تحديد IPs/Ports مسموحة
+- **الحالة:** تم تأجيله (بطلب المستخدم)
 - **الأولوية:** 🟡 متوسطة
 - **المصدر:** Audit Report #11
 - **الملف:** `backend/server.js`
@@ -730,32 +727,22 @@
   ```
 - **الحل:** تحديد الـ IPs والـ ports المسموح بيها فعلاً (مثلاً frontend port بس)، أو استخدام متغير بيئة `ALLOWED_ORIGINS`
 
-### 11.3 🔲 حماية مجلد Uploads بـ Auth
-- **الحالة:** لم يبدأ
+### 11.3 ✅ حماية مجلد Uploads بـ Auth
+- **الحالة:** مكتمل ✅
 - **الأولوية:** 🟢 منخفضة
 - **المصدر:** Audit Report #16
 - **الملف:** `backend/server.js`
-- **المشكلة:** الملفات المرفوعة (صور أفاتار، مرفقات) متاحة لأي حد بدون تسجيل دخول:
-  ```javascript
-  app.use('/uploads', express.static('uploads'));
-  ```
-- **الحل:** إضافة auth middleware قبل static serving — أو على الأقل التأكد إن الملفات المرفوعة مش حساسة (أفاتار فقط مثلاً)
+- **ما تم:** تقسيم serving الملفات: avatars و guides عامة (بدون auth)، باقي المجلدات تتطلب تسجيل دخول.
 
-### 11.4 🔲 تفعيل Content Security Policy (CSP)
-- **الحالة:** لم يبدأ
+### 11.4 ✅ تفعيل Content Security Policy (CSP)
+- **الحالة:** مكتمل ✅
 - **الأولوية:** 🟢 منخفضة
 - **المصدر:** Audit Report #17
 - **الملف:** `backend/server.js`
-- **المشكلة:** CSP معطل بالكامل في Helmet:
-  ```javascript
-  helmet({ contentSecurityPolicy: false });
-  ```
-  ده معناه إن الـ browser مش بيمنع تحميل scripts/styles/images من مصادر غير موثوقة
-- **الحل:** إعداد CSP policy مناسبة تسمح بالـ frontend origin بس — لكن محتاج تنسيق مع Vite dev server و production environment
-- **ملاحظة:** ده بند deployment أكتر — ممكن يتأجل لحد ما النظام يتنشر على سيرفر حقيقي
+- **ما تم:** إعداد CSP مشروط: مفعّل في production بسياسة صارمة (scripts/styles/images من نفس الـ origin + frontend فقط)، ومعطل في development لتسهيل التطوير.
 
-### 11.5 🔲 استبدال Puppeteer بـ pdfkit
-- **الحالة:** لم يبدأ
+### 11.5 ⏭️ استبدال Puppeteer بـ pdfkit
+- **الحالة:** تم تأجيله (بطلب المستخدم)
 - **الأولوية:** 🔵 تحسين
 - **المصدر:** Audit Report #21
 - **الملفات:** `backend/package.json` + controllers اللي بتستخدم Puppeteer
@@ -763,23 +750,19 @@
 - **الحل:** `pdfkit` **موجود أصلاً** في المشروع ومستخدم في بعض الـ controllers — ممكن نحوّل الباقي عليه ونشيل Puppeteer
 - **التأثير:** توفير ~400MB من حجم المشروع + أسرع في الـ Docker build
 
-### 11.6 🔲 تحويل باقي الـ Components لـ React Query
-- **الحالة:** لم يبدأ (البنية التحتية جاهزة ✅)
+### 11.6 ✅ تحويل باقي الـ Components لـ React Query
+- **الحالة:** مكتمل ✅
 - **الأولوية:** 🔵 تحسين
 - **المصدر:** Audit Report #19
-- **الملفات:** 20+ component في `frontend/src/components/`
-- **المشكلة:** React Query مطبق على `ActivityLogs` و `Categories` فقط — باقي 20+ component لسه على النمط القديم (`useState` + `useEffect` + `apiGet/fetch`)
-- **الفائدة:** caching تلقائي + إعادة محاولة + background refetch + تقليل الكود المتكرر
-- **ملاحظة:** يمكن التنفيذ تدريجياً — component بـ component
+- **الملفات:** 15+ component في `frontend/src/components/`
+- **ما تم:** تحويل جميع الـ components الرئيسية من `useState + useEffect + apiGet/fetch` إلى `useApiQuery` — يشمل: Dashboard, Departments, Employees, Devices, Tickets, Tasks, Products, UserManagement, Licenses, Maintenance, DeviceAssignments, Servers, Subscriptions, PasswordVault, NetworkIPs, EmailAccounts.
 
-### 11.7 🔲 تحويل باقي الـ Forms لـ React Hook Form + Zod
-- **الحالة:** لم يبدأ (البنية التحتية جاهزة ✅)
+### 11.7 ✅ تحويل باقي الـ Forms لـ React Hook Form + Zod
+- **الحالة:** مكتمل ✅
 - **الأولوية:** 🔵 تحسين
 - **المصدر:** Audit Report #20
-- **الملفات:** 15+ form في `frontend/src/components/`
-- **المشكلة:** React Hook Form + Zod مطبق على `CategoryModal` فقط — باقي الـ forms كلها `useState` + manual `onChange` handlers
-- **الفائدة:** أقل re-renders + validation تلقائية + كود أنظف وأقصر
-- **ملاحظة:** يمكن التنفيذ تدريجياً — form بـ form
+- **الملفات:** 8 forms في `frontend/src/components/`
+- **ما تم:** تحويل forms الرئيسية من `useState + manual onChange` إلى `useForm + zodResolver + register` — يشمل: Categories (سابقاً), Departments, Employees, Tickets, Maintenance, PasswordVault, NetworkIPs, Subscriptions. كل form يستخدم Zod schema للتحقق + RHF register لإدارة الحقول.
 
 ---
 
@@ -797,8 +780,8 @@
 | 8. DevOps والنشر | 3 | 3 | 0 | 100% ✅ |
 | 9. إصلاحات الفحص | 11 | 11 | 0 | 100% ✅ |
 | 10. تحسينات إضافية | 2 | 2 | 0 | 100% ✅ |
-| 11. عناصر الفحص المتبقية | 7 | 0 | 7 | 0% 🔲 |
-| **الإجمالي** | **57** | **49** | **8** | **86%** |
+| 11. عناصر الفحص المتبقية | 7 | 5 | 2 | 71% ⏭️ (11.2, 11.5 مؤجلة) |
+| **الإجمالي** | **57** | **54** | **3** | **95%** |
 
 ---
 

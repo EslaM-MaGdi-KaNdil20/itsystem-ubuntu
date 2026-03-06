@@ -1,18 +1,16 @@
 import CategorySelect from './CategorySelect';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 import { useLang } from '../contexts/LanguageContext';
 import Pagination from './Pagination';
+import { useApiQuery } from '../hooks/useApi';
 
 function Products() {
   const navigate = useNavigate();
   const { t, lang } = useLang();
   const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
-  const [products, setProducts] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
@@ -22,44 +20,18 @@ function Products() {
   const [productToEdit, setProductToEdit] = useState(null);
   const [showMovementModal, setShowMovementModal] = useState(false);
   const [page, setPage] = useState(1);
-  const [paginationData, setPaginationData] = useState(null);
 
-  useEffect(() => {
-    fetchProducts();
-    fetchCategories();
-  }, [searchTerm, selectedCategory, page]);
+  const prodParams = new URLSearchParams({ page, pageSize: 20 });
+  if (searchTerm) prodParams.append('search', searchTerm);
+  if (selectedCategory) prodParams.append('category', selectedCategory);
+  const { data: prodData, isLoading: loading, refetch: fetchProducts } = useApiQuery(
+    ['products', page, searchTerm, selectedCategory], `/products?${prodParams}`
+  );
+  const products = prodData?.data || [];
+  const paginationData = prodData?.pagination || null;
 
-  const fetchProducts = async () => {
-    try {
-      const params = new URLSearchParams({ page, pageSize: 20 });
-      if (searchTerm) params.append('search', searchTerm);
-      if (selectedCategory) params.append('category', selectedCategory);
-      
-      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/products?${params}`, { credentials: 'include' });
-      const data = await response.json();
-      if (data.success) {
-        setProducts(data.data);
-        setPaginationData(data.pagination || null);
-      }
-    } catch (error) {
-      console.error('Error fetching products:', error);
-      toast.error(t('products.fetchError'));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchCategories = async () => {
-    try {
-      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/categories`);
-      const data = await response.json();
-      if (data.success) {
-        setCategories(data.data);
-      }
-    } catch (error) {
-      console.error('Error fetching categories:', error);
-    }
-  };
+  const { data: catData } = useApiQuery('categories', '/categories');
+  const categories = catData?.data || [];
 
   const confirmDelete = (product) => {
     setProductToDelete(product);

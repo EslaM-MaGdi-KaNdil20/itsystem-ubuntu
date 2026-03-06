@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
 import { useLang } from '../../contexts/LanguageContext';
+import { useApiQuery } from '../../hooks/useApi';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 const authHeaders = () => ({ 'Content-Type': 'application/json' });
@@ -859,9 +860,8 @@ function AccessLogModal({ show, onClose, server, t }) {
 
 const Servers = () => {
   const { t, lang } = useLang();
-  const [servers, setServers] = useState([]);
-  const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const { data: servers = [], isLoading: loading, refetch: fetchServers } = useApiQuery('servers', '/servers');
+  const { data: stats = null, refetch: fetchStats } = useApiQuery('serverStats', '/servers/stats');
   const [showModal, setShowModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [editingServer, setEditingServer] = useState(null);
@@ -872,7 +872,12 @@ const Servers = () => {
   const [backupServer, setBackupServer] = useState(null);
   const [accessLogServer, setAccessLogServer] = useState(null);
   const [healthServer, setHealthServer] = useState(null);
-  const [serverAlerts, setServerAlerts] = useState({}); // { server_id: [{...}] }
+  const { data: alertsRaw = [] } = useApiQuery('serverAlerts', '/servers/alerts/all');
+  const serverAlerts = (Array.isArray(alertsRaw) ? alertsRaw : []).reduce((map, a) => {
+    if (!map[a.server_id]) map[a.server_id] = [];
+    map[a.server_id].push(a);
+    return map;
+  }, {});
 
   const [formData, setFormData] = useState({
     name: '', hostname: '', public_ip: '', private_ip: '', ssh_port: '22',
@@ -883,40 +888,6 @@ const Servers = () => {
   const isSuperAdmin = () => {
     try { const u = JSON.parse(localStorage.getItem('user')); return u?.role === 'super_admin'; } catch { return false; }
   };
-
-  const fetchServers = async () => {
-    try {
-      const response = await fetch(`${API_URL}/servers`, { credentials: 'include', headers: authHeaders() });
-      const data = await response.json();
-      setServers(data);
-    } catch (error) {
-      toast.error(t('servers.loadError'));
-    } finally { setLoading(false); }
-  };
-
-  const fetchStats = async () => {
-    try {
-      const response = await fetch(`${API_URL}/servers/stats`, { credentials: 'include', headers: authHeaders() });
-      setStats(await response.json());
-    } catch (error) { console.error(error); }
-  };
-
-  const fetchAlerts = async () => {
-    try {
-      const res = await fetch(`${API_URL}/servers/alerts/all`, { credentials: 'include', headers: authHeaders() });
-      if (!res.ok) return;
-      const data = await res.json();
-      // Build map: server_id → array of alerts
-      const map = {};
-      data.forEach(a => {
-        if (!map[a.server_id]) map[a.server_id] = [];
-        map[a.server_id].push(a);
-      });
-      setServerAlerts(map);
-    } catch (e) { console.error('fetchAlerts:', e.message); }
-  };
-
-  useEffect(() => { fetchServers(); fetchStats(); fetchAlerts(); }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

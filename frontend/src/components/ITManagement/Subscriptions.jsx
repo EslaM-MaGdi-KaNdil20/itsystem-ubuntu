@@ -1,17 +1,24 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { useLang } from '../../contexts/LanguageContext';
+import { apiPost, apiPut } from '../../utils/api';
 import Pagination from '../Pagination';
+import { useApiQuery } from '../../hooks/useApi';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 
 const Subscriptions = () => {
   const { t, lang } = useLang();
   const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
-  const [subscriptions, setSubscriptions] = useState([]);
-  const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const { data: subscriptions = [], isLoading: loading, refetch: fetchSubscriptions } = useApiQuery(
+    ['subscriptions', filterStatus],
+    `/subscriptions${filterStatus ? `?status=${filterStatus}` : ''}`
+  );
+  const { data: stats = null, refetch: fetchStats } = useApiQuery('subscriptionStats', '/subscriptions/stats');
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingSubscription, setEditingSubscription] = useState(null);
@@ -22,80 +29,48 @@ const Subscriptions = () => {
   const [page, setPage] = useState(1);
   const [paginationData, setPaginationData] = useState(null);
 
-  const [formData, setFormData] = useState({
-    name: '',
-    provider: '',
-    subscription_type: '',
-    cost: '',
-    billing_cycle: 'monthly',
-    start_date: '',
-    end_date: '',
-    auto_renew: true,
-    login_url: '',
-    username: '',
-    password_encrypted: '',
-    notes: '',
-    status: 'active'
+  const subSchema = z.object({
+    name: z.string().min(1),
+    provider: z.string().optional().default(''),
+    subscription_type: z.string().optional().default(''),
+    cost: z.union([z.string(), z.number()]).optional().default(''),
+    billing_cycle: z.string().default('monthly'),
+    start_date: z.string().optional().default(''),
+    end_date: z.string().optional().default(''),
+    auto_renew: z.boolean().default(true),
+    login_url: z.string().optional().default(''),
+    username: z.string().optional().default(''),
+    password_encrypted: z.string().optional().default(''),
+    notes: z.string().optional().default(''),
+    status: z.string().default('active'),
   });
 
-  // Fetch subscriptions
-  const fetchSubscriptions = async () => {
-    try {
-      const params = new URLSearchParams();
-      if (filterStatus) params.append('status', filterStatus);
-      
-      const response = await fetch(`${API_URL}/subscriptions?${params.toString()}`, { credentials: 'include', headers: { 'Content-Type': 'application/json' } });
-      const data = await response.json();
-      setSubscriptions(data);
-    } catch (error) {
-      console.error('Error:', error);
-      toast.error(t('subscriptions.loadError'));
-    } finally {
-      setLoading(false);
-    }
+  const subDefaults = {
+    name: '', provider: '', subscription_type: '', cost: '',
+    billing_cycle: 'monthly', start_date: '', end_date: '',
+    auto_renew: true, login_url: '', username: '',
+    password_encrypted: '', notes: '', status: 'active'
   };
 
-  // Fetch stats
-  const fetchStats = async () => {
-    try {
-      const response = await fetch(`${API_URL}/subscriptions/stats`, { credentials: 'include', headers: { 'Content-Type': 'application/json' } });
-      const data = await response.json();
-      setStats(data);
-    } catch (error) {
-      console.error('Error:', error);
-    }
-  };
-
-  useEffect(() => {
-    fetchSubscriptions();
-    fetchStats();
-  }, [filterStatus]);
+  const { register, handleSubmit, reset } = useForm({
+    resolver: zodResolver(subSchema),
+    defaultValues: subDefaults,
+  });
 
   // Handle submit
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    
+  const onSubmit = async (formData) => {
     try {
-      const url = editingSubscription 
-        ? `${API_URL}/subscriptions/${editingSubscription.id}`
-        : `${API_URL}/subscriptions`;
-      
-      const method = editingSubscription ? 'PUT' : 'POST';
-      
-      const response = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
-      });
-
-      if (response.ok) {
-        toast.success(editingSubscription ? t('subscriptions.updateSuccess') : t('subscriptions.addSuccess'));
-        setShowAddModal(false);
-        setShowEditModal(false);
-        resetForm();
-        fetchSubscriptions();
-        fetchStats();
+      if (editingSubscription) {
+        await apiPut(`/subscriptions/${editingSubscription.id}`, formData);
+      } else {
+        await apiPost('/subscriptions', formData);
       }
+      toast.success(editingSubscription ? t('subscriptions.updateSuccess') : t('subscriptions.addSuccess'));
+      setShowAddModal(false);
+      setShowEditModal(false);
+      resetForm();
+      fetchSubscriptions();
+      fetchStats();
     } catch (error) {
       console.error('Error:', error);
       toast.error(t('subscriptions.error'));
@@ -130,27 +105,13 @@ const Subscriptions = () => {
   };
 
   const resetForm = () => {
-    setFormData({
-      name: '',
-      provider: '',
-      subscription_type: '',
-      cost: '',
-      billing_cycle: 'monthly',
-      start_date: '',
-      end_date: '',
-      auto_renew: true,
-      login_url: '',
-      username: '',
-      password_encrypted: '',
-      notes: '',
-      status: 'active'
-    });
+    reset(subDefaults);
     setEditingSubscription(null);
   };
 
   const openEditModal = (subscription) => {
     setEditingSubscription(subscription);
-    setFormData({
+    reset({
       name: subscription.name || '',
       provider: subscription.provider || '',
       subscription_type: subscription.subscription_type || '',
@@ -435,15 +396,13 @@ const Subscriptions = () => {
                 {editingSubscription ? t('subscriptions.editTitle') : t('subscriptions.addTitle')}
               </h2>
               
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">{t('subscriptions.nameLabel')}</label>
                     <input
                       type="text"
-                      required
-                      value={formData.name}
-                      onChange={(e) => setFormData({...formData, name: e.target.value})}
+                      {...register('name')}
                       className="w-full border rounded-lg px-3 py-2"
                     />
                   </div>
@@ -451,8 +410,7 @@ const Subscriptions = () => {
                     <label className="block text-sm font-medium text-gray-700 mb-1">{t('subscriptions.providerLabel')}</label>
                     <input
                       type="text"
-                      value={formData.provider}
-                      onChange={(e) => setFormData({...formData, provider: e.target.value})}
+                      {...register('provider')}
                       className="w-full border rounded-lg px-3 py-2"
                     />
                   </div>
@@ -460,8 +418,7 @@ const Subscriptions = () => {
                     <label className="block text-sm font-medium text-gray-700 mb-1">{t('subscriptions.typeLabel')}</label>
                     <input
                       type="text"
-                      value={formData.subscription_type}
-                      onChange={(e) => setFormData({...formData, subscription_type: e.target.value})}
+                      {...register('subscription_type')}
                       className="w-full border rounded-lg px-3 py-2"
                       placeholder={t('subscriptions.typePlaceholder')}
                     />
@@ -471,16 +428,14 @@ const Subscriptions = () => {
                     <input
                       type="number"
                       step="0.01"
-                      value={formData.cost}
-                      onChange={(e) => setFormData({...formData, cost: e.target.value})}
+                      {...register('cost')}
                       className="w-full border rounded-lg px-3 py-2"
                     />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">{t('subscriptions.billingCycle')}</label>
                     <select
-                      value={formData.billing_cycle}
-                      onChange={(e) => setFormData({...formData, billing_cycle: e.target.value})}
+                      {...register('billing_cycle')}
                       className="w-full border rounded-lg px-3 py-2"
                     >
                       <option value="monthly">{t('subscriptions.monthly')}</option>
@@ -492,8 +447,7 @@ const Subscriptions = () => {
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">{t('subscriptions.statusLabel')}</label>
                     <select
-                      value={formData.status}
-                      onChange={(e) => setFormData({...formData, status: e.target.value})}
+                      {...register('status')}
                       className="w-full border rounded-lg px-3 py-2"
                     >
                       <option value="active">{t('subscriptions.active')}</option>
@@ -505,8 +459,7 @@ const Subscriptions = () => {
                     <label className="block text-sm font-medium text-gray-700 mb-1">{t('subscriptions.startDate')}</label>
                     <input
                       type="date"
-                      value={formData.start_date}
-                      onChange={(e) => setFormData({...formData, start_date: e.target.value})}
+                      {...register('start_date')}
                       className="w-full border rounded-lg px-3 py-2"
                     />
                   </div>
@@ -514,8 +467,7 @@ const Subscriptions = () => {
                     <label className="block text-sm font-medium text-gray-700 mb-1">{t('subscriptions.endDate')}</label>
                     <input
                       type="date"
-                      value={formData.end_date}
-                      onChange={(e) => setFormData({...formData, end_date: e.target.value})}
+                      {...register('end_date')}
                       className="w-full border rounded-lg px-3 py-2"
                     />
                   </div>
@@ -525,8 +477,7 @@ const Subscriptions = () => {
                   <input
                     type="checkbox"
                     id="auto_renew"
-                    checked={formData.auto_renew}
-                    onChange={(e) => setFormData({...formData, auto_renew: e.target.checked})}
+                    {...register('auto_renew')}
                     className="rounded"
                   />
                   <label htmlFor="auto_renew" className="text-sm text-gray-700">{t('subscriptions.autoRenew')}</label>
@@ -539,8 +490,7 @@ const Subscriptions = () => {
                       <label className="block text-sm font-medium text-gray-700 mb-1">{t('subscriptions.loginUrlLabel')}</label>
                       <input
                         type="url"
-                        value={formData.login_url}
-                        onChange={(e) => setFormData({...formData, login_url: e.target.value})}
+                        {...register('login_url')}
                         className="w-full border rounded-lg px-3 py-2"
                       />
                     </div>
@@ -548,8 +498,7 @@ const Subscriptions = () => {
                       <label className="block text-sm font-medium text-gray-700 mb-1">{t('subscriptions.usernameFormLabel')}</label>
                       <input
                         type="text"
-                        value={formData.username}
-                        onChange={(e) => setFormData({...formData, username: e.target.value})}
+                        {...register('username')}
                         className="w-full border rounded-lg px-3 py-2"
                       />
                     </div>
@@ -557,8 +506,7 @@ const Subscriptions = () => {
                       <label className="block text-sm font-medium text-gray-700 mb-1">{t('subscriptions.passwordFormLabel')}</label>
                       <input
                         type="password"
-                        value={formData.password_encrypted}
-                        onChange={(e) => setFormData({...formData, password_encrypted: e.target.value})}
+                        {...register('password_encrypted')}
                         className="w-full border rounded-lg px-3 py-2"
                       />
                     </div>
@@ -568,8 +516,7 @@ const Subscriptions = () => {
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t('subscriptions.notesLabel')}</label>
                   <textarea
-                    value={formData.notes}
-                    onChange={(e) => setFormData({...formData, notes: e.target.value})}
+                    {...register('notes')}
                     className="w-full border rounded-lg px-3 py-2"
                     rows="3"
                   ></textarea>

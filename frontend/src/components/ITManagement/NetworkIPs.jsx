@@ -1,57 +1,57 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { useLang } from '../../contexts/LanguageContext';
+import { apiPost, apiPut } from '../../utils/api';
+import { useApiQuery } from '../../hooks/useApi';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 
 const NetworkIPs = () => {
   const { t, lang } = useLang();
-  const [ips, setIPs] = useState([]);
-  const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const { data: ips = [], isLoading: loading, refetch: fetchIPs } = useApiQuery(
+    ['networkIPs', filterStatus],
+    `/network-ips${filterStatus ? `?status=${filterStatus}` : ''}`
+  );
+  const { data: stats = null, refetch: fetchStats } = useApiQuery('networkIPStats', '/network-ips/stats');
   const [showModal, setShowModal] = useState(false);
   const [editingIP, setEditingIP] = useState(null);
   const [filterStatus, setFilterStatus] = useState('');
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState(null);
 
-  const [formData, setFormData] = useState({
-    ip_address: '', subnet_mask: '255.255.255.0', gateway: '', vlan: '', mac_address: '',
-    device_type: '', assigned_to: '', location: '', status: 'available', notes: ''
+  const ipSchema = z.object({
+    ip_address: z.string().min(1),
+    subnet_mask: z.string().optional().default('255.255.255.0'),
+    gateway: z.string().optional().default(''),
+    vlan: z.string().optional().default(''),
+    mac_address: z.string().optional().default(''),
+    device_type: z.string().optional().default(''),
+    assigned_to: z.string().optional().default(''),
+    location: z.string().optional().default(''),
+    status: z.string().default('available'),
+    notes: z.string().optional().default(''),
   });
 
-  const fetchIPs = async () => {
-    try {
-      const params = filterStatus ? `?status=${filterStatus}` : '';
-      const response = await fetch(`${API_URL}/network-ips${params}`, { credentials: 'include', headers: { 'Content-Type': 'application/json' } });
-      setIPs(await response.json());
-    } catch (error) { toast.error(t('networkIPs.loadError')); }
-    finally { setLoading(false); }
-  };
+  const ipDefaults = { ip_address: '', subnet_mask: '255.255.255.0', gateway: '', vlan: '', mac_address: '', device_type: '', assigned_to: '', location: '', status: 'available', notes: '' };
 
-  const fetchStats = async () => {
-    try {
-      const response = await fetch(`${API_URL}/network-ips/stats`, { credentials: 'include', headers: { 'Content-Type': 'application/json' } });
-      setStats(await response.json());
-    } catch (error) { console.error(error); }
-  };
+  const { register, handleSubmit, reset } = useForm({
+    resolver: zodResolver(ipSchema),
+    defaultValues: ipDefaults,
+  });
 
-  useEffect(() => { fetchIPs(); fetchStats(); }, [filterStatus]);
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const onSubmit = async (formData) => {
     try {
-      const url = editingIP ? `${API_URL}/network-ips/${editingIP.id}` : `${API_URL}/network-ips`;
-      const response = await fetch(url, {
-        method: editingIP ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
-      });
-      if (response.ok) {
-        toast.success(editingIP ? t('networkIPs.updated') : t('networkIPs.added'));
-        setShowModal(false); resetForm(); fetchIPs(); fetchStats();
+      if (editingIP) {
+        await apiPut(`/network-ips/${editingIP.id}`, formData);
+      } else {
+        await apiPost('/network-ips', formData);
       }
+      toast.success(editingIP ? t('networkIPs.updated') : t('networkIPs.added'));
+      setShowModal(false); resetForm(); fetchIPs(); fetchStats();
     } catch (error) { toast.error(t('networkIPs.error')); }
   };
 
@@ -69,11 +69,11 @@ const NetworkIPs = () => {
   };
 
   const resetForm = () => {
-    setFormData({ ip_address: '', subnet_mask: '255.255.255.0', gateway: '', vlan: '', mac_address: '', device_type: '', assigned_to: '', location: '', status: 'available', notes: '' });
+    reset(ipDefaults);
     setEditingIP(null);
   };
 
-  const openEdit = (ip) => { setEditingIP(ip); setFormData({ ...ip }); setShowModal(true); };
+  const openEdit = (ip) => { setEditingIP(ip); reset({ ip_address: ip.ip_address || '', subnet_mask: ip.subnet_mask || '255.255.255.0', gateway: ip.gateway || '', vlan: ip.vlan || '', mac_address: ip.mac_address || '', device_type: ip.device_type || '', assigned_to: ip.assigned_to || '', location: ip.location || '', status: ip.status || 'available', notes: ip.notes || '' }); setShowModal(true); };
 
   const statusColors = { available: 'bg-green-100 text-green-700', assigned: 'bg-blue-100 text-blue-700', reserved: 'bg-yellow-100 text-yellow-700', blocked: 'bg-red-100 text-red-700' };
   const statusLabels = { available: t('networkIPs.available'), assigned: t('networkIPs.assigned'), reserved: t('networkIPs.reserved'), blocked: t('networkIPs.blocked') };
@@ -155,19 +155,19 @@ const NetworkIPs = () => {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
             <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} onClick={(e) => e.stopPropagation()} className="bg-white rounded-lg p-6 max-w-lg w-full">
               <h2 className="text-2xl font-bold mb-6">{editingIP ? t('networkIPs.editIP') : t('networkIPs.addIPTitle')}</h2>
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
-                  <div><label className="block text-sm font-medium mb-1">IP Address *</label><input type="text" required value={formData.ip_address} onChange={(e) => setFormData({...formData, ip_address: e.target.value})} className="w-full px-3 py-2 border rounded-lg" placeholder="192.168.1.1" /></div>
-                  <div><label className="block text-sm font-medium mb-1">Subnet Mask</label><input type="text" value={formData.subnet_mask} onChange={(e) => setFormData({...formData, subnet_mask: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                  <div><label className="block text-sm font-medium mb-1">Gateway</label><input type="text" value={formData.gateway} onChange={(e) => setFormData({...formData, gateway: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                  <div><label className="block text-sm font-medium mb-1">VLAN</label><input type="text" value={formData.vlan} onChange={(e) => setFormData({...formData, vlan: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                  <div><label className="block text-sm font-medium mb-1">MAC Address</label><input type="text" value={formData.mac_address} onChange={(e) => setFormData({...formData, mac_address: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                  <div><label className="block text-sm font-medium mb-1">{t('networkIPs.deviceType')}</label><input type="text" value={formData.device_type} onChange={(e) => setFormData({...formData, device_type: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                  <div><label className="block text-sm font-medium mb-1">{t('networkIPs.assignedTo')}</label><input type="text" value={formData.assigned_to} onChange={(e) => setFormData({...formData, assigned_to: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                  <div><label className="block text-sm font-medium mb-1">{t('networkIPs.location')}</label><input type="text" value={formData.location} onChange={(e) => setFormData({...formData, location: e.target.value})} className="w-full px-3 py-2 border rounded-lg" /></div>
-                  <div className="col-span-2"><label className="block text-sm font-medium mb-1">{t('networkIPs.status')}</label><select value={formData.status} onChange={(e) => setFormData({...formData, status: e.target.value})} className="w-full px-3 py-2 border rounded-lg"><option value="available">{t('networkIPs.available')}</option><option value="assigned">{t('networkIPs.assigned')}</option><option value="reserved">{t('networkIPs.reserved')}</option><option value="blocked">{t('networkIPs.blocked')}</option></select></div>
+                  <div><label className="block text-sm font-medium mb-1">IP Address *</label><input type="text" {...register('ip_address')} className="w-full px-3 py-2 border rounded-lg" placeholder="192.168.1.1" /></div>
+                  <div><label className="block text-sm font-medium mb-1">Subnet Mask</label><input type="text" {...register('subnet_mask')} className="w-full px-3 py-2 border rounded-lg" /></div>
+                  <div><label className="block text-sm font-medium mb-1">Gateway</label><input type="text" {...register('gateway')} className="w-full px-3 py-2 border rounded-lg" /></div>
+                  <div><label className="block text-sm font-medium mb-1">VLAN</label><input type="text" {...register('vlan')} className="w-full px-3 py-2 border rounded-lg" /></div>
+                  <div><label className="block text-sm font-medium mb-1">MAC Address</label><input type="text" {...register('mac_address')} className="w-full px-3 py-2 border rounded-lg" /></div>
+                  <div><label className="block text-sm font-medium mb-1">{t('networkIPs.deviceType')}</label><input type="text" {...register('device_type')} className="w-full px-3 py-2 border rounded-lg" /></div>
+                  <div><label className="block text-sm font-medium mb-1">{t('networkIPs.assignedTo')}</label><input type="text" {...register('assigned_to')} className="w-full px-3 py-2 border rounded-lg" /></div>
+                  <div><label className="block text-sm font-medium mb-1">{t('networkIPs.location')}</label><input type="text" {...register('location')} className="w-full px-3 py-2 border rounded-lg" /></div>
+                  <div className="col-span-2"><label className="block text-sm font-medium mb-1">{t('networkIPs.status')}</label><select {...register('status')} className="w-full px-3 py-2 border rounded-lg"><option value="available">{t('networkIPs.available')}</option><option value="assigned">{t('networkIPs.assigned')}</option><option value="reserved">{t('networkIPs.reserved')}</option><option value="blocked">{t('networkIPs.blocked')}</option></select></div>
                 </div>
-                <div><label className="block text-sm font-medium mb-1">{t('networkIPs.notes')}</label><textarea value={formData.notes} onChange={(e) => setFormData({...formData, notes: e.target.value})} className="w-full px-3 py-2 border rounded-lg" rows="2" /></div>
+                <div><label className="block text-sm font-medium mb-1">{t('networkIPs.notes')}</label><textarea {...register('notes')} className="w-full px-3 py-2 border rounded-lg" rows="2" /></div>
                 <div className="flex justify-end gap-4 mt-6">
                   <button type="button" onClick={() => { setShowModal(false); resetForm(); }} className="px-6 py-2 border rounded-lg">{t('networkIPs.cancel')}</button>
                   <button type="submit" className="px-6 py-2 bg-blue-600 text-white rounded-lg">{editingIP ? t('networkIPs.update') : t('networkIPs.add')}</button>

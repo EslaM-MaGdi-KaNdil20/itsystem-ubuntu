@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const pool = require('../config/database');
 
 const authenticateToken = (req, res, next) => {
   // Read token from httpOnly cookie first, then Authorization header as fallback
@@ -46,9 +47,21 @@ const requireAuth = (req, res, next) => {
  * Middleware factory — checks that req.user has the given permission key.
  * super_admin always passes. Users with empty permissions object pass (backward compat).
  */
-const requirePermission = (key) => (req, res, next) => {
+const requirePermission = (key) => async (req, res, next) => {
   if (!req.user) return res.status(401).json({ error: 'Authentication required', code: 'NO_TOKEN' });
   if (req.user.role === 'super_admin') return next();
+
+  // Load permissions from DB (cached per-request for efficiency)
+  if (!req.user._permissionsLoaded) {
+    try {
+      const result = await pool.query('SELECT permissions FROM users WHERE id = $1', [req.user.id]);
+      req.user.permissions = result.rows[0]?.permissions || {};
+      req.user._permissionsLoaded = true;
+    } catch (err) {
+      return res.status(500).json({ error: 'Failed to load permissions' });
+    }
+  }
+
   const perms = req.user.permissions;
   // Backward compat: if no permissions defined yet, grant access
   if (!perms || Object.keys(perms).length === 0) return next();

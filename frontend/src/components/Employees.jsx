@@ -1,22 +1,22 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import ImportEmployeesModal from './ImportEmployeesModal';
 import OffboardingModal from './OffboardingModal';
-import { apiGet, apiPost, apiPut, apiDelete } from '../utils/api';
-import { validate } from '../utils/validate';
+import { apiPost, apiPut, apiDelete } from '../utils/api';
 import { useLang } from '../contexts/LanguageContext';
 import { TableSkeleton } from './Skeleton';
 import { useDebounce } from '../hooks/useDebounce';
 import Pagination from './Pagination';
+import { useApiQuery } from '../hooks/useApi';
 
 export default function Employees() {
   const navigate = useNavigate();
   const { t, lang } = useLang();
-  const [employees, setEmployees] = useState([]);
-  const [departments, setDepartments] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -27,64 +27,35 @@ export default function Employees() {
   const [searchTerm, setSearchTerm] = useState('');
   const debouncedSearch = useDebounce(searchTerm, 300);
   const [page, setPage] = useState(1);
-  const [paginationData, setPaginationData] = useState(null);
-  const [formData, setFormData] = useState({
-    employee_code: '',
-    full_name: '',
-    department_id: '',
-    job_title: '',
-    email: '',
-    phone: '',
-    extension: '',
-    hire_date: '',
-    notes: ''
+
+  const empParams = new URLSearchParams({ page, pageSize: 30 });
+  if (filterDept) empParams.set('department_id', filterDept);
+  const { data: empData, isLoading: loading, refetch: fetchEmployees } = useApiQuery(
+    ['employees', page, filterDept], `/employees?${empParams}`
+  );
+  const employees = empData?.data || empData || [];
+  const paginationData = empData?.pagination || null;
+
+  const { data: departments = [] } = useApiQuery('departments', '/departments');
+
+  const empSchema = z.object({
+    employee_code: z.string().optional().default(''),
+    full_name: z.string().min(1, t('employees.name_required') || 'الاسم مطلوب'),
+    department_id: z.union([z.string(), z.number()]).optional().default(''),
+    job_title: z.string().optional().default(''),
+    email: z.string().email(t('employees.invalid_email') || 'بريد إلكتروني غير صالح').or(z.literal('')).optional().default(''),
+    phone: z.string().optional().default(''),
+    extension: z.string().optional().default(''),
+    hire_date: z.string().optional().default(''),
+    notes: z.string().optional().default(''),
   });
-  const [formErrors, setFormErrors] = useState({});
 
-  useEffect(() => {
-    fetchEmployees();
-    fetchDepartments();
-  }, [filterDept, page]);
+  const { register, handleSubmit, reset, formState: { errors } } = useForm({
+    resolver: zodResolver(empSchema),
+    defaultValues: { employee_code: '', full_name: '', department_id: '', job_title: '', email: '', phone: '', extension: '', hire_date: '', notes: '' },
+  });
 
-  const fetchEmployees = async () => {
-    try {
-      const params = new URLSearchParams({ page, pageSize: 30 });
-      if (filterDept) params.set('department_id', filterDept);
-      const data = await apiGet(`/employees?${params}`);
-      if (data.pagination) {
-        setEmployees(data.data);
-        setPaginationData(data.pagination);
-      } else {
-        setEmployees(data);
-        setPaginationData(null);
-      }
-    } catch (error) {
-      console.error('Error:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchDepartments = async () => {
-    try {
-      const data = await apiGet('/departments');
-      setDepartments(data);
-    } catch (error) {
-      console.error('Error:', error);
-    }
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const errors = validate(formData, {
-      full_name: { required: true, requiredMessage: t('employees.name_required') || 'الاسم مطلوب' },
-      email: { email: true, emailMessage: t('employees.invalid_email') || 'بريد إلكتروني غير صالح' },
-    });
-    if (Object.keys(errors).length > 0) {
-      setFormErrors(errors);
-      return;
-    }
-    setFormErrors({});
+  const onSubmit = async (formData) => {
     try {
       if (editingEmp) {
         await apiPut(`/employees/${editingEmp.id}`, formData);
@@ -168,7 +139,7 @@ export default function Employees() {
   const openModal = (emp = null) => {
     if (emp) {
       setEditingEmp(emp);
-      setFormData({
+      reset({
         employee_code: emp.employee_code || '',
         full_name: emp.full_name || '',
         department_id: emp.department_id || '',
@@ -181,17 +152,7 @@ export default function Employees() {
       });
     } else {
       setEditingEmp(null);
-      setFormData({
-        employee_code: '',
-        full_name: '',
-        department_id: '',
-        job_title: '',
-        email: '',
-        phone: '',
-        extension: '',
-        hire_date: '',
-        notes: ''
-      });
+      reset({ employee_code: '', full_name: '', department_id: '', job_title: '', email: '', phone: '', extension: '', hire_date: '', notes: '' });
     }
     setShowModal(true);
   };
@@ -199,7 +160,7 @@ export default function Employees() {
   const closeModal = () => {
     setShowModal(false);
     setEditingEmp(null);
-    setFormErrors({});
+    reset();
   };
 
   const filteredEmployees = employees.filter(emp => 
@@ -432,14 +393,13 @@ export default function Employees() {
                 </h2>
               </div>
 
-              <form onSubmit={handleSubmit} className="p-6 space-y-4">
+              <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">{t('employees.employee_code')}</label>
                     <input
                       type="text"
-                      value={formData.employee_code}
-                      onChange={(e) => setFormData({ ...formData, employee_code: e.target.value })}
+                      {...register('employee_code')}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     />
                   </div>
@@ -447,12 +407,10 @@ export default function Employees() {
                     <label className="block text-sm font-medium text-gray-700 mb-1">{t('employees.full_name')} *</label>
                     <input
                       type="text"
-                      value={formData.full_name}
-                      onChange={(e) => { setFormData({ ...formData, full_name: e.target.value }); setFormErrors(prev => ({ ...prev, full_name: undefined })); }}
-                      className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${formErrors.full_name ? 'border-red-400' : 'border-gray-300'}`}
-                      required
+                      {...register('full_name')}
+                      className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${errors.full_name ? 'border-red-400' : 'border-gray-300'}`}
                     />
-                    {formErrors.full_name && <p className="text-red-500 text-xs mt-1">{formErrors.full_name}</p>}
+                    {errors.full_name && <p className="text-red-500 text-xs mt-1">{errors.full_name.message}</p>}
                   </div>
                 </div>
 
@@ -460,8 +418,7 @@ export default function Employees() {
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">{t('employees.department')}</label>
                     <select
-                      value={formData.department_id}
-                      onChange={(e) => setFormData({ ...formData, department_id: e.target.value })}
+                      {...register('department_id')}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     >
                       <option value="">{t('employees.select_department')}</option>
@@ -474,8 +431,7 @@ export default function Employees() {
                     <label className="block text-sm font-medium text-gray-700 mb-1">{t('employees.position')}</label>
                     <input
                       type="text"
-                      value={formData.job_title}
-                      onChange={(e) => setFormData({ ...formData, job_title: e.target.value })}
+                      {...register('job_title')}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     />
                   </div>
@@ -485,12 +441,11 @@ export default function Employees() {
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t('employees.email')}</label>
                   <input
                     type="email"
-                    value={formData.email}
-                    onChange={(e) => { setFormData({ ...formData, email: e.target.value }); setFormErrors(prev => ({ ...prev, email: undefined })); }}
-                    className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${formErrors.email ? 'border-red-400' : 'border-gray-300'}`}
+                    {...register('email')}
+                    className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${errors.email ? 'border-red-400' : 'border-gray-300'}`}
                     dir="ltr"
                   />
-                  {formErrors.email && <p className="text-red-500 text-xs mt-1">{formErrors.email}</p>}
+                  {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email.message}</p>}
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
@@ -498,8 +453,7 @@ export default function Employees() {
                     <label className="block text-sm font-medium text-gray-700 mb-1">{t('employees.phone')}</label>
                     <input
                       type="text"
-                      value={formData.phone}
-                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                      {...register('phone')}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                       dir="ltr"
                     />
@@ -508,8 +462,7 @@ export default function Employees() {
                     <label className="block text-sm font-medium text-gray-700 mb-1">{t('employees.extension')}</label>
                     <input
                       type="text"
-                      value={formData.extension}
-                      onChange={(e) => setFormData({ ...formData, extension: e.target.value })}
+                      {...register('extension')}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                       dir="ltr"
                     />
@@ -520,8 +473,7 @@ export default function Employees() {
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t('employees.hire_date')}</label>
                   <input
                     type="date"
-                    value={formData.hire_date}
-                    onChange={(e) => setFormData({ ...formData, hire_date: e.target.value })}
+                    {...register('hire_date')}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   />
                 </div>
@@ -529,8 +481,7 @@ export default function Employees() {
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t('employees.notes')}</label>
                   <textarea
-                    value={formData.notes}
-                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                    {...register('notes')}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     rows="3"
                   />

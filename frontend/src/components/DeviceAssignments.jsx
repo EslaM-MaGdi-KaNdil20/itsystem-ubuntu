@@ -1,25 +1,35 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
 import { useLang } from '../contexts/LanguageContext';
 import { validate } from '../utils/validate';
 import DeviceDetailsModal from './DeviceDetailsModal';
+import { useApiQuery } from '../hooks/useApi';
+import { useQueryClient } from '@tanstack/react-query';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 
 export default function DeviceAssignments() {
   const { t, lang } = useLang();
   const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
-  const [devices, setDevices] = useState([]);
-  const [employees, setEmployees] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const fetchData = () => queryClient.invalidateQueries({ queryKey: ['assignedDevices'] }) && queryClient.invalidateQueries({ queryKey: ['availableDevices'] });
+  const { data: assignedDevices = [] } = useApiQuery('assignedDevices', '/devices?status=assigned');
+  const { data: availableDevices = [] } = useApiQuery('availableDevices', '/devices?status=available');
+  const devices = [...(Array.isArray(assignedDevices) ? assignedDevices : []), ...(Array.isArray(availableDevices) ? availableDevices : [])];
+  const { data: employeesRaw = [] } = useApiQuery('assignEmployees', '/employees');
+  const employees = Array.isArray(employeesRaw) ? employeesRaw : [];
+  const { data: accessoriesRaw = [] } = useApiQuery('assignAccessories', '/accessories');
+  const accessories = Array.isArray(accessoriesRaw) ? accessoriesRaw : [];
+  const { data: licensesRaw = [] } = useApiQuery('assignLicenses', '/licenses');
+  const availableLicenses = Array.isArray(licensesRaw) ? licensesRaw.filter(l => Number(l.available_count) > 0) : [];
+  const loading = false;
+
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [showReturnModal, setShowReturnModal] = useState(false);
   const [selectedDevice, setSelectedDevice] = useState(null);
   const [selectedAssignment, setSelectedAssignment] = useState(null);
-  const [accessories, setAccessories] = useState([]);
   const [selectedAccessories, setSelectedAccessories] = useState([]);
-  const [availableLicenses, setAvailableLicenses] = useState([]);
   const [selectedLicenses, setSelectedLicenses] = useState([]);
   
   const [assignForm, setAssignForm] = useState({
@@ -33,41 +43,6 @@ export default function DeviceAssignments() {
     notes: ''
   });
   const [formErrors, setFormErrors] = useState({});
-
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  const fetchData = async () => {
-    try {
-      const authHeaders = { 'Content-Type': 'application/json' };
-
-      const [devicesRes, employeesRes, accessoriesRes, licensesRes] = await Promise.all([
-        fetch(`${API_URL}/devices?status=assigned`, { credentials: 'include', headers: authHeaders }),
-        fetch(`${API_URL}/employees`, { credentials: 'include', headers: authHeaders }),
-        fetch(`${API_URL}/accessories`, { credentials: 'include', headers: authHeaders }),
-        fetch(`${API_URL}/licenses`, { credentials: 'include', headers: authHeaders })
-      ]);
-      
-      const devicesData = await devicesRes.json();
-      const employeesData = await employeesRes.json();
-      const accessoriesData = await accessoriesRes.json();
-      const licensesData = licensesRes.ok ? await licensesRes.json() : [];
-      
-      // Fetch available devices separately
-      const availableRes = await fetch(`${API_URL}/devices?status=available`, { credentials: 'include', headers: authHeaders });
-      const availableData = await availableRes.json();
-      
-      setDevices([...(Array.isArray(devicesData) ? devicesData : []), ...(Array.isArray(availableData) ? availableData : [])]);
-      setEmployees(Array.isArray(employeesData) ? employeesData : []);
-      setAccessories(Array.isArray(accessoriesData) ? accessoriesData : []);
-      setAvailableLicenses(Array.isArray(licensesData) ? licensesData.filter(l => Number(l.available_count) > 0) : []);
-    } catch (error) {
-      console.error('Error:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleAssign = async (e) => {
     e.preventDefault();
@@ -604,8 +579,8 @@ export default function DeviceAssignments() {
     printWindow.document.close();
   };
 
-  const assignedDevices = devices.filter(d => d.status === 'assigned');
-  const availableDevices = devices.filter(d => d.status === 'available');
+  const filteredAssigned = devices.filter(d => d.status === 'assigned');
+  const filteredAvailable = devices.filter(d => d.status === 'available');
 
   if (loading) {
     return (
@@ -658,11 +633,11 @@ export default function DeviceAssignments() {
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
-          <p className="text-3xl font-bold text-blue-600">{assignedDevices.length}</p>
+          <p className="text-3xl font-bold text-blue-600">{filteredAssigned.length}</p>
           <p className="text-sm text-gray-500">{t('assignments.devices_assigned')}</p>
         </div>
         <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
-          <p className="text-3xl font-bold text-green-600">{availableDevices.length}</p>
+          <p className="text-3xl font-bold text-green-600">{filteredAvailable.length}</p>
           <p className="text-sm text-gray-500">{t('assignments.devices_available')}</p>
         </div>
         <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
@@ -692,7 +667,7 @@ export default function DeviceAssignments() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {assignedDevices.map((device) => (
+              {filteredAssigned.map((device) => (
                 <tr key={device.id} className="hover:bg-gray-50">
                   <td className="px-4 py-3">
                     <div>
@@ -726,7 +701,7 @@ export default function DeviceAssignments() {
             </tbody>
           </table>
 
-          {assignedDevices.length === 0 && (
+          {filteredAssigned.length === 0 && (
             <div className="text-center py-12">
               <svg className="w-16 h-16 mx-auto text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
@@ -795,7 +770,7 @@ export default function DeviceAssignments() {
                           required
                         >
                           <option value="">{t('assignments.select_device')}</option>
-                          {availableDevices.map(device => (
+                          {filteredAvailable.map(device => (
                             <option key={device.id} value={device.id}>
                               {lang === 'ar' ? device.device_type_ar : (device.device_type || device.device_type_ar)} | {device.brand} {device.model} ({device.asset_tag || 'No Tag'})
                             </option>

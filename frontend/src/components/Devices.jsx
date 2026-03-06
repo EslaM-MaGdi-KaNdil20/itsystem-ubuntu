@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
 import { QRCodeSVG } from 'qrcode.react';
-import { apiGet, apiPost, apiPut, apiDelete } from '../utils/api';
+import { apiPost, apiPut, apiDelete, API_URL } from '../utils/api';
 import ImportDevicesModal from './ImportDevicesModal';
 import DeviceTypeSelect from './DeviceTypeSelect';
 import DeviceTimelineModal from './DeviceTimelineModal';
@@ -10,8 +10,7 @@ import { useLang } from '../contexts/LanguageContext';
 import { validate } from '../utils/validate';
 import { TableSkeleton, StatsSkeleton } from './Skeleton';
 import { useDebounce } from '../hooks/useDebounce';
-
-const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
+import { useApiQuery } from '../hooks/useApi';
 
 // Device type icons
 const deviceIcons = {
@@ -102,10 +101,14 @@ const getWarrantyBadge = (warranty_end, t) => {
 export default function Devices() {
   const { t, lang } = useLang();
   const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
-  const [devices, setDevices] = useState([]);
-  const [deviceTypes, setDeviceTypes] = useState([]);
-  const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
+
+  const devicesUrl = `/devices?${filterType ? `device_type_id=${filterType}&` : ''}${filterStatus ? `status=${filterStatus}` : ''}`;
+  const { data: devices = [], isLoading: loading, refetch: fetchDevices } = useApiQuery(
+    ['devices', filterType, filterStatus], devicesUrl
+  );
+  const { data: deviceTypes = [] } = useApiQuery('deviceTypes', '/devices/types');
+  const { data: stats = null, refetch: fetchStats } = useApiQuery('deviceStats', '/devices/stats');
+
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deviceToDelete, setDeviceToDelete] = useState(null);
   const [showModal, setShowModal] = useState(false);
@@ -159,48 +162,6 @@ export default function Devices() {
     location: '',
     notes: ''
   });
-
-  useEffect(() => {
-    fetchDeviceTypes();
-    fetchStats();
-  }, []);
-
-  useEffect(() => {
-    fetchDevices();
-  }, [filterType, filterStatus]);
-
-  const fetchDeviceTypes = async () => {
-    try {
-      const data = await apiGet('/devices/types');
-      setDeviceTypes(data);
-    } catch (error) {
-      console.error('Error:', error);
-    }
-  };
-
-  const fetchDevices = async () => {
-    try {
-      let url = `/devices?`;
-      if (filterType) url += `device_type_id=${filterType}&`;
-      if (filterStatus) url += `status=${filterStatus}`;
-      
-      const data = await apiGet(url);
-      setDevices(data);
-    } catch (error) {
-      console.error('Error:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchStats = async () => {
-    try {
-      const data = await apiGet('/devices/stats');
-      setStats(data);
-    } catch (error) {
-      console.error('Error:', error);
-    }
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();

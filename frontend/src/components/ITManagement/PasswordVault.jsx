@@ -1,16 +1,23 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { useLang } from '../../contexts/LanguageContext';
+import { apiPost, apiPut } from '../../utils/api';
+import { useApiQuery } from '../../hooks/useApi';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 
 const PasswordVault = () => {
   const { t, lang } = useLang();
   const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
-  const [passwords, setPasswords] = useState([]);
-  const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const { data: passwords = [], isLoading: loading, refetch: fetchPasswords } = useApiQuery(
+    ['passwords', filterCategory],
+    `/password-vault${filterCategory ? `?category=${filterCategory}` : ''}`
+  );
+  const { data: stats = null, refetch: fetchStats } = useApiQuery('passwordStats', '/password-vault/stats');
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingPassword, setEditingPassword] = useState(null);
@@ -33,61 +40,37 @@ const PasswordVault = () => {
 
   const categories = ['social', 'email', 'banking', 'hosting', 'software', 'vpn', 'other'];
 
-  const fetchPasswords = async () => {
+  const pwSchema = z.object({
+    title: z.string().min(1),
+    username: z.string().min(1),
+    password: z.string().optional().default(''),
+    url: z.string().optional().default(''),
+    category: z.string().optional().default(''),
+    service_type: z.string().optional().default(''),
+    notes: z.string().optional().default(''),
+    tags: z.string().optional().default(''),
+  });
+
+  const pwDefaults = { title: '', username: '', password: '', url: '', category: '', service_type: '', notes: '', tags: '' };
+
+  const { register, handleSubmit, reset, formState: { errors: formErrors } } = useForm({
+    resolver: zodResolver(pwSchema),
+    defaultValues: pwDefaults,
+  });
+
+  const onSubmit = async (data) => {
     try {
-      const params = new URLSearchParams();
-      if (filterCategory) params.append('category', filterCategory);
-      
-      const response = await fetch(`${API_URL}/password-vault?${params.toString()}`, { credentials: 'include', headers: { 'Content-Type': 'application/json' } });
-      const data = await response.json();
-      setPasswords(data);
-    } catch (error) {
-      console.error('Error:', error);
-      toast.error(t('passwordVault.loadError'));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchStats = async () => {
-    try {
-      const response = await fetch(`${API_URL}/password-vault/stats`, { credentials: 'include', headers: { 'Content-Type': 'application/json' } });
-      const data = await response.json();
-      setStats(data);
-    } catch (error) {
-      console.error('Error:', error);
-    }
-  };
-
-  useEffect(() => {
-    fetchPasswords();
-    fetchStats();
-  }, [filterCategory]);
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    
-    try {
-      const url = editingPassword 
-        ? `${API_URL}/password-vault/${editingPassword.id}`
-        : `${API_URL}/password-vault`;
-      
-      const method = editingPassword ? 'PUT' : 'POST';
-      
-      const response = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
-      });
-
-      if (response.ok) {
-        toast.success(editingPassword ? t('passwordVault.passwordUpdated') : t('passwordVault.passwordAdded'));
-        setShowAddModal(false);
-        setShowEditModal(false);
-        resetForm();
-        fetchPasswords();
-        fetchStats();
+      if (editingPassword) {
+        await apiPut(`/password-vault/${editingPassword.id}`, data);
+      } else {
+        await apiPost('/password-vault', data);
       }
+      toast.success(editingPassword ? t('passwordVault.passwordUpdated') : t('passwordVault.passwordAdded'));
+      setShowAddModal(false);
+      setShowEditModal(false);
+      resetForm();
+      fetchPasswords();
+      fetchStats();
     } catch (error) {
       console.error('Error:', error);
       toast.error(t('passwordVault.error'));
@@ -144,13 +127,13 @@ const PasswordVault = () => {
   };
 
   const resetForm = () => {
-    setFormData({ title: '', username: '', password: '', url: '', category: '', service_type: '', notes: '', tags: '' });
+    reset(pwDefaults);
     setEditingPassword(null);
   };
 
   const openEditModal = (item) => {
     setEditingPassword(item);
-    setFormData({
+    reset({
       title: item.title || '',
       username: item.username || '',
       password: '',
@@ -267,33 +250,33 @@ const PasswordVault = () => {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
             <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} exit={{ scale: 0.9 }} onClick={(e) => e.stopPropagation()} className="bg-white rounded-lg p-6 max-w-md w-full">
               <h2 className="text-2xl font-bold mb-6">{editingPassword ? t('passwordVault.editTitle') : t('passwordVault.addTitle')}</h2>
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium mb-1">{t('passwordVault.titleLabel')}</label>
-                  <input type="text" required value={formData.title} onChange={(e) => setFormData({...formData, title: e.target.value})} className="w-full px-4 py-2 border rounded-lg" />
+                  <input type="text" {...register('title')} className="w-full px-4 py-2 border rounded-lg" />
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-1">{t('passwordVault.usernameLabel')}</label>
-                  <input type="text" required value={formData.username} onChange={(e) => setFormData({...formData, username: e.target.value})} className="w-full px-4 py-2 border rounded-lg" />
+                  <input type="text" {...register('username')} className="w-full px-4 py-2 border rounded-lg" />
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-1">{t('passwordVault.passwordFieldLabel')} {!editingPassword && '*'}</label>
-                  <input type="password" required={!editingPassword} value={formData.password} onChange={(e) => setFormData({...formData, password: e.target.value})} className="w-full px-4 py-2 border rounded-lg" placeholder={editingPassword ? t('passwordVault.passwordKeepPlaceholder') : ''} />
+                  <input type="password" {...register('password')} className="w-full px-4 py-2 border rounded-lg" placeholder={editingPassword ? t('passwordVault.passwordKeepPlaceholder') : ''} />
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-1">{t('passwordVault.urlFieldLabel')}</label>
-                  <input type="url" value={formData.url} onChange={(e) => setFormData({...formData, url: e.target.value})} className="w-full px-4 py-2 border rounded-lg" />
+                  <input type="url" {...register('url')} className="w-full px-4 py-2 border rounded-lg" />
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-1">{t('passwordVault.categoryLabel')}</label>
-                  <select value={formData.category} onChange={(e) => setFormData({...formData, category: e.target.value})} className="w-full px-4 py-2 border rounded-lg">
+                  <select {...register('category')} className="w-full px-4 py-2 border rounded-lg">
                     <option value="">{t('passwordVault.selectCategory')}</option>
                     {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
                   </select>
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-1">{t('passwordVault.notesLabel')}</label>
-                  <textarea value={formData.notes} onChange={(e) => setFormData({...formData, notes: e.target.value})} className="w-full px-4 py-2 border rounded-lg" rows="2" />
+                  <textarea {...register('notes')} className="w-full px-4 py-2 border rounded-lg" rows="2" />
                 </div>
                 <div className="flex justify-end gap-4 mt-6">
                   <button type="button" onClick={() => { setShowAddModal(false); setShowEditModal(false); resetForm(); }} className="px-6 py-2 border rounded-lg">{t('passwordVault.cancel')}</button>

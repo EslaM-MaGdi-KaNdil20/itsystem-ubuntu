@@ -1,9 +1,10 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 import { apiGet, apiPost, apiPut, apiDelete } from '../utils/api';
 import { useLang } from '../contexts/LanguageContext';
 import Pagination from './Pagination';
+import { useApiQuery } from '../hooks/useApi';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const LICENSE_TYPES = [
@@ -128,12 +129,18 @@ const Select = ({ children, ...props }) => (
 export default function Licenses() {
   const { t, lang } = useLang();
   const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
-  const [licenses, setLicenses] = useState([]);
-  const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [typeFilter, setTypeFilter] = useState('');
   const [search, setSearch] = useState('');
   const [expandedId, setExpandedId] = useState(null);
+  const [page, setPage] = useState(1);
+
+  const licParams = new URLSearchParams({ page, pageSize: 20 });
+  const { data: licsData, isLoading: loading, refetch: load } = useApiQuery(
+    ['licenses', page], `/licenses?${licParams}`
+  );
+  const licenses = licsData?.data || licsData || [];
+  const paginationData = licsData?.pagination || null;
+  const { data: stats = null } = useApiQuery('licenseStats', '/licenses/stats');
 
   // Modals
   const [licModal, setLicModal] = useState(false);
@@ -152,30 +159,6 @@ export default function Licenses() {
   const [deleteLicName, setDeleteLicName] = useState('');
   const [showRevokeModal, setShowRevokeModal] = useState(false);
   const [revokeTargetId, setRevokeTargetId] = useState(null);
-  const [page, setPage] = useState(1);
-  const [paginationData, setPaginationData] = useState(null);
-
-  // ── Fetch ─────────────────────────────────────────────────────────────────
-  const load = useCallback(async () => {
-    try {
-      const params = new URLSearchParams({ page, pageSize: 20 });
-      const [licsData, st] = await Promise.all([
-        apiGet(`/licenses?${params}`),
-        apiGet('/licenses/stats'),
-      ]);
-      if (licsData.pagination) {
-        setLicenses(licsData.data);
-        setPaginationData(licsData.pagination);
-      } else {
-        setLicenses(licsData);
-        setPaginationData(null);
-      }
-      setStats(st);
-    } catch { toast.error(t('licenses.fetchError')); }
-    finally { setLoading(false); }
-  }, [page]);
-
-  useEffect(() => { load(); }, [load]);
 
   // ── Open detail toggle ────────────────────────────────────────────────────
   const toggleExpand = async (id) => {

@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
+const { requireAuth } = require('./middleware/auth');
 require('dotenv').config();
 const initDatabase = require('./config/initDb');
 const initInventory = require('./config/initInventory');
@@ -72,8 +73,19 @@ initSentry(app);
 
 // Middleware - allow requests from internal network devices
 app.use(helmet({
-  crossOriginResourcePolicy: { policy: 'cross-origin' }, // Allow cross-origin resource loading (fonts, images)
-  contentSecurityPolicy: false, // Disabled — frontend is served separately by Vite
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+  contentSecurityPolicy: process.env.NODE_ENV === 'production' ? {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      imgSrc: ["'self'", 'data:', 'blob:'],
+      connectSrc: ["'self'"],
+      fontSrc: ["'self'", 'data:'],
+      objectSrc: ["'none'"],
+      frameAncestors: ["'none'"],
+    }
+  } : false, // Disabled in development — frontend is served separately by Vite
 }));
 const allowedOrigins = [
   'http://10.1.0.103:5173',   // Frontend dev server
@@ -171,8 +183,10 @@ v1.use('/onboarding',  onboardingRoutes);
 // Mount v1 under /api/v1 and /api (backward compatible)
 app.use('/api/v1', v1);
 app.use('/api', v1);
-// Serve uploaded files
-app.use('/uploads', express.static('uploads'));
+// Serve uploaded files — avatars/logos are public, other paths require auth
+app.use('/uploads/avatars', express.static('uploads/avatars'));
+app.use('/uploads/guides', express.static('uploads/guides'));
+app.use('/uploads', requireAuth, express.static('uploads'));
 app.use('/assets', express.static('public/assets'));
 
 // API Documentation

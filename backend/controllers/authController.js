@@ -93,9 +93,8 @@ const login = async (req, res) => {
           const newHash = await bcrypt.hash(password, 10);
           await pool.query('UPDATE users SET password = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2', [newHash, user.id]);
 
-          const permissions = user.permissions || {};
           const token = jwt.sign(
-            { id: user.id, email: user.email, full_name: user.full_name, role: user.role, permissions },
+            { id: user.id, email: user.email, full_name: user.full_name, role: user.role },
             process.env.JWT_SECRET, { expiresIn: '24h' }
           );
           req.user = { id: user.id, full_name: user.full_name, email: user.email };
@@ -164,17 +163,13 @@ const login = async (req, res) => {
       }
     }
 
-    // Build permissions (super_admin gets all, others use stored permissions)
-    const permissions = user.permissions || {};
-
-    // Generate JWT token
+    // Generate JWT token (slim — permissions loaded from DB per-request)
     const token = jwt.sign(
       { 
         id: user.id, 
         email: user.email,
         full_name: user.full_name,
-        role: user.role,
-        permissions
+        role: user.role
       },
       process.env.JWT_SECRET,
       { expiresIn: '24h' }
@@ -407,9 +402,9 @@ const forceChangePassword = async (req, res) => {
 
     const user = result.rows[0];
 
-    // Generate new token with updated info
+    // Generate new token with updated info (slim — no permissions)
     const token = jwt.sign(
-      { id: user.id, email: user.email, full_name: user.full_name, role: user.role, permissions: user.permissions || {} },
+      { id: user.id, email: user.email, full_name: user.full_name, role: user.role },
       process.env.JWT_SECRET,
       { expiresIn: '24h' }
     );
