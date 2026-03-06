@@ -23,6 +23,7 @@ const ar = {
     accessory_stock: 'مخزون الملحقات',
     // IT Management
     it_section: 'إدارة IT',
+    other: 'أخرى',
     subscriptions: 'الاشتراكات',
     servers: 'السيرفرات',
     password_vault: 'خزنة كلمات المرور',

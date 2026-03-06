@@ -8,6 +8,28 @@ import { useTheme } from '../contexts/ThemeContext';
 import { useLang } from '../contexts/LanguageContext';
 import NotificationDrawer from './NotificationDrawer';
 
+/* ─── route → section (for top header) ─── */
+const HEADER_SECTIONS = {
+  '/dashboard':'dashboard', '/devices':'assets', '/assignments':'assets',
+  '/maintenance':'assets', '/maintenance-schedules':'assets', '/departments':'assets',
+  '/employees':'assets', '/products':'inventory', '/categories':'inventory',
+  '/inventory':'inventory', '/accessory-stock':'inventory', '/it/subscriptions':'it',
+  '/it/servers':'it', '/it/password-vault':'it', '/it/network-ips':'it',
+  '/it/email-accounts':'it', '/it/user-guides':'it', '/it/proxmox':'it',
+  '/email-broadcast':'it', '/licenses':'it', '/vendors':'it', '/tickets':'other',
+  '/tasks':'other', '/activity-logs':'other', '/settings':'other', '/users':'other',
+  '/active-directory':'it', '/ad-computers':'it', '/attendance':'assets',
+  '/voip':'it', '/onboarding':'assets',
+};
+
+const HEADER_META = {
+  dashboard: { iconBg:'from-indigo-500 to-blue-600',  glow:'shadow-indigo-500/25', bg:'bg-indigo-500/10', text:'text-indigo-600 dark:text-indigo-400', dot:'bg-indigo-500', label:'nav.dashboard' },
+  assets:    { iconBg:'from-emerald-500 to-teal-600', glow:'shadow-emerald-500/25', bg:'bg-emerald-500/10', text:'text-emerald-600 dark:text-emerald-400', dot:'bg-emerald-500', label:'nav.assets_section' },
+  inventory: { iconBg:'from-amber-500 to-orange-600', glow:'shadow-amber-500/25', bg:'bg-amber-500/10', text:'text-amber-600 dark:text-amber-400', dot:'bg-amber-500', label:'nav.inventory_section' },
+  it:        { iconBg:'from-violet-500 to-purple-600', glow:'shadow-violet-500/25', bg:'bg-violet-500/10', text:'text-violet-600 dark:text-violet-400', dot:'bg-violet-500', label:'nav.it_section' },
+  other:     { iconBg:'from-slate-500 to-gray-600',   glow:'shadow-slate-500/20', bg:'bg-slate-500/8', text:'text-slate-500 dark:text-slate-400', dot:'bg-slate-500', label:'nav.other' },
+};
+
 export default function Layout({ children }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -306,17 +328,42 @@ export default function Layout({ children }) {
         {/* Top Header */}
         <header className={`h-[4.25rem] backdrop-blur-xl flex items-center justify-between px-4 sm:px-6 sticky top-0 z-30 transition-colors duration-300 ${darkMode ? 'bg-slate-900/70 border-b border-slate-700/40' : 'bg-white/70 border-b border-slate-200/50'}`}>
           {/* Left side - Page title & date */}
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="min-w-0">
-              <h2 className={`text-lg font-extrabold tracking-tight truncate ${darkMode ? 'text-slate-100' : 'text-slate-800'}`}>
-                {t(`pages.${location.pathname}`) ||
-                  (location.pathname.startsWith('/employees/') ? t('pages.employee_profile') :
-                   location.pathname.startsWith('/products/') ? t('pages.product_details') :
-                   location.pathname.startsWith('/device/') ? t('pages.device_info') : t('pages.home'))}
-              </h2>
-              <p className={`text-[11px] font-semibold tracking-wide ${darkMode ? 'text-slate-500' : 'text-slate-400'}`}>{getCurrentDate()}</p>
-            </div>
-          </div>
+          {(() => {
+            const basePath = '/' + location.pathname.split('/').filter(Boolean)[0];
+            const fullPath = location.pathname;
+            const sec = HEADER_SECTIONS[fullPath] || HEADER_SECTIONS[basePath] || 'other';
+            const m = HEADER_META[sec];
+            const pageTitle = t(`pages.${fullPath}`) ||
+              (fullPath.startsWith('/employees/') ? t('pages.employee_profile') :
+               fullPath.startsWith('/products/') ? t('pages.product_details') :
+               fullPath.startsWith('/device/') ? t('pages.device_info') : t('pages.home'));
+            const PageIcon = ROUTE_ICONS[fullPath] || ROUTE_ICONS[basePath] || DashboardIcon;
+            return (
+              <div className="flex items-center gap-3 min-w-0">
+                {/* Section icon */}
+                <div className={`hidden sm:flex w-10 h-10 rounded-xl bg-gradient-to-br ${m.iconBg} items-center justify-center shadow-lg ${m.glow} flex-shrink-0`}>
+                  <PageIcon className="w-5 h-5 text-white" />
+                </div>
+                <div className="min-w-0">
+                  {/* Section badge + date */}
+                  <div className="flex items-center gap-2 mb-0.5">
+                    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider ${m.bg} ${m.text}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${m.dot} animate-pulse`} />
+                      {t(m.label)}
+                    </span>
+                    <span className={`hidden lg:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-medium ${darkMode ? 'bg-slate-800/80 text-slate-500' : 'bg-slate-100 text-slate-400'}`}>
+                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                      {getCurrentDate()}
+                    </span>
+                  </div>
+                  {/* Page title */}
+                  <h2 className={`text-[15px] font-extrabold tracking-tight truncate ${darkMode ? 'text-slate-100' : 'text-slate-800'}`}>
+                    {pageTitle}
+                  </h2>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Right side - Actions */}
           <div className="flex items-center gap-1.5 sm:gap-2">
@@ -565,3 +612,23 @@ const AttendanceIcon = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke
 const ADComputerIcon = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8M12 17v4" /><circle cx="12" cy="10" r="3" /><path d="M7 7h.01" /></svg>;
 const PhoneIcon = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>;
 const ProxmoxIcon = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="2" width="20" height="8" rx="2" /><rect x="2" y="14" width="20" height="8" rx="2" /><circle cx="6" cy="6" r="1" fill="currentColor" /><circle cx="10" cy="6" r="1" fill="currentColor" /><circle cx="6" cy="18" r="1" fill="currentColor" /><circle cx="10" cy="18" r="1" fill="currentColor" /><line x1="16" y1="6" x2="18" y2="6" /><line x1="16" y1="18" x2="18" y2="18" /></svg>;
+const OnboardingIcon = (p) => <svg {...p} className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" /></svg>;
+const InventoryIcon = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V8z"/><polyline points="16 3 16 8 21 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>;
+
+/* ── route → header icon mapping ── */
+const ROUTE_ICONS = {
+  '/dashboard': DashboardIcon, '/devices': ComputerIcon, '/assignments': AssignIcon,
+  '/maintenance': MaintenanceIcon, '/maintenance-schedules': MaintenanceIcon,
+  '/departments': DepartmentIcon, '/employees': EmployeeIcon,
+  '/products': BoxIcon, '/categories': CategoryIcon, '/inventory': InventoryIcon,
+  '/accessory-stock': AccessoryStockIcon,
+  '/it/subscriptions': ITManagementIcon, '/it/servers': ServerIcon,
+  '/it/password-vault': KeyIcon, '/it/network-ips': NetworkIcon,
+  '/it/email-accounts': EmailIcon, '/it/user-guides': GuidesIcon,
+  '/it/proxmox': ProxmoxIcon, '/email-broadcast': BroadcastIcon,
+  '/licenses': LicenseIcon, '/vendors': VendorIcon,
+  '/tickets': TicketIcon, '/tasks': TasksIcon, '/activity-logs': ActivityIcon,
+  '/settings': SettingsIcon, '/users': UsersIcon,
+  '/active-directory': ServerIcon, '/ad-computers': ADComputerIcon,
+  '/attendance': AttendanceIcon, '/voip': PhoneIcon, '/onboarding': OnboardingIcon,
+};

@@ -23,6 +23,7 @@ const en = {
     accessory_stock: 'Accessory Stock',
     // IT Management
     it_section: 'IT Management',
+    other: 'Other',
     subscriptions: 'Subscriptions',
     servers: 'Servers',
     password_vault: 'Password Vault',
