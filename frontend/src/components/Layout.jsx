@@ -217,7 +217,7 @@ export default function Layout({ children }) {
           </AnimatePresence>
 
           {/* IT Management Section */}
-          {sidebarOpen && canAny('it_subscriptions_view','it_servers_view','it_password_vault_view','it_network_ips_view','it_email_accounts_view','it_user_guides_view','email_broadcast','licenses_view') && (
+          {sidebarOpen && canAny('it_subscriptions_view','it_servers_view','it_password_vault_view','it_network_ips_view','it_email_accounts_view','it_user_guides_view','email_broadcast','licenses_view','vendors_view') && (
             <div className="pt-5 pb-1">
               <button onClick={() => setItOpen(!itOpen)} className={`w-full flex items-center justify-between px-3 py-1 text-[11px] font-bold uppercase tracking-wider transition-colors ${darkMode ? 'text-slate-500 hover:text-slate-300' : 'text-slate-400 hover:text-slate-600'}`}>
                 <span>{t('nav.it_section')}</span>
@@ -237,6 +237,7 @@ export default function Layout({ children }) {
                 {can('it_user_guides_view') && <NavItem icon={GuidesIcon} label={t('nav.user_guides')} active={isActive('/it/user-guides')} onClick={() => navigate('/it/user-guides')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
                 {can('email_broadcast') && <NavItem icon={BroadcastIcon} label={t('nav.email_broadcast')} active={isActive('/email-broadcast')} onClick={() => navigate('/email-broadcast')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
                 {can('licenses_view') && <NavItem icon={LicenseIcon} label={t('nav.licenses')} active={isActive('/licenses')} onClick={() => navigate('/licenses')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+                {can('vendors_view') && <NavItem icon={VendorIcon} label={t('nav.vendors')} active={isActive('/vendors')} onClick={() => navigate('/vendors')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               </motion.div>
             )}
           </AnimatePresence>
@@ -549,6 +550,7 @@ const EmailIcon = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="cur
 const GuidesIcon = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /><path d="M9 6h6M9 10h6M9 14h4" /></svg>;
 const BroadcastIcon = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 2L11 13" /><polygon points="22 2 15 22 11 13 2 9 22 2" /></svg>;
 const LicenseIcon = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>;
+const VendorIcon = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 21h18" /><path d="M5 21V7l8-4v18" /><path d="M19 21V11l-6-4" /><path d="M9 9v.01" /><path d="M9 12v.01" /><path d="M9 15v.01" /><path d="M9 18v.01" /></svg>;
 const ActivityIcon = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></svg>;
 const TicketIcon = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 5v2" /><path d="M15 11v2" /><path d="M15 17v2" /><path d="M5 5h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V7a2 2 0 0 1 2-2z" /></svg>;
 const TasksIcon = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 17h7M17 14v7"/></svg>;

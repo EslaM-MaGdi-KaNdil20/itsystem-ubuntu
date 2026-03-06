@@ -28,6 +28,9 @@ const PERM_GROUPS = [
   { groupKey: 'permGroupLicenses', icon: '🔑', perms: [
     { key: 'licenses', labelKey: 'permLicenses' },
   ]},
+  { groupKey: 'permGroupVendors', icon: '🏢', perms: [
+    { key: 'vendors', labelKey: 'permVendors' },
+  ]},
   { groupKey: 'permGroupTickets', icon: '🎫', perms: [
     { key: 'tickets', labelKey: 'permTickets' },
   ]},

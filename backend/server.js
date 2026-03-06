@@ -57,6 +57,7 @@ const voipRoutes = require('./routes/voip');
 const proxmoxRoutes = require('./routes/proxmox');
 const offboardingRoutes = require('./routes/offboarding');
 const onboardingRoutes  = require('./routes/onboarding');
+const vendorsRoutes = require('./routes/vendors');
 const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 const { startHostingAutoSync } = require('./services/hostingSyncService');
 const { authLimiter, apiLimiter } = require('./middleware/rateLimiter');
@@ -179,6 +180,7 @@ v1.use('/voip', voipRoutes);
 v1.use('/proxmox', proxmoxRoutes);
 v1.use('/offboarding', offboardingRoutes);
 v1.use('/onboarding',  onboardingRoutes);
+v1.use('/vendors', vendorsRoutes);
 
 // Mount v1 under /api/v1 and /api (backward compatible)
 app.use('/api/v1', v1);
@@ -223,6 +225,8 @@ async function startServer() {
     await initAttendance();
     const initHosting = require('./config/initHosting');
     await initHosting();
+    const initVendors = require('./config/initVendors');
+    await initVendors();
     const initVoIP = require('./config/initVoIP');
     await initVoIP();
     const initProxmox = require('./config/initProxmox');

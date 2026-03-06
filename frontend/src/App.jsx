@@ -26,6 +26,7 @@ import ProxmoxMonitor from './components/ITManagement/ProxmoxMonitor';
 import Settings from './components/Settings';
 import EmailBroadcast from './components/EmailBroadcast';
 import Licenses from './components/Licenses';
+import Vendors from './components/Vendors';
 import ActivityLogs from './components/ActivityLogs';
 import Profile from './components/Profile';
 import Tickets from './components/Tickets';
@@ -79,6 +80,7 @@ function App() {
         <Route path="/it/proxmox" element={<PrivateRoute><Layout><ProxmoxMonitor /></Layout></PrivateRoute>} />
         <Route path="/email-broadcast" element={<PrivateRoute><Layout><EmailBroadcast /></Layout></PrivateRoute>} />
         <Route path="/licenses" element={<PrivateRoute><Layout><Licenses /></Layout></PrivateRoute>} />
+        <Route path="/vendors" element={<PrivateRoute><Layout><Vendors /></Layout></PrivateRoute>} />
         <Route path="/settings" element={<PrivateRoute><Layout><Settings /></Layout></PrivateRoute>} />
         <Route path="/activity-logs" element={<PrivateRoute><Layout><ActivityLogs /></Layout></PrivateRoute>} />
         <Route path="/profile" element={<PrivateRoute><Layout><Profile /></Layout></PrivateRoute>} />

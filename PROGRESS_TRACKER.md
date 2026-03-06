@@ -1,5 +1,5 @@
 # 📋 سجل التقدم — IT System Improvements
-### آخر تحديث: 7 مارس 2026 — 1:45 مساءً
+### آخر تحديث: 6 مارس 2026 — 11:00 مساءً
 
 ---
 
@@ -766,6 +766,54 @@
 
 ---
 
+## ✅ المرحلة 12: موديولات جديدة (New Modules)
+
+### 12.1 ✅ إدارة الموردين (Vendor / Supplier Management)
+- **الحالة:** مكتمل ✅
+- **تاريخ الإنجاز:** 6 مارس 2026
+- **الوصف:** موديول كامل لإدارة الموردين والعقود وبيانات التواصل
+- **التفاصيل:**
+  - **قاعدة البيانات:**
+    - `backend/config/initVendors.js` — جدول `vendors` يحتوي على:
+      - `id`, `name`, `contact_person`, `email`, `phone`, `address`, `website`
+      - `category` (hardware / software / services / networking / cloud / telecom / other)
+      - `contract_start`, `contract_end`, `contract_value`, `payment_terms`
+      - `status` (active / inactive / suspended)
+      - `notes`, `created_at`, `updated_at`
+      - CHECK constraints على `category` و `status`
+  - **Backend:**
+    - `backend/controllers/vendorsController.js` — CRUD كامل:
+      - `getAll` — pagination + فلترة بالتصنيف/الحالة + بحث نصي (اسم، جهة اتصال، بريد)
+      - `getById` — عرض تفاصيل مورد واحد
+      - `create` — إنشاء مورد + `logActivity`
+      - `update` — تعديل مورد + `logActivity`
+      - `deleteVendor` — حذف مورد + `logActivity`
+      - `getStats` — إحصائيات (إجمالي، نشط، غير نشط، موقوف، عقود تنتهي قريباً، عقود منتهية، إجمالي قيمة العقود، توزيع حسب التصنيف)
+    - `backend/routes/vendors.js` — Routes مع:
+      - `requireAuth` + `requirePermission('vendors_view')` على كل الـ routes
+      - `requirePermission('vendors_manage')` على POST/PUT/DELETE
+      - `validate()` مع `V.required()`, `V.string()`, `V.email()`, `V.date()`, `V.number()`
+    - `backend/server.js` — تسجيل الـ routes: `v1.use('/vendors', vendorsRoutes)` + `await initVendors()` في startServer
+  - **Frontend:**
+    - `frontend/src/components/Vendors.jsx` — واجهة كاملة تشمل:
+      - كروت إحصائيات (6 كروت: إجمالي، نشط، غير نشط، موقوف، ينتهي قريباً، منتهي)
+      - فلاتر بالتصنيف والحالة + بحث نصي
+      - عرض الموردين في كروت مع: اسم، تصنيف badge، حالة badge، جهة اتصال، بريد، هاتف، موقع، بيانات العقد
+      - تحذيرات العقود (منتهي / ينتهي قريباً خلال 60 يوم)
+      - Modal عرض تفاصيل المورد كامل
+      - Modal إضافة/تعديل مورد (اسم، تصنيف، جهة اتصال، بريد، هاتف، موقع، عنوان، تفاصيل العقد، حالة، ملاحظات)
+      - Modal تأكيد الحذف
+      - Pagination
+    - `frontend/src/App.jsx` — إضافة route `/vendors` مع `PrivateRoute + Layout`
+    - `frontend/src/components/Layout.jsx` — إضافة `VendorIcon` (مبنى SVG) + NavItem في قسم IT Management مع `can('vendors_view')` + إضافة `vendors_view` في `canAny()`
+  - **الصلاحيات:**
+    - `frontend/src/components/UserManagement.jsx` — مجموعة صلاحيات جديدة `permGroupVendors` 🏢 مع `vendors_view` / `vendors_manage`
+  - **الترجمات:**
+    - `frontend/src/locales/en.js` — 90+ مفتاح ترجمة إنجليزي (nav، صلاحيات، عناوين، إحصائيات، تصنيفات، حالات، حقول، placeholders)
+    - `frontend/src/locales/ar.js` — 90+ مفتاح ترجمة عربي مقابل
+
+---
+
 ## 📊 ملخص التقدم
 
 | المرحلة | الإجمالي | مكتمل | متبقي | النسبة |
@@ -781,7 +829,8 @@
 | 9. إصلاحات الفحص | 11 | 11 | 0 | 100% ✅ |
 | 10. تحسينات إضافية | 2 | 2 | 0 | 100% ✅ |
 | 11. عناصر الفحص المتبقية | 7 | 5 | 2 | 71% ⏭️ (11.2, 11.5 مؤجلة) |
-| **الإجمالي** | **57** | **54** | **3** | **95%** |
+| 12. موديولات جديدة | 1 | 1 | 0 | 100% ✅ |
+| **الإجمالي** | **58** | **55** | **3** | **95%** |
 
 ---
 
@@ -818,3 +867,5 @@
 | 6 مارس 2026 | 05:00 م | **المرحلة 9 كاملة:** SQL Injection fix, Script Injection fix, Graceful Shutdown, DB Pool config, Fetch credentials fix, console→logger (342 في 49 ملف), Password Vault decrypt-on-demand, .env.example update, حذف 5 ملفات غير مستخدمة, initDb duplicate fix |
 | 6 مارس 2026 | 05:30 م | دعم ثنائي اللغة للفئات: name→name_ar+name_en في DB + controller + frontend (Categories, CategorySelect, Products, ProductDetails, InventoryReport) + migration 004 |
 | 6 مارس 2026 | 05:45 م | دعم ثنائي اللغة لوصف الفئات: description→description_ar+description_en + migration 005 + تحديث controller + frontend |
+| 7 مارس 2026 | 01:45 م | **المرحلة 11:** JWT Slim (حذف permissions من التوكن)، حماية Uploads بـ Auth، CSP headers، React Query migration (15+ component)، React Hook Form migration (8 forms) |
+| 6 مارس 2026 | 11:00 م | **المرحلة 12.1:** موديول إدارة الموردين كامل — جدول vendors في DB + controller (CRUD + stats) + routes (auth + validation) + Vendors.jsx (كروت إحصائيات + فلاتر + بحث + عرض/إضافة/تعديل/حذف) + nav + صلاحيات + ترجمات AR/EN (90+ مفتاح) |
