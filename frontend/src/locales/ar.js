@@ -15,9 +15,11 @@ const ar = {
     maintenance: 'الصيانة',
     maintenance_schedules: 'صيانة دورية',
     departments: 'الأقسام',
+    // HR
+    hr_section: 'الموارد البشرية',
     employees: 'الموظفين',
     // Inventory
-    inventory_section: 'المخزون',
+    inventory_section: 'المخزون والتوريد',
     products: 'المنتجات',
     categories: 'الفئات',
     accessory_stock: 'مخزون الملحقات',
@@ -33,10 +35,13 @@ const ar = {
     email_broadcast: 'البريد الجماعي',
     licenses: 'إدارة الليسنز',
     vendors: 'الموردين',
-    // Other
+    // Support & Operations
+    support_section: 'الدعم والتشغيل',
     tickets: 'نظام الطلبات',
     tasks: 'إدارة المهام',
     activity_logs: 'سجل النشاطات',
+    // System
+    system_section: 'النظام',
     settings: 'الإعدادات',
     user_management: 'إدارة المستخدمين',
     active_directory: 'Active Directory',

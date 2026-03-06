@@ -10,24 +10,28 @@ import NotificationDrawer from './NotificationDrawer';
 
 /* ─── route → section (for top header) ─── */
 const HEADER_SECTIONS = {
-  '/dashboard':'dashboard', '/devices':'assets', '/assignments':'assets',
-  '/maintenance':'assets', '/maintenance-schedules':'assets', '/departments':'assets',
-  '/employees':'assets', '/products':'inventory', '/categories':'inventory',
-  '/inventory':'inventory', '/accessory-stock':'inventory', '/it/subscriptions':'it',
-  '/it/servers':'it', '/it/password-vault':'it', '/it/network-ips':'it',
-  '/it/email-accounts':'it', '/it/user-guides':'it', '/it/proxmox':'it',
-  '/email-broadcast':'it', '/licenses':'it', '/vendors':'it', '/tickets':'other',
-  '/tasks':'other', '/activity-logs':'other', '/settings':'other', '/users':'other',
-  '/active-directory':'it', '/ad-computers':'it', '/attendance':'assets',
-  '/voip':'it', '/onboarding':'assets',
+  '/dashboard':'dashboard',
+  '/devices':'assets', '/assignments':'assets', '/maintenance':'assets',
+  '/maintenance-schedules':'assets', '/departments':'assets',
+  '/employees':'hr', '/attendance':'hr', '/onboarding':'hr',
+  '/products':'inventory', '/categories':'inventory', '/inventory':'inventory',
+  '/accessory-stock':'inventory', '/vendors':'inventory',
+  '/it/subscriptions':'it', '/it/servers':'it', '/it/password-vault':'it',
+  '/it/network-ips':'it', '/it/email-accounts':'it', '/it/user-guides':'it',
+  '/it/proxmox':'it', '/email-broadcast':'it', '/licenses':'it',
+  '/voip':'it', '/active-directory':'it', '/ad-computers':'it',
+  '/tickets':'support', '/tasks':'support', '/activity-logs':'support',
+  '/settings':'system', '/users':'system',
 };
 
 const HEADER_META = {
   dashboard: { iconBg:'from-indigo-500 to-blue-600',  glow:'shadow-indigo-500/25', bg:'bg-indigo-500/10', text:'text-indigo-600 dark:text-indigo-400', dot:'bg-indigo-500', label:'nav.dashboard' },
   assets:    { iconBg:'from-emerald-500 to-teal-600', glow:'shadow-emerald-500/25', bg:'bg-emerald-500/10', text:'text-emerald-600 dark:text-emerald-400', dot:'bg-emerald-500', label:'nav.assets_section' },
+  hr:        { iconBg:'from-sky-500 to-cyan-600',     glow:'shadow-sky-500/25', bg:'bg-sky-500/10', text:'text-sky-600 dark:text-sky-400', dot:'bg-sky-500', label:'nav.hr_section' },
   inventory: { iconBg:'from-amber-500 to-orange-600', glow:'shadow-amber-500/25', bg:'bg-amber-500/10', text:'text-amber-600 dark:text-amber-400', dot:'bg-amber-500', label:'nav.inventory_section' },
   it:        { iconBg:'from-violet-500 to-purple-600', glow:'shadow-violet-500/25', bg:'bg-violet-500/10', text:'text-violet-600 dark:text-violet-400', dot:'bg-violet-500', label:'nav.it_section' },
-  other:     { iconBg:'from-slate-500 to-gray-600',   glow:'shadow-slate-500/20', bg:'bg-slate-500/8', text:'text-slate-500 dark:text-slate-400', dot:'bg-slate-500', label:'nav.other' },
+  support:   { iconBg:'from-rose-500 to-pink-600',    glow:'shadow-rose-500/25', bg:'bg-rose-500/10', text:'text-rose-600 dark:text-rose-400', dot:'bg-rose-500', label:'nav.support_section' },
+  system:    { iconBg:'from-slate-500 to-gray-600',   glow:'shadow-slate-500/20', bg:'bg-slate-500/8', text:'text-slate-500 dark:text-slate-400', dot:'bg-slate-500', label:'nav.system_section' },
 };
 
 export default function Layout({ children }) {
@@ -39,8 +43,11 @@ export default function Layout({ children }) {
   const [user, setUser] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [assetsOpen, setAssetsOpen] = useState(true);
+  const [hrOpen, setHrOpen] = useState(true);
   const [inventoryOpen, setInventoryOpen] = useState(true);
   const [itOpen, setItOpen] = useState(true);
+  const [supportOpen, setSupportOpen] = useState(true);
+  const [systemOpen, setSystemOpen] = useState(true);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [newTicketsCount, setNewTicketsCount] = useState(0);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -195,8 +202,8 @@ export default function Layout({ children }) {
             <NavItem icon={DashboardIcon} label={t('nav.dashboard')} active={isActive('/dashboard')} onClick={() => navigate('/dashboard')} sidebarOpen={sidebarOpen} darkMode={darkMode} />
           )}
 
-          {/* IT Assets Section */}
-          {sidebarOpen && canAny('devices_view','assignments_view','maintenance_view','departments_view','employees_view') && (
+          {/* ═══ Asset Management Section ═══ */}
+          {sidebarOpen && canAny('devices_view','assignments_view','maintenance_view','departments_view') && (
             <div className="pt-5 pb-1 px-3">
               <button onClick={() => setAssetsOpen(!assetsOpen)} className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-all duration-200 group ${darkMode ? 'hover:bg-slate-700/40' : 'hover:bg-slate-50'}`}>
                 <div className="flex items-center gap-2.5">
@@ -207,7 +214,6 @@ export default function Layout({ children }) {
               </button>
             </div>
           )}
-          
           <AnimatePresence>
             {(assetsOpen || !sidebarOpen) && (
               <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="space-y-1 overflow-hidden">
@@ -216,13 +222,34 @@ export default function Layout({ children }) {
                 {can('maintenance_view') && <NavItem icon={MaintenanceIcon} label={t('nav.maintenance')} active={isActive('/maintenance')} onClick={() => navigate('/maintenance')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
                 {can('maintenance_view') && <NavItem icon={MaintenanceIcon} label={t('nav.maintenance_schedules')} active={isActive('/maintenance-schedules')} onClick={() => navigate('/maintenance-schedules')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
                 {can('departments_view') && <NavItem icon={DepartmentIcon} label={t('nav.departments')} active={isActive('/departments')} onClick={() => navigate('/departments')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
-                {can('employees_view') && <NavItem icon={EmployeeIcon} label={t('nav.employees')} active={isActive('/employees')} onClick={() => navigate('/employees')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               </motion.div>
             )}
           </AnimatePresence>
 
-          {/* Inventory Section */}
-          {sidebarOpen && canAny('products_view','categories_view','accessories_view') && (
+          {/* ═══ HR / Human Resources Section ═══ */}
+          {sidebarOpen && canAny('employees_view','attendance_view') && (
+            <div className="pt-5 pb-1 px-3">
+              <button onClick={() => setHrOpen(!hrOpen)} className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-all duration-200 group ${darkMode ? 'hover:bg-slate-700/40' : 'hover:bg-slate-50'}`}>
+                <div className="flex items-center gap-2.5">
+                  <div className={`w-1.5 h-5 rounded-full transition-colors ${hrOpen ? 'bg-sky-500' : darkMode ? 'bg-slate-600' : 'bg-slate-300'}`} />
+                  <span className={`text-[11px] font-bold uppercase tracking-wider transition-colors ${darkMode ? 'text-slate-400 group-hover:text-slate-200' : 'text-slate-400 group-hover:text-slate-700'}`}>{t('nav.hr_section')}</span>
+                </div>
+                <svg className={`w-3.5 h-3.5 transition-all duration-300 ${hrOpen ? 'rotate-180' : ''} ${darkMode ? 'text-slate-500' : 'text-slate-400'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" /></svg>
+              </button>
+            </div>
+          )}
+          <AnimatePresence>
+            {(hrOpen || !sidebarOpen) && (
+              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="space-y-1 overflow-hidden">
+                {can('employees_view') && <NavItem icon={EmployeeIcon} label={t('nav.employees')} active={isActive('/employees')} onClick={() => navigate('/employees')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+                {can('attendance_view') && <NavItem icon={AttendanceIcon} label={t('nav.attendance')} active={isActive('/attendance')} onClick={() => navigate('/attendance')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+                <NavItem icon={OnboardingIcon} label={t('nav.onboarding')} active={isActive('/onboarding')} onClick={() => navigate('/onboarding')} sidebarOpen={sidebarOpen} darkMode={darkMode} />
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* ═══ Inventory & Supply Section ═══ */}
+          {sidebarOpen && canAny('products_view','categories_view','accessories_view','vendors_view') && (
             <div className="pt-5 pb-1 px-3">
               <button onClick={() => setInventoryOpen(!inventoryOpen)} className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-all duration-200 group ${darkMode ? 'hover:bg-slate-700/40' : 'hover:bg-slate-50'}`}>
                 <div className="flex items-center gap-2.5">
@@ -233,19 +260,19 @@ export default function Layout({ children }) {
               </button>
             </div>
           )}
-          
           <AnimatePresence>
             {(inventoryOpen || !sidebarOpen) && (
               <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="space-y-1 overflow-hidden">
                 {can('products_view') && <NavItem icon={BoxIcon} label={t('nav.products')} active={isActive('/products')} onClick={() => navigate('/products')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
                 {can('categories_view') && <NavItem icon={CategoryIcon} label={t('nav.categories')} active={isActive('/categories')} onClick={() => navigate('/categories')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
                 {can('accessories_view') && <NavItem icon={AccessoryStockIcon} label={t('nav.accessory_stock')} active={isActive('/accessory-stock')} onClick={() => navigate('/accessory-stock')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+                {can('vendors_view') && <NavItem icon={VendorIcon} label={t('nav.vendors')} active={isActive('/vendors')} onClick={() => navigate('/vendors')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               </motion.div>
             )}
           </AnimatePresence>
 
-          {/* IT Management Section */}
-          {sidebarOpen && canAny('it_subscriptions_view','it_servers_view','it_password_vault_view','it_network_ips_view','it_email_accounts_view','it_user_guides_view','email_broadcast','licenses_view','vendors_view') && (
+          {/* ═══ IT Management Section ═══ */}
+          {sidebarOpen && canAny('it_subscriptions_view','it_servers_view','it_password_vault_view','it_network_ips_view','it_email_accounts_view','it_user_guides_view','email_broadcast','licenses_view','ad_view','voip_view','proxmox_view') && (
             <div className="pt-5 pb-1 px-3">
               <button onClick={() => setItOpen(!itOpen)} className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-all duration-200 group ${darkMode ? 'hover:bg-slate-700/40' : 'hover:bg-slate-50'}`}>
                 <div className="flex items-center gap-2.5">
@@ -256,7 +283,6 @@ export default function Layout({ children }) {
               </button>
             </div>
           )}
-          
           <AnimatePresence>
             {(itOpen || !sidebarOpen) && (
               <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="space-y-1 overflow-hidden">
@@ -268,37 +294,56 @@ export default function Layout({ children }) {
                 {can('it_user_guides_view') && <NavItem icon={GuidesIcon} label={t('nav.user_guides')} active={isActive('/it/user-guides')} onClick={() => navigate('/it/user-guides')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
                 {can('email_broadcast') && <NavItem icon={BroadcastIcon} label={t('nav.email_broadcast')} active={isActive('/email-broadcast')} onClick={() => navigate('/email-broadcast')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
                 {can('licenses_view') && <NavItem icon={LicenseIcon} label={t('nav.licenses')} active={isActive('/licenses')} onClick={() => navigate('/licenses')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
-                {can('vendors_view') && <NavItem icon={VendorIcon} label={t('nav.vendors')} active={isActive('/vendors')} onClick={() => navigate('/vendors')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+                {can('voip_view') && <NavItem icon={PhoneIcon} label={t('nav.voip')} active={isActive('/voip')} onClick={() => navigate('/voip')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+                {can('ad_view') && <NavItem icon={ServerIcon} label={t('nav.active_directory')} active={isActive('/active-directory')} onClick={() => navigate('/active-directory')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+                {can('ad_view') && <NavItem icon={ADComputerIcon} label={t('nav.ad_computers')} active={isActive('/ad-computers')} onClick={() => navigate('/ad-computers')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+                {can('proxmox_view') && <NavItem icon={ProxmoxIcon} label={t('nav.proxmox')} active={isActive('/it/proxmox')} onClick={() => navigate('/it/proxmox')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               </motion.div>
             )}
           </AnimatePresence>
 
-          <div className="pt-5 pb-2">
-            <div className={`h-px mx-3 ${!sidebarOpen && 'hidden'} ${darkMode ? 'bg-slate-700' : 'bg-slate-100'}`}></div>
-          </div>
-
-          {can('tickets_view') && <NavItem icon={TicketIcon} label={t('nav.tickets')} active={isActive('/tickets')} onClick={() => navigate('/tickets')} sidebarOpen={sidebarOpen} darkMode={darkMode} count={newTicketsCount} />}
-          <NavItem icon={TasksIcon} label={t('nav.tasks')} active={isActive('/tasks')} onClick={() => navigate('/tasks')} sidebarOpen={sidebarOpen} darkMode={darkMode} />
-          {can('activity_logs') && <NavItem icon={ActivityIcon} label={t('nav.activity_logs')} active={isActive('/activity-logs')} onClick={() => navigate('/activity-logs')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
-          {can('settings') && <NavItem icon={SettingsIcon} label={t('nav.settings')} active={isActive('/settings')} onClick={() => navigate('/settings')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
-          {isSuperAdmin() && <NavItem icon={UsersIcon} label={t('nav.user_management')} active={isActive('/users')} onClick={() => navigate('/users')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
-          {can('ad_view') && <NavItem icon={ServerIcon} label={t('nav.active_directory')} active={isActive('/active-directory')} onClick={() => navigate('/active-directory')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
-          {can('ad_view') && <NavItem icon={ADComputerIcon} label={t('nav.ad_computers')} active={isActive('/ad-computers')} onClick={() => navigate('/ad-computers')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
-          {can('attendance_view') && <NavItem icon={AttendanceIcon} label={t('nav.attendance')} active={isActive('/attendance')} onClick={() => navigate('/attendance')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
-          {can('voip_view') && <NavItem icon={PhoneIcon} label={t('nav.voip')} active={isActive('/voip')} onClick={() => navigate('/voip')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
-          {can('proxmox_view') && <NavItem icon={ProxmoxIcon} label={t('nav.proxmox')} active={isActive('/it/proxmox')} onClick={() => navigate('/it/proxmox')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
-          <NavItem
-            icon={() => (
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
-              </svg>
+          {/* ═══ Support & Operations Section ═══ */}
+          {sidebarOpen && canAny('tickets_view','activity_logs') && (
+            <div className="pt-5 pb-1 px-3">
+              <button onClick={() => setSupportOpen(!supportOpen)} className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-all duration-200 group ${darkMode ? 'hover:bg-slate-700/40' : 'hover:bg-slate-50'}`}>
+                <div className="flex items-center gap-2.5">
+                  <div className={`w-1.5 h-5 rounded-full transition-colors ${supportOpen ? 'bg-rose-500' : darkMode ? 'bg-slate-600' : 'bg-slate-300'}`} />
+                  <span className={`text-[11px] font-bold uppercase tracking-wider transition-colors ${darkMode ? 'text-slate-400 group-hover:text-slate-200' : 'text-slate-400 group-hover:text-slate-700'}`}>{t('nav.support_section')}</span>
+                </div>
+                <svg className={`w-3.5 h-3.5 transition-all duration-300 ${supportOpen ? 'rotate-180' : ''} ${darkMode ? 'text-slate-500' : 'text-slate-400'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" /></svg>
+              </button>
+            </div>
+          )}
+          <AnimatePresence>
+            {(supportOpen || !sidebarOpen) && (
+              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="space-y-1 overflow-hidden">
+                {can('tickets_view') && <NavItem icon={TicketIcon} label={t('nav.tickets')} active={isActive('/tickets')} onClick={() => navigate('/tickets')} sidebarOpen={sidebarOpen} darkMode={darkMode} count={newTicketsCount} />}
+                <NavItem icon={TasksIcon} label={t('nav.tasks')} active={isActive('/tasks')} onClick={() => navigate('/tasks')} sidebarOpen={sidebarOpen} darkMode={darkMode} />
+                {can('activity_logs') && <NavItem icon={ActivityIcon} label={t('nav.activity_logs')} active={isActive('/activity-logs')} onClick={() => navigate('/activity-logs')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+              </motion.div>
             )}
-            label={t('nav.onboarding')}
-            active={isActive('/onboarding')}
-            onClick={() => navigate('/onboarding')}
-            sidebarOpen={sidebarOpen}
-            darkMode={darkMode}
-          />
+          </AnimatePresence>
+
+          {/* ═══ System Section ═══ */}
+          {sidebarOpen && (can('settings') || isSuperAdmin()) && (
+            <div className="pt-5 pb-1 px-3">
+              <button onClick={() => setSystemOpen(!systemOpen)} className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-all duration-200 group ${darkMode ? 'hover:bg-slate-700/40' : 'hover:bg-slate-50'}`}>
+                <div className="flex items-center gap-2.5">
+                  <div className={`w-1.5 h-5 rounded-full transition-colors ${systemOpen ? 'bg-slate-500' : darkMode ? 'bg-slate-600' : 'bg-slate-300'}`} />
+                  <span className={`text-[11px] font-bold uppercase tracking-wider transition-colors ${darkMode ? 'text-slate-400 group-hover:text-slate-200' : 'text-slate-400 group-hover:text-slate-700'}`}>{t('nav.system_section')}</span>
+                </div>
+                <svg className={`w-3.5 h-3.5 transition-all duration-300 ${systemOpen ? 'rotate-180' : ''} ${darkMode ? 'text-slate-500' : 'text-slate-400'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" /></svg>
+              </button>
+            </div>
+          )}
+          <AnimatePresence>
+            {(systemOpen || !sidebarOpen) && (
+              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="space-y-1 overflow-hidden">
+                {can('settings') && <NavItem icon={SettingsIcon} label={t('nav.settings')} active={isActive('/settings')} onClick={() => navigate('/settings')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+                {isSuperAdmin() && <NavItem icon={UsersIcon} label={t('nav.user_management')} active={isActive('/users')} onClick={() => navigate('/users')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </nav>
 
         {/* User Card (Bottom) */}

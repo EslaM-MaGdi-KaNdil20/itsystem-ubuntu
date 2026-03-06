@@ -42,15 +42,16 @@ const ViewIcon = () => <svg width="15" height="15" fill="none" stroke="currentCo
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 const StatCard = ({ label, value, sub, color, bg }) => (
-  <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 flex items-center gap-4">
-    <div className="w-12 h-12 rounded-xl flex items-center justify-center font-extrabold text-xl" style={{ background: bg, color }}>
+  <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="relative bg-white rounded-2xl border border-slate-100 shadow-sm p-5 flex items-center gap-4 hover:shadow-lg hover:-translate-y-1 transition-all duration-300 group overflow-hidden">
+    <div className="absolute top-0 right-0 w-24 h-24 rounded-bl-full opacity-10 blur-2xl group-hover:opacity-20 transition-opacity" style={{ background: color }}></div>
+    <div className="w-12 h-12 rounded-xl flex items-center justify-center font-extrabold text-xl shadow-sm z-10" style={{ background: bg, color }}>
       {value}
     </div>
-    <div>
-      <p className="font-bold text-slate-800">{label}</p>
-      {sub && <p className="text-xs text-slate-400 mt-0.5">{sub}</p>}
+    <div className="z-10 relative">
+      <p className="font-bold text-slate-800 group-hover:text-indigo-600 transition-colors">{label}</p>
+      {sub && <p className="text-[11px] font-medium text-slate-400 mt-0.5 uppercase tracking-wider">{sub}</p>}
     </div>
-  </div>
+  </motion.div>
 );
 
 const Badge = ({ type, tFn, getter }) => {
@@ -258,46 +259,88 @@ export default function Vendors() {
       )}
 
       {/* Vendor Cards */}
-      <div className="grid gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
         {visible.map(v => {
           const cs = contractStatus(v);
+          const vendorCategory = catInfo(v.category);
           return (
-            <motion.div key={v.id} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-              className="bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all p-5">
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap mb-1">
-                    <h3 className="font-bold text-slate-800 text-base">{v.name}</h3>
-                    <Badge type={v.category} tFn={t} getter={catInfo} />
-                    <Badge type={v.status} tFn={t} getter={statusInfo} />
-                    {cs === 'expired' && <span className="text-xs font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded">{t('vendors.expiredBadge')}</span>}
-                    {cs === 'expiring' && <span className="text-xs font-bold text-orange-600 bg-orange-50 px-2 py-0.5 rounded">{t('vendors.expiringSoonBadge')}</span>}
+            <motion.div key={v.id} layout initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
+              className="group bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-xl hover:border-indigo-100 transition-all duration-300 overflow-hidden flex flex-col relative">
+              
+              {/* Card Header Gradient Border Indicator */}
+              <div className="absolute top-0 left-0 right-0 h-1" style={{ background: `linear-gradient(to right, ${vendorCategory.color}, ${vendorCategory.color}88)` }} />
+
+              <div className="p-6 flex-1 flex flex-col">
+                <div className="flex items-start justify-between gap-4 mb-4">
+                  <div className="flex items-center gap-4 flex-1 min-w-0">
+                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl shadow-sm border border-white/50" style={{ background: vendorCategory.bg, color: vendorCategory.color }}>
+                      🏢
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-extrabold text-slate-800 text-lg truncate group-hover:text-indigo-600 transition-colors">{v.name}</h3>
+                      <div className="flex items-center gap-2 mt-1 flex-wrap">
+                        <Badge type={v.status} tFn={t} getter={statusInfo} />
+                        {cs === 'expired' && <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold text-red-700 bg-red-100 border border-red-200">{t('vendors.expiredBadge')}</span>}
+                        {cs === 'expiring' && <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold text-orange-700 bg-orange-100 border border-orange-200">{t('vendors.expiringSoonBadge')}</span>}
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-slate-500 mt-2">
-                    {v.contact_person && <span>👤 {v.contact_person}</span>}
-                    {v.email && <span>📧 {v.email}</span>}
-                    {v.phone && <span>📞 {v.phone}</span>}
-                    {v.website && <span>🌐 {v.website}</span>}
-                  </div>
-                  {(v.contract_start || v.contract_end || v.contract_value) && (
-                    <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-slate-500 mt-2">
-                      {v.contract_start && <span>📅 {t('vendors.contractStart')}: {fmtDate(v.contract_start)}</span>}
-                      {v.contract_end && <span>📅 {t('vendors.contractEnd')}: {fmtDate(v.contract_end)}</span>}
-                      {v.contract_value && <span>💰 {t('vendors.contractValue')}: {fmtMoney(v.contract_value)}</span>}
-                      {v.payment_terms && <span>📋 {v.payment_terms}</span>}
+                </div>
+
+                <div className="space-y-2.5 mb-6 flex-1">
+                  {v.contact_person && (
+                    <div className="flex items-center gap-3 text-sm text-slate-600">
+                      <span className="w-6 h-6 rounded-md bg-slate-50 flex items-center justify-center text-slate-400">👤</span>
+                      <span className="truncate">{v.contact_person}</span>
+                    </div>
+                  )}
+                  {v.email && (
+                    <div className="flex items-center gap-3 text-sm text-slate-600">
+                      <span className="w-6 h-6 rounded-md bg-slate-50 flex items-center justify-center text-slate-400">📧</span>
+                      <span className="truncate">{v.email}</span>
+                    </div>
+                  )}
+                  {v.phone && (
+                    <div className="flex items-center gap-3 text-sm text-slate-600">
+                      <span className="w-6 h-6 rounded-md bg-slate-50 flex items-center justify-center text-slate-400">📞</span>
+                      <span className="truncate">{v.phone}</span>
+                    </div>
+                  )}
+                  {v.website && (
+                    <div className="flex items-center gap-3 text-sm text-slate-600">
+                      <span className="w-6 h-6 rounded-md bg-slate-50 flex items-center justify-center text-slate-400">🌐</span>
+                      <a href={v.website.startsWith('http') ? v.website : `https://${v.website}`} target="_blank" rel="noopener noreferrer" className="truncate hover:text-indigo-500 transition-colors" onClick={e => e.stopPropagation()}>{v.website}</a>
                     </div>
                   )}
                 </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  <button onClick={() => setViewVendor(v)} className="p-2 rounded-lg hover:bg-indigo-50 text-indigo-500" title={t('vendors.viewTitle')}>
-                    <ViewIcon />
-                  </button>
-                  <button onClick={() => openEdit(v)} className="p-2 rounded-lg hover:bg-amber-50 text-amber-500" title={t('vendors.editTitle')}>
-                    <EditIcon />
-                  </button>
-                  <button onClick={() => deleteVendor(v.id, v.name)} className="p-2 rounded-lg hover:bg-red-50 text-red-400" title={t('vendors.deleteTitle')}>
-                    <TrashIcon />
-                  </button>
+
+                <div className="pt-4 border-t border-slate-100 mt-auto flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Badge type={v.category} tFn={t} getter={catInfo} />
+                  </div>
+                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300 transform translate-x-2 group-hover:translate-x-0">
+                    <button onClick={() => setViewVendor(v)} className="p-2 lg:p-1.5 rounded-lg hover:bg-indigo-50 text-indigo-500 transition-colors" title={t('vendors.viewTitle')}>
+                      <ViewIcon />
+                    </button>
+                    <button onClick={() => openEdit(v)} className="p-2 lg:p-1.5 rounded-lg hover:bg-amber-50 text-amber-500 transition-colors" title={t('vendors.editTitle')}>
+                      <EditIcon />
+                    </button>
+                    <button onClick={() => deleteVendor(v.id, v.name)} className="p-2 lg:p-1.5 rounded-lg hover:bg-red-50 text-red-500 transition-colors" title={t('vendors.deleteTitle')}>
+                      <TrashIcon />
+                    </button>
+                  </div>
+                  {/* Mobile visibly persistent buttons */}
+                  <div className="flex items-center gap-1 lg:hidden">
+                    <button onClick={() => setViewVendor(v)} className="p-2 rounded-lg bg-indigo-50 text-indigo-500" title={t('vendors.viewTitle')}>
+                      <ViewIcon />
+                    </button>
+                    <button onClick={() => openEdit(v)} className="p-2 rounded-lg bg-amber-50 text-amber-500" title={t('vendors.editTitle')}>
+                      <EditIcon />
+                    </button>
+                    <button onClick={() => deleteVendor(v.id, v.name)} className="p-2 rounded-lg bg-red-50 text-red-500" title={t('vendors.deleteTitle')}>
+                      <TrashIcon />
+                    </button>
+                  </div>
                 </div>
               </div>
             </motion.div>

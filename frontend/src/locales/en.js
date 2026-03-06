@@ -15,9 +15,11 @@ const en = {
     maintenance: 'Maintenance',
     maintenance_schedules: 'Scheduled Maintenance',
     departments: 'Departments',
+    // HR
+    hr_section: 'Human Resources',
     employees: 'Employees',
     // Inventory
-    inventory_section: 'Inventory',
+    inventory_section: 'Inventory & Supply',
     products: 'Products',
     categories: 'Categories',
     accessory_stock: 'Accessory Stock',
@@ -33,10 +35,13 @@ const en = {
     email_broadcast: 'Email Broadcast',
     licenses: 'Licenses',
     vendors: 'Vendors',
-    // Other
+    // Support & Operations
+    support_section: 'Support & Operations',
     tickets: 'Tickets',
     tasks: 'Task Management',
     activity_logs: 'Activity Logs',
+    // System
+    system_section: 'System',
     settings: 'Settings',
     user_management: 'User Management',
     active_directory: 'Active Directory',
