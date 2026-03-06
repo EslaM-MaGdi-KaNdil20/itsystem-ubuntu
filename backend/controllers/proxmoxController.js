@@ -1,9 +1,14 @@
 const pool = require('../config/database');
 const ProxmoxService = require('../services/proxmoxService');
+const { encrypt, decrypt } = require('../utils/encryption');
 
 async function getActiveConfig() {
   var result = await pool.query('SELECT * FROM proxmox_config WHERE is_active = true ORDER BY id LIMIT 1');
-  return result.rows[0] || null;
+  var config = result.rows[0] || null;
+  if (config && config.token_secret) {
+    config.token_secret = decrypt(config.token_secret);
+  }
+  return config;
 }
 
 function getProxmoxInstance(config) {
@@ -26,7 +31,7 @@ exports.saveConfig = async (req, res) => {
     await pool.query('UPDATE proxmox_config SET is_active = false');
     var result = await pool.query(
       'INSERT INTO proxmox_config (label, host, port, token_id, token_secret, node_name, verify_ssl, is_active, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7, true, $8) RETURNING id',
-      [b.label || 'Proxmox Server', b.host, b.port || 8006, b.token_id, b.token_secret, b.node_name || null, b.verify_ssl || false, req.user.id]
+      [b.label || 'Proxmox Server', b.host, b.port || 8006, b.token_id, encrypt(b.token_secret), b.node_name || null, b.verify_ssl || false, req.user.id]
     );
     res.json({ success: true, id: result.rows[0].id });
   } catch (error) {
@@ -46,7 +51,7 @@ exports.updateConfig = async (req, res) => {
     if (b.host) { fields.push('host = $' + idx++); values.push(b.host); }
     if (b.port) { fields.push('port = $' + idx++); values.push(b.port); }
     if (b.token_id) { fields.push('token_id = $' + idx++); values.push(b.token_id); }
-    if (b.token_secret) { fields.push('token_secret = $' + idx++); values.push(b.token_secret); }
+    if (b.token_secret) { fields.push('token_secret = $' + idx++); values.push(encrypt(b.token_secret)); }
     if (b.node_name !== undefined) { fields.push('node_name = $' + idx++); values.push(b.node_name || null); }
     if (b.verify_ssl !== undefined) { fields.push('verify_ssl = $' + idx++); values.push(b.verify_ssl); }
     fields.push('updated_at = NOW()');

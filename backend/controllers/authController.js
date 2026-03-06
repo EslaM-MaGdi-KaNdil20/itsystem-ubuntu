@@ -36,13 +36,13 @@ const login = async (req, res) => {
     if (!email || !password) {
       return res.status(400).json({ 
         success: false, 
-        message: 'البريد الإلكتروني وكلمة المرور مطلوبان' 
+        message: 'اسم المستخدم/البريد الإلكتروني وكلمة المرور مطلوبان' 
       });
     }
 
-    // Find user (by email or AD username)
+    // Find user (by email, username, or AD username)
     let result = await pool.query(
-      'SELECT * FROM users WHERE email = $1 OR ad_username = $1',
+      'SELECT * FROM users WHERE email = $1 OR username = $1 OR ad_username = $1',
       [email]
     );
 
@@ -92,7 +92,7 @@ const login = async (req, res) => {
           logActivity(req, ACTIONS.LOGIN, ENTITIES.USER, user.id, user.full_name, `تسجيل دخول عبر AD: ${user.full_name}`);
           return res.json({
             success: true, message: 'تم تسجيل الدخول عبر Active Directory', token,
-            user: { id: user.id, email: user.email, full_name: user.full_name, role: user.role, phone: user.phone, is_active: user.is_active, permissions: user.permissions || {}, created_at: user.created_at, is_ad_user: true }
+            user: { id: user.id, email: user.email, username: user.username, full_name: user.full_name, role: user.role, phone: user.phone, is_active: user.is_active, permissions: user.permissions || {}, created_at: user.created_at, is_ad_user: true, force_password_change: user.force_password_change || false }
           });
         }
       } catch (adErr) {
@@ -184,12 +184,14 @@ const login = async (req, res) => {
       user: {
         id: user.id,
         email: user.email,
+        username: user.username,
         full_name: user.full_name,
         role: user.role,
         phone: user.phone,
         is_active: user.is_active,
         permissions: user.permissions || {},
-        created_at: user.created_at
+        created_at: user.created_at,
+        force_password_change: user.force_password_change || false
       }
     });
 
@@ -280,9 +282,9 @@ const changePassword = async (req, res) => {
     // Hash new password
     const hashedPassword = await bcrypt.hash(new_password, 10);
 
-    // Update password
+    // Update password and clear force_password_change flag
     await pool.query(
-      'UPDATE users SET password = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
+      'UPDATE users SET password = $1, force_password_change = false, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
       [hashedPassword, req.user.id]
     );
     
@@ -345,4 +347,125 @@ const uploadAvatar = [
   }
 ];
 
-module.exports = { login, updateProfile, changePassword, getProfile, uploadAvatar };
+// Force change password (first login)
+const forceChangePassword = async (req, res) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ success: false, error: 'يجب تسجيل الدخول' });
+    }
+
+    const { new_password, username, email } = req.body;
+
+    if (!new_password) {
+      return res.status(400).json({ success: false, error: 'كلمة المرور الجديدة مطلوبة' });
+    }
+
+    if (new_password.length < 6) {
+      return res.status(400).json({ success: false, error: 'كلمة المرور يجب أن تكون 6 أحرف على الأقل' });
+    }
+
+    if (!username || !username.trim()) {
+      return res.status(400).json({ success: false, error: 'اسم المستخدم مطلوب' });
+    }
+
+    if (!email || !email.trim()) {
+      return res.status(400).json({ success: false, error: 'البريد الإلكتروني مطلوب' });
+    }
+
+    // Check username uniqueness
+    const existingUsername = await pool.query('SELECT id FROM users WHERE username = $1 AND id != $2', [username.trim(), req.user.id]);
+    if (existingUsername.rows.length) {
+      return res.status(409).json({ success: false, error: 'اسم المستخدم مستخدم بالفعل' });
+    }
+
+    // Check email uniqueness
+    const existingEmail = await pool.query('SELECT id FROM users WHERE email = $1 AND id != $2', [email.trim(), req.user.id]);
+    if (existingEmail.rows.length) {
+      return res.status(409).json({ success: false, error: 'البريد الإلكتروني مستخدم بالفعل' });
+    }
+
+    const hashedPassword = await bcrypt.hash(new_password, 10);
+
+    const result = await pool.query(
+      `UPDATE users SET password = $1, username = $2, email = $3, force_password_change = false, updated_at = CURRENT_TIMESTAMP 
+       WHERE id = $4 RETURNING id, email, username, full_name, role, phone, is_active, permissions, created_at`,
+      [hashedPassword, username.trim(), email.trim(), req.user.id]
+    );
+
+    const user = result.rows[0];
+
+    // Generate new token with updated info
+    const token = jwt.sign(
+      { id: user.id, email: user.email, full_name: user.full_name, role: user.role, permissions: user.permissions || {} },
+      process.env.JWT_SECRET,
+      { expiresIn: '24h' }
+    );
+
+    logActivity(req, ACTIONS.UPDATE, ENTITIES.USER, req.user.id,
+      req.user.full_name || req.user.email, 'تم تغيير كلمة المرور (تسجيل أول)');
+
+    res.json({
+      success: true,
+      message: 'تم تغيير كلمة المرور بنجاح',
+      token,
+      user: { ...user, force_password_change: false, permissions: user.permissions || {} }
+    });
+  } catch (error) {
+    console.error('Force change password error:', error);
+    res.status(500).json({ success: false, error: 'حدث خطأ في تغيير كلمة المرور' });
+  }
+};
+
+// Check if system needs initial setup (no users exist)
+const checkSetup = async (req, res) => {
+  try {
+    const result = await pool.query('SELECT COUNT(*) FROM users');
+    const needsSetup = parseInt(result.rows[0].count) === 0;
+    res.json({ needsSetup });
+  } catch (error) {
+    console.error('Check setup error:', error);
+    res.status(500).json({ error: 'حدث خطأ' });
+  }
+};
+
+// Initial setup - create first admin user (only works when no users exist)
+const initialSetup = async (req, res) => {
+  try {
+    // Verify no users exist
+    const countResult = await pool.query('SELECT COUNT(*) FROM users');
+    if (parseInt(countResult.rows[0].count) > 0) {
+      return res.status(403).json({ success: false, error: 'النظام تم إعداده مسبقاً' });
+    }
+
+    const { username, email, password, full_name } = req.body;
+
+    if (!username || !username.trim()) {
+      return res.status(400).json({ success: false, error: 'اسم المستخدم مطلوب' });
+    }
+    if (!email || !email.trim()) {
+      return res.status(400).json({ success: false, error: 'البريد الإلكتروني مطلوب' });
+    }
+    if (!password || password.length < 6) {
+      return res.status(400).json({ success: false, error: 'كلمة المرور يجب أن تكون 6 أحرف على الأقل' });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const result = await pool.query(
+      `INSERT INTO users (email, username, password, full_name, role, permissions, is_active, force_password_change)
+       VALUES ($1, $2, $3, $4, 'super_admin', '{}', true, false)
+       RETURNING id, email, username, full_name, role, phone, is_active, permissions, created_at`,
+      [email.trim(), username.trim(), hashedPassword, full_name || username.trim()]
+    );
+
+    res.status(201).json({
+      success: true,
+      message: 'تم إعداد النظام بنجاح — سجل دخولك الآن',
+    });
+  } catch (error) {
+    console.error('Initial setup error:', error);
+    res.status(500).json({ success: false, error: 'حدث خطأ في إعداد النظام' });
+  }
+};
+
+module.exports = { login, updateProfile, changePassword, forceChangePassword, getProfile, uploadAvatar, checkSetup, initialSetup };

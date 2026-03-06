@@ -32,6 +32,113 @@ router.get('/import/template', employeesImport.getTemplate);
 router.post('/import/preview', requirePermission('employees_manage'), employeesImport.uploadMiddleware, employeesImport.previewImport);
 router.post('/import/execute', requirePermission('employees_manage'), employeesImport.uploadMiddleware, employeesImport.executeImport);
 
+/**
+ * @swagger
+ * /employees:
+ *   get:
+ *     tags: [Employees]
+ *     summary: Get all employees
+ *     parameters:
+ *       - in: query
+ *         name: department_id
+ *         schema:
+ *           type: integer
+ *         description: Filter by department
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: List of employees
+ *   post:
+ *     tags: [Employees]
+ *     summary: Create a new employee
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [full_name, department_id]
+ *             properties:
+ *               full_name:
+ *                 type: string
+ *               email:
+ *                 type: string
+ *               phone:
+ *                 type: string
+ *               department_id:
+ *                 type: integer
+ *               hire_date:
+ *                 type: string
+ *                 format: date
+ *     responses:
+ *       201:
+ *         description: Employee created
+ */
+
+/**
+ * @swagger
+ * /employees/{id}:
+ *   get:
+ *     tags: [Employees]
+ *     summary: Get employee by ID
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Employee details
+ *       404:
+ *         description: Employee not found
+ *   put:
+ *     tags: [Employees]
+ *     summary: Update employee
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               full_name:
+ *                 type: string
+ *               email:
+ *                 type: string
+ *               phone:
+ *                 type: string
+ *               department_id:
+ *                 type: integer
+ *     responses:
+ *       200:
+ *         description: Employee updated
+ *   delete:
+ *     tags: [Employees]
+ *     summary: Delete employee
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Employee deleted
+ */
+
 // CRUD routes
 router.get('/:id/profile', validateId, employeesController.getProfile);
 router.get('/', validateQueryInt('department_id'), employeesController.getAll);

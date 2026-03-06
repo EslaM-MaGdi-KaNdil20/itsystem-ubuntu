@@ -18,6 +18,93 @@ const subRules = {
 router.use(requireAuth);
 router.use(requirePermission('it_subscriptions_view'));
 
+/**
+ * @swagger
+ * /subscriptions:
+ *   get:
+ *     tags: [Subscriptions]
+ *     summary: Get all subscriptions
+ *     responses:
+ *       200:
+ *         description: List of subscriptions
+ *   post:
+ *     tags: [Subscriptions]
+ *     summary: Create a subscription
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [name]
+ *             properties:
+ *               name:
+ *                 type: string
+ *               billing_cycle:
+ *                 type: string
+ *                 enum: [monthly, yearly, one-time, quarterly]
+ *               cost:
+ *                 type: number
+ *               status:
+ *                 type: string
+ *                 enum: [active, inactive, cancelled, expired]
+ *               start_date:
+ *                 type: string
+ *                 format: date
+ *               end_date:
+ *                 type: string
+ *                 format: date
+ *     responses:
+ *       201:
+ *         description: Subscription created
+ *
+ * /subscriptions/stats:
+ *   get:
+ *     tags: [Subscriptions]
+ *     summary: Get subscription statistics
+ *     responses:
+ *       200:
+ *         description: Subscription stats
+ *
+ * /subscriptions/{id}:
+ *   get:
+ *     tags: [Subscriptions]
+ *     summary: Get subscription by ID
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Subscription details
+ *   put:
+ *     tags: [Subscriptions]
+ *     summary: Update subscription
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Subscription updated
+ *   delete:
+ *     tags: [Subscriptions]
+ *     summary: Delete subscription
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Subscription deleted
+ */
+
 router.get('/export/pdf', subscriptionsPdfController.generateSubscriptionsPDF);
 router.get('/stats', subscriptionsController.getSubscriptionStats);
 router.get('/expiring', subscriptionsController.getExpiringSubscriptions);

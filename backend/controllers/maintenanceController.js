@@ -76,6 +76,7 @@ exports.getById = async (req, res) => {
 
 // Create maintenance record
 exports.create = async (req, res) => {
+  const client = await pool.connect();
   try {
     const { device_id, maintenance_type, description, start_date, performed_by, cost, notes } = req.body;
     
@@ -83,19 +84,22 @@ exports.create = async (req, res) => {
       return res.status(400).json({ error: 'الجهاز مطلوب' });
     }
     
+    await client.query('BEGIN');
+    
     // Update device status to maintenance
-    await pool.query(
+    await client.query(
       'UPDATE devices SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
       ['maintenance', device_id]
     );
     
-    const result = await pool.query(
+    const result = await client.query(
       `INSERT INTO maintenance_records (device_id, maintenance_type, description, start_date, performed_by, cost, notes, status)
        VALUES ($1, $2, $3, $4, $5, $6, $7, 'in_progress')
        RETURNING *`,
       [device_id, maintenance_type, description, start_date || new Date(), performed_by, cost, notes]
     );
     
+    await client.query('COMMIT');
     res.status(201).json(result.rows[0]);
     
     // Log activity
@@ -105,18 +109,24 @@ exports.create = async (req, res) => {
       deviceName, 
       `تم إنشاء طلب صيانة: ${maintenance_type || 'صيانة'} - ${description || ''}`);
   } catch (error) {
+    await client.query('ROLLBACK');
     console.error('Error creating maintenance record:', error);
     res.status(500).json({ error: 'حدث خطأ في إنشاء سجل الصيانة' });
+  } finally {
+    client.release();
   }
 };
 
 // Update maintenance record
 exports.update = async (req, res) => {
+  const client = await pool.connect();
   try {
     const { id } = req.params;
     const { maintenance_type, description, start_date, end_date, performed_by, cost, status, notes } = req.body;
     
-    const result = await pool.query(
+    await client.query('BEGIN');
+    
+    const result = await client.query(
       `UPDATE maintenance_records SET
         maintenance_type = $1, description = $2, start_date = $3, end_date = $4,
         performed_by = $5, cost = $6, status = $7, notes = $8, updated_at = CURRENT_TIMESTAMP
@@ -126,6 +136,7 @@ exports.update = async (req, res) => {
     );
     
     if (result.rows.length === 0) {
+      await client.query('ROLLBACK');
       return res.status(404).json({ error: 'سجل الصيانة غير موجود' });
     }
     
@@ -134,18 +145,20 @@ exports.update = async (req, res) => {
       const maintenance = result.rows[0];
       
       // Check if device has current assignment
-      const assignmentCheck = await pool.query(
+      const assignmentCheck = await client.query(
         'SELECT COUNT(*) FROM device_assignments WHERE device_id = $1 AND is_current = true',
         [maintenance.device_id]
       );
       
       const newStatus = parseInt(assignmentCheck.rows[0].count) > 0 ? 'assigned' : 'available';
       
-      await pool.query(
+      await client.query(
         'UPDATE devices SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
         [newStatus, maintenance.device_id]
       );
     }
+    
+    await client.query('COMMIT');
     
     // Log activity
     const deviceInfo = await pool.query('SELECT asset_tag, brand, model FROM devices WHERE id = $1', [result.rows[0].device_id]);
@@ -156,8 +169,11 @@ exports.update = async (req, res) => {
     
     res.json(result.rows[0]);
   } catch (error) {
+    await client.query('ROLLBACK');
     console.error('Error updating maintenance record:', error);
     res.status(500).json({ error: 'حدث خطأ في تحديث سجل الصيانة' });
+  } finally {
+    client.release();
   }
 };
 

@@ -152,7 +152,7 @@ exports.delete = async (req, res) => {
     }
     
     const result = await pool.query(
-      'UPDATE employees SET is_active = false, updated_at = CURRENT_TIMESTAMP WHERE id = $1 RETURNING *',
+      'UPDATE employees SET is_active = false, deleted_at = NOW(), updated_at = CURRENT_TIMESTAMP WHERE id = $1 RETURNING *',
       [id]
     );
     

@@ -1,5 +1,6 @@
 const pool = require('../config/database');
 const { logActivity, ACTIONS, ENTITIES } = require('./activityLogController');
+const { encrypt, decrypt } = require('../utils/encryption');
 
 // Get all passwords
 exports.getAllPasswords = async (req, res) => {
@@ -21,6 +22,12 @@ exports.getAllPasswords = async (req, res) => {
     query += ' ORDER BY title ASC';
     
     const result = await pool.query(query, params);
+    
+    // Decrypt passwords
+    result.rows.forEach(row => {
+      row.password_encrypted = decrypt(row.password_encrypted);
+    });
+    
     res.json(result.rows);
   } catch (error) {
     console.error('Error fetching passwords:', error);
@@ -40,6 +47,9 @@ exports.getPasswordById = async (req, res) => {
     
     // Update last_used
     await pool.query('UPDATE password_vault SET last_used = CURRENT_TIMESTAMP WHERE id = $1', [id]);
+    
+    // Decrypt password
+    result.rows[0].password_encrypted = decrypt(result.rows[0].password_encrypted);
     
     res.json(result.rows[0]);
   } catch (error) {
@@ -62,7 +72,7 @@ exports.createPassword = async (req, res) => {
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
       RETURNING *
     `, [
-      title, username, password_encrypted, url, category, service_type, notes, tags, is_favorite || false
+      title, username, encrypt(password_encrypted), url, category, service_type, notes, tags, is_favorite || false
     ]);
     
     res.status(201).json({
@@ -101,7 +111,7 @@ exports.updatePassword = async (req, res) => {
         updated_at = CURRENT_TIMESTAMP
       WHERE id = $10
       RETURNING *
-    `, [title, username, password_encrypted, url, category, service_type, notes, tags, is_favorite, id]);
+    `, [title, username, encrypt(password_encrypted), url, category, service_type, notes, tags, is_favorite, id]);
     
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'كلمة المرور غير موجودة' });

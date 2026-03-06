@@ -1,12 +1,13 @@
 const pool = require('../config/database');
 const { logActivity, ACTIONS, ENTITIES } = require('./activityLogController');
+const { encrypt, decrypt } = require('../utils/encryption');
 
 // Get all servers
 exports.getAllServers = async (req, res) => {
   try {
     const { status, server_type } = req.query;
     
-    let query = 'SELECT * FROM servers WHERE 1=1';
+    let query = 'SELECT * FROM servers WHERE deleted_at IS NULL';
     const params = [];
     
     if (status) {
@@ -21,6 +22,13 @@ exports.getAllServers = async (req, res) => {
     query += ' ORDER BY name ASC';
     
     const result = await pool.query(query, params);
+    
+    // Decrypt sensitive fields
+    result.rows.forEach(row => {
+      row.password_encrypted = decrypt(row.password_encrypted);
+      row.ssh_key = decrypt(row.ssh_key);
+    });
+    
     res.json(result.rows);
   } catch (error) {
     console.error('Error fetching servers:', error);
@@ -37,6 +45,10 @@ exports.getServerById = async (req, res) => {
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'السيرفر غير موجود' });
     }
+    
+    // Decrypt sensitive fields
+    result.rows[0].password_encrypted = decrypt(result.rows[0].password_encrypted);
+    result.rows[0].ssh_key = decrypt(result.rows[0].ssh_key);
     
     res.json(result.rows[0]);
   } catch (error) {
@@ -63,7 +75,7 @@ exports.createServer = async (req, res) => {
       RETURNING *
     `, [
       name, hostname, public_ip, private_ip, ssh_port || 22, server_type, provider,
-      location, os, cpu, ram, storage, username, finalPassword, ssh_key, notes, status || 'active'
+      location, os, cpu, ram, storage, username, encrypt(finalPassword), encrypt(ssh_key), notes, status || 'active'
     ]);
     
     res.status(201).json({
@@ -113,7 +125,7 @@ exports.updateServer = async (req, res) => {
       WHERE id = $18
       RETURNING *
     `, [name, hostname, public_ip, private_ip, ssh_port, server_type, provider,
-        location, os, cpu, ram, storage, username, finalPassword, ssh_key, notes, status, id]);
+        location, os, cpu, ram, storage, username, encrypt(finalPassword), encrypt(ssh_key), notes, status, id]);
     
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'السيرفر غير موجود' });
@@ -130,7 +142,7 @@ exports.updateServer = async (req, res) => {
   }
 };
 
-// Delete server
+// Delete server (soft delete)
 exports.deleteServer = async (req, res) => {
   try {
     const { id } = req.params;
@@ -139,7 +151,7 @@ exports.deleteServer = async (req, res) => {
     const server = await pool.query('SELECT name FROM servers WHERE id = $1', [id]);
     const serverName = server.rows[0]?.name || `سيرفر #${id}`;
     
-    await pool.query('DELETE FROM servers WHERE id = $1', [id]);
+    await pool.query('UPDATE servers SET deleted_at = NOW() WHERE id = $1', [id]);
     
     // Log activity
     logActivity(req, ACTIONS.DELETE, ENTITIES.SERVER, id, 

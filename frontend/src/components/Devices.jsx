@@ -6,6 +6,9 @@ import { apiGet, apiPost, apiPut, apiDelete } from '../utils/api';
 import ImportDevicesModal from './ImportDevicesModal';
 import DeviceTypeSelect from './DeviceTypeSelect';
 import { useLang } from '../contexts/LanguageContext';
+import { validate } from '../utils/validate';
+import { TableSkeleton, StatsSkeleton } from './Skeleton';
+import { useDebounce } from '../hooks/useDebounce';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 
@@ -111,6 +114,7 @@ export default function Devices() {
   const [filterType, setFilterType] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const debouncedSearch = useDebounce(searchTerm, 300);
   const [viewMode, setViewMode] = useState('grid'); // grid or table
   const [timelineDevice, setTimelineDevice] = useState(null);
   const [timelineData, setTimelineData] = useState(null);
@@ -199,6 +203,14 @@ export default function Devices() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const errors = validate(formData, {
+      device_type_id: { required: true, requiredMessage: t('devices.type_required') || 'نوع الجهاز مطلوب' },
+      asset_tag: { required: true, requiredMessage: t('devices.asset_tag_required') || 'رقم الأصل مطلوب' },
+    });
+    if (Object.keys(errors).length > 0) {
+      toast.error(Object.values(errors)[0]);
+      return;
+    }
     try {
       if (editingDevice) {
         await apiPut(`/devices/${editingDevice.id}`, formData);
@@ -338,10 +350,10 @@ export default function Devices() {
   };
 
   const filteredDevices = devices.filter(device => 
-    (device.asset_tag && device.asset_tag.toLowerCase().includes(searchTerm.toLowerCase())) ||
-    (device.brand && device.brand.toLowerCase().includes(searchTerm.toLowerCase())) ||
-    (device.model && device.model.toLowerCase().includes(searchTerm.toLowerCase())) ||
-    (device.serial_number && device.serial_number.toLowerCase().includes(searchTerm.toLowerCase()))
+    (device.asset_tag && device.asset_tag.toLowerCase().includes(debouncedSearch.toLowerCase())) ||
+    (device.brand && device.brand.toLowerCase().includes(debouncedSearch.toLowerCase())) ||
+    (device.model && device.model.toLowerCase().includes(debouncedSearch.toLowerCase())) ||
+    (device.serial_number && device.serial_number.toLowerCase().includes(debouncedSearch.toLowerCase()))
   );
 
   const selectedType = deviceTypes.find(t => t.id === parseInt(formData.device_type_id));
@@ -350,8 +362,9 @@ export default function Devices() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <div className="p-6">
+        <StatsSkeleton count={4} />
+        <TableSkeleton rows={8} cols={6} />
       </div>
     );
   }

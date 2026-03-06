@@ -29,12 +29,13 @@ exports.getAllWithStock = async (req, res) => {
 
 // Update stock quantity
 exports.updateStock = async (req, res) => {
+  const client = await pool.connect();
   try {
     const { id } = req.params;
     const { quantity, type, notes, created_by } = req.body;
     
     // Get current stock
-    const current = await pool.query('SELECT stock_quantity, name_ar FROM accessories WHERE id = $1', [id]);
+    const current = await client.query('SELECT stock_quantity, name_ar FROM accessories WHERE id = $1', [id]);
     if (current.rows.length === 0) {
       return res.status(404).json({ error: 'الملحق غير موجود' });
     }
@@ -55,17 +56,21 @@ exports.updateStock = async (req, res) => {
       return res.status(400).json({ error: 'نوع العملية غير صحيح' });
     }
     
+    await client.query('BEGIN');
+    
     // Update stock
-    await pool.query(
+    await client.query(
       'UPDATE accessories SET stock_quantity = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
       [newQuantity, id]
     );
     
     // Record movement
-    await pool.query(`
+    await client.query(`
       INSERT INTO accessory_stock_movements (accessory_id, movement_type, quantity, notes, created_by)
       VALUES ($1, $2, $3, $4, $5)
     `, [id, type === 'add' ? 'in' : (type === 'subtract' ? 'out' : 'adjustment'), quantity, notes, created_by]);
+    
+    await client.query('COMMIT');
     
     res.json({ 
       message: 'تم تحديث المخزون بنجاح',
@@ -78,18 +83,22 @@ exports.updateStock = async (req, res) => {
     logActivity(req, ACTIONS.UPDATE, ENTITIES.ACCESSORY, id, 
       current.rows[0].name_ar, `تم تحديث مخزون ${current.rows[0].name_ar}: ${currentQty} → ${newQuantity}`);
   } catch (error) {
+    await client.query('ROLLBACK');
     console.error('Error updating stock:', error);
     res.status(500).json({ error: 'حدث خطأ في تحديث المخزون' });
+  } finally {
+    client.release();
   }
 };
 
 // Assign accessory to employee (standalone - without device)
 exports.assignToEmployee = async (req, res) => {
+  const client = await pool.connect();
   try {
     const { accessory_id, employee_id, quantity, serial_number, condition, assigned_by, notes } = req.body;
     
     // Check stock availability
-    const accessory = await pool.query(
+    const accessory = await client.query(
       'SELECT stock_quantity, name_ar FROM accessories WHERE id = $1',
       [accessory_id]
     );
@@ -105,8 +114,10 @@ exports.assignToEmployee = async (req, res) => {
       });
     }
     
+    await client.query('BEGIN');
+    
     // Create assignment
-    const result = await pool.query(`
+    const result = await client.query(`
       INSERT INTO accessory_assignments 
         (accessory_id, employee_id, quantity, serial_number, condition, assigned_by, notes)
       VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -114,17 +125,19 @@ exports.assignToEmployee = async (req, res) => {
     `, [accessory_id, employee_id, qty, serial_number, condition || 'new', assigned_by, notes]);
     
     // Reduce stock
-    await pool.query(
+    await client.query(
       'UPDATE accessories SET stock_quantity = stock_quantity - $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
       [qty, accessory_id]
     );
     
     // Record movement
-    await pool.query(`
+    await client.query(`
       INSERT INTO accessory_stock_movements 
         (accessory_id, movement_type, quantity, reference_type, reference_id, notes, created_by)
       VALUES ($1, 'out', $2, 'assignment', $3, $4, $5)
     `, [accessory_id, qty, result.rows[0].id, `تسليم لموظف`, assigned_by]);
+    
+    await client.query('COMMIT');
     
     res.status(201).json({ 
       message: 'تم تسليم الملحق بنجاح',
@@ -135,8 +148,11 @@ exports.assignToEmployee = async (req, res) => {
     logActivity(req, ACTIONS.CREATE, ENTITIES.ACCESSORY, accessory_id, 
       accessory.rows[0].name_ar, `تم تسليم ملحق: ${accessory.rows[0].name_ar} (الكمية: ${qty})`);
   } catch (error) {
+    await client.query('ROLLBACK');
     console.error('Error assigning accessory:', error);
     res.status(500).json({ error: 'حدث خطأ في تسليم الملحق' });
+  } finally {
+    client.release();
   }
 };
 
@@ -202,12 +218,13 @@ exports.getByEmployee = async (req, res) => {
 
 // Return accessory
 exports.returnAccessory = async (req, res) => {
+  const client = await pool.connect();
   try {
     const { id } = req.params;
     const { returned_condition, return_notes } = req.body;
     
     // Get assignment
-    const assignment = await pool.query(
+    const assignment = await client.query(
       'SELECT * FROM accessory_assignments WHERE id = $1',
       [id]
     );
@@ -222,8 +239,10 @@ exports.returnAccessory = async (req, res) => {
     
     const { accessory_id, quantity } = assignment.rows[0];
     
+    await client.query('BEGIN');
+    
     // Update assignment
-    await pool.query(`
+    await client.query(`
       UPDATE accessory_assignments 
       SET is_returned = true, 
           returned_date = CURRENT_DATE, 
@@ -235,18 +254,20 @@ exports.returnAccessory = async (req, res) => {
     
     // Return to stock (only if condition is good)
     if (returned_condition !== 'damaged' && returned_condition !== 'lost') {
-      await pool.query(
+      await client.query(
         'UPDATE accessories SET stock_quantity = stock_quantity + $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
         [quantity, accessory_id]
       );
       
       // Record movement
-      await pool.query(`
+      await client.query(`
         INSERT INTO accessory_stock_movements 
           (accessory_id, movement_type, quantity, reference_type, reference_id, notes)
         VALUES ($1, 'return', $2, 'assignment', $3, $4)
       `, [accessory_id, quantity, id, `استرجاع - حالة: ${returned_condition || 'جيد'}`]);
     }
+    
+    await client.query('COMMIT');
     
     // Log activity - return accessory
     logActivity(req, ACTIONS.UPDATE, ENTITIES.ACCESSORY, accessory_id, 
@@ -254,8 +275,11 @@ exports.returnAccessory = async (req, res) => {
     
     res.json({ message: 'تم استرجاع الملحق بنجاح' });
   } catch (error) {
+    await client.query('ROLLBACK');
     console.error('Error returning accessory:', error);
     res.status(500).json({ error: 'حدث خطأ في استرجاع الملحق' });
+  } finally {
+    client.release();
   }
 };
 

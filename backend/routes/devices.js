@@ -23,6 +23,23 @@ const assignRules = {
   employee_id: [V.required('employee_id', 'الموظف'), V.number('employee_id', 'الموظف', { integer: true, min: 1 })],
 };
 
+/**
+ * @swagger
+ * /devices/public/{id}:
+ *   get:
+ *     tags: [Devices]
+ *     summary: Get public device info (for QR codes)
+ *     security: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Public device info
+ */
 // Public route (no auth) — for QR code page
 router.get('/public/:id', devicesController.getPublicInfo);
 
@@ -30,12 +47,48 @@ router.get('/public/:id', devicesController.getPublicInfo);
 router.use(requireAuth);
 router.use(requirePermission('devices_view'));
 
+/**
+ * @swagger
+ * /devices/types:
+ *   get:
+ *     tags: [Devices]
+ *     summary: Get all device types
+ *     responses:
+ *       200:
+ *         description: List of device types
+ *   post:
+ *     tags: [Devices]
+ *     summary: Create device type
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [name]
+ *             properties:
+ *               name:
+ *                 type: string
+ *     responses:
+ *       201:
+ *         description: Device type created
+ */
 // Device types
 router.get('/types', devicesController.getDeviceTypes);
 router.post('/types', requirePermission('devices_manage'), devicesController.createDeviceType);
 router.put('/types/:id', requirePermission('devices_manage'), devicesController.updateDeviceType);
 router.delete('/types/:id', requirePermission('devices_manage'), devicesController.deleteDeviceType);
 
+/**
+ * @swagger
+ * /devices/stats:
+ *   get:
+ *     tags: [Devices]
+ *     summary: Get device statistics
+ *     responses:
+ *       200:
+ *         description: Device stats (total, by status, by type)
+ */
 // Device stats
 router.get('/stats', devicesController.getStats);
 
@@ -48,10 +101,144 @@ router.post('/import/execute', devicesImportController.uploadMiddleware, devices
 router.get('/export/excel', devicesController.exportToExcel);
 router.get('/export/pdf', devicesPdfController.generateDevicesReportPDF);
 
+/**
+ * @swagger
+ * /devices/assign:
+ *   post:
+ *     tags: [Devices]
+ *     summary: Assign a device to an employee
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [device_id, employee_id]
+ *             properties:
+ *               device_id:
+ *                 type: integer
+ *               employee_id:
+ *                 type: integer
+ *     responses:
+ *       200:
+ *         description: Device assigned
+ *
+ * /devices/return:
+ *   post:
+ *     tags: [Devices]
+ *     summary: Return a device from an employee
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [device_id]
+ *             properties:
+ *               device_id:
+ *                 type: integer
+ *     responses:
+ *       200:
+ *         description: Device returned
+ */
 // Device assignment
 router.post('/assign', requirePermission('assignments_manage'), validate(assignRules), devicesController.assignDevice);
 router.post('/return', requirePermission('assignments_manage'), validate({ device_id: [V.required('device_id', 'الجهاز'), V.number('device_id', 'الجهاز', { integer: true })] }), devicesController.returnDevice);
 
+/**
+ * @swagger
+ * /devices:
+ *   get:
+ *     tags: [Devices]
+ *     summary: Get all devices
+ *     parameters:
+ *       - in: query
+ *         name: device_type_id
+ *         schema:
+ *           type: integer
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: List of devices
+ *   post:
+ *     tags: [Devices]
+ *     summary: Create a new device
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [device_type_id]
+ *             properties:
+ *               device_type_id:
+ *                 type: integer
+ *               brand:
+ *                 type: string
+ *               model:
+ *                 type: string
+ *               serial_number:
+ *                 type: string
+ *               asset_tag:
+ *                 type: string
+ *               status:
+ *                 type: string
+ *                 enum: [active, inactive, maintenance, retired]
+ *               purchase_date:
+ *                 type: string
+ *                 format: date
+ *               warranty_end:
+ *                 type: string
+ *                 format: date
+ *     responses:
+ *       201:
+ *         description: Device created
+ *
+ * /devices/{id}:
+ *   get:
+ *     tags: [Devices]
+ *     summary: Get device by ID
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Device details
+ *   put:
+ *     tags: [Devices]
+ *     summary: Update device
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Device updated
+ *   delete:
+ *     tags: [Devices]
+ *     summary: Delete device
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Device deleted
+ */
 // CRUD
 router.get('/', validateQueryInt('device_type_id'), devicesController.getAll);
 router.get('/:id', validateId, devicesController.getById);

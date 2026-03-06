@@ -54,15 +54,21 @@ const updateDevice = async (req, res) => {
 
 // ─── Delete ZK device ───
 const deleteDevice = async (req, res) => {
+  const client = await pool.connect();
   try {
     const { id } = req.params;
-    await pool.query('DELETE FROM attendance_records WHERE device_id = $1', [id]);
-    await pool.query('DELETE FROM zk_employee_map WHERE device_id = $1', [id]);
-    await pool.query('DELETE FROM zk_devices WHERE id = $1', [id]);
+    await client.query('BEGIN');
+    await client.query('DELETE FROM attendance_records WHERE device_id = $1', [id]);
+    await client.query('DELETE FROM zk_employee_map WHERE device_id = $1', [id]);
+    await client.query('DELETE FROM zk_devices WHERE id = $1', [id]);
+    await client.query('COMMIT');
     res.json({ success: true });
   } catch (error) {
+    await client.query('ROLLBACK');
     console.error('ZK deleteDevice error:', error);
     res.status(500).json({ error: 'خطأ في حذف الجهاز' });
+  } finally {
+    client.release();
   }
 };
 
@@ -194,34 +200,42 @@ const getMappings = async (req, res) => {
 
 // ─── Map a ZK user to an employee ───
 const mapUser = async (req, res) => {
+  const client = await pool.connect();
   try {
     const { mapping_id } = req.params;
     const { employee_id } = req.body;
 
-    await pool.query(
+    await client.query('BEGIN');
+
+    await client.query(
       'UPDATE zk_employee_map SET employee_id = $1, is_mapped = true WHERE id = $2',
       [employee_id, mapping_id]
     );
 
     // Get the ZK user ID from the mapping
-    const map = (await pool.query('SELECT zk_user_id FROM zk_employee_map WHERE id = $1', [mapping_id])).rows[0];
+    const map = (await client.query('SELECT zk_user_id FROM zk_employee_map WHERE id = $1', [mapping_id])).rows[0];
     if (map) {
       // Update attendance records
-      await pool.query(
+      await client.query(
         'UPDATE attendance_records SET employee_id = $1 WHERE zk_user_id = $2 AND employee_id IS NULL',
         [employee_id, map.zk_user_id]
       );
       // Update employee_code to ZK user ID for linking
-      await pool.query(
+      await client.query(
         'UPDATE employees SET employee_code = $1 WHERE id = $2',
         [map.zk_user_id, employee_id]
       );
     }
 
+    await client.query('COMMIT');
+
     res.json({ success: true, message: 'تم ربط المستخدم بالموظف وتحديث كود الموظف' });
   } catch (error) {
+    await client.query('ROLLBACK');
     console.error('ZK mapUser error:', error);
     res.status(500).json({ error: 'خطأ في الربط' });
+  } finally {
+    client.release();
   }
 };
 

@@ -1,6 +1,7 @@
 const ldap = require('ldapjs');
 const pool = require('../config/database');
 const bcrypt = require('bcrypt');
+const { encrypt, decrypt } = require('../utils/encryption');
 
 // ─── Helper: create LDAP client ───
 function createClient(config) {
@@ -212,7 +213,9 @@ const saveConfig = async (req, res) => {
     const existing = await pool.query('SELECT id, bind_password FROM ad_config WHERE id = 1');
     const actualPassword = (bind_password && bind_password !== '********')
       ? bind_password
-      : (existing.rows.length > 0 ? existing.rows[0].bind_password : '');
+      : (existing.rows.length > 0 ? decrypt(existing.rows[0].bind_password) : '');
+
+    const encryptedPassword = encrypt(actualPassword);
 
     if (existing.rows.length === 0) {
       await pool.query(`
@@ -220,7 +223,7 @@ const saveConfig = async (req, res) => {
           search_filter, use_ssl, port, sync_interval_minutes, auto_sync_enabled,
           auto_create_users, default_role, sync_employees, users_ou, default_groups)
         VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
-      `, [domain_name, server_url, base_dn, bind_dn, actualPassword,
+      `, [domain_name, server_url, base_dn, bind_dn, encryptedPassword,
           search_filter || '(&(objectClass=user)(objectCategory=person))',
           use_ssl || false, port || 389, sync_interval_minutes || 60,
           auto_sync_enabled || false, auto_create_users || false,
@@ -236,7 +239,7 @@ const saveConfig = async (req, res) => {
           users_ou = $14, default_groups = $15,
           updated_at = CURRENT_TIMESTAMP
         WHERE id = 1
-      `, [domain_name, server_url, base_dn, bind_dn, actualPassword,
+      `, [domain_name, server_url, base_dn, bind_dn, encryptedPassword,
           search_filter, use_ssl, port, sync_interval_minutes,
           auto_sync_enabled, auto_create_users, default_role, sync_employees,
           users_ou || null, default_groups || null]);
@@ -253,13 +256,16 @@ const saveConfig = async (req, res) => {
 const testConnection = async (req, res) => {
   let client;
   try {
-    const config = req.body.server_url ? req.body : (await pool.query('SELECT * FROM ad_config WHERE id = 1')).rows[0];
+    const fromBody = !!req.body.server_url;
+    const config = fromBody ? req.body : (await pool.query('SELECT * FROM ad_config WHERE id = 1')).rows[0];
     if (!config) return res.status(400).json({ error: 'لا توجد إعدادات Active Directory' });
 
-    // Use actual password if testing with saved config
+    // Resolve password: masked → fetch & decrypt from DB; from DB → decrypt; from user input → use as-is
     if (config.bind_password === '********') {
       const saved = await pool.query('SELECT bind_password FROM ad_config WHERE id = 1');
-      if (saved.rows.length > 0) config.bind_password = saved.rows[0].bind_password;
+      if (saved.rows.length > 0) config.bind_password = decrypt(saved.rows[0].bind_password);
+    } else if (!fromBody && config.bind_password) {
+      config.bind_password = decrypt(config.bind_password);
     }
 
     const url = config.use_ssl
@@ -315,6 +321,9 @@ const fetchADUsers = async (req, res) => {
     const config = (await pool.query('SELECT * FROM ad_config WHERE id = 1')).rows[0];
     if (!config) return res.status(400).json({ error: 'لا توجد إعدادات Active Directory' });
 
+    // Decrypt bind_password for connecting to AD
+    config.bind_password = decrypt(config.bind_password);
+
     client = createClient(config);
     await bindClient(client, config.bind_dn, config.bind_password);
 
@@ -360,6 +369,9 @@ const syncADUsers = async (req, res) => {
   try {
     const config = (await pool.query('SELECT * FROM ad_config WHERE id = 1')).rows[0];
     if (!config) return res.status(400).json({ error: 'لا توجد إعدادات Active Directory' });
+
+    // Decrypt bind_password for connecting to AD
+    config.bind_password = decrypt(config.bind_password);
 
     client = createClient(config);
     await bindClient(client, config.bind_dn, config.bind_password);

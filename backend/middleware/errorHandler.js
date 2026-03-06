@@ -2,9 +2,11 @@
  * Unified Error Handler Middleware
  * Catches all errors and returns safe, consistent responses.
  * - Hides stack traces from clients
- * - Logs full errors to console
+ * - Logs full errors to file via Winston
  * - Handles known error types (validation, DB, auth)
  */
+
+const logger = require('../utils/logger');
 
 class AppError extends Error {
   constructor(message, statusCode = 500, code = 'SERVER_ERROR') {
@@ -89,19 +91,15 @@ function errorHandler(err, req, res, _next) {
 
   // ── Log full error (server-side only) ──
   if (statusCode >= 500) {
-    console.error('═══════════════════════════════════════');
-    console.error(`❌ [${new Date().toISOString()}] ${req.method} ${req.originalUrl}`);
-    console.error('Error:', err.message);
-    console.error('Stack:', err.stack);
-    if (req.body && Object.keys(req.body).length > 0) {
-      // Mask sensitive fields
-      const safeBody = { ...req.body };
-      ['password', 'token', 'secret', 'key'].forEach(k => {
-        if (safeBody[k]) safeBody[k] = '***';
-      });
-      console.error('Body:', JSON.stringify(safeBody));
-    }
-    console.error('═══════════════════════════════════════');
+    const safeBody = req.body ? { ...req.body } : {};
+    ['password', 'token', 'secret', 'key'].forEach(k => {
+      if (safeBody[k]) safeBody[k] = '***';
+    });
+    logger.error(`${req.method} ${req.originalUrl} — ${err.message}`, {
+      statusCode,
+      stack: err.stack,
+      body: Object.keys(safeBody).length > 0 ? safeBody : undefined,
+    });
   }
 
   // ── Send response ──

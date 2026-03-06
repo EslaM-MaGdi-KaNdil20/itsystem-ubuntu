@@ -2,14 +2,13 @@
 -- PostgreSQL database dump
 --
 
-\restrict iUwag1EdFonJ3Kqsa540SgwzaknufgqdycRh6AdHa6Gyv8ToXz4btr7zXFSPu0d
-
--- Dumped from database version 16.11 (Ubuntu 16.11-0ubuntu0.24.04.1)
--- Dumped by pg_dump version 16.11 (Ubuntu 16.11-0ubuntu0.24.04.1)
+-- Dumped from database version 18.3
+-- Dumped by pg_dump version 18.3
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
 SET idle_in_transaction_session_timeout = 0;
+SET transaction_timeout = 0;
 SET client_encoding = 'UTF8';
 SET standard_conforming_strings = on;
 SELECT pg_catalog.set_config('search_path', '', false);
@@ -118,7 +117,7 @@ CREATE TABLE public.accessory_stock_movements (
     notes text,
     created_by character varying(255),
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT movement_type_check CHECK (((movement_type)::text = ANY ((ARRAY['in'::character varying, 'out'::character varying, 'adjustment'::character varying, 'return'::character varying])::text[])))
+    CONSTRAINT movement_type_check CHECK (((movement_type)::text = ANY (ARRAY[('in'::character varying)::text, ('out'::character varying)::text, ('adjustment'::character varying)::text, ('return'::character varying)::text])))
 );
 
 
@@ -179,6 +178,74 @@ CREATE SEQUENCE public.activity_logs_id_seq
 --
 
 ALTER SEQUENCE public.activity_logs_id_seq OWNED BY public.activity_logs.id;
+
+
+--
+-- Name: ad_alert_settings_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.ad_alert_settings_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: ad_alert_settings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ad_alert_settings (
+    id integer DEFAULT nextval('public.ad_alert_settings_id_seq'::regclass) NOT NULL,
+    email_alerts_enabled boolean DEFAULT true,
+    email_recipients text DEFAULT ''::text,
+    system_notifications boolean DEFAULT true,
+    notify_offline_computers boolean DEFAULT true,
+    offline_days_threshold integer DEFAULT 30,
+    notify_low_disk boolean DEFAULT true,
+    low_disk_threshold_gb numeric(10,2) DEFAULT 10,
+    notify_agent_errors boolean DEFAULT true,
+    notify_disabled_accounts boolean DEFAULT false,
+    check_interval_minutes integer DEFAULT 60,
+    created_at timestamp without time zone DEFAULT now(),
+    updated_at timestamp without time zone DEFAULT now()
+);
+
+
+--
+-- Name: ad_computer_errors_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.ad_computer_errors_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: ad_computer_errors; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ad_computer_errors (
+    id integer DEFAULT nextval('public.ad_computer_errors_id_seq'::regclass) NOT NULL,
+    computer_name character varying(255) NOT NULL,
+    error_type character varying(100) NOT NULL,
+    severity character varying(20) DEFAULT 'warning'::character varying,
+    title character varying(255) NOT NULL,
+    details text,
+    is_resolved boolean DEFAULT false,
+    resolved_at timestamp without time zone,
+    resolved_by character varying(255),
+    email_sent boolean DEFAULT false,
+    notification_sent boolean DEFAULT false,
+    created_at timestamp without time zone DEFAULT now(),
+    updated_at timestamp without time zone DEFAULT now()
+);
 
 
 --
@@ -300,7 +367,9 @@ CREATE TABLE public.ad_config (
     last_sync_count integer DEFAULT 0,
     is_active boolean DEFAULT true,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
-    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    users_ou character varying(500),
+    default_groups text
 );
 
 
@@ -622,7 +691,8 @@ CREATE TABLE public.departments (
     ad_ou character varying(500),
     ad_dn character varying(500),
     ad_type character varying(50) DEFAULT 'ou'::character varying,
-    is_ad_department boolean DEFAULT false
+    is_ad_department boolean DEFAULT false,
+    deleted_at timestamp with time zone
 );
 
 
@@ -749,7 +819,8 @@ CREATE TABLE public.devices (
     is_active boolean DEFAULT true,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
     updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT status_check CHECK (((status)::text = ANY ((ARRAY['available'::character varying, 'assigned'::character varying, 'maintenance'::character varying, 'retired'::character varying, 'disposed'::character varying])::text[])))
+    deleted_at timestamp with time zone,
+    CONSTRAINT status_check CHECK (((status)::text = ANY (ARRAY[('available'::character varying)::text, ('assigned'::character varying)::text, ('maintenance'::character varying)::text, ('retired'::character varying)::text, ('disposed'::character varying)::text])))
 );
 
 
@@ -875,7 +946,8 @@ CREATE TABLE public.employees (
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
     updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
     ad_guid character varying(255),
-    is_ad_employee boolean DEFAULT false
+    is_ad_employee boolean DEFAULT false,
+    deleted_at timestamp with time zone
 );
 
 
@@ -1117,8 +1189,8 @@ CREATE TABLE public.licenses (
     notes text,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
     updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT key_type_check CHECK (((key_type)::text = ANY ((ARRAY['oem'::character varying, 'volume'::character varying, 'subscription'::character varying, 'perpetual'::character varying])::text[]))),
-    CONSTRAINT license_type_check CHECK (((type)::text = ANY ((ARRAY['windows'::character varying, 'office'::character varying, 'server'::character varying, 'antivirus'::character varying, 'cad'::character varying, 'erp'::character varying, 'other'::character varying])::text[])))
+    CONSTRAINT key_type_check CHECK (((key_type)::text = ANY (ARRAY[('oem'::character varying)::text, ('volume'::character varying)::text, ('subscription'::character varying)::text, ('perpetual'::character varying)::text]))),
+    CONSTRAINT license_type_check CHECK (((type)::text = ANY (ARRAY[('windows'::character varying)::text, ('office'::character varying)::text, ('server'::character varying)::text, ('antivirus'::character varying)::text, ('cad'::character varying)::text, ('erp'::character varying)::text, ('other'::character varying)::text])))
 );
 
 
@@ -1159,7 +1231,7 @@ CREATE TABLE public.maintenance_records (
     notes text,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
     updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT maintenance_status_check CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'in_progress'::character varying, 'completed'::character varying, 'cancelled'::character varying])::text[])))
+    CONSTRAINT maintenance_status_check CHECK (((status)::text = ANY (ARRAY[('pending'::character varying)::text, ('in_progress'::character varying)::text, ('completed'::character varying)::text, ('cancelled'::character varying)::text])))
 );
 
 
@@ -1333,6 +1405,165 @@ CREATE SEQUENCE public.notifications_id_seq
 --
 
 ALTER SEQUENCE public.notifications_id_seq OWNED BY public.notifications.id;
+
+
+--
+-- Name: offboarding_checklists_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.offboarding_checklists_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: offboarding_checklists; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.offboarding_checklists (
+    id integer DEFAULT nextval('public.offboarding_checklists_id_seq'::regclass) NOT NULL,
+    employee_id integer,
+    employee_name character varying(255),
+    department_name character varying(255),
+    job_title character varying(255),
+    initiated_by integer,
+    initiated_by_name character varying(255),
+    last_working_day date,
+    status character varying(20) DEFAULT 'in_progress'::character varying,
+    notes text,
+    created_at timestamp without time zone DEFAULT now(),
+    completed_at timestamp without time zone
+);
+
+
+--
+-- Name: offboarding_items_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.offboarding_items_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: offboarding_items; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.offboarding_items (
+    id integer DEFAULT nextval('public.offboarding_items_id_seq'::regclass) NOT NULL,
+    checklist_id integer,
+    category character varying(50),
+    item_type character varying(100),
+    ref_id integer,
+    title text NOT NULL,
+    description text,
+    status character varying(20) DEFAULT 'pending'::character varying,
+    completed_by integer,
+    completed_by_name character varying(255),
+    completed_at timestamp without time zone,
+    notes text,
+    created_at timestamp without time zone DEFAULT now()
+);
+
+
+--
+-- Name: onboarding_requests_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.onboarding_requests_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: onboarding_requests; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.onboarding_requests (
+    id integer DEFAULT nextval('public.onboarding_requests_id_seq'::regclass) NOT NULL,
+    employee_id integer,
+    employee_name character varying(255),
+    status character varying(50) DEFAULT 'pending'::character varying,
+    steps jsonb DEFAULT '[]'::jsonb,
+    created_by integer,
+    created_at timestamp without time zone DEFAULT now(),
+    completed_at timestamp without time zone,
+    dept_name character varying(255),
+    job_title character varying(255)
+);
+
+
+--
+-- Name: onboarding_settings_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.onboarding_settings_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: onboarding_settings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.onboarding_settings (
+    id integer DEFAULT nextval('public.onboarding_settings_id_seq'::regclass) NOT NULL,
+    key character varying(100) NOT NULL,
+    value text,
+    label character varying(255),
+    description text,
+    setting_type character varying(50) DEFAULT 'text'::character varying,
+    category character varying(50) DEFAULT 'general'::character varying,
+    sort_order integer DEFAULT 0,
+    updated_at timestamp without time zone DEFAULT now()
+);
+
+
+--
+-- Name: onboarding_templates_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.onboarding_templates_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: onboarding_templates; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.onboarding_templates (
+    id integer DEFAULT nextval('public.onboarding_templates_id_seq'::regclass) NOT NULL,
+    name character varying(255) NOT NULL,
+    department_id integer,
+    ad_groups text,
+    email_format character varying(100),
+    default_devices text,
+    notes text,
+    is_default boolean DEFAULT false,
+    created_at timestamp without time zone DEFAULT now(),
+    updated_at timestamp without time zone DEFAULT now()
+);
 
 
 --
@@ -1567,6 +1798,139 @@ ALTER SEQUENCE public.proxmox_thresholds_id_seq OWNED BY public.proxmox_threshol
 
 
 --
+-- Name: schema_migrations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.schema_migrations (
+    id integer NOT NULL,
+    filename character varying(255) NOT NULL,
+    applied_at timestamp with time zone DEFAULT now()
+);
+
+
+--
+-- Name: schema_migrations_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.schema_migrations_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: schema_migrations_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.schema_migrations_id_seq OWNED BY public.schema_migrations.id;
+
+
+--
+-- Name: server_health_alerts_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.server_health_alerts_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: server_health_alerts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.server_health_alerts (
+    id integer DEFAULT nextval('public.server_health_alerts_id_seq'::regclass) NOT NULL,
+    server_id integer NOT NULL,
+    alert_type character varying(50) NOT NULL,
+    severity character varying(20) DEFAULT 'warning'::character varying NOT NULL,
+    metric_value numeric(8,2),
+    threshold numeric(8,2),
+    message text NOT NULL,
+    details jsonb,
+    is_read boolean DEFAULT false,
+    is_resolved boolean DEFAULT false,
+    resolved_at timestamp without time zone,
+    notification_sent boolean DEFAULT false,
+    email_sent boolean DEFAULT false,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+
+--
+-- Name: server_health_snapshots_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.server_health_snapshots_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: server_health_snapshots; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.server_health_snapshots (
+    id integer DEFAULT nextval('public.server_health_snapshots_id_seq'::regclass) NOT NULL,
+    server_id integer NOT NULL,
+    cpu_percent numeric(5,2),
+    ram_total_gb numeric(10,2),
+    ram_used_gb numeric(10,2),
+    ram_percent numeric(5,2),
+    disk_total_gb numeric(10,2),
+    disk_used_gb numeric(10,2),
+    disk_percent numeric(5,2),
+    uptime_seconds bigint,
+    load_avg text,
+    source character varying(20) DEFAULT 'agent'::character varying,
+    recorded_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+
+--
+-- Name: server_remote_access_logs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.server_remote_access_logs_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: server_remote_access_logs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.server_remote_access_logs (
+    id integer DEFAULT nextval('public.server_remote_access_logs_id_seq'::regclass) NOT NULL,
+    server_id integer NOT NULL,
+    accessed_by character varying(255) NOT NULL,
+    user_id integer,
+    access_type character varying(50) DEFAULT 'SSH'::character varying,
+    access_start timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    access_end timestamp without time zone,
+    duration_minutes integer,
+    purpose text,
+    status character varying(20) DEFAULT 'success'::character varying,
+    notes text,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+
+--
 -- Name: servers; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1591,8 +1955,7 @@ CREATE TABLE public.servers (
     status character varying(50) DEFAULT 'active'::character varying,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
     updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
-    proxmox_vmid integer,
-    proxmox_node character varying(100) DEFAULT NULL::character varying
+    deleted_at timestamp with time zone
 );
 
 
@@ -1706,7 +2069,7 @@ CREATE TABLE public.stock_movements (
     notes text,
     user_id integer,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT stock_movements_movement_type_check CHECK (((movement_type)::text = ANY ((ARRAY['in'::character varying, 'out'::character varying])::text[])))
+    CONSTRAINT stock_movements_movement_type_check CHECK (((movement_type)::text = ANY (ARRAY[('in'::character varying)::text, ('out'::character varying)::text])))
 );
 
 
@@ -1750,7 +2113,8 @@ CREATE TABLE public.subscriptions (
     notes text,
     status character varying(50) DEFAULT 'active'::character varying,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
-    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    deleted_at timestamp with time zone
 );
 
 
@@ -1825,8 +2189,8 @@ CREATE TABLE public.tasks (
     related_id integer,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
     updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT tasks_priority_check CHECK (((priority)::text = ANY ((ARRAY['low'::character varying, 'medium'::character varying, 'high'::character varying, 'urgent'::character varying])::text[]))),
-    CONSTRAINT tasks_status_check CHECK (((status)::text = ANY ((ARRAY['todo'::character varying, 'in_progress'::character varying, 'review'::character varying, 'done'::character varying])::text[])))
+    CONSTRAINT tasks_priority_check CHECK (((priority)::text = ANY (ARRAY[('low'::character varying)::text, ('medium'::character varying)::text, ('high'::character varying)::text, ('urgent'::character varying)::text]))),
+    CONSTRAINT tasks_status_check CHECK (((status)::text = ANY (ARRAY[('todo'::character varying)::text, ('in_progress'::character varying)::text, ('review'::character varying)::text, ('done'::character varying)::text])))
 );
 
 
@@ -1995,7 +2359,9 @@ CREATE TABLE public.users (
     is_active boolean DEFAULT true,
     ad_guid character varying(255),
     is_ad_user boolean DEFAULT false,
-    ad_username character varying(255)
+    ad_username character varying(255),
+    username character varying(100),
+    force_password_change boolean DEFAULT false
 );
 
 
@@ -2486,6 +2852,13 @@ ALTER TABLE ONLY public.proxmox_thresholds ALTER COLUMN id SET DEFAULT nextval('
 
 
 --
+-- Name: schema_migrations id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.schema_migrations ALTER COLUMN id SET DEFAULT nextval('public.schema_migrations_id_seq'::regclass);
+
+
+--
 -- Name: servers id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -2627,6 +3000,22 @@ ALTER TABLE ONLY public.accessory_stock_movements
 
 ALTER TABLE ONLY public.activity_logs
     ADD CONSTRAINT activity_logs_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: ad_alert_settings ad_alert_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ad_alert_settings
+    ADD CONSTRAINT ad_alert_settings_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: ad_computer_errors ad_computer_errors_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ad_computer_errors
+    ADD CONSTRAINT ad_computer_errors_pkey PRIMARY KEY (id);
 
 
 --
@@ -2950,6 +3339,54 @@ ALTER TABLE ONLY public.notifications
 
 
 --
+-- Name: offboarding_checklists offboarding_checklists_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.offboarding_checklists
+    ADD CONSTRAINT offboarding_checklists_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: offboarding_items offboarding_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.offboarding_items
+    ADD CONSTRAINT offboarding_items_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: onboarding_requests onboarding_requests_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.onboarding_requests
+    ADD CONSTRAINT onboarding_requests_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: onboarding_settings onboarding_settings_key_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.onboarding_settings
+    ADD CONSTRAINT onboarding_settings_key_unique UNIQUE (key);
+
+
+--
+-- Name: onboarding_settings onboarding_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.onboarding_settings
+    ADD CONSTRAINT onboarding_settings_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: onboarding_templates onboarding_templates_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.onboarding_templates
+    ADD CONSTRAINT onboarding_templates_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: password_vault password_vault_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3003,6 +3440,46 @@ ALTER TABLE ONLY public.proxmox_snapshots
 
 ALTER TABLE ONLY public.proxmox_thresholds
     ADD CONSTRAINT proxmox_thresholds_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: schema_migrations schema_migrations_filename_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.schema_migrations
+    ADD CONSTRAINT schema_migrations_filename_key UNIQUE (filename);
+
+
+--
+-- Name: schema_migrations schema_migrations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.schema_migrations
+    ADD CONSTRAINT schema_migrations_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: server_health_alerts server_health_alerts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.server_health_alerts
+    ADD CONSTRAINT server_health_alerts_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: server_health_snapshots server_health_snapshots_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.server_health_snapshots
+    ADD CONSTRAINT server_health_snapshots_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: server_remote_access_logs server_remote_access_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.server_remote_access_logs
+    ADD CONSTRAINT server_remote_access_logs_pkey PRIMARY KEY (id);
 
 
 --
@@ -3094,6 +3571,38 @@ ALTER TABLE ONLY public.sla_policies
 
 
 --
+-- Name: ad_users uq_ad_users_sam_account_name; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ad_users
+    ADD CONSTRAINT uq_ad_users_sam_account_name UNIQUE (sam_account_name);
+
+
+--
+-- Name: devices uq_devices_serial_number; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.devices
+    ADD CONSTRAINT uq_devices_serial_number UNIQUE (serial_number);
+
+
+--
+-- Name: employees uq_employees_email; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.employees
+    ADD CONSTRAINT uq_employees_email UNIQUE (email);
+
+
+--
+-- Name: servers uq_servers_hostname; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.servers
+    ADD CONSTRAINT uq_servers_hostname UNIQUE (hostname);
+
+
+--
 -- Name: user_guides user_guides_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3174,6 +3683,20 @@ ALTER TABLE ONLY public.zk_employee_map
 
 
 --
+-- Name: idx_accessory_assignments_accessory_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_accessory_assignments_accessory_id ON public.accessory_assignments USING btree (accessory_id);
+
+
+--
+-- Name: idx_accessory_assignments_employee_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_accessory_assignments_employee_id ON public.accessory_assignments USING btree (employee_id);
+
+
+--
 -- Name: idx_activity_logs_created_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3195,10 +3718,52 @@ CREATE INDEX idx_activity_logs_user ON public.activity_logs USING btree (user_id
 
 
 --
+-- Name: idx_activity_logs_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_activity_logs_user_id ON public.activity_logs USING btree (user_id);
+
+
+--
 -- Name: idx_ad_computers_employee; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_ad_computers_employee ON public.ad_computers USING btree (assigned_employee_id) WHERE (assigned_employee_id IS NOT NULL);
+
+
+--
+-- Name: idx_ad_errors_computer; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_ad_errors_computer ON public.ad_computer_errors USING btree (computer_name);
+
+
+--
+-- Name: idx_ad_errors_created; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_ad_errors_created ON public.ad_computer_errors USING btree (created_at DESC);
+
+
+--
+-- Name: idx_ad_errors_resolved; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_ad_errors_resolved ON public.ad_computer_errors USING btree (is_resolved);
+
+
+--
+-- Name: idx_ad_users_ad_guid; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_ad_users_ad_guid ON public.ad_users USING btree (ad_guid);
+
+
+--
+-- Name: idx_ad_users_sam_account_name; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_ad_users_sam_account_name ON public.ad_users USING btree (sam_account_name);
 
 
 --
@@ -3265,6 +3830,34 @@ CREATE INDEX idx_attendance_zk_user ON public.attendance_records USING btree (zk
 
 
 --
+-- Name: idx_departments_deleted_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_departments_deleted_at ON public.departments USING btree (deleted_at) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: idx_device_assignments_device_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_device_assignments_device_id ON public.device_assignments USING btree (device_id);
+
+
+--
+-- Name: idx_device_assignments_employee_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_device_assignments_employee_id ON public.device_assignments USING btree (employee_id);
+
+
+--
+-- Name: idx_device_assignments_is_current; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_device_assignments_is_current ON public.device_assignments USING btree (is_current);
+
+
+--
 -- Name: idx_devices_active; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3276,6 +3869,27 @@ CREATE INDEX idx_devices_active ON public.devices USING btree (is_active);
 --
 
 CREATE INDEX idx_devices_created ON public.devices USING btree (created_at);
+
+
+--
+-- Name: idx_devices_deleted_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_devices_deleted_at ON public.devices USING btree (deleted_at) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: idx_devices_device_type_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_devices_device_type_id ON public.devices USING btree (device_type_id);
+
+
+--
+-- Name: idx_devices_is_active; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_devices_is_active ON public.devices USING btree (is_active);
 
 
 --
@@ -3314,6 +3928,13 @@ CREATE INDEX idx_email_accounts_domain ON public.email_accounts USING btree (dom
 
 
 --
+-- Name: idx_email_accounts_employee_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_email_accounts_employee_id ON public.email_accounts USING btree (employee_id);
+
+
+--
 -- Name: idx_email_accounts_status; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3335,6 +3956,20 @@ CREATE INDEX idx_employees_created ON public.employees USING btree (created_at);
 
 
 --
+-- Name: idx_employees_deleted_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_employees_deleted_at ON public.employees USING btree (deleted_at) WHERE (deleted_at IS NULL);
+
+
+--
+-- Name: idx_employees_department_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_employees_department_id ON public.employees USING btree (department_id);
+
+
+--
 -- Name: idx_employees_dept; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3349,10 +3984,59 @@ CREATE INDEX idx_employees_email ON public.employees USING btree (email) WHERE (
 
 
 --
+-- Name: idx_employees_is_active; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_employees_is_active ON public.employees USING btree (is_active);
+
+
+--
 -- Name: idx_employees_name; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_employees_name ON public.employees USING btree (full_name);
+
+
+--
+-- Name: idx_health_alerts_server; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_health_alerts_server ON public.server_health_alerts USING btree (server_id, is_resolved, created_at DESC);
+
+
+--
+-- Name: idx_health_alerts_unread; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_health_alerts_unread ON public.server_health_alerts USING btree (is_read, is_resolved);
+
+
+--
+-- Name: idx_health_server_time; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_health_server_time ON public.server_health_snapshots USING btree (server_id, recorded_at DESC);
+
+
+--
+-- Name: idx_license_assignments_device_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_license_assignments_device_id ON public.license_assignments USING btree (device_id);
+
+
+--
+-- Name: idx_license_assignments_employee_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_license_assignments_employee_id ON public.license_assignments USING btree (employee_id);
+
+
+--
+-- Name: idx_license_assignments_license_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_license_assignments_license_id ON public.license_assignments USING btree (license_id);
 
 
 --
@@ -3398,6 +4082,27 @@ CREATE INDEX idx_maintenance_device ON public.maintenance_records USING btree (d
 
 
 --
+-- Name: idx_maintenance_records_device_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_maintenance_records_device_id ON public.maintenance_records USING btree (device_id);
+
+
+--
+-- Name: idx_maintenance_records_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_maintenance_records_status ON public.maintenance_records USING btree (status);
+
+
+--
+-- Name: idx_maintenance_schedules_device_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_maintenance_schedules_device_id ON public.maintenance_schedules USING btree (device_id);
+
+
+--
 -- Name: idx_maintenance_start; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3440,6 +4145,34 @@ CREATE INDEX idx_notifications_type ON public.notifications USING btree (type);
 
 
 --
+-- Name: idx_notifications_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_notifications_user_id ON public.notifications USING btree (user_id);
+
+
+--
+-- Name: idx_offboarding_employee; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_offboarding_employee ON public.offboarding_checklists USING btree (employee_id);
+
+
+--
+-- Name: idx_offboarding_items_checklist; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_offboarding_items_checklist ON public.offboarding_items USING btree (checklist_id);
+
+
+--
+-- Name: idx_onboarding_requests_employee; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_onboarding_requests_employee ON public.onboarding_requests USING btree (employee_id);
+
+
+--
 -- Name: idx_products_category; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3451,6 +4184,13 @@ CREATE INDEX idx_products_category ON public.products USING btree (category_id);
 --
 
 CREATE INDEX idx_products_low_stock ON public.products USING btree (current_stock, min_stock_alert);
+
+
+--
+-- Name: idx_servers_deleted_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_servers_deleted_at ON public.servers USING btree (deleted_at) WHERE (deleted_at IS NULL);
 
 
 --
@@ -3468,10 +4208,24 @@ CREATE INDEX idx_subscriptions_active_end ON public.subscriptions USING btree (s
 
 
 --
+-- Name: idx_subscriptions_deleted_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_subscriptions_deleted_at ON public.subscriptions USING btree (deleted_at) WHERE (deleted_at IS NULL);
+
+
+--
 -- Name: idx_subscriptions_end; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_subscriptions_end ON public.subscriptions USING btree (end_date);
+
+
+--
+-- Name: idx_subscriptions_end_date; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_subscriptions_end_date ON public.subscriptions USING btree (end_date);
 
 
 --
@@ -3486,6 +4240,20 @@ CREATE INDEX idx_subscriptions_status ON public.subscriptions USING btree (statu
 --
 
 CREATE INDEX idx_tasks_assigned ON public.tasks USING btree (assigned_to);
+
+
+--
+-- Name: idx_tasks_assigned_to; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_tasks_assigned_to ON public.tasks USING btree (assigned_to);
+
+
+--
+-- Name: idx_tasks_created_by; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_tasks_created_by ON public.tasks USING btree (created_by);
 
 
 --
@@ -3517,10 +4285,24 @@ CREATE INDEX idx_tickets_assigned ON public.tickets USING btree (assigned_to);
 
 
 --
+-- Name: idx_tickets_assigned_to; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_tickets_assigned_to ON public.tickets USING btree (assigned_to);
+
+
+--
 -- Name: idx_tickets_created; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_tickets_created ON public.tickets USING btree (created_at);
+
+
+--
+-- Name: idx_tickets_device_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_tickets_device_id ON public.tickets USING btree (device_id);
 
 
 --
@@ -3538,10 +4320,17 @@ CREATE INDEX idx_tickets_requester ON public.tickets USING btree (requester_id);
 
 
 --
+-- Name: idx_tickets_requester_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_tickets_requester_id ON public.tickets USING btree (requester_id);
+
+
+--
 -- Name: idx_tickets_sla_deadlines; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_tickets_sla_deadlines ON public.tickets USING btree (response_deadline, resolution_deadline) WHERE ((status)::text <> ALL ((ARRAY['resolved'::character varying, 'closed'::character varying])::text[]));
+CREATE INDEX idx_tickets_sla_deadlines ON public.tickets USING btree (response_deadline, resolution_deadline) WHERE ((status)::text <> ALL (ARRAY[('resolved'::character varying)::text, ('closed'::character varying)::text]));
 
 
 --
@@ -3563,6 +4352,20 @@ CREATE INDEX idx_tickets_status_priority ON public.tickets USING btree (status, 
 --
 
 CREATE INDEX idx_vault_category ON public.password_vault USING btree (category);
+
+
+--
+-- Name: idx_voip_extensions_employee_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_voip_extensions_employee_id ON public.voip_extensions USING btree (employee_id);
+
+
+--
+-- Name: users_username_unique; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX users_username_unique ON public.users USING btree (username) WHERE (username IS NOT NULL);
 
 
 --
@@ -3774,6 +4577,54 @@ ALTER TABLE ONLY public.notifications
 
 
 --
+-- Name: offboarding_checklists offboarding_checklists_employee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.offboarding_checklists
+    ADD CONSTRAINT offboarding_checklists_employee_id_fkey FOREIGN KEY (employee_id) REFERENCES public.employees(id);
+
+
+--
+-- Name: offboarding_checklists offboarding_checklists_initiated_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.offboarding_checklists
+    ADD CONSTRAINT offboarding_checklists_initiated_by_fkey FOREIGN KEY (initiated_by) REFERENCES public.users(id);
+
+
+--
+-- Name: offboarding_items offboarding_items_checklist_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.offboarding_items
+    ADD CONSTRAINT offboarding_items_checklist_id_fkey FOREIGN KEY (checklist_id) REFERENCES public.offboarding_checklists(id) ON DELETE CASCADE;
+
+
+--
+-- Name: offboarding_items offboarding_items_completed_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.offboarding_items
+    ADD CONSTRAINT offboarding_items_completed_by_fkey FOREIGN KEY (completed_by) REFERENCES public.users(id);
+
+
+--
+-- Name: onboarding_requests onboarding_requests_employee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.onboarding_requests
+    ADD CONSTRAINT onboarding_requests_employee_id_fkey FOREIGN KEY (employee_id) REFERENCES public.employees(id) ON DELETE SET NULL;
+
+
+--
+-- Name: onboarding_templates onboarding_templates_department_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.onboarding_templates
+    ADD CONSTRAINT onboarding_templates_department_id_fkey FOREIGN KEY (department_id) REFERENCES public.departments(id) ON DELETE SET NULL;
+
+
+--
 -- Name: products products_category_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3811,6 +4662,30 @@ ALTER TABLE ONLY public.proxmox_snapshots
 
 ALTER TABLE ONLY public.proxmox_thresholds
     ADD CONSTRAINT proxmox_thresholds_config_id_fkey FOREIGN KEY (config_id) REFERENCES public.proxmox_config(id) ON DELETE CASCADE;
+
+
+--
+-- Name: server_health_alerts server_health_alerts_server_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.server_health_alerts
+    ADD CONSTRAINT server_health_alerts_server_id_fkey FOREIGN KEY (server_id) REFERENCES public.servers(id) ON DELETE CASCADE;
+
+
+--
+-- Name: server_health_snapshots server_health_snapshots_server_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.server_health_snapshots
+    ADD CONSTRAINT server_health_snapshots_server_id_fkey FOREIGN KEY (server_id) REFERENCES public.servers(id) ON DELETE CASCADE;
+
+
+--
+-- Name: server_remote_access_logs server_remote_access_logs_server_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.server_remote_access_logs
+    ADD CONSTRAINT server_remote_access_logs_server_id_fkey FOREIGN KEY (server_id) REFERENCES public.servers(id) ON DELETE CASCADE;
 
 
 --
@@ -3974,406 +4849,7 @@ ALTER TABLE ONLY public.zk_employee_map
 
 
 --
--- New tables added 2026-03-05
---
-
--- ==========================================
-
--- Table: ad_alert_settings (added 2026-03-05)
-
--- ==========================================
-
-CREATE SEQUENCE public.ad_alert_settings_id_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-CREATE TABLE public.ad_alert_settings (
-    id integer NOT NULL,
-    email_alerts_enabled boolean DEFAULT true,
-    email_recipients text DEFAULT ''::text,
-    system_notifications boolean DEFAULT true,
-    notify_offline_computers boolean DEFAULT true,
-    offline_days_threshold integer DEFAULT 30,
-    notify_low_disk boolean DEFAULT true,
-    low_disk_threshold_gb numeric(10,2) DEFAULT 10,
-    notify_agent_errors boolean DEFAULT true,
-    notify_disabled_accounts boolean DEFAULT false,
-    check_interval_minutes integer DEFAULT 60,
-    created_at timestamp without time zone DEFAULT now(),
-    updated_at timestamp without time zone DEFAULT now()
-);
-
-ALTER TABLE ONLY public.ad_alert_settings ALTER COLUMN id SET DEFAULT nextval('public.ad_alert_settings_id_seq'::regclass);
-
-ALTER TABLE ONLY public.ad_alert_settings
-    ADD CONSTRAINT ad_alert_settings_pkey PRIMARY KEY (id);
-
-
--- ==========================================
-
--- Table: ad_computer_errors (added 2026-03-05)
-
--- ==========================================
-
-CREATE SEQUENCE public.ad_computer_errors_id_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-CREATE TABLE public.ad_computer_errors (
-    id integer NOT NULL,
-    computer_name character varying(255) NOT NULL,
-    error_type character varying(100) NOT NULL,
-    severity character varying(20) DEFAULT 'warning'::character varying,
-    title character varying(255) NOT NULL,
-    details text,
-    is_resolved boolean DEFAULT false,
-    resolved_at timestamp without time zone,
-    resolved_by character varying(255),
-    email_sent boolean DEFAULT false,
-    notification_sent boolean DEFAULT false,
-    created_at timestamp without time zone DEFAULT now(),
-    updated_at timestamp without time zone DEFAULT now()
-);
-
-ALTER TABLE ONLY public.ad_computer_errors ALTER COLUMN id SET DEFAULT nextval('public.ad_computer_errors_id_seq'::regclass);
-
-ALTER TABLE ONLY public.ad_computer_errors
-    ADD CONSTRAINT ad_computer_errors_pkey PRIMARY KEY (id);
-
-CREATE INDEX idx_ad_errors_computer ON public.ad_computer_errors USING btree (computer_name);
-
-CREATE INDEX idx_ad_errors_created ON public.ad_computer_errors USING btree (created_at DESC);
-
-CREATE INDEX idx_ad_errors_resolved ON public.ad_computer_errors USING btree (is_resolved);
-
-
--- ==========================================
-
--- Table: offboarding_checklists (added 2026-03-05)
-
--- ==========================================
-
-CREATE SEQUENCE public.offboarding_checklists_id_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-CREATE TABLE public.offboarding_checklists (
-    id integer NOT NULL,
-    employee_id integer,
-    employee_name character varying(255),
-    department_name character varying(255),
-    job_title character varying(255),
-    initiated_by integer,
-    initiated_by_name character varying(255),
-    last_working_day date,
-    status character varying(20) DEFAULT 'in_progress'::character varying,
-    notes text,
-    created_at timestamp without time zone DEFAULT now(),
-    completed_at timestamp without time zone
-);
-
-ALTER TABLE ONLY public.offboarding_checklists ALTER COLUMN id SET DEFAULT nextval('public.offboarding_checklists_id_seq'::regclass);
-
-ALTER TABLE ONLY public.offboarding_checklists
-    ADD CONSTRAINT offboarding_checklists_pkey PRIMARY KEY (id);
-
-ALTER TABLE ONLY public.offboarding_checklists
-    ADD CONSTRAINT offboarding_checklists_employee_id_fkey FOREIGN KEY (employee_id) REFERENCES public.employees(id);
-
-ALTER TABLE ONLY public.offboarding_checklists
-    ADD CONSTRAINT offboarding_checklists_initiated_by_fkey FOREIGN KEY (initiated_by) REFERENCES public.users(id);
-
-CREATE INDEX idx_offboarding_employee ON public.offboarding_checklists USING btree (employee_id);
-
-
--- ==========================================
-
--- Table: offboarding_items (added 2026-03-05)
-
--- ==========================================
-
-CREATE SEQUENCE public.offboarding_items_id_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-CREATE TABLE public.offboarding_items (
-    id integer NOT NULL,
-    checklist_id integer,
-    category character varying(50),
-    item_type character varying(100),
-    ref_id integer,
-    title text NOT NULL,
-    description text,
-    status character varying(20) DEFAULT 'pending'::character varying,
-    completed_by integer,
-    completed_by_name character varying(255),
-    completed_at timestamp without time zone,
-    notes text,
-    created_at timestamp without time zone DEFAULT now()
-);
-
-ALTER TABLE ONLY public.offboarding_items ALTER COLUMN id SET DEFAULT nextval('public.offboarding_items_id_seq'::regclass);
-
-ALTER TABLE ONLY public.offboarding_items
-    ADD CONSTRAINT offboarding_items_pkey PRIMARY KEY (id);
-
-ALTER TABLE ONLY public.offboarding_items
-    ADD CONSTRAINT offboarding_items_checklist_id_fkey FOREIGN KEY (checklist_id) REFERENCES public.offboarding_checklists(id) ON DELETE CASCADE;
-
-ALTER TABLE ONLY public.offboarding_items
-    ADD CONSTRAINT offboarding_items_completed_by_fkey FOREIGN KEY (completed_by) REFERENCES public.users(id);
-
-CREATE INDEX idx_offboarding_items_checklist ON public.offboarding_items USING btree (checklist_id);
-
-
--- ==========================================
-
--- Table: onboarding_requests (added 2026-03-05)
-
--- ==========================================
-
-CREATE SEQUENCE public.onboarding_requests_id_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-CREATE TABLE public.onboarding_requests (
-    id integer NOT NULL,
-    employee_id integer,
-    employee_name character varying(255),
-    status character varying(50) DEFAULT 'pending'::character varying,
-    steps jsonb DEFAULT '[]'::jsonb,
-    created_by integer,
-    created_at timestamp without time zone DEFAULT now(),
-    completed_at timestamp without time zone,
-    dept_name character varying(255),
-    job_title character varying(255)
-);
-
-ALTER TABLE ONLY public.onboarding_requests ALTER COLUMN id SET DEFAULT nextval('public.onboarding_requests_id_seq'::regclass);
-
-ALTER TABLE ONLY public.onboarding_requests
-    ADD CONSTRAINT onboarding_requests_pkey PRIMARY KEY (id);
-
-ALTER TABLE ONLY public.onboarding_requests
-    ADD CONSTRAINT onboarding_requests_employee_id_fkey FOREIGN KEY (employee_id) REFERENCES public.employees(id) ON DELETE SET NULL;
-
-CREATE INDEX idx_onboarding_requests_employee ON public.onboarding_requests USING btree (employee_id);
-
-
--- ==========================================
-
--- Table: onboarding_settings (added 2026-03-05)
-
--- ==========================================
-
-CREATE SEQUENCE public.onboarding_settings_id_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-CREATE TABLE public.onboarding_settings (
-    id integer NOT NULL,
-    key character varying(100) NOT NULL,
-    value text,
-    label character varying(255),
-    description text,
-    setting_type character varying(50) DEFAULT 'text'::character varying,
-    category character varying(50) DEFAULT 'general'::character varying,
-    sort_order integer DEFAULT 0,
-    updated_at timestamp without time zone DEFAULT now()
-);
-
-ALTER TABLE ONLY public.onboarding_settings ALTER COLUMN id SET DEFAULT nextval('public.onboarding_settings_id_seq'::regclass);
-
-ALTER TABLE ONLY public.onboarding_settings
-    ADD CONSTRAINT onboarding_settings_pkey PRIMARY KEY (id);
-
-
--- ==========================================
-
--- Table: onboarding_templates (added 2026-03-05)
-
--- ==========================================
-
-CREATE SEQUENCE public.onboarding_templates_id_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-CREATE TABLE public.onboarding_templates (
-    id integer NOT NULL,
-    name character varying(255) NOT NULL,
-    department_id integer,
-    ad_groups text,
-    email_format character varying(100),
-    default_devices text,
-    notes text,
-    is_default boolean DEFAULT false,
-    created_at timestamp without time zone DEFAULT now(),
-    updated_at timestamp without time zone DEFAULT now()
-);
-
-ALTER TABLE ONLY public.onboarding_templates ALTER COLUMN id SET DEFAULT nextval('public.onboarding_templates_id_seq'::regclass);
-
-ALTER TABLE ONLY public.onboarding_templates
-    ADD CONSTRAINT onboarding_templates_pkey PRIMARY KEY (id);
-
-ALTER TABLE ONLY public.onboarding_templates
-    ADD CONSTRAINT onboarding_templates_department_id_fkey FOREIGN KEY (department_id) REFERENCES public.departments(id) ON DELETE SET NULL;
-
-
--- ==========================================
-
--- Table: server_health_alerts (added 2026-03-05)
-
--- ==========================================
-
-CREATE SEQUENCE public.server_health_alerts_id_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-CREATE TABLE public.server_health_alerts (
-    id integer NOT NULL,
-    server_id integer NOT NULL,
-    alert_type character varying(50) NOT NULL,
-    severity character varying(20) DEFAULT 'warning'::character varying NOT NULL,
-    metric_value numeric(8,2),
-    threshold numeric(8,2),
-    message text NOT NULL,
-    details jsonb,
-    is_read boolean DEFAULT false,
-    is_resolved boolean DEFAULT false,
-    resolved_at timestamp without time zone,
-    notification_sent boolean DEFAULT false,
-    email_sent boolean DEFAULT false,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
-);
-
-ALTER TABLE ONLY public.server_health_alerts ALTER COLUMN id SET DEFAULT nextval('public.server_health_alerts_id_seq'::regclass);
-
-ALTER TABLE ONLY public.server_health_alerts
-    ADD CONSTRAINT server_health_alerts_pkey PRIMARY KEY (id);
-
-ALTER TABLE ONLY public.server_health_alerts
-    ADD CONSTRAINT server_health_alerts_server_id_fkey FOREIGN KEY (server_id) REFERENCES public.servers(id) ON DELETE CASCADE;
-
-CREATE INDEX idx_health_alerts_server ON public.server_health_alerts USING btree (server_id, is_resolved, created_at DESC);
-
-CREATE INDEX idx_health_alerts_unread ON public.server_health_alerts USING btree (is_read, is_resolved);
-
-
--- ==========================================
-
--- Table: server_health_snapshots (added 2026-03-05)
-
--- ==========================================
-
-CREATE SEQUENCE public.server_health_snapshots_id_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-CREATE TABLE public.server_health_snapshots (
-    id integer NOT NULL,
-    server_id integer NOT NULL,
-    cpu_percent numeric(5,2),
-    ram_total_gb numeric(10,2),
-    ram_used_gb numeric(10,2),
-    ram_percent numeric(5,2),
-    disk_total_gb numeric(10,2),
-    disk_used_gb numeric(10,2),
-    disk_percent numeric(5,2),
-    uptime_seconds bigint,
-    load_avg text,
-    source character varying(20) DEFAULT 'agent'::character varying,
-    recorded_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
-);
-
-ALTER TABLE ONLY public.server_health_snapshots ALTER COLUMN id SET DEFAULT nextval('public.server_health_snapshots_id_seq'::regclass);
-
-ALTER TABLE ONLY public.server_health_snapshots
-    ADD CONSTRAINT server_health_snapshots_pkey PRIMARY KEY (id);
-
-ALTER TABLE ONLY public.server_health_snapshots
-    ADD CONSTRAINT server_health_snapshots_server_id_fkey FOREIGN KEY (server_id) REFERENCES public.servers(id) ON DELETE CASCADE;
-
-CREATE INDEX idx_health_server_time ON public.server_health_snapshots USING btree (server_id, recorded_at DESC);
-
-
--- ==========================================
-
--- Table: server_remote_access_logs (added 2026-03-05)
-
--- ==========================================
-
-CREATE SEQUENCE public.server_remote_access_logs_id_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-CREATE TABLE public.server_remote_access_logs (
-    id integer NOT NULL,
-    server_id integer NOT NULL,
-    accessed_by character varying(255) NOT NULL,
-    user_id integer,
-    access_type character varying(50) DEFAULT 'SSH'::character varying,
-    access_start timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    access_end timestamp without time zone,
-    duration_minutes integer,
-    purpose text,
-    status character varying(20) DEFAULT 'success'::character varying,
-    notes text,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
-);
-
-ALTER TABLE ONLY public.server_remote_access_logs ALTER COLUMN id SET DEFAULT nextval('public.server_remote_access_logs_id_seq'::regclass);
-
-ALTER TABLE ONLY public.server_remote_access_logs
-    ADD CONSTRAINT server_remote_access_logs_pkey PRIMARY KEY (id);
-
-ALTER TABLE ONLY public.server_remote_access_logs
-    ADD CONSTRAINT server_remote_access_logs_server_id_fkey FOREIGN KEY (server_id) REFERENCES public.servers(id) ON DELETE CASCADE;
-
-
---
 -- PostgreSQL database dump complete
 --
 
-\unrestrict iUwag1EdFonJ3Kqsa540SgwzaknufgqdycRh6AdHa6Gyv8ToXz4btr7zXFSPu0d
 

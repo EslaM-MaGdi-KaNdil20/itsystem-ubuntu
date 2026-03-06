@@ -634,6 +634,13 @@ export default function Tasks() {
       </div>
 
       {/* Kanban Board */}
+      {tasks.length === 0 ? (
+        <div className="text-center py-16">
+          <div className="text-5xl mb-3 opacity-30">📋</div>
+          <p className="text-gray-500 font-medium">{t('tasks.no_tasks') || 'لا توجد مهام'}</p>
+          <p className="text-gray-400 text-sm mt-1">{t('tasks.create_first') || 'أنشئ أول مهمة للبدء'}</p>
+        </div>
+      ) : (
       <DragDropContext onDragEnd={onDragEnd}>
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 items-start">
           {COLUMNS.map(col => {
@@ -689,6 +696,7 @@ export default function Tasks() {
           })}
         </div>
       </DragDropContext>
+      )}
 
       {/* Create Modal */}
       <CreateTaskModal

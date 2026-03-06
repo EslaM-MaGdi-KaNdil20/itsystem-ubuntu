@@ -13,6 +13,84 @@ const serverRules = {
 router.use(requireAuth);
 router.use(requirePermission('it_servers_view'));
 
+/**
+ * @swagger
+ * /servers:
+ *   get:
+ *     tags: [Servers]
+ *     summary: Get all servers
+ *     responses:
+ *       200:
+ *         description: List of servers
+ *   post:
+ *     tags: [Servers]
+ *     summary: Create a server
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [name]
+ *             properties:
+ *               name:
+ *                 type: string
+ *               ip_address:
+ *                 type: string
+ *               status:
+ *                 type: string
+ *                 enum: [active, inactive, maintenance]
+ *     responses:
+ *       201:
+ *         description: Server created
+ *
+ * /servers/stats:
+ *   get:
+ *     tags: [Servers]
+ *     summary: Get server statistics
+ *     responses:
+ *       200:
+ *         description: Server stats
+ *
+ * /servers/{id}:
+ *   get:
+ *     tags: [Servers]
+ *     summary: Get server by ID
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Server details
+ *   put:
+ *     tags: [Servers]
+ *     summary: Update server
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Server updated
+ *   delete:
+ *     tags: [Servers]
+ *     summary: Delete server
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Server deleted
+ */
+
 router.get('/stats', serversController.getServerStats);
 router.post('/import-from-proxmox', requirePermission('it_servers_manage'), serversController.importFromProxmox);
 

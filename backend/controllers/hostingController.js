@@ -2,6 +2,7 @@ const pool = require('../config/database');
 const https = require('https');
 const http = require('http');
 const { restartHostingAutoSync } = require('../services/hostingSyncService');
+const { encrypt, decrypt } = require('../utils/encryption');
 
 // ───────────── cPanel UAPI helper (port 2083) ─────────────
 function callCpanelApi(config, endpoint) {
@@ -93,14 +94,17 @@ exports.saveConfig = async (req, res) => {
       alert_enabled, alert_threshold_percent, alert_email
     } = req.body;
 
-    // If token is masked, keep the old one
+    // If token is masked, keep the old one (decrypt it first)
     let finalToken = api_token;
     if (api_token === '********') {
       const existing = await pool.query('SELECT api_token FROM hosting_config WHERE id = 1');
       if (existing.rows.length > 0) {
-        finalToken = existing.rows[0].api_token;
+        finalToken = decrypt(existing.rows[0].api_token);
       }
     }
+
+    // Encrypt the token before saving
+    const encryptedToken = encrypt(finalToken);
 
     const existing = await pool.query('SELECT id FROM hosting_config WHERE id = 1');
     
@@ -108,7 +112,7 @@ exports.saveConfig = async (req, res) => {
       await pool.query(`
         INSERT INTO hosting_config (id, server_url, port, username, api_token, cpanel_user, domain, use_ssl, auto_sync_enabled, sync_interval_minutes, alert_enabled, alert_threshold_percent, alert_email)
         VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-      `, [server_url, port || 2083, username, finalToken, cpanel_user, domain, use_ssl !== false, auto_sync_enabled || false, sync_interval_minutes || 4, alert_enabled !== false, alert_threshold_percent || 85, alert_email || '']);
+      `, [server_url, port || 2083, username, encryptedToken, cpanel_user, domain, use_ssl !== false, auto_sync_enabled || false, sync_interval_minutes || 4, alert_enabled !== false, alert_threshold_percent || 85, alert_email || '']);
     } else {
       await pool.query(`
         UPDATE hosting_config SET
@@ -118,7 +122,7 @@ exports.saveConfig = async (req, res) => {
           alert_enabled = $10, alert_threshold_percent = $11, alert_email = $12,
           updated_at = NOW()
         WHERE id = 1
-      `, [server_url, port || 2083, username, finalToken, cpanel_user, domain, use_ssl !== false, auto_sync_enabled || false, sync_interval_minutes || 4, alert_enabled !== false, alert_threshold_percent || 85, alert_email || '']);
+      `, [server_url, port || 2083, username, encryptedToken, cpanel_user, domain, use_ssl !== false, auto_sync_enabled || false, sync_interval_minutes || 4, alert_enabled !== false, alert_threshold_percent || 85, alert_email || '']);
     }
 
     // Restart auto-sync with new settings
@@ -135,15 +139,14 @@ exports.saveConfig = async (req, res) => {
 exports.testConnection = async (req, res) => {
   try {
     let config = req.body;
+    const fromBody = !!(config.api_token && config.api_token !== '********');
 
     // If token is masked, get real one from DB
     if (!config.api_token || config.api_token === '********') {
       const dbConfig = await pool.query('SELECT * FROM hosting_config WHERE id = 1');
       if (dbConfig.rows.length > 0) {
         config = { ...dbConfig.rows[0], ...config };
-        if (config.api_token === '********') {
-          config.api_token = dbConfig.rows[0].api_token;
-        }
+        config.api_token = decrypt(dbConfig.rows[0].api_token);
       }
     }
 
@@ -182,6 +185,9 @@ exports.listDomains = async (req, res) => {
       return res.status(400).json({ error: 'لم يتم تكوين إعدادات الاستضافة' });
     }
     const config = configResult.rows[0];
+
+    // Decrypt api_token for cPanel API call
+    config.api_token = decrypt(config.api_token);
 
     // List domains via cPanel UAPI
     const result = await callCpanelApi(config, '/execute/DomainInfo/list_domains');
@@ -222,6 +228,9 @@ exports.syncEmails = async (req, res) => {
     if (!config.server_url || !config.api_token || !config.domain) {
       return res.status(400).json({ error: 'إعدادات الاستضافة غير مكتملة' });
     }
+
+    // Decrypt api_token for cPanel API call
+    config.api_token = decrypt(config.api_token);
 
     const cpanelUser = config.cpanel_user || config.username;
     const domain = config.domain;

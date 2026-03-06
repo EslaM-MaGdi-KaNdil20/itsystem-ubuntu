@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 require('dotenv').config();
 const initDatabase = require('./config/initDb');
 const initInventory = require('./config/initInventory');
@@ -56,11 +57,19 @@ const offboardingRoutes = require('./routes/offboarding');
 const onboardingRoutes  = require('./routes/onboarding');
 const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 const { startHostingAutoSync } = require('./services/hostingSyncService');
+const { authLimiter, apiLimiter } = require('./middleware/rateLimiter');
+const swaggerSpec = require('./config/swagger');
+const swaggerUi = require('swagger-ui-express');
+const logger = require('./utils/logger');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 // Middleware - allow requests from internal network devices
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' }, // Allow cross-origin resource loading (fonts, images)
+  contentSecurityPolicy: false, // Disabled — frontend is served separately by Vite
+}));
 const allowedOrigins = [
   'http://10.1.0.103:5173',   // Frontend dev server
   'http://10.1.0.103:5174',   // Frontend dev server (alt port)
@@ -86,56 +95,86 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '10mb' }));
 
-// Routes
-app.get('/', (req, res) => {
-  res.json({ message: 'IT System API - Server is running!' });
+// HTTP request logging
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    const ms = Date.now() - start;
+    const level = res.statusCode >= 400 ? 'warn' : 'info';
+    logger.log(level, `${req.method} ${req.originalUrl} ${res.statusCode} ${ms}ms`);
+  });
+  next();
 });
 
-app.use('/api/auth', authRoutes);
-app.use('/api/dashboard', dashboardRoutes);
-app.use('/api/products', productsRoutes);
-app.use('/api/inventory', inventoryRoutes);
-app.use('/api/categories', categoriesRoutes);
+// Rate limiting
+app.use('/api/', apiLimiter);
+app.use('/api/auth/login', authLimiter);
+app.use('/api/auth/initial-setup', authLimiter);
+
+// Routes
+app.get('/', (req, res) => {
+  res.json({ message: 'IT System API - Server is running!', version: 'v1' });
+});
+
+// API v1 Router
+const v1 = require('express').Router();
+
+v1.use('/auth', authRoutes);
+v1.use('/dashboard', dashboardRoutes);
+v1.use('/products', productsRoutes);
+v1.use('/inventory', inventoryRoutes);
+v1.use('/categories', categoriesRoutes);
 
 // IT Asset Management Routes
-app.use('/api/departments', departmentsRoutes);
-app.use('/api/employees', employeesRoutes);
-app.use('/api/devices', devicesRoutes);
-app.use('/api/maintenance', maintenanceRoutes);
-app.use('/api/pdf', pdfRoutes);
-app.use('/api/assignments', assignmentsRoutes);
-app.use('/api/accessories', accessoriesRoutes);
-app.use('/api/accessory-stock', accessoryStockRoutes);
-app.use('/api/guides', guidesRoutes);
+v1.use('/departments', departmentsRoutes);
+v1.use('/employees', employeesRoutes);
+v1.use('/devices', devicesRoutes);
+v1.use('/maintenance', maintenanceRoutes);
+v1.use('/pdf', pdfRoutes);
+v1.use('/assignments', assignmentsRoutes);
+v1.use('/accessories', accessoriesRoutes);
+v1.use('/accessory-stock', accessoryStockRoutes);
+v1.use('/guides', guidesRoutes);
 
 // IT Management Routes
-app.use('/api/subscriptions', subscriptionsRoutes);
-app.use('/api/servers', serversRoutes);
-app.use('/api/password-vault', passwordVaultRoutes);
-app.use('/api/network-ips', networkIPsRoutes);
-app.use('/api/email-accounts', emailAccountsRoutes);
-app.use('/api/logo', logoRoutes);
-app.use('/api/activity-logs', activityLogsRoutes);
-app.use('/api/tickets', ticketsRoutes);
-app.use('/api/email-broadcast', emailBroadcastRoutes);
-app.use('/api/licenses', licensesRoutes);
-app.use('/api/notifications', notificationsRoutes);
-app.use('/api/users',         usersRoutes);
-app.use('/api/tasks',         tasksRoutes);
-app.use('/api/maintenance-schedules', maintenanceSchedulesRoutes);
-app.use('/api/sla', slaRoutes);
-app.use('/api/ad', adRoutes);
-app.use('/api/ad/computers', adComputersRoutes);
-app.use('/api/agent', agentRoutes);
-app.use('/api/attendance', attendanceRoutes);
-app.use('/api/hosting', hostingRoutes);
-app.use('/api/voip', voipRoutes);
-app.use('/api/proxmox', proxmoxRoutes);
-app.use('/api/offboarding', offboardingRoutes);
-app.use('/api/onboarding',  onboardingRoutes);
+v1.use('/subscriptions', subscriptionsRoutes);
+v1.use('/servers', serversRoutes);
+v1.use('/password-vault', passwordVaultRoutes);
+v1.use('/network-ips', networkIPsRoutes);
+v1.use('/email-accounts', emailAccountsRoutes);
+v1.use('/logo', logoRoutes);
+v1.use('/activity-logs', activityLogsRoutes);
+v1.use('/tickets', ticketsRoutes);
+v1.use('/email-broadcast', emailBroadcastRoutes);
+v1.use('/licenses', licensesRoutes);
+v1.use('/notifications', notificationsRoutes);
+v1.use('/users',         usersRoutes);
+v1.use('/tasks',         tasksRoutes);
+v1.use('/maintenance-schedules', maintenanceSchedulesRoutes);
+v1.use('/sla', slaRoutes);
+v1.use('/ad', adRoutes);
+v1.use('/ad/computers', adComputersRoutes);
+v1.use('/agent', agentRoutes);
+v1.use('/attendance', attendanceRoutes);
+v1.use('/hosting', hostingRoutes);
+v1.use('/voip', voipRoutes);
+v1.use('/proxmox', proxmoxRoutes);
+v1.use('/offboarding', offboardingRoutes);
+v1.use('/onboarding',  onboardingRoutes);
+
+// Mount v1 under /api/v1 and /api (backward compatible)
+app.use('/api/v1', v1);
+app.use('/api', v1);
 // Serve uploaded files
 app.use('/uploads', express.static('uploads'));
 app.use('/assets', express.static('public/assets'));
+
+// API Documentation
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
+  customSiteTitle: 'IT System API Docs',
+  customCss: '.swagger-ui .topbar { display: none }',
+}));
+app.get('/api-docs.json', (req, res) => res.json(swaggerSpec));
 
 // ── Error Handling (MUST be after all routes) ──
 app.use(notFoundHandler);  // 404 for unmatched routes
@@ -186,14 +225,13 @@ async function startServer() {
     await initIndexes();
     
     // Test email connection
-    console.log('\n📧 Testing email configuration...');
+    logger.info('Testing email configuration...');
     const emailReady = await testConnection();
     if (emailReady) {
       // Start subscription expiration checker
       startSubscriptionChecker();
     } else {
-      console.warn('⚠️ Email not configured. Subscription alerts will not be sent.');
-      console.warn('Please set EMAIL_USER, EMAIL_PASSWORD, and EMAIL_RECIPIENT in .env file');
+      logger.warn('Email not configured. Subscription alerts will not be sent.');
     }
     
     // Start server - listen on all interfaces so any device on the network can connect
@@ -248,4 +286,9 @@ async function startServer() {
   }
 }
 
-startServer();
+// Only start the server when not in test mode
+if (process.env.NODE_ENV !== 'test') {
+  startServer();
+}
+
+module.exports = app;

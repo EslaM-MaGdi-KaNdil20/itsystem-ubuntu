@@ -5,7 +5,10 @@ import { useNavigate } from 'react-router-dom';
 import ImportEmployeesModal from './ImportEmployeesModal';
 import OffboardingModal from './OffboardingModal';
 import { apiGet, apiPost, apiPut, apiDelete } from '../utils/api';
+import { validate } from '../utils/validate';
 import { useLang } from '../contexts/LanguageContext';
+import { TableSkeleton } from './Skeleton';
+import { useDebounce } from '../hooks/useDebounce';
 
 export default function Employees() {
   const navigate = useNavigate();
@@ -21,6 +24,7 @@ export default function Employees() {
   const [offboardingEmp, setOffboardingEmp] = useState(null);
   const [filterDept, setFilterDept] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const debouncedSearch = useDebounce(searchTerm, 300);
   const [formData, setFormData] = useState({
     employee_code: '',
     full_name: '',
@@ -32,6 +36,7 @@ export default function Employees() {
     hire_date: '',
     notes: ''
   });
+  const [formErrors, setFormErrors] = useState({});
 
   useEffect(() => {
     fetchEmployees();
@@ -62,6 +67,15 @@ export default function Employees() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const errors = validate(formData, {
+      full_name: { required: true, requiredMessage: t('employees.name_required') || 'الاسم مطلوب' },
+      email: { email: true, emailMessage: t('employees.invalid_email') || 'بريد إلكتروني غير صالح' },
+    });
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
+      return;
+    }
+    setFormErrors({});
     try {
       if (editingEmp) {
         await apiPut(`/employees/${editingEmp.id}`, formData);
@@ -176,18 +190,19 @@ export default function Employees() {
   const closeModal = () => {
     setShowModal(false);
     setEditingEmp(null);
+    setFormErrors({});
   };
 
   const filteredEmployees = employees.filter(emp => 
-    emp.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (emp.employee_code && emp.employee_code.toLowerCase().includes(searchTerm.toLowerCase())) ||
-    (emp.email && emp.email.toLowerCase().includes(searchTerm.toLowerCase()))
+    emp.full_name.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
+    (emp.employee_code && emp.employee_code.toLowerCase().includes(debouncedSearch.toLowerCase())) ||
+    (emp.email && emp.email.toLowerCase().includes(debouncedSearch.toLowerCase()))
   );
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <div className="p-6">
+        <TableSkeleton rows={8} cols={5} />
       </div>
     );
   }
@@ -415,10 +430,11 @@ export default function Employees() {
                     <input
                       type="text"
                       value={formData.full_name}
-                      onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      onChange={(e) => { setFormData({ ...formData, full_name: e.target.value }); setFormErrors(prev => ({ ...prev, full_name: undefined })); }}
+                      className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${formErrors.full_name ? 'border-red-400' : 'border-gray-300'}`}
                       required
                     />
+                    {formErrors.full_name && <p className="text-red-500 text-xs mt-1">{formErrors.full_name}</p>}
                   </div>
                 </div>
 
@@ -452,10 +468,11 @@ export default function Employees() {
                   <input
                     type="email"
                     value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    onChange={(e) => { setFormData({ ...formData, email: e.target.value }); setFormErrors(prev => ({ ...prev, email: undefined })); }}
+                    className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${formErrors.email ? 'border-red-400' : 'border-gray-300'}`}
                     dir="ltr"
                   />
+                  {formErrors.email && <p className="text-red-500 text-xs mt-1">{formErrors.email}</p>}
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">

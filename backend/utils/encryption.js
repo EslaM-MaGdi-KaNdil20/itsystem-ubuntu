@@ -47,7 +47,8 @@ function decrypt(encryptedText) {
     // Split iv and encrypted text
     const parts = encryptedText.split(':');
     if (parts.length !== 2) {
-      throw new Error('Invalid encrypted format');
+      // Not encrypted (legacy plaintext data) — return as-is
+      return encryptedText;
     }
     
     const iv = Buffer.from(parts[0], 'hex');
@@ -66,8 +67,9 @@ function decrypt(encryptedText) {
     
     return decrypted;
   } catch (error) {
-    console.error('Decryption error:', error);
-    throw new Error('فشل في فك تشفير البيانات');
+    // If decryption fails, likely legacy plaintext data — return as-is
+    console.warn('Decryption failed, returning raw value (possibly plaintext legacy data)');
+    return encryptedText;
   }
 }
 

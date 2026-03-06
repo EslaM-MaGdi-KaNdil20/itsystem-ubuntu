@@ -16,7 +16,7 @@ exports.getAllSubscriptions = async (req, res) => {
         END as alert_status,
         end_date - CURRENT_DATE as days_remaining
       FROM subscriptions
-      WHERE 1=1
+      WHERE deleted_at IS NULL
     `;
     
     const params = [];
@@ -140,7 +140,7 @@ exports.deleteSubscription = async (req, res) => {
     const sub = await pool.query('SELECT name FROM subscriptions WHERE id = $1', [id]);
     const subName = sub.rows[0]?.name || `اشتراك #${id}`;
     
-    await pool.query('DELETE FROM subscriptions WHERE id = $1', [id]);
+    await pool.query('UPDATE subscriptions SET deleted_at = NOW() WHERE id = $1', [id]);
     
     // Log activity
     logActivity(req, ACTIONS.DELETE, ENTITIES.SUBSCRIPTION, id, 

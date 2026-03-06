@@ -36,7 +36,7 @@ exports.DEFAULT_PERMISSIONS = DEFAULT_PERMISSIONS;
 exports.getAll = async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT id, email, full_name, role, phone, avatar, is_active, permissions, created_at, updated_at
+      `SELECT id, email, full_name, role, phone, avatar, is_active, permissions, username, force_password_change, created_at, updated_at
        FROM users ORDER BY id ASC`
     );
     res.json(result.rows);
@@ -50,7 +50,7 @@ exports.getAll = async (req, res) => {
 exports.getOne = async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT id, email, full_name, role, phone, avatar, is_active, permissions, created_at, updated_at
+      `SELECT id, email, full_name, role, phone, avatar, is_active, permissions, username, force_password_change, created_at, updated_at
        FROM users WHERE id = $1`,
       [req.params.id]
     );
@@ -65,7 +65,7 @@ exports.getOne = async (req, res) => {
 // POST create user
 exports.create = async (req, res) => {
   try {
-    const { email, password, full_name, role = 'user', phone, permissions } = req.body;
+    const { email, password, full_name, role = 'user', phone, permissions, username } = req.body;
     if (!email || !password || !full_name) {
       return res.status(400).json({ error: 'الاسم والإيميل وكلمة المرور مطلوبة' });
     }
@@ -73,14 +73,19 @@ exports.create = async (req, res) => {
     const existing = await pool.query('SELECT id FROM users WHERE email = $1', [email]);
     if (existing.rows.length) return res.status(409).json({ error: 'الإيميل مستخدم بالفعل' });
 
+    if (username) {
+      const existingUsername = await pool.query('SELECT id FROM users WHERE username = $1', [username]);
+      if (existingUsername.rows.length) return res.status(409).json({ error: 'اسم المستخدم مستخدم بالفعل' });
+    }
+
     const hashed = await bcrypt.hash(password, 10);
     const perms = permissions || DEFAULT_PERMISSIONS;
 
     const result = await pool.query(
-      `INSERT INTO users (email, password, full_name, role, phone, permissions, is_active)
-       VALUES ($1, $2, $3, $4, $5, $6, true)
-       RETURNING id, email, full_name, role, phone, is_active, permissions, created_at`,
-      [email, hashed, full_name, role, phone || null, JSON.stringify(perms)]
+      `INSERT INTO users (email, password, full_name, role, phone, permissions, is_active, username, force_password_change)
+       VALUES ($1, $2, $3, $4, $5, $6, true, $7, true)
+       RETURNING id, email, full_name, role, phone, is_active, permissions, username, force_password_change, created_at`,
+      [email, hashed, full_name, role, phone || null, JSON.stringify(perms), username || null]
     );
     res.status(201).json(result.rows[0]);
   } catch (err) {
@@ -92,7 +97,7 @@ exports.create = async (req, res) => {
 // PUT update user info (no password)
 exports.update = async (req, res) => {
   try {
-    const { full_name, email, role, phone, is_active } = req.body;
+    const { full_name, email, role, phone, is_active, username } = req.body;
     const { id } = req.params;
 
     // Prevent demoting super_admin
@@ -102,6 +107,11 @@ exports.update = async (req, res) => {
       return res.status(403).json({ error: 'لا يمكن تغيير صلاحيات السوبر ادمن' });
     }
 
+    if (username) {
+      const existingUsername = await pool.query('SELECT id FROM users WHERE username = $1 AND id != $2', [username, id]);
+      if (existingUsername.rows.length) return res.status(409).json({ error: 'اسم المستخدم مستخدم بالفعل' });
+    }
+
     const result = await pool.query(
       `UPDATE users SET
          full_name = COALESCE($1, full_name),
@@ -109,10 +119,11 @@ exports.update = async (req, res) => {
          role      = COALESCE($3, role),
          phone     = COALESCE($4, phone),
          is_active = COALESCE($5, is_active),
+         username  = COALESCE($6, username),
          updated_at = CURRENT_TIMESTAMP
-       WHERE id = $6
-       RETURNING id, email, full_name, role, phone, is_active, permissions, created_at, updated_at`,
-      [full_name, email, role, phone, is_active, id]
+       WHERE id = $7
+       RETURNING id, email, full_name, role, phone, is_active, permissions, username, created_at, updated_at`,
+      [full_name, email, role, phone, is_active, username, id]
     );
     res.json(result.rows[0]);
   } catch (err) {

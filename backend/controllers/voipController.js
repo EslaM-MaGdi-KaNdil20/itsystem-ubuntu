@@ -2,6 +2,7 @@ const pool = require('../config/database');
 const https = require('https');
 const http = require('http');
 const crypto = require('crypto');
+const { encrypt, decrypt } = require('../utils/encryption');
 
 // ───────────── Grandstream UCM API helper ─────────────
 let ucmCookie = null;
@@ -173,9 +174,12 @@ exports.saveConfig = async (req, res) => {
     if (password === '********') {
       const existing = await pool.query('SELECT password FROM voip_config WHERE id = 1');
       if (existing.rows.length > 0) {
-        finalPassword = existing.rows[0].password;
+        finalPassword = decrypt(existing.rows[0].password);
       }
     }
+
+    // Encrypt password before saving
+    const encryptedPassword = encrypt(finalPassword);
 
     const existing = await pool.query('SELECT id FROM voip_config WHERE id = 1');
     
@@ -183,7 +187,7 @@ exports.saveConfig = async (req, res) => {
       await pool.query(`
         INSERT INTO voip_config (id, pbx_type, server_url, port, username, password, use_ssl, auto_sync_enabled, sync_interval_minutes)
         VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8)
-      `, [pbx_type || 'grandstream', server_url, port || 8089, username, finalPassword, use_ssl !== false, auto_sync_enabled || false, sync_interval_minutes || 60]);
+      `, [pbx_type || 'grandstream', server_url, port || 8089, username, encryptedPassword, use_ssl !== false, auto_sync_enabled || false, sync_interval_minutes || 60]);
     } else {
       await pool.query(`
         UPDATE voip_config SET
@@ -191,7 +195,7 @@ exports.saveConfig = async (req, res) => {
           use_ssl = $6, auto_sync_enabled = $7, sync_interval_minutes = $8,
           updated_at = NOW()
         WHERE id = 1
-      `, [pbx_type || 'grandstream', server_url, port || 8089, username, finalPassword, use_ssl !== false, auto_sync_enabled || false, sync_interval_minutes || 60]);
+      `, [pbx_type || 'grandstream', server_url, port || 8089, username, encryptedPassword, use_ssl !== false, auto_sync_enabled || false, sync_interval_minutes || 60]);
     }
 
     res.json({ message: 'Settings saved successfully' });
@@ -210,9 +214,7 @@ exports.testConnection = async (req, res) => {
       const dbConfig = await pool.query('SELECT * FROM voip_config WHERE id = 1');
       if (dbConfig.rows.length > 0) {
         config = { ...dbConfig.rows[0], ...config };
-        if (config.password === '********') {
-          config.password = dbConfig.rows[0].password;
-        }
+        config.password = decrypt(dbConfig.rows[0].password);
       }
     }
 
@@ -250,6 +252,9 @@ exports.syncExtensions = async (req, res) => {
     if (!config.server_url || !config.password) {
       return res.status(400).json({ error: 'PBX settings are incomplete' });
     }
+
+    // Decrypt password for UCM login
+    config.password = decrypt(config.password);
 
     console.log(`\n📞 Syncing extensions from Grandstream UCM: ${config.server_url}`);
 

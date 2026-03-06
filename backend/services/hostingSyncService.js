@@ -2,6 +2,7 @@ const pool = require('../config/database');
 const nodemailer = require('nodemailer');
 const https = require('https');
 const http = require('http');
+const { decrypt } = require('../utils/encryption');
 
 let syncInterval = null;
 let isRunning = false;
@@ -58,6 +59,9 @@ async function autoSyncEmails() {
     const config = configResult.rows[0];
     if (!config.server_url || !config.api_token || !config.domain) return;
     if (!config.auto_sync_enabled) return;
+
+    // Decrypt api_token for cPanel API call
+    config.api_token = decrypt(config.api_token);
 
     const cpanelUser = config.cpanel_user || config.username;
     const domain = config.domain;

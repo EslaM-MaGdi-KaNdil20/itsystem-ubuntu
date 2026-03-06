@@ -1,5 +1,7 @@
 const pool = require('../config/database');
 const { logActivity, ACTIONS, ENTITIES } = require('./activityLogController');
+const { encrypt, decrypt } = require('../utils/encryption');
+const { paginate, paginatedResponse } = require('../utils/paginate');
 
 // Get device types
 // ── Public device info (no auth) ─────────────────────────────────────────────
@@ -161,6 +163,20 @@ exports.getAll = async (req, res) => {
     
     query += ' ORDER BY d.created_at DESC';
     
+    const pag = paginate(req.query);
+    if (pag) {
+      const countParams = [...params];
+      let countQuery = 'SELECT COUNT(*) FROM devices d WHERE d.is_active = true';
+      let ci = 1;
+      if (device_type_id) { countQuery += ` AND d.device_type_id = $${ci++}`; }
+      if (status) { countQuery += ` AND d.status = $${ci++}`; }
+      const countResult = await pool.query(countQuery, countParams);
+      query += ` LIMIT $${paramIndex} OFFSET $${paramIndex + 1}`;
+      params.push(pag.limit, pag.offset);
+      const result = await pool.query(query, params);
+      return res.json(paginatedResponse(result.rows, parseInt(countResult.rows[0].count), pag.page, pag.pageSize));
+    }
+    
     const result = await pool.query(query, params);
     res.json(result.rows);
   } catch (error) {
@@ -193,6 +209,12 @@ exports.getById = async (req, res) => {
       WHERE da.device_id = $1 AND da.is_current = true
     `, [id]);
     
+    // Decrypt sensitive assignment fields
+    if (assignment.rows[0]) {
+      assignment.rows[0].windows_password = decrypt(assignment.rows[0].windows_password);
+      assignment.rows[0].email_password = decrypt(assignment.rows[0].email_password);
+    }
+
     // Get assignment history
     const history = await pool.query(`
       SELECT da.*, e.full_name as employee_name
@@ -201,6 +223,12 @@ exports.getById = async (req, res) => {
       WHERE da.device_id = $1
       ORDER BY da.assigned_date DESC
     `, [id]);
+    
+    // Decrypt sensitive fields in history
+    history.rows.forEach(row => {
+      row.windows_password = decrypt(row.windows_password);
+      row.email_password = decrypt(row.email_password);
+    });
     
     // Get maintenance records
     const maintenance = await pool.query(`
@@ -389,7 +417,7 @@ exports.delete = async (req, res) => {
     }
     
     const result = await pool.query(
-      'UPDATE devices SET is_active = false, updated_at = CURRENT_TIMESTAMP WHERE id = $1 RETURNING *',
+      'UPDATE devices SET is_active = false, deleted_at = NOW(), updated_at = CURRENT_TIMESTAMP WHERE id = $1 RETURNING *',
       [id]
     );
     
@@ -412,11 +440,12 @@ exports.delete = async (req, res) => {
 
 // Assign device to employee
 exports.assignDevice = async (req, res) => {
+  const client = await pool.connect();
   try {
     const { device_id, employee_id, windows_username, windows_password, email_account, email_password, assigned_by, notes } = req.body;
     
     // Check if device exists and is available
-    const deviceCheck = await pool.query(
+    const deviceCheck = await client.query(
       'SELECT * FROM devices WHERE id = $1 AND is_active = true',
       [device_id]
     );
@@ -429,34 +458,41 @@ exports.assignDevice = async (req, res) => {
       return res.status(400).json({ error: 'الجهاز مسلم لموظف آخر' });
     }
     
-    // Create assignment
-    const result = await pool.query(
+    await client.query('BEGIN');
+    
+    // Create assignment (encrypt sensitive fields)
+    const result = await client.query(
       `INSERT INTO device_assignments (device_id, employee_id, windows_username, windows_password, email_account, email_password, assigned_by, notes)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        RETURNING *`,
-      [device_id, employee_id, windows_username, windows_password, email_account, email_password, assigned_by, notes]
+      [device_id, employee_id, windows_username, encrypt(windows_password), email_account, encrypt(email_password), assigned_by, notes]
     );
     
     // Update device status
-    await pool.query(
+    await client.query(
       'UPDATE devices SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
       ['assigned', device_id]
     );
     
+    await client.query('COMMIT');
     res.status(201).json(result.rows[0]);
   } catch (error) {
+    await client.query('ROLLBACK');
     console.error('Error assigning device:', error);
     res.status(500).json({ error: 'حدث خطأ في تسليم الجهاز' });
+  } finally {
+    client.release();
   }
 };
 
 // Return device
 exports.returnDevice = async (req, res) => {
+  const client = await pool.connect();
   try {
     const { assignment_id, notes } = req.body;
     
     // Get assignment
-    const assignment = await pool.query(
+    const assignment = await client.query(
       'SELECT * FROM device_assignments WHERE id = $1 AND is_current = true',
       [assignment_id]
     );
@@ -465,8 +501,10 @@ exports.returnDevice = async (req, res) => {
       return res.status(404).json({ error: 'التسليم غير موجود' });
     }
     
+    await client.query('BEGIN');
+    
     // Update assignment
-    await pool.query(
+    await client.query(
       `UPDATE device_assignments SET is_current = false, returned_date = CURRENT_DATE, 
        notes = COALESCE(notes, '') || $1, updated_at = CURRENT_TIMESTAMP
        WHERE id = $2`,
@@ -474,15 +512,19 @@ exports.returnDevice = async (req, res) => {
     );
     
     // Update device status
-    await pool.query(
+    await client.query(
       'UPDATE devices SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
       ['available', assignment.rows[0].device_id]
     );
     
+    await client.query('COMMIT');
     res.json({ message: 'تم استرجاع الجهاز بنجاح' });
   } catch (error) {
+    await client.query('ROLLBACK');
     console.error('Error returning device:', error);
     res.status(500).json({ error: 'حدث خطأ في استرجاع الجهاز' });
+  } finally {
+    client.release();
   }
 };
 

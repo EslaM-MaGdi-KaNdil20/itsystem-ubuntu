@@ -9,6 +9,7 @@ function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [checkingSetup, setCheckingSetup] = useState(true);
   const navigate = useNavigate();
   const { darkMode } = useTheme();
   const { t, lang, toggleLang } = useLang();
@@ -17,7 +18,19 @@ function Login() {
     const token = localStorage.getItem('token');
     if (token) {
       navigate('/dashboard');
+      return;
     }
+    // Check if system needs initial setup
+    fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/auth/check-setup`)
+      .then(r => r.json())
+      .then(data => {
+        if (data.needsSetup) {
+          navigate('/setup');
+        } else {
+          setCheckingSetup(false);
+        }
+      })
+      .catch(() => setCheckingSetup(false));
   }, [navigate]);
 
   const handleSubmit = async (e) => {
@@ -42,9 +55,15 @@ function Login() {
       if (data.success) {
         localStorage.setItem('token', data.token);
         localStorage.setItem('user', JSON.stringify(data.user));
-        toast.success(t('auth.login_success'));
-        console.log('✅ Login successful, navigating to dashboard...');
-        navigate('/dashboard');
+        
+        // Check if user must change password on first login
+        if (data.user.force_password_change) {
+          toast.success(t('auth.must_change_password'));
+          navigate('/force-change-password');
+        } else {
+          toast.success(t('auth.login_success'));
+          navigate('/dashboard');
+        }
       } else {
         if (data.errorType === 'USER_NOT_FOUND') {
           toast.error(t('auth.email_not_found'));
@@ -62,6 +81,12 @@ function Login() {
       setLoading(false);
     }
   };
+
+  if (checkingSetup) {
+    return <div className={`min-h-screen flex items-center justify-center ${darkMode ? 'bg-slate-900' : 'bg-slate-50'}`}>
+      <div className="animate-spin h-8 w-8 border-4 border-indigo-500 border-t-transparent rounded-full"></div>
+    </div>;
+  }
 
   return (
     <div className={`min-h-screen flex items-center justify-center p-4 relative overflow-hidden ${darkMode ? 'bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900' : 'bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50'}`} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
@@ -161,15 +186,6 @@ function Login() {
               )}
             </button>
           </form>
-
-          {/* Demo Accounts */}
-          <div className={`mt-6 p-4 rounded-xl border ${darkMode ? 'bg-blue-900/30 border-blue-800/50' : 'bg-blue-50 border-blue-200'}`}>
-            <p className={`text-xs mb-2 font-semibold ${darkMode ? 'text-slate-300' : 'text-slate-600'}`}>{t('auth.demo_accounts')}</p>
-            <div className={`text-xs space-y-1 ${darkMode ? 'text-slate-400' : 'text-slate-600'}`}>
-              <p className="font-mono">super@itsystem.com / Super@123</p>
-              <p className="font-mono">admin@itsystem.com / admin123</p>
-            </div>
-          </div>
         </div>
       </motion.div>
     </div>

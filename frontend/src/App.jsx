@@ -40,55 +40,62 @@ import ADComputers from './components/ADComputers';
 import Attendance from './components/Attendance';
 import VoIP from './components/ITManagement/VoIP';
 import Onboarding from './components/Onboarding/Onboarding';
+import ForceChangePassword from './components/ForceChangePassword';
+import InitialSetup from './components/InitialSetup';
+import ErrorBoundary from './components/ErrorBoundary';
+import PrivateRoute from './components/PrivateRoute';
 
 function App() {
   return (
     <Router>
+      <ErrorBoundary>
       <Toaster />
       <Routes>
         <Route path="/login" element={<Login />} />
-        <Route path="/dashboard" element={<Layout><Dashboard /></Layout>} />
-        <Route path="/products" element={<Layout><Products /></Layout>} />
-        <Route path="/products/:id" element={<Layout><ProductDetails /></Layout>} />
-        <Route path="/inventory" element={<Layout><Inventory /></Layout>} />
-        <Route path="/categories" element={<Layout><Categories /></Layout>} />
-        <Route path="/inventory-report" element={<InventoryReport />} />
+        <Route path="/setup" element={<InitialSetup />} />
+        <Route path="/force-change-password" element={<ForceChangePassword />} />
+        <Route path="/dashboard" element={<PrivateRoute><Layout><Dashboard /></Layout></PrivateRoute>} />
+        <Route path="/products" element={<PrivateRoute><Layout><Products /></Layout></PrivateRoute>} />
+        <Route path="/products/:id" element={<PrivateRoute><Layout><ProductDetails /></Layout></PrivateRoute>} />
+        <Route path="/inventory" element={<PrivateRoute><Layout><Inventory /></Layout></PrivateRoute>} />
+        <Route path="/categories" element={<PrivateRoute><Layout><Categories /></Layout></PrivateRoute>} />
+        <Route path="/inventory-report" element={<PrivateRoute><InventoryReport /></PrivateRoute>} />
         
         {/* IT Asset Management */}
-        <Route path="/departments" element={<Layout><Departments /></Layout>} />
-        <Route path="/employees" element={<Layout><Employees /></Layout>} />
-        <Route path="/devices" element={<Layout><Devices /></Layout>} />
-        <Route path="/assignments" element={<Layout><DeviceAssignments /></Layout>} />
-        <Route path="/maintenance" element={<Layout><Maintenance /></Layout>} />
-        <Route path="/accessory-stock" element={<Layout><AccessoryStock /></Layout>} />
+        <Route path="/departments" element={<PrivateRoute><Layout><Departments /></Layout></PrivateRoute>} />
+        <Route path="/employees" element={<PrivateRoute><Layout><Employees /></Layout></PrivateRoute>} />
+        <Route path="/devices" element={<PrivateRoute><Layout><Devices /></Layout></PrivateRoute>} />
+        <Route path="/assignments" element={<PrivateRoute><Layout><DeviceAssignments /></Layout></PrivateRoute>} />
+        <Route path="/maintenance" element={<PrivateRoute><Layout><Maintenance /></Layout></PrivateRoute>} />
+        <Route path="/accessory-stock" element={<PrivateRoute><Layout><AccessoryStock /></Layout></PrivateRoute>} />
         
         {/* IT Management */}
-        <Route path="/it/subscriptions" element={<Layout><Subscriptions /></Layout>} />
-        <Route path="/it/password-vault" element={<Layout><PasswordVault /></Layout>} />
-        <Route path="/it/servers" element={<Layout><Servers /></Layout>} />
-        <Route path="/it/network-ips" element={<Layout><NetworkIPs /></Layout>} />
-        <Route path="/it/email-accounts" element={<Layout><EmailAccounts /></Layout>} />
-        <Route path="/it/user-guides" element={<Layout><UserGuides /></Layout>} />
-        <Route path="/it/proxmox" element={<Layout><ProxmoxMonitor /></Layout>} />
-        <Route path="/email-broadcast" element={<Layout><EmailBroadcast /></Layout>} />
-        <Route path="/licenses" element={<Layout><Licenses /></Layout>} />
-        <Route path="/settings" element={<Layout><Settings /></Layout>} />
-        <Route path="/activity-logs" element={<Layout><ActivityLogs /></Layout>} />
-        <Route path="/profile" element={<Layout><Profile /></Layout>} />
-        <Route path="/tickets" element={<Layout><Tickets /></Layout>} />
+        <Route path="/it/subscriptions" element={<PrivateRoute><Layout><Subscriptions /></Layout></PrivateRoute>} />
+        <Route path="/it/password-vault" element={<PrivateRoute><Layout><PasswordVault /></Layout></PrivateRoute>} />
+        <Route path="/it/servers" element={<PrivateRoute><Layout><Servers /></Layout></PrivateRoute>} />
+        <Route path="/it/network-ips" element={<PrivateRoute><Layout><NetworkIPs /></Layout></PrivateRoute>} />
+        <Route path="/it/email-accounts" element={<PrivateRoute><Layout><EmailAccounts /></Layout></PrivateRoute>} />
+        <Route path="/it/user-guides" element={<PrivateRoute><Layout><UserGuides /></Layout></PrivateRoute>} />
+        <Route path="/it/proxmox" element={<PrivateRoute><Layout><ProxmoxMonitor /></Layout></PrivateRoute>} />
+        <Route path="/email-broadcast" element={<PrivateRoute><Layout><EmailBroadcast /></Layout></PrivateRoute>} />
+        <Route path="/licenses" element={<PrivateRoute><Layout><Licenses /></Layout></PrivateRoute>} />
+        <Route path="/settings" element={<PrivateRoute><Layout><Settings /></Layout></PrivateRoute>} />
+        <Route path="/activity-logs" element={<PrivateRoute><Layout><ActivityLogs /></Layout></PrivateRoute>} />
+        <Route path="/profile" element={<PrivateRoute><Layout><Profile /></Layout></PrivateRoute>} />
+        <Route path="/tickets" element={<PrivateRoute><Layout><Tickets /></Layout></PrivateRoute>} />
         
         {/* User Management - super_admin only */}
-        <Route path="/users" element={<Layout><UserManagement /></Layout>} />
+        <Route path="/users" element={<PrivateRoute><Layout><UserManagement /></Layout></PrivateRoute>} />
 
         {/* Task Management */}
-        <Route path="/tasks" element={<Layout><Tasks /></Layout>} />
-        <Route path="/employees/:id" element={<Layout><EmployeeProfile /></Layout>} />
-        <Route path="/maintenance-schedules" element={<Layout><MaintenanceSchedules /></Layout>} />
-        <Route path="/active-directory" element={<Layout><ActiveDirectory /></Layout>} />
-        <Route path="/ad-computers" element={<Layout><ADComputers /></Layout>} />
-        <Route path="/attendance" element={<Layout><Attendance /></Layout>} />
-        <Route path="/voip" element={<Layout><VoIP /></Layout>} />
-        <Route path="/onboarding" element={<Layout><Onboarding /></Layout>} />
+        <Route path="/tasks" element={<PrivateRoute><Layout><Tasks /></Layout></PrivateRoute>} />
+        <Route path="/employees/:id" element={<PrivateRoute><Layout><EmployeeProfile /></Layout></PrivateRoute>} />
+        <Route path="/maintenance-schedules" element={<PrivateRoute><Layout><MaintenanceSchedules /></Layout></PrivateRoute>} />
+        <Route path="/active-directory" element={<PrivateRoute><Layout><ActiveDirectory /></Layout></PrivateRoute>} />
+        <Route path="/ad-computers" element={<PrivateRoute><Layout><ADComputers /></Layout></PrivateRoute>} />
+        <Route path="/attendance" element={<PrivateRoute><Layout><Attendance /></Layout></PrivateRoute>} />
+        <Route path="/voip" element={<PrivateRoute><Layout><VoIP /></Layout></PrivateRoute>} />
+        <Route path="/onboarding" element={<PrivateRoute><Layout><Onboarding /></Layout></PrivateRoute>} />
 
         {/* Public User Portal - No Layout */}
         <Route path="/submit-ticket" element={<UserTicketPortal />} />
@@ -96,6 +103,7 @@ function App() {
         
         <Route path="/" element={<Navigate to="/login" replace />} />
       </Routes>
+      </ErrorBoundary>
     </Router>
   );
 }

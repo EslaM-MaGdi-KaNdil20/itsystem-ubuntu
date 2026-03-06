@@ -25,6 +25,10 @@ async function initDatabase() {
     await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS permissions JSONB DEFAULT '{}'::jsonb`);
     await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar VARCHAR(255)`);
     await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT true`);
+    await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS username VARCHAR(100)`);
+    await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS force_password_change BOOLEAN DEFAULT false`);
+    // Create unique index on username (only for non-null values)
+    await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users (username) WHERE username IS NOT NULL`);
 
     // ========== IT Asset Management Tables ==========
     
@@ -54,7 +58,7 @@ async function initDatabase() {
         full_name VARCHAR(255) NOT NULL,
         department_id INTEGER REFERENCES departments(id),
         job_title VARCHAR(255),
-        email VARCHAR(255),
+        email VARCHAR(255) UNIQUE,
         phone VARCHAR(50),
         extension VARCHAR(20),
         hire_date DATE,
@@ -112,7 +116,7 @@ async function initDatabase() {
         asset_tag VARCHAR(100) UNIQUE,
         brand VARCHAR(100),
         model VARCHAR(100),
-        serial_number VARCHAR(255),
+        serial_number VARCHAR(255) UNIQUE,
         
         -- Computer/Laptop specific
         cpu VARCHAR(100),
@@ -199,36 +203,7 @@ async function initDatabase() {
 
     // ========== End IT Asset Management Tables ==========
 
-    // Check if super admin exists
-    const superAdminExists = await pool.query(
-      'SELECT * FROM users WHERE email = $1',
-      ['super@itsystem.com']
-    );
-
-    // Create default super admin if not exists
-    if (superAdminExists.rows.length === 0) {
-      const hashedPassword = await bcrypt.hash('Super@123', 10);
-      await pool.query(
-        'INSERT INTO users (email, password, full_name, role) VALUES ($1, $2, $3, $4)',
-        ['super@itsystem.com', hashedPassword, 'Super Administrator', 'super_admin']
-      );
-      console.log('✅ Super Admin created - Email: super@itsystem.com, Password: Super@123');
-    }
-
-    // Check if regular admin exists
-    const adminExists = await pool.query(
-      'SELECT * FROM users WHERE email = $1',
-      ['admin@itsystem.com']
-    );
-
-    if (adminExists.rows.length === 0) {
-      const hashedPassword = await bcrypt.hash('admin123', 10);
-      await pool.query(
-        'INSERT INTO users (email, password, full_name, role) VALUES ($1, $2, $3, $4)',
-        ['admin@itsystem.com', hashedPassword, 'System Administrator', 'admin']
-      );
-      console.log('✅ Admin created - Email: admin@itsystem.com, Password: admin123');
-    }
+    // No default users created — setup via first-launch or manual DB insert
 
   } catch (error) {
     console.error('❌ Error initializing database:', error);
@@ -384,7 +359,7 @@ const createServersTable = async () => {
     CREATE TABLE IF NOT EXISTS servers (
       id SERIAL PRIMARY KEY,
       name VARCHAR(255) NOT NULL,
-      hostname VARCHAR(255),
+      hostname VARCHAR(255) UNIQUE,
       public_ip VARCHAR(45),
       private_ip VARCHAR(45),
       ssh_port INTEGER DEFAULT 22,

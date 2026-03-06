@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
 import { useLang } from '../contexts/LanguageContext';
+import { validate } from '../utils/validate';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 
@@ -30,6 +31,7 @@ export default function DeviceAssignments() {
     assigned_by: '',
     notes: ''
   });
+  const [formErrors, setFormErrors] = useState({});
 
   useEffect(() => {
     fetchData();
@@ -69,6 +71,15 @@ export default function DeviceAssignments() {
 
   const handleAssign = async (e) => {
     e.preventDefault();
+    const errors = validate(assignForm, {
+      device_id: { required: true, requiredMessage: t('devices.device_required') || 'الجهاز مطلوب' },
+      employee_id: { required: true, requiredMessage: t('employees.employee_required') || 'الموظف مطلوب' },
+    });
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
+      return;
+    }
+    setFormErrors({});
     try {
       const res = await fetch(`${API_URL}/devices/assign`, {
         method: 'POST',

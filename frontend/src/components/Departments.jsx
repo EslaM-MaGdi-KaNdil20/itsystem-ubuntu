@@ -225,6 +225,12 @@ export default function Departments() {
       </div>
       {/* Departments Grid */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+        {departments.length === 0 && (
+          <div className="col-span-full text-center py-12">
+            <div className="text-5xl mb-3 opacity-30">🏢</div>
+            <p className="text-gray-500">{t('departments.no_departments') || 'لا توجد أقسام'}</p>
+          </div>
+        )}
         {departments.map((dept) => (
           <motion.div
             key={dept.id}

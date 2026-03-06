@@ -47,7 +47,15 @@ export default function Layout({ children }) {
     const token = localStorage.getItem('token');
     const userData = localStorage.getItem('user');
     if (!token || !userData) { navigate('/login'); return; }
-    setUser(JSON.parse(userData));
+    const parsedUser = JSON.parse(userData);
+    
+    // If user must change password, redirect
+    if (parsedUser.force_password_change) {
+      navigate('/force-change-password');
+      return;
+    }
+    
+    setUser(parsedUser);
     
     fetchNewTicketsCount();
     fetchUnreadCount();

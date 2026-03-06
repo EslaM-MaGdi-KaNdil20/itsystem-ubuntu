@@ -144,7 +144,7 @@ export default function UserManagement() {
   const [pwdUser,    setPwdUser]        = useState(null);
 
   // Form state
-  const [form, setForm] = useState({ full_name:'', email:'', password:'', role:'user', phone:'', is_active: true });
+  const [form, setForm] = useState({ full_name:'', email:'', password:'', role:'user', phone:'', is_active: true, username:'' });
   const [perms, setPerms] = useState(emptyPerms());
   const [newPwd, setNewPwd] = useState('');
   const [saving, setSaving] = useState(false);
@@ -165,13 +165,13 @@ export default function UserManagement() {
 
   const openAdd = () => {
     setEditUser(null);
-    setForm({ full_name:'', email:'', password:'', role:'user', phone:'', is_active: true });
+    setForm({ full_name:'', email:'', password:'', role:'user', phone:'', is_active: true, username:'' });
     setShowForm(true);
   };
 
   const openEdit = (u) => {
     setEditUser(u);
-    setForm({ full_name: u.full_name, email: u.email, password:'', role: u.role, phone: u.phone||'', is_active: u.is_active });
+    setForm({ full_name: u.full_name, email: u.email, password:'', role: u.role, phone: u.phone||'', is_active: u.is_active, username: u.username||'' });
     setShowForm(true);
   };
 
@@ -266,7 +266,8 @@ export default function UserManagement() {
 
   const filtered = users.filter(u =>
     u.full_name?.toLowerCase().includes(search.toLowerCase()) ||
-    u.email?.toLowerCase().includes(search.toLowerCase())
+    u.email?.toLowerCase().includes(search.toLowerCase()) ||
+    u.username?.toLowerCase().includes(search.toLowerCase())
   );
 
   return (
@@ -335,6 +336,7 @@ export default function UserManagement() {
                       <div>
                         <p className="font-bold text-slate-800">{u.full_name}</p>
                         <p className="text-slate-400 text-xs">{u.email}</p>
+                        {u.username && <p className="text-slate-400 text-xs">@{u.username}</p>}
                         {u.phone && <p className="text-slate-400 text-xs">{u.phone}</p>}
                       </div>
                     </div>
@@ -437,6 +439,10 @@ export default function UserManagement() {
                   <Field label={t('userManagement.email')}>
                     <input type="email" value={form.email} onChange={e => setForm(p=>({...p, email: e.target.value}))}
                       placeholder="user@company.com" className="input-field" dir="ltr"/>
+                  </Field>
+                  <Field label={t('userManagement.username')}>
+                    <input value={form.username} onChange={e => setForm(p=>({...p, username: e.target.value}))}
+                      placeholder={t('userManagement.usernamePlaceholder')} className="input-field" dir="ltr"/>
                   </Field>
                   <Field label={editUser ? t('userManagement.passwordNew') : t('userManagement.passwordRequired')}>
                     <input type="password" value={form.password} onChange={e => setForm(p=>({...p, password: e.target.value}))}
