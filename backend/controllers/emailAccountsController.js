@@ -1,5 +1,6 @@
 const pool = require('../config/database');
 const { logActivity, ACTIONS, ENTITIES } = require('./activityLogController');
+const logger = require('../utils/logger');
 
 // Get all email accounts
 exports.getAllEmailAccounts = async (req, res) => {
@@ -30,7 +31,7 @@ exports.getAllEmailAccounts = async (req, res) => {
     const result = await pool.query(query, params);
     res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching email accounts:', error);
+    logger.error('Error fetching email accounts:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب حسابات البريد' });
   }
 };
@@ -47,7 +48,7 @@ exports.getEmailAccountById = async (req, res) => {
     
     res.json(result.rows[0]);
   } catch (error) {
-    console.error('Error fetching email account:', error);
+    logger.error('Error fetching email account:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب حساب البريد' });
   }
 };
@@ -87,7 +88,7 @@ exports.createEmailAccount = async (req, res) => {
     logActivity(req, ACTIONS.CREATE, ENTITIES.EMAIL_ACCOUNT, result.rows[0].id, 
       email_address, `تم إضافة حساب بريد جديد: ${email_address}`);
   } catch (error) {
-    console.error('Error creating email account:', error);
+    logger.error('Error creating email account:', error);
     res.status(500).json({ error: 'حدث خطأ في إضافة حساب البريد' });
   }
 };
@@ -129,7 +130,7 @@ exports.updateEmailAccount = async (req, res) => {
     
     res.json({ message: 'تم تحديث حساب البريد بنجاح', emailAccount: result.rows[0] });
   } catch (error) {
-    console.error('Error updating email account:', error);
+    logger.error('Error updating email account:', error);
     res.status(500).json({ error: 'حدث خطأ في تحديث حساب البريد' });
   }
 };
@@ -151,7 +152,7 @@ exports.deleteEmailAccount = async (req, res) => {
     
     res.json({ message: 'تم حذف حساب البريد بنجاح' });
   } catch (error) {
-    console.error('Error deleting email account:', error);
+    logger.error('Error deleting email account:', error);
     res.status(500).json({ error: 'حدث خطأ في حذف حساب البريد' });
   }
 };
@@ -171,7 +172,7 @@ exports.getEmailStats = async (req, res) => {
     
     res.json(result.rows[0]);
   } catch (error) {
-    console.error('Error fetching email stats:', error);
+    logger.error('Error fetching email stats:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب الإحصائيات' });
   }
 };
@@ -188,7 +189,7 @@ exports.getDepartments = async (req, res) => {
     `);
     res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching email types:', error);
+    logger.error('Error fetching email types:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب أنواع البريد' });
   }
 };
@@ -218,7 +219,7 @@ exports.linkEmployee = async (req, res) => {
 
     res.json({ message: 'تم ربط الموظف بنجاح', emailAccount: result.rows[0] });
   } catch (error) {
-    console.error('Error linking employee:', error);
+    logger.error('Error linking employee:', error);
     res.status(500).json({ error: 'حدث خطأ في ربط الموظف' });
   }
 };
@@ -239,7 +240,7 @@ exports.unlinkEmployee = async (req, res) => {
 
     res.json({ message: 'تم فك الربط بنجاح', emailAccount: result.rows[0] });
   } catch (error) {
-    console.error('Error unlinking employee:', error);
+    logger.error('Error unlinking employee:', error);
     res.status(500).json({ error: 'حدث خطأ في فك الربط' });
   }
 };
@@ -504,7 +505,7 @@ exports.autoLinkAll = async (req, res) => {
       results: linkResults
     });
   } catch (error) {
-    console.error('Error auto-linking:', error);
+    logger.error('Error auto-linking:', error);
     res.status(500).json({ error: 'حدث خطأ في الربط التلقائي' });
   }
 };

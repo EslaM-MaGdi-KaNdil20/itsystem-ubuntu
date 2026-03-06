@@ -69,7 +69,7 @@ function InventoryReport() {
       const params = new URLSearchParams();
       if (selectedCategory) params.append('category', selectedCategory);
       
-      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/products?${params}`);
+      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/products?${params}`, { credentials: 'include' });
       const data = await response.json();
       if (data.success) setProducts(data.data);
     } catch (error) {
@@ -81,7 +81,7 @@ function InventoryReport() {
 
   const fetchCategories = async () => {
     try {
-      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/categories`);
+      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/categories`, { credentials: 'include' });
       const data = await response.json();
       if (data.success) setCategories(data.data);
     } catch (error) {
@@ -114,7 +114,7 @@ function InventoryReport() {
 
   // Group by category
   const groupedProducts = products.reduce((acc, product) => {
-    const cat = product.category_name || t('inventoryReport.noCategory');
+    const cat = (lang === 'en' && product.category_name_en) ? product.category_name_en : (product.category_name || t('inventoryReport.noCategory'));
     if (!acc[cat]) acc[cat] = [];
     acc[cat].push(product);
     return acc;

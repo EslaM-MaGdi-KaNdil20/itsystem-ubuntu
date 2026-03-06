@@ -1,6 +1,7 @@
 const pool = require('../config/database');
 const XLSX = require('xlsx');
 const multer = require('multer');
+const logger = require('../utils/logger');
 
 // Configure multer for file uploads
 const storage = multer.memoryStorage();
@@ -67,7 +68,7 @@ exports.getTemplate = async (req, res) => {
     res.setHeader('Content-Disposition', 'attachment; filename=departments_import_template.xlsx');
     res.send(buffer);
   } catch (error) {
-    console.error('Error generating template:', error);
+    logger.error('Error generating template:', error);
     res.status(500).json({ error: 'حدث خطأ في إنشاء القالب' });
   }
 };
@@ -143,7 +144,7 @@ exports.previewImport = async (req, res) => {
       invalid: results.invalid
     });
   } catch (error) {
-    console.error('Error previewing import:', error);
+    logger.error('Error previewing import:', error);
     res.status(500).json({ error: 'حدث خطأ في معالجة الملف' });
   }
 };
@@ -228,7 +229,7 @@ exports.executeImport = async (req, res) => {
     });
   } catch (error) {
     await client.query('ROLLBACK');
-    console.error('Error executing import:', error);
+    logger.error('Error executing import:', error);
     res.status(500).json({ error: 'حدث خطأ في استيراد البيانات' });
   } finally {
     client.release();

@@ -3,6 +3,7 @@ const https = require('https');
 const http = require('http');
 const { restartHostingAutoSync } = require('../services/hostingSyncService');
 const { encrypt, decrypt } = require('../utils/encryption');
+const logger = require('../utils/logger');
 
 // ───────────── cPanel UAPI helper (port 2083) ─────────────
 function callCpanelApi(config, endpoint) {
@@ -21,7 +22,7 @@ function callCpanelApi(config, endpoint) {
       timeout: 30000
     };
 
-    console.log(`📡 cPanel API: GET ${endpoint.substring(0, 80)}`);
+    logger.debug(`📡 cPanel API: GET ${endpoint.substring(0, 80)}`);
 
     const req = protocol.request(options, (res) => {
       let data = '';
@@ -79,7 +80,7 @@ exports.getConfig = async (req, res) => {
     }
     res.json(config);
   } catch (error) {
-    console.error('Error getting hosting config:', error);
+    logger.error('Error getting hosting config:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب الإعدادات' });
   }
 };
@@ -130,7 +131,7 @@ exports.saveConfig = async (req, res) => {
 
     res.json({ message: 'تم حفظ الإعدادات بنجاح' });
   } catch (error) {
-    console.error('Error saving hosting config:', error);
+    logger.error('Error saving hosting config:', error);
     res.status(500).json({ error: 'حدث خطأ في حفظ الإعدادات' });
   }
 };
@@ -172,7 +173,7 @@ exports.testConnection = async (req, res) => {
       });
     }
   } catch (error) {
-    console.error('cPanel connection test failed:', error);
+    logger.error('cPanel connection test failed:', error);
     res.status(400).json({ error: error.message });
   }
 };
@@ -211,7 +212,7 @@ exports.listDomains = async (req, res) => {
       res.json([]);
     }
   } catch (error) {
-    console.error('Error listing domains:', error);
+    logger.error('Error listing domains:', error);
     res.status(500).json({ error: error.message });
   }
 };
@@ -235,7 +236,7 @@ exports.syncEmails = async (req, res) => {
     const cpanelUser = config.cpanel_user || config.username;
     const domain = config.domain;
 
-    console.log(`\n📧 Syncing emails from cPanel: ${domain} (user: ${cpanelUser})`);
+    logger.debug(`\n📧 Syncing emails from cPanel: ${domain} (user: ${cpanelUser})`);
 
     // Call cPanel UAPI to list email accounts with disk usage
     const response = await callCpanelApi(config, `/execute/Email/list_pops_with_disk?domain=${encodeURIComponent(domain)}`);
@@ -250,7 +251,7 @@ exports.syncEmails = async (req, res) => {
       throw new Error('استجابة غير متوقعة من cPanel API');
     }
 
-    console.log(`   Found ${emailAccounts.length} email accounts on cPanel`);
+    logger.debug(`   Found ${emailAccounts.length} email accounts on cPanel`);
 
     // Get existing employees for auto-linking (with AD data)
     const employeesResult = await pool.query(`
@@ -402,12 +403,12 @@ exports.syncEmails = async (req, res) => {
         }
 
         if (employeeId) {
-          console.log(`   ✅ ${emailAddress} → linked to employee #${employeeId}`);
+          logger.debug(`   ✅ ${emailAddress} → linked to employee #${employeeId}`);
         }
       } catch (err) {
         errorCount++;
         errors.push({ email: email.user || email.email, error: err.message });
-        console.error(`   ❌ Error syncing ${email.user}:`, err.message);
+        logger.error(`   ❌ Error syncing ${email.user}:`, err.message);
       }
     }
 
@@ -438,7 +439,7 @@ exports.syncEmails = async (req, res) => {
       JSON.stringify({ domain, errors })
     ]);
 
-    console.log(`   📧 Sync complete: ${message}`);
+    logger.debug(`   📧 Sync complete: ${message}`);
 
     res.json({
       total: emailAccounts.length,
@@ -449,7 +450,7 @@ exports.syncEmails = async (req, res) => {
       errorDetails: errors.length > 0 ? errors : undefined
     });
   } catch (error) {
-    console.error('❌ Error syncing emails:', error);
+    logger.error('❌ Error syncing emails:', error);
 
     // Log failure
     try {
@@ -467,7 +468,7 @@ exports.syncEmails = async (req, res) => {
         VALUES ('emails', 'error', $1)
       `, [error.message]);
     } catch (logErr) {
-      console.error('Error logging sync failure:', logErr);
+      logger.error('Error logging sync failure:', logErr);
     }
 
     res.status(500).json({ error: error.message });
@@ -482,7 +483,7 @@ exports.getSyncLogs = async (req, res) => {
     );
     res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching sync logs:', error);
+    logger.error('Error fetching sync logs:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب سجلات المزامنة' });
   }
 };
@@ -513,7 +514,7 @@ exports.getStats = async (req, res) => {
       last_sync_message: config.last_sync_message
     });
   } catch (error) {
-    console.error('Error getting hosting stats:', error);
+    logger.error('Error getting hosting stats:', error);
     res.status(500).json({ error: 'حدث خطأ' });
   }
 };

@@ -1,6 +1,7 @@
 const puppeteer = require('puppeteer');
 const pool = require('../config/database');
 const { getLogoHTML } = require('../utils/logoHelper');
+const logger = require('../utils/logger');
 
 const generateSubscriptionsPDF = async (req, res) => {
   let browser;
@@ -340,7 +341,7 @@ const generateSubscriptionsPDF = async (req, res) => {
     res.send(pdf);
 
   } catch (error) {
-    console.error('Error generating subscriptions PDF:', error);
+    logger.error('Error generating subscriptions PDF:', error);
     if (browser) await browser.close();
     res.status(500).json({ error: 'Failed to generate PDF report' });
   }

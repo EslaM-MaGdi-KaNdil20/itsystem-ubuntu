@@ -1,6 +1,7 @@
 const puppeteer = require('puppeteer');
 const pool = require('../config/database');
 const { getLogoHTML } = require('../utils/logoHelper');
+const logger = require('../utils/logger');
 
 // Generate Maintenance Report PDF
 const generateMaintenancePDF = async (req, res) => {
@@ -396,7 +397,7 @@ const generateMaintenancePDF = async (req, res) => {
     res.send(pdfBuffer);
 
   } catch (error) {
-    console.error('PDF Generation Error:', error);
+    logger.error('PDF Generation Error:', error);
     if (browser) await browser.close();
     res.status(500).json({ error: 'فشل في إنشاء ملف PDF', details: error.message });
   }

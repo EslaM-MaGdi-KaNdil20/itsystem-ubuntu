@@ -71,7 +71,7 @@ export default function Settings() {
 
   const fetchLogoInfo = async () => {
     try {
-      const res = await fetch(`${API_URL}/logo/info`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
+      const res = await fetch(`${API_URL}/logo/info`, { credentials: 'include', headers: { 'Content-Type': 'application/json' } });
       const data = await res.json();
       setLogoInfo(data);
       
@@ -107,7 +107,7 @@ export default function Settings() {
       setUploading(true);
       const res = await fetch(`${API_URL}/logo/upload`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+        credentials: 'include',
         body: formData
       });
 
@@ -133,7 +133,7 @@ export default function Settings() {
     try {
       const res = await fetch(`${API_URL}/logo`, {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+        credentials: 'include'
       });
       if (res.ok) {
         toast.success(t('settings.logo_deleted'));

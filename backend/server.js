@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
+const cookieParser = require('cookie-parser');
 require('dotenv').config();
 const initDatabase = require('./config/initDb');
 const initInventory = require('./config/initInventory');
@@ -61,9 +62,13 @@ const { authLimiter, apiLimiter } = require('./middleware/rateLimiter');
 const swaggerSpec = require('./config/swagger');
 const swaggerUi = require('swagger-ui-express');
 const logger = require('./utils/logger');
+const { initSentry } = require('./config/sentry');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// Initialize Sentry (before all middleware/routes)
+initSentry(app);
 
 // Middleware - allow requests from internal network devices
 app.use(helmet({
@@ -94,6 +99,7 @@ app.use(cors({
   credentials: true
 }));
 app.use(express.json({ limit: '10mb' }));
+app.use(cookieParser());
 
 // HTTP request logging
 app.use((req, res, next) => {
@@ -235,7 +241,7 @@ async function startServer() {
     }
     
     // Start server - listen on all interfaces so any device on the network can connect
-    app.listen(PORT, '0.0.0.0', () => {
+    const server = app.listen(PORT, '0.0.0.0', () => {
       const { networkInterfaces } = require('os');
       const nets = networkInterfaces();
       let localIP = 'localhost';
@@ -251,26 +257,29 @@ async function startServer() {
       console.log(`   Network: http://${localIP}:${PORT}`);
     });
 
+    // Store timer references for cleanup
+    const timers = [];
+
     // Generate notifications on startup then every hour
     await notificationsCtrl.generate();
-    setInterval(notificationsCtrl.generate, 60 * 60 * 1000);
+    timers.push(setInterval(notificationsCtrl.generate, 60 * 60 * 1000));
 
     // SLA breach checker — runs every 5 minutes
     await slaCtrl.checkSLABreaches();
-    setInterval(slaCtrl.checkSLABreaches, 5 * 60 * 1000);
+    timers.push(setInterval(slaCtrl.checkSLABreaches, 5 * 60 * 1000));
     console.log('⏱️  SLA breach checker running every 5 minutes');
 
     // AD Computer issues checker — runs every hour (respects settings interval)
     const { checkComputerIssues } = require('./controllers/adComputersController');
     await checkComputerIssues();
-    setInterval(async () => {
+    timers.push(setInterval(async () => {
       try {
         const pool = require('./config/database');
         const s = await pool.query('SELECT check_interval_minutes FROM ad_alert_settings WHERE id=1');
         const interval = s.rows[0]?.check_interval_minutes || 60;
         await checkComputerIssues();
       } catch (e) { checkComputerIssues(); }
-    }, 60 * 60 * 1000);
+    }, 60 * 60 * 1000));
     console.log('🖥️  AD computers issue checker running every hour');
 
     // Server hardware health monitor — runs every 15 minutes
@@ -280,6 +289,37 @@ async function startServer() {
 
     // cPanel email auto-sync
     await startHostingAutoSync();
+
+    // ── Graceful Shutdown ──
+    const gracefulShutdown = async (signal) => {
+      logger.info(`${signal} received — shutting down gracefully...`);
+      
+      // Clear all interval timers
+      timers.forEach(t => clearInterval(t));
+      
+      // Stop proxmox alert checker
+      try { const { stopAlertChecker } = require('./services/proxmoxAlertChecker'); stopAlertChecker(); } catch {}
+      
+      // Close HTTP server (stop accepting new connections)
+      server.close(async () => {
+        try {
+          const pool = require('./config/database');
+          await pool.end();
+          logger.info('Database pool closed');
+        } catch {}
+        logger.info('Server shut down cleanly');
+        process.exit(0);
+      });
+
+      // Force exit after 10 seconds if graceful shutdown hangs
+      setTimeout(() => {
+        logger.error('Forced shutdown — timed out after 10s');
+        process.exit(1);
+      }, 10000).unref();
+    };
+
+    process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+    process.on('SIGINT', () => gracefulShutdown('SIGINT'));
   } catch (error) {
     console.error('❌ Failed to start server:', error);
     process.exit(1);

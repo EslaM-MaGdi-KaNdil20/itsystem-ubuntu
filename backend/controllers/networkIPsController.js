@@ -1,5 +1,6 @@
 const pool = require('../config/database');
 const { logActivity, ACTIONS, ENTITIES } = require('./activityLogController');
+const logger = require('../utils/logger');
 
 // Get all IPs
 exports.getAllIPs = async (req, res) => {
@@ -23,7 +24,7 @@ exports.getAllIPs = async (req, res) => {
     const result = await pool.query(query, params);
     res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching IPs:', error);
+    logger.error('Error fetching IPs:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب عناوين IP' });
   }
 };
@@ -40,7 +41,7 @@ exports.getIPById = async (req, res) => {
     
     res.json(result.rows[0]);
   } catch (error) {
-    console.error('Error fetching IP:', error);
+    logger.error('Error fetching IP:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب عنوان IP' });
   }
 };
@@ -80,7 +81,7 @@ exports.createIP = async (req, res) => {
     logActivity(req, ACTIONS.CREATE, ENTITIES.NETWORK_IP, result.rows[0].id, 
       ip_address, `تم إضافة عنوان IP جديد: ${ip_address}`);
   } catch (error) {
-    console.error('Error creating IP:', error);
+    logger.error('Error creating IP:', error);
     res.status(500).json({ error: 'حدث خطأ في إضافة عنوان IP' });
   }
 };
@@ -122,7 +123,7 @@ exports.updateIP = async (req, res) => {
     
     res.json({ message: 'تم تحديث عنوان IP بنجاح', ip: result.rows[0] });
   } catch (error) {
-    console.error('Error updating IP:', error);
+    logger.error('Error updating IP:', error);
     res.status(500).json({ error: 'حدث خطأ في تحديث عنوان IP' });
   }
 };
@@ -144,7 +145,7 @@ exports.deleteIP = async (req, res) => {
     
     res.json({ message: 'تم حذف عنوان IP بنجاح' });
   } catch (error) {
-    console.error('Error deleting IP:', error);
+    logger.error('Error deleting IP:', error);
     res.status(500).json({ error: 'حدث خطأ في حذف عنوان IP' });
   }
 };
@@ -165,7 +166,7 @@ exports.getIPStats = async (req, res) => {
     
     res.json(result.rows[0]);
   } catch (error) {
-    console.error('Error fetching IP stats:', error);
+    logger.error('Error fetching IP stats:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب الإحصائيات' });
   }
 };

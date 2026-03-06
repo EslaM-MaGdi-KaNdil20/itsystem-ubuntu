@@ -38,7 +38,7 @@ const PasswordVault = () => {
       const params = new URLSearchParams();
       if (filterCategory) params.append('category', filterCategory);
       
-      const response = await fetch(`${API_URL}/password-vault?${params.toString()}`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
+      const response = await fetch(`${API_URL}/password-vault?${params.toString()}`, { credentials: 'include', headers: { 'Content-Type': 'application/json' } });
       const data = await response.json();
       setPasswords(data);
     } catch (error) {
@@ -51,7 +51,7 @@ const PasswordVault = () => {
 
   const fetchStats = async () => {
     try {
-      const response = await fetch(`${API_URL}/password-vault/stats`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
+      const response = await fetch(`${API_URL}/password-vault/stats`, { credentials: 'include', headers: { 'Content-Type': 'application/json' } });
       const data = await response.json();
       setStats(data);
     } catch (error) {
@@ -101,7 +101,7 @@ const PasswordVault = () => {
 
   const confirmDelete = async () => {
     try {
-      const response = await fetch(`${API_URL}/password-vault/${deleteTargetId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
+      const response = await fetch(`${API_URL}/password-vault/${deleteTargetId}`, { method: 'DELETE', credentials: 'include', headers: { 'Content-Type': 'application/json' } });
       if (response.ok) {
         toast.success(t('passwordVault.passwordDeleted'));
         fetchPasswords();
@@ -112,8 +112,21 @@ const PasswordVault = () => {
     } finally { setShowDeleteModal(false); setDeleteTargetId(null); }
   };
 
-  const togglePasswordVisibility = (id) => {
-    setVisiblePasswords(prev => ({ ...prev, [id]: !prev[id] }));
+  const togglePasswordVisibility = async (id) => {
+    if (visiblePasswords[id]) {
+      // Hide password
+      setVisiblePasswords(prev => { const n = { ...prev }; delete n[id]; return n; });
+    } else {
+      // Reveal password from API
+      try {
+        const response = await fetch(`${API_URL}/password-vault/${id}/reveal`, { credentials: 'include' });
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        setVisiblePasswords(prev => ({ ...prev, [id]: data.password }));
+      } catch {
+        toast.error(t('passwordVault.loadError'));
+      }
+    }
   };
 
   const copyToClipboard = (text) => {
@@ -123,7 +136,7 @@ const PasswordVault = () => {
 
   const toggleFavorite = async (id) => {
     try {
-      await fetch(`${API_URL}/password-vault/${id}/favorite`, { method: 'PUT', headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
+      await fetch(`${API_URL}/password-vault/${id}/favorite`, { method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' } });
       fetchPasswords();
     } catch (error) {
       toast.error(t('passwordVault.favoriteFailed'));
@@ -227,9 +240,9 @@ const PasswordVault = () => {
                 <div className="flex items-center justify-between bg-gray-50 rounded p-2">
                   <span className="text-sm text-gray-600">{t('passwordVault.passwordLabel')}</span>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-sm">{visiblePasswords[item.id] ? item.password : '••••••••'}</span>
+                    <span className="font-mono text-sm">{visiblePasswords[item.id] || '••••••••'}</span>
                     <button onClick={() => togglePasswordVisibility(item.id)} className="text-blue-500 hover:text-blue-700">{visiblePasswords[item.id] ? '🙈' : '👁️'}</button>
-                    <button onClick={() => copyToClipboard(item.password)} className="text-blue-500 hover:text-blue-700">📋</button>
+                    <button onClick={() => { if (visiblePasswords[item.id]) copyToClipboard(visiblePasswords[item.id]); else toast.error(t('passwordVault.revealFirst')); }} className="text-blue-500 hover:text-blue-700">📋</button>
                   </div>
                 </div>
                 {item.url && (

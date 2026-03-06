@@ -1,5 +1,6 @@
 const pool = require('../config/database');
 const { logActivity, ACTIONS, ENTITIES } = require('./activityLogController');
+const logger = require('../utils/logger');
 
 // Add stock movement (IN or OUT)
 const addStockMovement = async (req, res) => {
@@ -81,7 +82,7 @@ const addStockMovement = async (req, res) => {
     
   } catch (error) {
     await client.query('ROLLBACK');
-    console.error('Error adding stock movement:', error);
+    logger.error('Error adding stock movement:', error);
     res.status(500).json({ success: false, message: 'حدث خطأ في تسجيل الحركة' });
   } finally {
     client.release();
@@ -132,7 +133,7 @@ const getStockMovements = async (req, res) => {
       data: result.rows
     });
   } catch (error) {
-    console.error('Error fetching stock movements:', error);
+    logger.error('Error fetching stock movements:', error);
     res.status(500).json({ success: false, message: 'حدث خطأ في جلب الحركات' });
   }
 };
@@ -174,7 +175,7 @@ const getInventorySummary = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error fetching inventory summary:', error);
+    logger.error('Error fetching inventory summary:', error);
     res.status(500).json({ success: false, message: 'حدث خطأ في جلب الملخص' });
   }
 };

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 import { apiGet, apiPost, apiPut, apiDelete } from '../utils/api';
 import { useLang } from '../contexts/LanguageContext';
+import Pagination from './Pagination';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const LICENSE_TYPES = [
@@ -151,19 +152,28 @@ export default function Licenses() {
   const [deleteLicName, setDeleteLicName] = useState('');
   const [showRevokeModal, setShowRevokeModal] = useState(false);
   const [revokeTargetId, setRevokeTargetId] = useState(null);
+  const [page, setPage] = useState(1);
+  const [paginationData, setPaginationData] = useState(null);
 
   // ── Fetch ─────────────────────────────────────────────────────────────────
   const load = useCallback(async () => {
     try {
-      const [lics, st] = await Promise.all([
-        apiGet('/licenses'),
+      const params = new URLSearchParams({ page, pageSize: 20 });
+      const [licsData, st] = await Promise.all([
+        apiGet(`/licenses?${params}`),
         apiGet('/licenses/stats'),
       ]);
-      setLicenses(lics);
+      if (licsData.pagination) {
+        setLicenses(licsData.data);
+        setPaginationData(licsData.pagination);
+      } else {
+        setLicenses(licsData);
+        setPaginationData(null);
+      }
       setStats(st);
     } catch { toast.error(t('licenses.fetchError')); }
     finally { setLoading(false); }
-  }, []);
+  }, [page]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -480,7 +490,14 @@ export default function Licenses() {
           })}
         </div>
       )}
-
+      {paginationData && (
+        <Pagination
+          page={paginationData.page}
+          totalPages={paginationData.totalPages}
+          totalCount={paginationData.totalCount}
+          onPageChange={setPage}
+        />
+      )}
       {/* ── Add/Edit License Modal ────────────────────────────────────────── */}
       <Modal open={licModal} onClose={() => setLicModal(false)} title={editingLic ? t('licenses.editModalTitle') : t('licenses.addModalTitle')} wide>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

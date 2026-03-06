@@ -4,7 +4,7 @@ import { toast, Toaster } from 'react-hot-toast';
 import { useLang } from '../../contexts/LanguageContext';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
-const authHeaders = () => ({ Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' });
+const authHeaders = () => ({ 'Content-Type': 'application/json' });
 
 function formatBytes(bytes) {
   if (!bytes || bytes === 0) return '0 B';
@@ -27,7 +27,7 @@ function ProxmoxImportModal({ show, onClose, onImported, t }) {
     setLoading(true);
     setError('');
     setSelected([]);
-    fetch(`${API_URL}/proxmox/dashboard`, { headers: authHeaders() })
+    fetch(`${API_URL}/proxmox/dashboard`, { credentials: 'include', headers: authHeaders() })
       .then(r => {
         if (!r.ok) throw new Error('Failed to fetch Proxmox data');
         return r.json();
@@ -60,6 +60,7 @@ function ProxmoxImportModal({ show, onClose, onImported, t }) {
       const selectedGuests = guests.filter(g => selected.includes(g.vmid));
       const res = await fetch(`${API_URL}/servers/import-from-proxmox`, {
         method: 'POST',
+        credentials: 'include',
         headers: authHeaders(),
         body: JSON.stringify({ guests: selectedGuests })
       });
@@ -182,7 +183,7 @@ function BackupHistoryModal({ show, onClose, server, t }) {
     if (!show || !server?.proxmox_vmid) return;
     setLoading(true);
     setError('');
-    fetch(`${API_URL}/proxmox/backups?vmid=${server.proxmox_vmid}`, { headers: authHeaders() })
+    fetch(`${API_URL}/proxmox/backups?vmid=${server.proxmox_vmid}`, { credentials: 'include', headers: authHeaders() })
       .then(r => { if (!r.ok) throw new Error('Failed to fetch backups'); return r.json(); })
       .then(data => { setBackups(data); setLoading(false); })
       .catch(e => { setError(e.message); setLoading(false); });
@@ -351,7 +352,7 @@ function HealthModal({ show, onClose, server, t }) {
 
   const fetchHealth = async () => {
     try {
-      const res = await fetch(`${API_URL}/servers/${server.id}/health`, { headers: authHeaders() });
+      const res = await fetch(`${API_URL}/servers/${server.id}/health`, { credentials: 'include', headers: authHeaders() });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Failed');
       setData(json);
@@ -367,7 +368,7 @@ function HealthModal({ show, onClose, server, t }) {
   const fetchAlerts = async () => {
     setAlertsLoading(true);
     try {
-      const res = await fetch(`${API_URL}/servers/${server.id}/alerts`, { headers: authHeaders() });
+      const res = await fetch(`${API_URL}/servers/${server.id}/alerts`, { credentials: 'include', headers: authHeaders() });
       const json = await res.json();
       setAlerts(Array.isArray(json) ? json : []);
     } catch (e) { console.error(e); }
@@ -375,7 +376,7 @@ function HealthModal({ show, onClose, server, t }) {
   };
 
   const resolveAlert = async (alertId) => {
-    await fetch(`${API_URL}/servers/alerts/${alertId}/resolve`, { method: 'PUT', headers: authHeaders() });
+    await fetch(`${API_URL}/servers/alerts/${alertId}/resolve`, { method: 'PUT', credentials: 'include', headers: authHeaders() });
     fetchAlerts();
   };
 
@@ -402,7 +403,7 @@ function HealthModal({ show, onClose, server, t }) {
     const a = document.createElement('a');
     a.href = url;
     a.download = scriptType === 'powershell' ? 'health-agent.ps1' : 'health-agent.sh';
-    fetch(url, { headers: authHeaders() })
+    fetch(url, { credentials: 'include', headers: authHeaders() })
       .then(r => r.text())
       .then(text => {
         const blob = new Blob([text], { type: 'text/plain' });
@@ -655,7 +656,7 @@ function AccessLogModal({ show, onClose, server, t }) {
   const fetchLogs = () => {
     if (!server?.id) return;
     setLoading(true);
-    fetch(`${API_URL}/servers/${server.id}/access-logs`, { headers: authHeaders() })
+    fetch(`${API_URL}/servers/${server.id}/access-logs`, { credentials: 'include', headers: authHeaders() })
       .then(r => r.json())
       .then(data => { setLogs(Array.isArray(data) ? data : []); setLoading(false); })
       .catch(() => setLoading(false));
@@ -677,7 +678,7 @@ function AccessLogModal({ show, onClose, server, t }) {
     setSaving(true);
     try {
       const res = await fetch(`${API_URL}/servers/${server.id}/access-logs`, {
-        method: 'POST', headers: authHeaders(),
+        method: 'POST', credentials: 'include', headers: authHeaders(),
         body: JSON.stringify({ ...form, access_start: form.access_start ? new Date(form.access_start).toISOString() : null, access_end: form.access_end ? new Date(form.access_end).toISOString() : null })
       });
       if (res.ok) { setShowForm(false); fetchLogs(); }
@@ -685,7 +686,7 @@ function AccessLogModal({ show, onClose, server, t }) {
   };
 
   const handleDelete = async (logId) => {
-    await fetch(`${API_URL}/servers/${server.id}/access-logs/${logId}`, { method: 'DELETE', headers: authHeaders() });
+    await fetch(`${API_URL}/servers/${server.id}/access-logs/${logId}`, { method: 'DELETE', credentials: 'include', headers: authHeaders() });
     setDeleteConfirmId(null);
     fetchLogs();
   };
@@ -885,7 +886,7 @@ const Servers = () => {
 
   const fetchServers = async () => {
     try {
-      const response = await fetch(`${API_URL}/servers`, { headers: authHeaders() });
+      const response = await fetch(`${API_URL}/servers`, { credentials: 'include', headers: authHeaders() });
       const data = await response.json();
       setServers(data);
     } catch (error) {
@@ -895,14 +896,14 @@ const Servers = () => {
 
   const fetchStats = async () => {
     try {
-      const response = await fetch(`${API_URL}/servers/stats`, { headers: authHeaders() });
+      const response = await fetch(`${API_URL}/servers/stats`, { credentials: 'include', headers: authHeaders() });
       setStats(await response.json());
     } catch (error) { console.error(error); }
   };
 
   const fetchAlerts = async () => {
     try {
-      const res = await fetch(`${API_URL}/servers/alerts/all`, { headers: authHeaders() });
+      const res = await fetch(`${API_URL}/servers/alerts/all`, { credentials: 'include', headers: authHeaders() });
       if (!res.ok) return;
       const data = await res.json();
       // Build map: server_id → array of alerts
@@ -923,6 +924,7 @@ const Servers = () => {
       const url = editingServer ? `${API_URL}/servers/${editingServer.id}` : `${API_URL}/servers`;
       const response = await fetch(url, {
         method: editingServer ? 'PUT' : 'POST',
+        credentials: 'include',
         headers: authHeaders(),
         body: JSON.stringify(formData)
       });
@@ -940,7 +942,7 @@ const Servers = () => {
 
   const confirmDelete = async () => {
     try {
-      await fetch(`${API_URL}/servers/${deleteTargetId}`, { method: 'DELETE', headers: authHeaders() });
+      await fetch(`${API_URL}/servers/${deleteTargetId}`, { method: 'DELETE', credentials: 'include', headers: authHeaders() });
       toast.success(t('servers.deleteSuccess')); fetchServers(); fetchStats();
     } catch (error) { toast.error(t('servers.deleteError')); }
     finally {

@@ -1,6 +1,7 @@
 const pool = require('../config/database');
 const path = require('path');
 const fs = require('fs');
+const logger = require('../utils/logger');
 
 // Get all guides
 exports.getAll = async (req, res) => {
@@ -35,7 +36,7 @@ exports.getAll = async (req, res) => {
     const result = await pool.query(query, params);
     res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching guides:', error);
+    logger.error('Error fetching guides:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب الأدلة' });
   }
 };
@@ -60,7 +61,7 @@ exports.getById = async (req, res) => {
       steps: stepsResult.rows
     });
   } catch (error) {
-    console.error('Error fetching guide:', error);
+    logger.error('Error fetching guide:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب الدليل' });
   }
 };
@@ -78,7 +79,7 @@ exports.create = async (req, res) => {
     
     res.status(201).json(result.rows[0]);
   } catch (error) {
-    console.error('Error creating guide:', error);
+    logger.error('Error creating guide:', error);
     res.status(500).json({ error: 'حدث خطأ في إنشاء الدليل' });
   }
 };
@@ -102,7 +103,7 @@ exports.update = async (req, res) => {
     
     res.json(result.rows[0]);
   } catch (error) {
-    console.error('Error updating guide:', error);
+    logger.error('Error updating guide:', error);
     res.status(500).json({ error: 'حدث خطأ في تحديث الدليل' });
   }
 };
@@ -120,7 +121,7 @@ exports.delete = async (req, res) => {
     
     res.json({ message: 'تم حذف الدليل بنجاح' });
   } catch (error) {
-    console.error('Error deleting guide:', error);
+    logger.error('Error deleting guide:', error);
     res.status(500).json({ error: 'حدث خطأ في حذف الدليل' });
   }
 };
@@ -138,7 +139,7 @@ exports.addStep = async (req, res) => {
     
     res.status(201).json(result.rows[0]);
   } catch (error) {
-    console.error('Error adding step:', error);
+    logger.error('Error adding step:', error);
     res.status(500).json({ error: 'حدث خطأ في إضافة الخطوة' });
   }
 };
@@ -162,7 +163,7 @@ exports.updateStep = async (req, res) => {
     
     res.json(result.rows[0]);
   } catch (error) {
-    console.error('Error updating step:', error);
+    logger.error('Error updating step:', error);
     res.status(500).json({ error: 'حدث خطأ في تحديث الخطوة' });
   }
 };
@@ -180,7 +181,7 @@ exports.deleteStep = async (req, res) => {
     
     res.json({ message: 'تم حذف الخطوة بنجاح' });
   } catch (error) {
-    console.error('Error deleting step:', error);
+    logger.error('Error deleting step:', error);
     res.status(500).json({ error: 'حدث خطأ في حذف الخطوة' });
   }
 };
@@ -205,7 +206,7 @@ exports.getStats = async (req, res) => {
       by_category: result.rows
     });
   } catch (error) {
-    console.error('Error fetching stats:', error);
+    logger.error('Error fetching stats:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب الإحصائيات' });
   }
 };

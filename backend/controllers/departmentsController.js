@@ -1,5 +1,6 @@
 const pool = require('../config/database');
 const { logActivity, ACTIONS, ENTITIES } = require('./activityLogController');
+const logger = require('../utils/logger');
 
 // Get all departments
 exports.getAll = async (req, res) => {
@@ -13,7 +14,7 @@ exports.getAll = async (req, res) => {
     `);
     res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching departments:', error);
+    logger.error('Error fetching departments:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب الأقسام' });
   }
 };
@@ -33,7 +34,7 @@ exports.getById = async (req, res) => {
     
     res.json(result.rows[0]);
   } catch (error) {
-    console.error('Error fetching department:', error);
+    logger.error('Error fetching department:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب القسم' });
   }
 };
@@ -60,7 +61,7 @@ exports.create = async (req, res) => {
     
     res.status(201).json(result.rows[0]);
   } catch (error) {
-    console.error('Error creating department:', error);
+    logger.error('Error creating department:', error);
     if (error.code === '23505') {
       return res.status(400).json({ error: 'كود القسم موجود مسبقاً' });
     }
@@ -92,7 +93,7 @@ exports.update = async (req, res) => {
     
     res.json(result.rows[0]);
   } catch (error) {
-    console.error('Error updating department:', error);
+    logger.error('Error updating department:', error);
     if (error.code === '23505') {
       return res.status(400).json({ error: 'كود القسم موجود مسبقاً' });
     }
@@ -134,7 +135,7 @@ exports.delete = async (req, res) => {
     
     res.json({ message: 'تم حذف القسم بنجاح' });
   } catch (error) {
-    console.error('Error deleting department:', error);
+    logger.error('Error deleting department:', error);
     res.status(500).json({ error: 'حدث خطأ في حذف القسم' });
   }
 };

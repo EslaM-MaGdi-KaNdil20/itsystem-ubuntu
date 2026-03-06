@@ -1,5 +1,6 @@
 const pool = require('../config/database');
 const ZKLib = require('node-zklib');
+const logger = require('../utils/logger');
 
 // ─── Helper: create ZK connection ───
 async function connectZK(ip, port = 4370) {
@@ -14,7 +15,7 @@ const getDevices = async (req, res) => {
     const result = await pool.query('SELECT * FROM zk_devices ORDER BY id');
     res.json(result.rows);
   } catch (error) {
-    console.error('ZK getDevices error:', error);
+    logger.error('ZK getDevices error:', error);
     res.status(500).json({ error: 'خطأ في جلب الأجهزة' });
   }
 };
@@ -31,7 +32,7 @@ const addDevice = async (req, res) => {
     );
     res.json({ success: true, device: result.rows[0] });
   } catch (error) {
-    console.error('ZK addDevice error:', error);
+    logger.error('ZK addDevice error:', error);
     res.status(500).json({ error: 'خطأ في إضافة الجهاز' });
   }
 };
@@ -47,7 +48,7 @@ const updateDevice = async (req, res) => {
     );
     res.json({ success: true, device: result.rows[0] });
   } catch (error) {
-    console.error('ZK updateDevice error:', error);
+    logger.error('ZK updateDevice error:', error);
     res.status(500).json({ error: 'خطأ في تحديث الجهاز' });
   }
 };
@@ -65,7 +66,7 @@ const deleteDevice = async (req, res) => {
     res.json({ success: true });
   } catch (error) {
     await client.query('ROLLBACK');
-    console.error('ZK deleteDevice error:', error);
+    logger.error('ZK deleteDevice error:', error);
     res.status(500).json({ error: 'خطأ في حذف الجهاز' });
   } finally {
     client.release();
@@ -94,7 +95,7 @@ const testConnection = async (req, res) => {
     });
   } catch (error) {
     if (zk) try { await zk.disconnect(); } catch (e) {}
-    console.error('ZK test error:', error.message);
+    logger.error('ZK test error:', error.message);
     res.status(500).json({ error: 'فشل الاتصال: ' + error.message });
   }
 };
@@ -114,7 +115,7 @@ const syncUsers = async (req, res) => {
     // Debug: log first 3 users to see raw data structure
     const rawUsers = users.data || [];
     if (rawUsers.length > 0) {
-      console.log('ZK raw user sample:', JSON.stringify(rawUsers.slice(0, 3), null, 2));
+      logger.debug('ZK raw user sample:', JSON.stringify(rawUsers.slice(0, 3), null, 2));
     }
 
     let synced = 0, updated = 0;
@@ -173,7 +174,7 @@ const syncUsers = async (req, res) => {
     });
   } catch (error) {
     if (zk) try { await zk.disconnect(); } catch (e) {}
-    console.error('ZK syncUsers error:', error);
+    logger.error('ZK syncUsers error:', error);
     res.status(500).json({ error: 'خطأ في سحب المستخدمين: ' + error.message });
   }
 };
@@ -193,7 +194,7 @@ const getMappings = async (req, res) => {
     `, [device_id]);
     res.json(result.rows);
   } catch (error) {
-    console.error('ZK getMappings error:', error);
+    logger.error('ZK getMappings error:', error);
     res.status(500).json({ error: 'خطأ في جلب الربط' });
   }
 };
@@ -232,7 +233,7 @@ const mapUser = async (req, res) => {
     res.json({ success: true, message: 'تم ربط المستخدم بالموظف وتحديث كود الموظف' });
   } catch (error) {
     await client.query('ROLLBACK');
-    console.error('ZK mapUser error:', error);
+    logger.error('ZK mapUser error:', error);
     res.status(500).json({ error: 'خطأ في الربط' });
   } finally {
     client.release();
@@ -274,7 +275,7 @@ const bulkSyncCodes = async (req, res) => {
       updated, skipped
     });
   } catch (error) {
-    console.error('ZK bulkSyncCodes error:', error);
+    logger.error('ZK bulkSyncCodes error:', error);
     res.status(500).json({ error: 'خطأ في تحديث الأكواد' });
   }
 };
@@ -302,7 +303,7 @@ const syncAttendance = async (req, res) => {
     // Debug: log first 3 attendance records
     const rawLogs = logs.data || [];
     if (rawLogs.length > 0) {
-      console.log('ZK raw attendance sample:', JSON.stringify(rawLogs.slice(0, 3), null, 2));
+      logger.debug('ZK raw attendance sample:', JSON.stringify(rawLogs.slice(0, 3), null, 2));
     }
 
     let imported = 0, skipped = 0;
@@ -337,7 +338,7 @@ const syncAttendance = async (req, res) => {
     });
   } catch (error) {
     if (zk) try { await zk.disconnect(); } catch (e) {}
-    console.error('ZK syncAttendance error:', error);
+    logger.error('ZK syncAttendance error:', error);
     res.status(500).json({ error: 'خطأ في سحب الحضور: ' + error.message });
   }
 };
@@ -385,7 +386,7 @@ const getAttendance = async (req, res) => {
     const result = await pool.query(query, params);
     res.json(result.rows);
   } catch (error) {
-    console.error('ZK getAttendance error:', error);
+    logger.error('ZK getAttendance error:', error);
     res.status(500).json({ error: 'خطأ في جلب الحضور' });
   }
 };
@@ -412,7 +413,7 @@ const getAttendanceStats = async (req, res) => {
       date: targetDate
     });
   } catch (error) {
-    console.error('ZK getStats error:', error);
+    logger.error('ZK getStats error:', error);
     res.status(500).json({ error: 'خطأ في الإحصائيات' });
   }
 };
@@ -446,7 +447,7 @@ const getDailyReport = async (req, res) => {
       records: result.rows
     });
   } catch (error) {
-    console.error('ZK getDailyReport error:', error);
+    logger.error('ZK getDailyReport error:', error);
     res.status(500).json({ error: 'خطأ في التقرير اليومي' });
   }
 };

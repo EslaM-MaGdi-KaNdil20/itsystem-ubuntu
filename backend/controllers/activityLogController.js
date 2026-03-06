@@ -1,4 +1,5 @@
 const pool = require('../config/database');
+const logger = require('../utils/logger');
 
 // Action types
 const ACTIONS = {
@@ -42,7 +43,7 @@ const logActivity = async (req, action, entityType, entityId, entityName, detail
     const ipAddress = req.ip || req.connection?.remoteAddress || req.headers['x-forwarded-for'];
     const userAgent = req.headers['user-agent'];
 
-    console.log('📝 Logging activity:', { 
+    logger.debug('📝 Logging activity:', { 
       user: userName, 
       userId, 
       action, 
@@ -56,7 +57,7 @@ const logActivity = async (req, action, entityType, entityId, entityName, detail
       [userId, userName, action, entityType, entityId, entityName, details, ipAddress, userAgent]
     );
   } catch (error) {
-    console.error('Error logging activity:', error);
+    logger.error('Error logging activity:', error);
     // Don't throw - logging should not break the main operation
   }
 };
@@ -146,7 +147,7 @@ const getActivityLogs = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Error fetching activity logs:', error);
+    logger.error('Error fetching activity logs:', error);
     res.status(500).json({ error: 'حدث خطأ أثناء جلب سجل النشاطات' });
   }
 };
@@ -154,7 +155,7 @@ const getActivityLogs = async (req, res) => {
 // Get activity log statistics
 const getActivityStats = async (req, res) => {
   try {
-    const { days = 30 } = req.query;
+    const daysParam = parseInt(req.query.days) || 30;
     
     // Actions per day
     const dailyStats = await pool.query(`
@@ -162,10 +163,10 @@ const getActivityStats = async (req, res) => {
         DATE(created_at) as date,
         COUNT(*) as count
       FROM activity_logs
-      WHERE created_at >= NOW() - INTERVAL '${parseInt(days)} days'
+      WHERE created_at >= NOW() - INTERVAL '1 day' * $1
       GROUP BY DATE(created_at)
       ORDER BY date DESC
-    `);
+    `, [daysParam]);
 
     // Actions by type
     const actionStats = await pool.query(`
@@ -173,10 +174,10 @@ const getActivityStats = async (req, res) => {
         action,
         COUNT(*) as count
       FROM activity_logs
-      WHERE created_at >= NOW() - INTERVAL '${parseInt(days)} days'
+      WHERE created_at >= NOW() - INTERVAL '1 day' * $1
       GROUP BY action
       ORDER BY count DESC
-    `);
+    `, [daysParam]);
 
     // Top active users
     const userStats = await pool.query(`
@@ -184,11 +185,11 @@ const getActivityStats = async (req, res) => {
         user_name,
         COUNT(*) as count
       FROM activity_logs
-      WHERE created_at >= NOW() - INTERVAL '${parseInt(days)} days'
+      WHERE created_at >= NOW() - INTERVAL '1 day' * $1
       GROUP BY user_name
       ORDER BY count DESC
       LIMIT 10
-    `);
+    `, [daysParam]);
 
     // Entity type stats
     const entityStats = await pool.query(`
@@ -196,10 +197,10 @@ const getActivityStats = async (req, res) => {
         entity_type,
         COUNT(*) as count
       FROM activity_logs
-      WHERE created_at >= NOW() - INTERVAL '${parseInt(days)} days'
+      WHERE created_at >= NOW() - INTERVAL '1 day' * $1
       GROUP BY entity_type
       ORDER BY count DESC
-    `);
+    `, [daysParam]);
 
     res.json({
       dailyStats: dailyStats.rows,
@@ -208,7 +209,7 @@ const getActivityStats = async (req, res) => {
       entityStats: entityStats.rows
     });
   } catch (error) {
-    console.error('Error fetching activity stats:', error);
+    logger.error('Error fetching activity stats:', error);
     res.status(500).json({ error: 'حدث خطأ أثناء جلب إحصائيات النشاطات' });
   }
 };
@@ -227,7 +228,7 @@ const getRecentActivities = async (req, res) => {
 
     res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching recent activities:', error);
+    logger.error('Error fetching recent activities:', error);
     res.status(500).json({ error: 'حدث خطأ أثناء جلب النشاطات الأخيرة' });
   }
 };
@@ -235,12 +236,13 @@ const getRecentActivities = async (req, res) => {
 // Clear old logs (for maintenance)
 const clearOldLogs = async (req, res) => {
   try {
-    const { days = 365 } = req.body;
+    const daysToKeep = parseInt(req.body.days) || 365;
     
     const result = await pool.query(
       `DELETE FROM activity_logs 
-       WHERE created_at < NOW() - INTERVAL '${parseInt(days)} days'
-       RETURNING id`
+       WHERE created_at < NOW() - INTERVAL '1 day' * $1
+       RETURNING id`,
+      [daysToKeep]
     );
 
     // Log this action itself
@@ -251,7 +253,7 @@ const clearOldLogs = async (req, res) => {
       deletedCount: result.rowCount 
     });
   } catch (error) {
-    console.error('Error clearing old logs:', error);
+    logger.error('Error clearing old logs:', error);
     res.status(500).json({ error: 'حدث خطأ أثناء مسح السجلات القديمة' });
   }
 };

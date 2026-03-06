@@ -25,9 +25,8 @@ export default function ImportDevicesModal({ isOpen, onClose, onSuccess }) {
   const downloadTemplate = async () => {
     try {
       toast.loading(t('importDevices.downloadingTemplate'), { id: 'template' });
-      const token = localStorage.getItem('token');
       const response = await fetch(`${API_URL}/devices/import/template`, {
-        headers: { Authorization: `Bearer ${token}` }
+        credentials: 'include'
       });
       if (!response.ok) throw new Error('Failed to download template');
       const blob = await response.blob();
@@ -65,12 +64,11 @@ export default function ImportDevicesModal({ isOpen, onClose, onSuccess }) {
     if (!file) { toast.error(t('importDevices.selectFileFirst')); return; }
     setLoading(true);
     try {
-      const token = localStorage.getItem('token');
       const formData = new FormData();
       formData.append('file', file);
       const response = await fetch(`${API_URL}/devices/import/preview`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: 'include',
         body: formData
       });
       const data = await response.json();
@@ -88,12 +86,11 @@ export default function ImportDevicesModal({ isOpen, onClose, onSuccess }) {
     if (!file) return;
     setLoading(true);
     try {
-      const token = localStorage.getItem('token');
       const formData = new FormData();
       formData.append('file', file);
       const response = await fetch(`${API_URL}/devices/import/execute`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: 'include',
         body: formData
       });
       const data = await response.json();

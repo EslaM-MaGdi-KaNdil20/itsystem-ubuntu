@@ -1,55 +1,37 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 import { useLang } from '../contexts/LanguageContext';
+import { useApiQuery, useApiDelete } from '../hooks/useApi';
+import { useQueryClient } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 
 function Categories() {
-  const { t } = useLang();
-  const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { t, lang } = useLang();
+  const queryClient = useQueryClient();
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState(null);
 
-  useEffect(() => {
-    fetchCategories();
-  }, []);
+  const { data: catData, isLoading: loading } = useApiQuery('categories', '/categories');
+  const categories = catData?.data || [];
 
-  const fetchCategories = async () => {
-    try {
-      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/categories`);
-      const data = await response.json();
-      if (data.success) {
-        setCategories(data.data);
-      }
-    } catch (error) {
-      toast.error(t('categories.fetchError'));
-    } finally {
-      setLoading(false);
-    }
-  };
+  const deleteMutation = useApiDelete('/categories', {
+    invalidateKeys: ['categories'],
+    onSuccess: () => {
+      toast.success(t('categories.deleteSuccess'));
+      setShowDeleteModal(false);
+      setSelectedCategory(null);
+    },
+    onError: () => toast.error(t('categories.deleteError')),
+  });
 
-  const handleDelete = async () => {
+  const handleDelete = () => {
     if (!selectedCategory) return;
-    
-    try {
-      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/categories/${selectedCategory.id}`, {
-        method: 'DELETE'
-      });
-      const data = await response.json();
-      
-      if (data.success) {
-        toast.success(t('categories.deleteSuccess'));
-        fetchCategories();
-        setShowDeleteModal(false);
-        setSelectedCategory(null);
-      } else {
-        toast.error(data.message);
-      }
-    } catch (error) {
-      toast.error(t('categories.deleteError'));
-    }
+    deleteMutation.mutate(selectedCategory.id);
   };
 
   return (
@@ -100,7 +82,7 @@ function Categories() {
             >
               <div className="flex items-start justify-between mb-4">
                 <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center text-white font-bold text-lg shadow-lg shadow-blue-500/20">
-                  {category.name.charAt(0)}
+                  {(lang === 'en' && category.name_en ? category.name_en : category.name_ar).charAt(0)}
                 </div>
                 <div className="flex items-center space-x-1 space-x-reverse opacity-0 group-hover:opacity-100 transition-opacity">
                   <button
@@ -130,9 +112,9 @@ function Categories() {
                 </div>
               </div>
               
-              <h3 className="text-xl font-bold text-slate-800 mb-2">{category.name}</h3>
+              <h3 className="text-xl font-bold text-slate-800 mb-2">{lang === 'en' && category.name_en ? category.name_en : category.name_ar}</h3>
               <p className="text-slate-500 text-sm mb-4 line-clamp-2">
-                {category.description || t('categories.noDescription')}
+                {(lang === 'en' && category.description_en ? category.description_en : category.description_ar) || t('categories.noDescription')}
               </p>
               
               <div className="flex items-center justify-between pt-4 border-t border-slate-100">
@@ -153,7 +135,7 @@ function Categories() {
             onClose={() => setShowAddModal(false)}
             onSuccess={() => {
               setShowAddModal(false);
-              fetchCategories();
+              queryClient.invalidateQueries({ queryKey: ['categories'] });
             }}
           />
         )}
@@ -171,7 +153,7 @@ function Categories() {
             onSuccess={() => {
               setShowEditModal(false);
               setSelectedCategory(null);
-              fetchCategories();
+              queryClient.invalidateQueries({ queryKey: ['categories'] });
             }}
           />
         )}
@@ -194,7 +176,7 @@ function Categories() {
               </div>
               <h3 className="text-xl font-bold text-slate-800 text-center mb-2">{t('categories.deleteTitle')}</h3>
               <p className="text-slate-500 text-center mb-6">
-                {t('categories.deleteConfirm').replace('{name}', selectedCategory.name)}
+                {t('categories.deleteConfirm').replace('{name}', lang === 'en' && selectedCategory.name_en ? selectedCategory.name_en : selectedCategory.name_ar)}
               </p>
               <div className="flex space-x-3 space-x-reverse">
                 <button
@@ -222,17 +204,29 @@ function Categories() {
 }
 
 // Category Modal (Add/Edit)
+const categorySchema = z.object({
+  name_ar: z.string().min(1, 'required'),
+  name_en: z.string().optional().default(''),
+  description_ar: z.string().optional().default(''),
+  description_en: z.string().optional().default(''),
+});
+
 function CategoryModal({ category, onClose, onSuccess }) {
   const { t } = useLang();
-  const [formData, setFormData] = useState({
-    name: category?.name || '',
-    description: category?.description || ''
-  });
   const [loading, setLoading] = useState(false);
   const isEdit = !!category;
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const { register, handleSubmit, formState: { errors } } = useForm({
+    resolver: zodResolver(categorySchema),
+    defaultValues: {
+      name_ar: category?.name_ar || '',
+      name_en: category?.name_en || '',
+      description_ar: category?.description_ar || '',
+      description_en: category?.description_en || '',
+    },
+  });
+
+  const onSubmit = async (formData) => {
     setLoading(true);
 
     try {
@@ -242,6 +236,7 @@ function CategoryModal({ category, onClose, onSuccess }) {
       
       const response = await fetch(url, {
         method: isEdit ? 'PUT' : 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData)
       });
@@ -288,28 +283,49 @@ function CategoryModal({ category, onClose, onSuccess }) {
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-5">
+        <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-5">
           <div className="space-y-2">
             <label className="text-sm font-bold text-slate-700">
-              {t('categories.categoryName')} <span className="text-red-500">*</span>
+              {t('categories.categoryNameAr')} <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
-              required
-              placeholder={t('categories.namePlaceholder')}
+              placeholder={t('categories.namePlaceholderAr')}
+              className={`w-full bg-slate-50 border rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:bg-white focus:border-transparent outline-none transition-all ${errors.name_ar ? 'border-red-400' : 'border-slate-200'}`}
+              {...register('name_ar')}
+            />
+            {errors.name_ar && <p className="text-xs text-red-500">{t('categories.nameRequired')}</p>}
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-bold text-slate-700">
+              {t('categories.categoryNameEn')}
+            </label>
+            <input
+              type="text"
+              dir="ltr"
+              placeholder={t('categories.namePlaceholderEn')}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:bg-white focus:border-transparent outline-none transition-all"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              {...register('name_en')}
             />
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-bold text-slate-700">{t('categories.description')}</label>
+            <label className="text-sm font-bold text-slate-700">{t('categories.descriptionAr')}</label>
             <textarea
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:bg-white focus:border-transparent outline-none transition-all min-h-[100px] resize-none"
-              placeholder={t('categories.descPlaceholder')}
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:bg-white focus:border-transparent outline-none transition-all min-h-[80px] resize-none"
+              placeholder={t('categories.descPlaceholderAr')}
+              {...register('description_ar')}
+            ></textarea>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-bold text-slate-700">{t('categories.descriptionEn')}</label>
+            <textarea
+              dir="ltr"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:bg-white focus:border-transparent outline-none transition-all min-h-[80px] resize-none"
+              placeholder={t('categories.descPlaceholderEn')}
+              {...register('description_en')}
             ></textarea>
           </div>
 

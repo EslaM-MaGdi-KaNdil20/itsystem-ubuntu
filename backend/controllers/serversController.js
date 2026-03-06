@@ -1,6 +1,7 @@
 const pool = require('../config/database');
 const { logActivity, ACTIONS, ENTITIES } = require('./activityLogController');
 const { encrypt, decrypt } = require('../utils/encryption');
+const logger = require('../utils/logger');
 
 // Get all servers
 exports.getAllServers = async (req, res) => {
@@ -31,7 +32,7 @@ exports.getAllServers = async (req, res) => {
     
     res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching servers:', error);
+    logger.error('Error fetching servers:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب السيرفرات' });
   }
 };
@@ -52,7 +53,7 @@ exports.getServerById = async (req, res) => {
     
     res.json(result.rows[0]);
   } catch (error) {
-    console.error('Error fetching server:', error);
+    logger.error('Error fetching server:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب السيرفر' });
   }
 };
@@ -87,7 +88,7 @@ exports.createServer = async (req, res) => {
     logActivity(req, ACTIONS.CREATE, ENTITIES.SERVER, result.rows[0].id, 
       name, `تم إضافة سيرفر جديد: ${name} (${public_ip || hostname})`);
   } catch (error) {
-    console.error('Error creating server:', error);
+    logger.error('Error creating server:', error);
     res.status(500).json({ error: 'حدث خطأ في إضافة السيرفر' });
   }
 };
@@ -137,7 +138,7 @@ exports.updateServer = async (req, res) => {
     
     res.json({ message: 'تم تحديث السيرفر بنجاح', server: result.rows[0] });
   } catch (error) {
-    console.error('Error updating server:', error);
+    logger.error('Error updating server:', error);
     res.status(500).json({ error: 'حدث خطأ في تحديث السيرفر' });
   }
 };
@@ -159,7 +160,7 @@ exports.deleteServer = async (req, res) => {
     
     res.json({ message: 'تم حذف السيرفر بنجاح' });
   } catch (error) {
-    console.error('Error deleting server:', error);
+    logger.error('Error deleting server:', error);
     res.status(500).json({ error: 'حدث خطأ في حذف السيرفر' });
   }
 };
@@ -180,7 +181,7 @@ exports.getServerStats = async (req, res) => {
     
     res.json(result.rows[0]);
   } catch (error) {
-    console.error('Error fetching server stats:', error);
+    logger.error('Error fetching server stats:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب الإحصائيات' });
   }
 };
@@ -226,7 +227,7 @@ exports.importFromProxmox = async (req, res) => {
 
     res.json({ success: true, imported, skipped });
   } catch (error) {
-    console.error('Error importing from Proxmox:', error);
+    logger.error('Error importing from Proxmox:', error);
     res.status(500).json({ error: 'Import error' });
   }
 };
@@ -247,7 +248,7 @@ exports.getAccessLogs = async (req, res) => {
     `, [id]);
     res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching access logs:', error);
+    logger.error('Error fetching access logs:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب السجل' });
   }
 };
@@ -292,7 +293,7 @@ exports.addAccessLog = async (req, res) => {
 
     res.status(201).json(result.rows[0]);
   } catch (error) {
-    console.error('Error adding access log:', error);
+    logger.error('Error adding access log:', error);
     res.status(500).json({ error: 'حدث خطأ في إضافة السجل' });
   }
 };
@@ -326,7 +327,7 @@ exports.updateAccessLog = async (req, res) => {
 
     res.json(result.rows[0]);
   } catch (error) {
-    console.error('Error updating access log:', error);
+    logger.error('Error updating access log:', error);
     res.status(500).json({ error: 'حدث خطأ في تحديث السجل' });
   }
 };
@@ -338,7 +339,7 @@ exports.deleteAccessLog = async (req, res) => {
     await pool.query('DELETE FROM server_remote_access_logs WHERE id=$1 AND server_id=$2', [logId, id]);
     res.json({ message: 'تم الحذف' });
   } catch (error) {
-    console.error('Error deleting access log:', error);
+    logger.error('Error deleting access log:', error);
     res.status(500).json({ error: 'حدث خطأ في الحذف' });
   }
 };
@@ -378,7 +379,7 @@ exports.getServerHealth = async (req, res) => {
           }
         }
       } catch (proxErr) {
-        console.error('Proxmox health fetch error:', proxErr.message);
+        logger.error('Proxmox health fetch error:', proxErr.message);
       }
     }
 
@@ -392,7 +393,7 @@ exports.getServerHealth = async (req, res) => {
 
     res.json({ server_name: server.name, no_data: true });
   } catch (error) {
-    console.error('Error fetching server health:', error);
+    logger.error('Error fetching server health:', error);
     res.status(500).json({ error: 'حدث خطأ' });
   }
 };
@@ -443,7 +444,7 @@ exports.agentPushHealth = async (req, res) => {
 
     res.json({ ok: true });
   } catch (error) {
-    console.error('Agent health push error:', error);
+    logger.error('Agent health push error:', error);
     res.status(500).json({ error: 'حدث خطأ' });
   }
 };

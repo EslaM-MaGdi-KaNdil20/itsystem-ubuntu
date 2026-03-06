@@ -6,6 +6,16 @@ const path = require('path');
 const fs = require('fs');
 const { logActivity, ACTIONS, ENTITIES } = require('./activityLogController');
 const adController = require('./adController');
+const logger = require('../utils/logger');
+
+// Cookie configuration for JWT httpOnly cookie
+const cookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'lax',
+  maxAge: 24 * 60 * 60 * 1000, // 24 hours
+  path: '/'
+};
 
 // Multer setup for avatars
 const avatarStorage = multer.diskStorage({
@@ -90,14 +100,15 @@ const login = async (req, res) => {
           );
           req.user = { id: user.id, full_name: user.full_name, email: user.email };
           logActivity(req, ACTIONS.LOGIN, ENTITIES.USER, user.id, user.full_name, `تسجيل دخول عبر AD: ${user.full_name}`);
+          res.cookie('token', token, cookieOptions);
           return res.json({
-            success: true, message: 'تم تسجيل الدخول عبر Active Directory', token,
+            success: true, message: 'تم تسجيل الدخول عبر Active Directory',
             user: { id: user.id, email: user.email, username: user.username, full_name: user.full_name, role: user.role, phone: user.phone, is_active: user.is_active, permissions: user.permissions || {}, created_at: user.created_at, is_ad_user: true, force_password_change: user.force_password_change || false }
           });
         }
       } catch (adErr) {
         // AD not configured or failed — fall through to normal error
-        console.log('AD login attempt failed:', adErr.message || adErr);
+        logger.debug('AD login attempt failed:', adErr.message || adErr);
       }
 
       return res.status(404).json({ 
@@ -176,11 +187,13 @@ const login = async (req, res) => {
     logActivity(req, ACTIONS.LOGIN, ENTITIES.USER, user.id, 
       user.full_name, `تسجيل دخول المستخدم: ${user.full_name}`);
 
-    // Return success
+    // Set httpOnly cookie with JWT token
+    res.cookie('token', token, cookieOptions);
+
+    // Return success (token is in cookie, not in response body)
     res.json({
       success: true,
       message: 'تم تسجيل الدخول بنجاح',
-      token,
       user: {
         id: user.id,
         email: user.email,
@@ -196,7 +209,7 @@ const login = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Login error:', error);
+    logger.error('Login error:', error);
     res.status(500).json({ 
       success: false, 
       message: 'حدث خطأ في الخادم' 
@@ -245,7 +258,7 @@ const updateProfile = async (req, res) => {
       user: result.rows[0]
     });
   } catch (error) {
-    console.error('Update profile error:', error);
+    logger.error('Update profile error:', error);
     res.status(500).json({ success: false, error: 'حدث خطأ في تحديث الملف الشخصي' });
   }
 };
@@ -294,7 +307,7 @@ const changePassword = async (req, res) => {
 
     res.json({ success: true, message: 'تم تغيير كلمة المرور بنجاح' });
   } catch (error) {
-    console.error('Change password error:', error);
+    logger.error('Change password error:', error);
     res.status(500).json({ success: false, error: 'حدث خطأ في تغيير كلمة المرور' });
   }
 };
@@ -317,7 +330,7 @@ const getProfile = async (req, res) => {
 
     res.json({ success: true, user: result.rows[0] });
   } catch (error) {
-    console.error('Get profile error:', error);
+    logger.error('Get profile error:', error);
     res.status(500).json({ success: false, error: 'حدث خطأ في جلب الملف الشخصي' });
   }
 };
@@ -341,7 +354,7 @@ const uploadAvatar = [
 
       res.json({ success: true, avatar: avatarUrl });
     } catch (error) {
-      console.error('Upload avatar error:', error);
+      logger.error('Upload avatar error:', error);
       res.status(500).json({ success: false, error: 'حدث خطأ في رفع الصورة' });
     }
   }
@@ -404,14 +417,14 @@ const forceChangePassword = async (req, res) => {
     logActivity(req, ACTIONS.UPDATE, ENTITIES.USER, req.user.id,
       req.user.full_name || req.user.email, 'تم تغيير كلمة المرور (تسجيل أول)');
 
+    res.cookie('token', token, cookieOptions);
     res.json({
       success: true,
       message: 'تم تغيير كلمة المرور بنجاح',
-      token,
       user: { ...user, force_password_change: false, permissions: user.permissions || {} }
     });
   } catch (error) {
-    console.error('Force change password error:', error);
+    logger.error('Force change password error:', error);
     res.status(500).json({ success: false, error: 'حدث خطأ في تغيير كلمة المرور' });
   }
 };
@@ -423,7 +436,7 @@ const checkSetup = async (req, res) => {
     const needsSetup = parseInt(result.rows[0].count) === 0;
     res.json({ needsSetup });
   } catch (error) {
-    console.error('Check setup error:', error);
+    logger.error('Check setup error:', error);
     res.status(500).json({ error: 'حدث خطأ' });
   }
 };
@@ -463,9 +476,15 @@ const initialSetup = async (req, res) => {
       message: 'تم إعداد النظام بنجاح — سجل دخولك الآن',
     });
   } catch (error) {
-    console.error('Initial setup error:', error);
+    logger.error('Initial setup error:', error);
     res.status(500).json({ success: false, error: 'حدث خطأ في إعداد النظام' });
   }
 };
 
-module.exports = { login, updateProfile, changePassword, forceChangePassword, getProfile, uploadAvatar, checkSetup, initialSetup };
+// Logout — clear httpOnly cookie
+const logout = (req, res) => {
+  res.clearCookie('token', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/' });
+  res.json({ success: true, message: 'تم تسجيل الخروج بنجاح' });
+};
+
+module.exports = { login, updateProfile, changePassword, forceChangePassword, getProfile, uploadAvatar, checkSetup, initialSetup, logout };

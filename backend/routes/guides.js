@@ -3,6 +3,7 @@ const router = express.Router();
 const guidesController = require('../controllers/guidesController');
 const { generateGuidePDF } = require('../controllers/guidesPdfController');
 const { requireAuth, requirePermission } = require('../middleware/auth');
+const { validate, validateId, V } = require('../middleware/validate');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
@@ -47,19 +48,25 @@ router.use(requirePermission('it_user_guides_view'));
 router.get('/stats', guidesController.getStats);
 
 // PDF Export
-router.get('/:id/pdf', generateGuidePDF);
+router.get('/:id/pdf', validateId, generateGuidePDF);
 
 // Guides CRUD
 router.get('/', guidesController.getAll);
-router.get('/:id', guidesController.getById);
-router.post('/', requirePermission('it_user_guides_manage'), guidesController.create);
-router.put('/:id', requirePermission('it_user_guides_manage'), guidesController.update);
-router.delete('/:id', requirePermission('it_user_guides_manage'), guidesController.delete);
+router.get('/:id', validateId, guidesController.getById);
+router.post('/', requirePermission('it_user_guides_manage'), validate({
+  title: [V.required('title', 'العنوان'), V.string('title', 'العنوان', { min: 2, max: 200 })],
+  category: [V.string('category', 'التصنيف', { max: 100 })],
+}), guidesController.create);
+router.put('/:id', requirePermission('it_user_guides_manage'), validateId, guidesController.update);
+router.delete('/:id', requirePermission('it_user_guides_manage'), validateId, guidesController.delete);
 
 // Steps
-router.post('/steps', requirePermission('it_user_guides_manage'), guidesController.addStep);
-router.put('/steps/:id', requirePermission('it_user_guides_manage'), guidesController.updateStep);
-router.delete('/steps/:id', requirePermission('it_user_guides_manage'), guidesController.deleteStep);
+router.post('/steps', requirePermission('it_user_guides_manage'), validate({
+  guide_id: [V.required('guide_id', 'الدليل'), V.number('guide_id', 'الدليل', { integer: true, min: 1 })],
+  title:    [V.required('title', 'عنوان الخطوة'), V.string('title', 'العنوان', { min: 2, max: 200 })],
+}), guidesController.addStep);
+router.put('/steps/:id', requirePermission('it_user_guides_manage'), validateId, guidesController.updateStep);
+router.delete('/steps/:id', requirePermission('it_user_guides_manage'), validateId, guidesController.deleteStep);
 
 // Image upload
 router.post('/upload', requirePermission('it_user_guides_manage'), upload.single('image'), (req, res) => {

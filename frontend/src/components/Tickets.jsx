@@ -10,6 +10,7 @@ import {
 import { apiGet, apiPost, apiPut, apiDelete } from '../utils/api';
 import { toast } from 'react-hot-toast';
 import { useLang } from '../contexts/LanguageContext';
+import Pagination from './Pagination';
 
 const Tickets = () => {
   const [tickets, setTickets] = useState([]);
@@ -31,6 +32,8 @@ const Tickets = () => {
   const [newComment, setNewComment] = useState('');
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState(null);
+  const [page, setPage] = useState(1);
+  const [paginationData, setPaginationData] = useState(null);
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -87,18 +90,24 @@ const Tickets = () => {
 
     // Cleanup interval on unmount
     return () => clearInterval(intervalId);
-  }, [filters]);
+  }, [filters, page]);
 
   const fetchTickets = async () => {
     try {
-      const params = new URLSearchParams();
+      const params = new URLSearchParams({ page, pageSize: 12 });
       if (filters.status) params.append('status', filters.status);
       if (filters.priority) params.append('priority', filters.priority);
       if (filters.category) params.append('category', filters.category);
       if (filters.search) params.append('search', filters.search);
       
       const data = await apiGet(`/tickets?${params}`);
-      setTickets(data);
+      if (data.pagination) {
+        setTickets(data.data);
+        setPaginationData(data.pagination);
+      } else {
+        setTickets(data);
+        setPaginationData(null);
+      }
     } catch (error) {
       console.error('Error:', error);
     } finally {
@@ -673,6 +682,15 @@ const Tickets = () => {
           </div>
         )}
       </div>
+
+      {paginationData && (
+        <Pagination
+          page={paginationData.page}
+          totalPages={paginationData.totalPages}
+          totalCount={paginationData.totalCount}
+          onPageChange={setPage}
+        />
+      )}
 
       {/* Create/Edit Modal */}
       <AnimatePresence>

@@ -53,7 +53,6 @@ function DeviceTypeSelect({ deviceTypes, value, onChange, onTypeAdded, required 
   const [deleteTargetId, setDeleteTargetId] = useState(null);
   const inputRef = useRef(null);
   const dropdownRef = useRef(null);
-  const token = localStorage.getItem('token');
 
   const selectedType = deviceTypes.find(d => d.id == value);
 
@@ -77,7 +76,6 @@ function DeviceTypeSelect({ deviceTypes, value, onChange, onTypeAdded, required 
 
   const authHeaders = {
     'Content-Type': 'application/json',
-    'Authorization': `Bearer ${token}`,
   };
 
   const handleAdd = async () => {
@@ -89,6 +87,7 @@ function DeviceTypeSelect({ deviceTypes, value, onChange, onTypeAdded, required 
     try {
       const res = await fetch(`${API_URL}/devices/types`, {
         method: 'POST',
+        credentials: 'include',
         headers: authHeaders,
         body: JSON.stringify(newType),
       });
@@ -116,6 +115,7 @@ function DeviceTypeSelect({ deviceTypes, value, onChange, onTypeAdded, required 
     try {
       const res = await fetch(`${API_URL}/devices/types/${id}`, {
         method: 'PUT',
+        credentials: 'include',
         headers: authHeaders,
         body: JSON.stringify(editingType),
       });
@@ -141,7 +141,7 @@ function DeviceTypeSelect({ deviceTypes, value, onChange, onTypeAdded, required 
 
   const confirmDelete = async () => {
     try {
-      const res = await fetch(`${API_URL}/devices/types/${deleteTargetId}`, { method: 'DELETE', headers: authHeaders });
+      const res = await fetch(`${API_URL}/devices/types/${deleteTargetId}`, { method: 'DELETE', credentials: 'include', headers: authHeaders });
       const data = await res.json();
       if (data.success) {
         toast.success(t('deviceTypeSelect.deletedSuccess'));

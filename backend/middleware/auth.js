@@ -1,27 +1,20 @@
 const jwt = require('jsonwebtoken');
 
 const authenticateToken = (req, res, next) => {
+  // Read token from httpOnly cookie first, then Authorization header as fallback
   const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1]; // Bearer TOKEN
-
-  console.log('🔐 Auth Header:', authHeader ? 'Present' : 'Missing');
+  const token = (req.cookies && req.cookies.token) || (authHeader && authHeader.split(' ')[1]);
 
   if (!token) {
-    // If no token, continue but req.user will be null
-    console.log('⚠️ No token provided');
     req.user = null;
     return next();
   }
 
   jwt.verify(token, process.env.JWT_SECRET, (err, user) => {
     if (err) {
-      // If token is invalid, continue but req.user will be null
-      console.log('❌ Token invalid:', err.message);
       req.user = null;
       return next();
     }
-    
-    console.log('✅ User authenticated:', user.full_name || user.email);
     req.user = user;
     next();
   });
@@ -29,7 +22,7 @@ const authenticateToken = (req, res, next) => {
 
 const requireAuth = (req, res, next) => {
   const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
+  const token = (req.cookies && req.cookies.token) || (authHeader && authHeader.split(' ')[1]);
 
   if (!token) {
     return res.status(401).json({ error: 'يجب تسجيل الدخول', code: 'NO_TOKEN' });

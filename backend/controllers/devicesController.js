@@ -2,6 +2,7 @@ const pool = require('../config/database');
 const { logActivity, ACTIONS, ENTITIES } = require('./activityLogController');
 const { encrypt, decrypt } = require('../utils/encryption');
 const { paginate, paginatedResponse } = require('../utils/paginate');
+const logger = require('../utils/logger');
 
 // Get device types
 // ── Public device info (no auth) ─────────────────────────────────────────────
@@ -53,7 +54,7 @@ exports.getPublicInfo = async (req, res) => {
       recent_maintenance: maintenance.rows
     });
   } catch (err) {
-    console.error(err);
+    logger.error(err);
     res.status(500).json({ error: 'حدث خطأ' });
   }
 };
@@ -63,7 +64,7 @@ exports.getDeviceTypes = async (req, res) => {
     const result = await pool.query('SELECT * FROM device_types ORDER BY id ASC');
     res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching device types:', error);
+    logger.error('Error fetching device types:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب أنواع الأجهزة' });
   }
 };
@@ -86,7 +87,7 @@ exports.createDeviceType = async (req, res) => {
     await logActivity(req.user?.id, ACTIONS.CREATE, ENTITIES.DEVICE, null, { type: name });
     res.status(201).json({ success: true, data: result.rows[0] });
   } catch (error) {
-    console.error('Error creating device type:', error);
+    logger.error('Error creating device type:', error);
     res.status(500).json({ error: 'حدث خطأ في إضافة نوع الجهاز' });
   }
 };
@@ -106,7 +107,7 @@ exports.updateDeviceType = async (req, res) => {
     if (!result.rows.length) return res.status(404).json({ error: 'النوع غير موجود' });
     res.json({ success: true, data: result.rows[0] });
   } catch (error) {
-    console.error('Error updating device type:', error);
+    logger.error('Error updating device type:', error);
     res.status(500).json({ error: 'حدث خطأ في تحديث نوع الجهاز' });
   }
 };
@@ -126,7 +127,7 @@ exports.deleteDeviceType = async (req, res) => {
 
     res.json({ success: true });
   } catch (error) {
-    console.error('Error deleting device type:', error);
+    logger.error('Error deleting device type:', error);
     res.status(500).json({ error: 'حدث خطأ في حذف نوع الجهاز' });
   }
 };
@@ -180,7 +181,7 @@ exports.getAll = async (req, res) => {
     const result = await pool.query(query, params);
     res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching devices:', error);
+    logger.error('Error fetching devices:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب الأجهزة' });
   }
 };
@@ -269,7 +270,7 @@ exports.getById = async (req, res) => {
       maintenance_records: maintenance.rows
     });
   } catch (error) {
-    console.error('Error fetching device:', error);
+    logger.error('Error fetching device:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب الجهاز' });
   }
 };
@@ -347,7 +348,7 @@ exports.create = async (req, res) => {
       `${brand || ''} ${model || ''} - ${asset_tag || 'بدون رقم'}`, 
       `تم إضافة جهاز جديد`);
   } catch (error) {
-    console.error('Error creating device:', error);
+    logger.error('Error creating device:', error);
     if (error.code === '23505') {
       return res.status(400).json({ error: 'رقم الأصل (Asset Tag) موجود مسبقاً' });
     }
@@ -393,7 +394,7 @@ exports.update = async (req, res) => {
     
     res.json(result.rows[0]);
   } catch (error) {
-    console.error('Error updating device:', error);
+    logger.error('Error updating device:', error);
     if (error.code === '23505') {
       return res.status(400).json({ error: 'رقم الأصل (Asset Tag) موجود مسبقاً' });
     }
@@ -433,7 +434,7 @@ exports.delete = async (req, res) => {
     
     res.json({ message: 'تم حذف الجهاز بنجاح' });
   } catch (error) {
-    console.error('Error deleting device:', error);
+    logger.error('Error deleting device:', error);
     res.status(500).json({ error: 'حدث خطأ في حذف الجهاز' });
   }
 };
@@ -478,7 +479,7 @@ exports.assignDevice = async (req, res) => {
     res.status(201).json(result.rows[0]);
   } catch (error) {
     await client.query('ROLLBACK');
-    console.error('Error assigning device:', error);
+    logger.error('Error assigning device:', error);
     res.status(500).json({ error: 'حدث خطأ في تسليم الجهاز' });
   } finally {
     client.release();
@@ -521,7 +522,7 @@ exports.returnDevice = async (req, res) => {
     res.json({ message: 'تم استرجاع الجهاز بنجاح' });
   } catch (error) {
     await client.query('ROLLBACK');
-    console.error('Error returning device:', error);
+    logger.error('Error returning device:', error);
     res.status(500).json({ error: 'حدث خطأ في استرجاع الجهاز' });
   } finally {
     client.release();
@@ -565,7 +566,7 @@ exports.getStats = async (req, res) => {
       totals: totals.rows[0]
     });
   } catch (error) {
-    console.error('Error fetching device stats:', error);
+    logger.error('Error fetching device stats:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب الإحصائيات' });
   }
 };
@@ -711,7 +712,7 @@ exports.exportToExcel = async (req, res) => {
     res.end();
 
   } catch (error) {
-    console.error('Error exporting devices to Excel:', error);
+    logger.error('Error exporting devices to Excel:', error);
     res.status(500).json({ error: 'حدث خطأ في تصدير الملف' });
   }
 };
@@ -764,7 +765,7 @@ exports.exportToPDF = async (req, res) => {
       doc.registerFont('Arabic', fontPath);
       doc.registerFont('ArabicBold', fontBoldPath);
     } catch (fontError) {
-      console.warn('Arabic font not found, using default');
+      logger.warn('Arabic font not found, using default');
     }
 
     // Header
@@ -810,7 +811,7 @@ exports.exportToPDF = async (req, res) => {
     doc.end();
 
   } catch (error) {
-    console.error('Error exporting devices to PDF:', error);
+    logger.error('Error exporting devices to PDF:', error);
     if (!res.headersSent) {
       res.status(500).json({ error: 'حدث خطأ في تصدير الملف' });
     }

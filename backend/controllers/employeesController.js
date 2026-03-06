@@ -1,5 +1,7 @@
 const pool = require('../config/database');
 const { logActivity, ACTIONS, ENTITIES } = require('./activityLogController');
+const { paginate, paginatedResponse } = require('../utils/paginate');
+const logger = require('../utils/logger');
 
 // Get all employees
 exports.getAll = async (req, res) => {
@@ -22,10 +24,22 @@ exports.getAll = async (req, res) => {
     
     query += ' ORDER BY e.full_name ASC';
     
+    const pag = paginate(req.query);
+    if (pag) {
+      let countQuery = 'SELECT COUNT(*) FROM employees e WHERE e.is_active = true';
+      const countParams = [];
+      if (department_id) { countQuery += ' AND e.department_id = $1'; countParams.push(department_id); }
+      const countResult = await pool.query(countQuery, countParams);
+      query += ` LIMIT $${params.length + 1} OFFSET $${params.length + 2}`;
+      params.push(pag.limit, pag.offset);
+      const result = await pool.query(query, params);
+      return res.json(paginatedResponse(result.rows, parseInt(countResult.rows[0].count), pag.page, pag.pageSize));
+    }
+    
     const result = await pool.query(query, params);
     res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching employees:', error);
+    logger.error('Error fetching employees:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب الموظفين' });
   }
 };
@@ -59,7 +73,7 @@ exports.getById = async (req, res) => {
       assigned_devices: devices.rows
     });
   } catch (error) {
-    console.error('Error fetching employee:', error);
+    logger.error('Error fetching employee:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب الموظف' });
   }
 };
@@ -90,7 +104,7 @@ exports.create = async (req, res) => {
       full_name, 
       `تم إضافة موظف جديد: ${full_name}`);
   } catch (error) {
-    console.error('Error creating employee:', error);
+    logger.error('Error creating employee:', error);
     if (error.code === '23505') {
       return res.status(400).json({ error: 'كود الموظف موجود مسبقاً' });
     }
@@ -128,7 +142,7 @@ exports.update = async (req, res) => {
     
     res.json(result.rows[0]);
   } catch (error) {
-    console.error('Error updating employee:', error);
+    logger.error('Error updating employee:', error);
     if (error.code === '23505') {
       return res.status(400).json({ error: 'كود الموظف موجود مسبقاً' });
     }
@@ -168,7 +182,7 @@ exports.delete = async (req, res) => {
     
     res.json({ message: 'تم حذف الموظف بنجاح' });
   } catch (error) {
-    console.error('Error deleting employee:', error);
+    logger.error('Error deleting employee:', error);
     res.status(500).json({ error: 'حدث خطأ في حذف الموظف' });
   }
 };
@@ -247,7 +261,7 @@ exports.getProfile = async (req, res) => {
       maintenance_count: maintenanceResult.rows[0]?.maintenance_count || 0,
     });
   } catch (error) {
-    console.error('Error fetching employee profile:', error);
+    logger.error('Error fetching employee profile:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب بيانات الموظف' });
   }
 };
@@ -321,7 +335,7 @@ exports.getProfile = async (req, res) => {
       maintenance_count: parseInt(mCount.rows[0]?.count || 0),
     });
   } catch (error) {
-    console.error('Error fetching employee profile:', error);
+    logger.error('Error fetching employee profile:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب ملف الموظف' });
   }
 };

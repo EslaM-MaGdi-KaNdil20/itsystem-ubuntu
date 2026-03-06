@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
 import { apiGet, apiPost, apiPut, apiDelete } from '../utils/api';
 import { useLang } from '../contexts/LanguageContext';
+import Pagination from './Pagination';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 
@@ -38,6 +39,8 @@ export default function Maintenance() {
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [page, setPage] = useState(1);
+  const [paginationData, setPaginationData] = useState(null);
   
   const [formData, setFormData] = useState({
     device_id: '',
@@ -55,7 +58,7 @@ export default function Maintenance() {
     fetchData();
     fetchStats();
     fetchMaintTypes();
-  }, [filterStatus]);
+  }, [filterStatus, page]);
 
   const fetchMaintTypes = async () => {
     try {
@@ -68,15 +71,21 @@ export default function Maintenance() {
 
   const fetchData = async () => {
     try {
-      let url = `/maintenance`;
-      if (filterStatus) url += `?status=${filterStatus}`;
+      const params = new URLSearchParams({ page, pageSize: 20 });
+      if (filterStatus) params.set('status', filterStatus);
       
       const [recordsData, devicesData] = await Promise.all([
-        apiGet(url),
+        apiGet(`/maintenance?${params}`),
         apiGet('/devices')
       ]);
       
-      setRecords(recordsData);
+      if (recordsData.pagination) {
+        setRecords(recordsData.data);
+        setPaginationData(recordsData.pagination);
+      } else {
+        setRecords(recordsData);
+        setPaginationData(null);
+      }
       setDevices(devicesData);
     } catch (error) {
       console.error('Error:', error);
@@ -180,7 +189,7 @@ export default function Maintenance() {
       if (dateFrom) queryParams.append('start_date', dateFrom);
       if (dateTo) queryParams.append('end_date', dateTo);
       
-      const response = await fetch(`${API_URL}/maintenance/export/pdf?${queryParams.toString()}`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
+      const response = await fetch(`${API_URL}/maintenance/export/pdf?${queryParams.toString()}`, { credentials: 'include', headers: { 'Content-Type': 'application/json' } });
       
       if (!response.ok) {
         throw new Error(t('maint.report_failed'));
@@ -448,6 +457,15 @@ export default function Maintenance() {
             </svg>
             <p className="text-gray-500">{t('maint.no_records')}</p>
           </div>
+        )}
+
+        {paginationData && (
+          <Pagination
+            page={paginationData.page}
+            totalPages={paginationData.totalPages}
+            totalCount={paginationData.totalCount}
+            onPageChange={setPage}
+          />
         )}
       </div>
 

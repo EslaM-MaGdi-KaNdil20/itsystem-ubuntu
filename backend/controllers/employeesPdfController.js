@@ -1,5 +1,6 @@
 const puppeteer = require('puppeteer');
 const pool = require('../config/database');
+const logger = require('../utils/logger');
 
 // Generate Employees Report PDF
 const generateEmployeesReportPDF = async (req, res) => {
@@ -554,13 +555,13 @@ const generateEmployeesReportPDF = async (req, res) => {
       res.send(pdfBuffer);
 
     } catch (error) {
-      console.error('PDF Generation Error:', error);
+      logger.error('PDF Generation Error:', error);
       if (browser) await browser.close();
       res.status(500).json({ error: 'فشل في إنشاء ملف PDF', details: error.message });
     }
     
   } catch (error) {
-    console.error('Error generating employees PDF:', error);
+    logger.error('Error generating employees PDF:', error);
     res.status(500).json({ error: 'حدث خطأ في إنشاء التقرير' });
   }
 };

@@ -51,21 +51,16 @@ function ForceChangePassword() {
 
     setLoading(true);
     try {
-      const token = localStorage.getItem('token');
       const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/auth/force-change-password`, {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ new_password: newPassword, username: username.trim(), email: email.trim() }),
       });
 
       const data = await response.json();
 
       if (data.success) {
-        // Update token and user data
-        localStorage.setItem('token', data.token);
         localStorage.setItem('user', JSON.stringify(data.user));
         toast.success(t('auth.password_changed_success'));
         navigate('/dashboard');

@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const tasksController = require('../controllers/tasksController');
 const { requireAuth } = require('../middleware/auth');
+const { validate, validateId, V } = require('../middleware/validate');
 
 router.use(requireAuth);
 
@@ -121,18 +122,32 @@ router.get('/users-list', tasksController.getUsersList);
 
 // Tasks CRUD
 router.get('/', tasksController.getAll);
-router.get('/:id', tasksController.getById);
-router.post('/', tasksController.create);
-router.put('/:id', tasksController.update);
-router.delete('/:id', tasksController.remove);
+router.get('/:id', validateId, tasksController.getById);
+router.post('/', validate({
+  title: [V.required('title', 'عنوان المهمة'), V.string('title', 'العنوان', { min: 2, max: 200 })],
+  description: [V.string('description', 'الوصف', { max: 5000 })],
+  priority: [V.enum('priority', 'الأولوية', ['low', 'medium', 'high'])],
+  due_date: [V.date('due_date', 'تاريخ الاستحقاق')],
+}), tasksController.create);
+router.put('/:id', validateId, validate({
+  title: [V.string('title', 'العنوان', { min: 2, max: 200 })],
+  priority: [V.enum('priority', 'الأولوية', ['low', 'medium', 'high'])],
+  status: [V.enum('status', 'الحالة', ['todo', 'in_progress', 'review', 'done'])],
+  due_date: [V.date('due_date', 'تاريخ الاستحقاق')],
+}), tasksController.update);
+router.delete('/:id', validateId, tasksController.remove);
 
 // Move (drag & drop)
-router.put('/:id/move', tasksController.moveTask);
+router.put('/:id/move', validateId, validate({
+  status: [V.required('status', 'الحالة'), V.enum('status', 'الحالة', ['todo', 'in_progress', 'review', 'done'])],
+}), tasksController.moveTask);
 
 // Assign
-router.put('/:id/assign', tasksController.assignTask);
+router.put('/:id/assign', validateId, tasksController.assignTask);
 
 // Comments
-router.post('/:id/comments', tasksController.addComment);
+router.post('/:id/comments', validateId, validate({
+  content: [V.required('content', 'محتوى التعليق'), V.string('content', 'التعليق', { min: 1, max: 2000 })],
+}), tasksController.addComment);
 
 module.exports = router;

@@ -8,7 +8,6 @@ import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
-const authHeaders = () => ({ Authorization: `Bearer ${localStorage.getItem('token')}` });
 
 // ── Circular Gauge ──────────────────────────────────────
 function MiniGauge({ value, label }) {
@@ -411,7 +410,7 @@ export default function NotificationDrawer({ notif, onClose, navigate, darkMode 
     setLoading(true);
     setCtx(null);
     setError('');
-    fetch(`${API_URL}/notifications/${notif.id}/context`, { headers: authHeaders() })
+    fetch(`${API_URL}/notifications/${notif.id}/context`, { credentials: 'include' })
       .then(r => r.json())
       .then(d => { setCtx(d); setLoading(false); })
       .catch(e => { setError(e.message); setLoading(false); });
@@ -445,7 +444,7 @@ export default function NotificationDrawer({ notif, onClose, navigate, darkMode 
     if (error) return (
       <div className="text-center py-10">
         <p className="text-red-500 text-sm mb-2">⚠️ {error}</p>
-        <button onClick={() => { setLoading(true); fetch(`${API_URL}/notifications/${notif.id}/context`, { headers: authHeaders() }).then(r=>r.json()).then(d=>{setCtx(d);setLoading(false);}).catch(e=>{setError(e.message);setLoading(false);}); }}
+        <button onClick={() => { setLoading(true); fetch(`${API_URL}/notifications/${notif.id}/context`, { credentials: 'include' }).then(r=>r.json()).then(d=>{setCtx(d);setLoading(false);}).catch(e=>{setError(e.message);setLoading(false);}); }}
           className="text-sm text-blue-600 hover:underline">إعادة المحاولة</button>
       </div>
     );

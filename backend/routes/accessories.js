@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const accessoriesController = require('../controllers/accessoriesController');
 const { requireAuth, requirePermission } = require('../middleware/auth');
+const { validate, validateId, V } = require('../middleware/validate');
 
 router.use(requireAuth);
 router.use(requirePermission('accessories_view'));
@@ -22,10 +23,12 @@ router.post('/assignment/bulk', requirePermission('accessories_manage'), accesso
 router.put('/return/:id', requirePermission('accessories_manage'), accessoriesController.markReturned);
 
 // Create new accessory type
-router.post('/', requirePermission('accessories_manage'), accessoriesController.create);
+router.post('/', requirePermission('accessories_manage'), validate({
+  name: [V.required('name', 'اسم الملحق'), V.string('name', 'الاسم', { min: 2, max: 100 })],
+}), accessoriesController.create);
 
 // Update accessory type
-router.put('/:id', requirePermission('accessories_manage'), accessoriesController.update);
+router.put('/:id', requirePermission('accessories_manage'), validateId, accessoriesController.update);
 
 // Remove accessory from assignment
 router.delete('/assignment/:id', requirePermission('accessories_manage'), accessoriesController.removeFromAssignment);

@@ -1,5 +1,6 @@
 const pool = require('../config/database');
 const crypto = require('crypto');
+const logger = require('../utils/logger');
 
 // ── Ensure agent_keys table ──────────────────────────────────────────────────
 async function ensureTable() {
@@ -43,7 +44,7 @@ exports.generateKey = async (req, res) => {
       message: 'احفظ هذا الـ Key الآن - لن يظهر مرة أخرى'
     });
   } catch (error) {
-    console.error('Error generating agent key:', error);
+    logger.error('Error generating agent key:', error);
     res.status(500).json({ error: 'حدث خطأ' });
   }
 };
@@ -352,7 +353,7 @@ Write-Host "Task        : Task Scheduler > $TaskName" -ForegroundColor Gray
     res.setHeader('Content-Disposition', 'attachment; filename="agent.ps1"');
     res.send(script);
   } catch (error) {
-    console.error('Error generating agent:', error);
+    logger.error('Error generating agent:', error);
     res.status(500).json({ error: 'Error generating agent script' });
   }
 };

@@ -210,8 +210,6 @@ async function initDatabase() {
   }
 }
 
-module.exports = initDatabase;
-
 // Accessories table
 const createAccessoriesTable = async () => {
   await pool.query(`

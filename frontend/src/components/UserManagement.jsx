@@ -2,10 +2,10 @@ import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 import { useLang } from '../contexts/LanguageContext';
+import Pagination from './Pagination';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
-const token   = () => localStorage.getItem('token');
-const headers = () => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` });
+const headers = () => ({ 'Content-Type': 'application/json' });
 
 // ─── Permission Groups ────────────────────────────────────────────────────────
 const PERM_GROUPS = [
@@ -151,14 +151,22 @@ export default function UserManagement() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState(null);
   const [deleteTargetName, setDeleteTargetName] = useState('');
+  const [page, setPage] = useState(1);
+  const [paginationData, setPaginationData] = useState(null);
 
-  useEffect(() => { fetchUsers(); }, []);
+  useEffect(() => { fetchUsers(); }, [page]);
 
   const fetchUsers = async () => {
     try {
-      const r = await fetch(`${API_URL}/users`, { headers: headers() });
+      const r = await fetch(`${API_URL}/users?page=${page}&pageSize=20`, { credentials: 'include', headers: headers() });
       const data = await r.json();
-      if (Array.isArray(data)) setUsers(data);
+      if (data.pagination) {
+        setUsers(data.data);
+        setPaginationData(data.pagination);
+      } else if (Array.isArray(data)) {
+        setUsers(data);
+        setPaginationData(null);
+      }
     } catch { toast.error(t('userManagement.fetchError')); }
     finally { setLoading(false); }
   };
@@ -191,8 +199,8 @@ export default function UserManagement() {
       const body = { ...form };
       if (!body.password) delete body.password;
       const r = editUser
-        ? await fetch(`${API_URL}/users/${editUser.id}`, { method:'PUT', headers: headers(), body: JSON.stringify(body) })
-        : await fetch(`${API_URL}/users`,                 { method:'POST', headers: headers(), body: JSON.stringify(body) });
+        ? await fetch(`${API_URL}/users/${editUser.id}`, { method:'PUT', credentials: 'include', headers: headers(), body: JSON.stringify(body) })
+        : await fetch(`${API_URL}/users`,                 { method:'POST', credentials: 'include', headers: headers(), body: JSON.stringify(body) });
       if (!r.ok) { const d = await r.json(); toast.error(d.error || t('userManagement.error')); return; }
       toast.success(editUser ? t('userManagement.userUpdated') : t('userManagement.userCreated'));
       setShowForm(false);
@@ -205,7 +213,7 @@ export default function UserManagement() {
     setSaving(true);
     try {
       const r = await fetch(`${API_URL}/users/${permUser.id}/permissions`, {
-        method: 'PUT', headers: headers(), body: JSON.stringify({ permissions: perms }),
+        method: 'PUT', credentials: 'include', headers: headers(), body: JSON.stringify({ permissions: perms }),
       });
       if (!r.ok) { const d = await r.json(); toast.error(d.error || t('userManagement.error')); return; }
       toast.success(t('userManagement.permissionsSaved'));
@@ -220,7 +228,7 @@ export default function UserManagement() {
     setSaving(true);
     try {
       const r = await fetch(`${API_URL}/users/${pwdUser.id}/change-password`, {
-        method: 'PUT', headers: headers(), body: JSON.stringify({ password: newPwd }),
+        method: 'PUT', credentials: 'include', headers: headers(), body: JSON.stringify({ password: newPwd }),
       });
       if (!r.ok) { const d = await r.json(); toast.error(d.error||t('userManagement.error')); return; }
       toast.success(t('userManagement.passwordChanged'));
@@ -237,7 +245,7 @@ export default function UserManagement() {
 
   const confirmDeleteUser = async () => {
     try {
-      const r = await fetch(`${API_URL}/users/${deleteTargetId}`, { method:'DELETE', headers: headers() });
+      const r = await fetch(`${API_URL}/users/${deleteTargetId}`, { method:'DELETE', credentials: 'include', headers: headers() });
       if (!r.ok) { const d = await r.json(); toast.error(d.error||t('userManagement.error')); return; }
       toast.success(t('userManagement.deleted'));
       fetchUsers();
@@ -248,7 +256,7 @@ export default function UserManagement() {
   const toggleActive = async (u) => {
     try {
       const r = await fetch(`${API_URL}/users/${u.id}`, {
-        method:'PUT', headers: headers(),
+        method:'PUT', credentials: 'include', headers: headers(),
         body: JSON.stringify({ is_active: !u.is_active }),
       });
       if (!r.ok) return;
@@ -415,7 +423,14 @@ export default function UserManagement() {
           </table>
         )}
       </div>
-
+      {paginationData && (
+        <Pagination
+          page={paginationData.page}
+          totalPages={paginationData.totalPages}
+          totalCount={paginationData.totalCount}
+          onPageChange={setPage}
+        />
+      )}
       {/* ── Add/Edit User Modal ─────────────────────────────────────────────── */}
       <AnimatePresence>
         {showForm && (

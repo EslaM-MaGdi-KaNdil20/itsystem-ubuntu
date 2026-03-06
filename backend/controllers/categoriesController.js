@@ -1,5 +1,6 @@
 const pool = require('../config/database');
 const { logActivity, ACTIONS } = require('./activityLogController');
+const logger = require('../utils/logger');
 
 // Get all categories
 const getAllCategories = async (req, res) => {
@@ -9,7 +10,7 @@ const getAllCategories = async (req, res) => {
       FROM categories c
       LEFT JOIN products p ON c.id = p.category_id AND p.is_active = true
       GROUP BY c.id
-      ORDER BY c.name ASC
+      ORDER BY c.name_ar ASC
     `);
     
     res.json({
@@ -17,7 +18,7 @@ const getAllCategories = async (req, res) => {
       data: result.rows
     });
   } catch (error) {
-    console.error('Error fetching categories:', error);
+    logger.error('Error fetching categories:', error);
     res.status(500).json({ success: false, message: 'حدث خطأ في جلب الفئات' });
   }
 };
@@ -25,22 +26,22 @@ const getAllCategories = async (req, res) => {
 // Create category
 const createCategory = async (req, res) => {
   try {
-    const { name, description } = req.body;
+    const { name_ar, name_en, description_ar, description_en } = req.body;
     
     // Check if category exists
-    const exists = await pool.query('SELECT id FROM categories WHERE name = $1', [name]);
+    const exists = await pool.query('SELECT id FROM categories WHERE name_ar = $1', [name_ar]);
     if (exists.rows.length > 0) {
       return res.status(400).json({ success: false, message: 'هذه الفئة موجودة بالفعل' });
     }
     
     const result = await pool.query(
-      'INSERT INTO categories (name, description) VALUES ($1, $2) RETURNING *',
-      [name, description]
+      'INSERT INTO categories (name_ar, name_en, description_ar, description_en) VALUES ($1, $2, $3, $4) RETURNING *',
+      [name_ar, name_en || null, description_ar || null, description_en || null]
     );
     
     // Log activity
     logActivity(req, ACTIONS.CREATE, 'category', result.rows[0].id, 
-      name, `تم إضافة فئة جديدة: ${name}`);
+      name_ar, `تم إضافة فئة جديدة: ${name_ar}`);
     
     res.json({
       success: true,
@@ -48,7 +49,7 @@ const createCategory = async (req, res) => {
       data: result.rows[0]
     });
   } catch (error) {
-    console.error('Error creating category:', error);
+    logger.error('Error creating category:', error);
     res.status(500).json({ success: false, message: 'حدث خطأ في إضافة الفئة' });
   }
 };
@@ -57,11 +58,11 @@ const createCategory = async (req, res) => {
 const updateCategory = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, description } = req.body;
+    const { name_ar, name_en, description_ar, description_en } = req.body;
     
     const result = await pool.query(
-      'UPDATE categories SET name = $1, description = $2 WHERE id = $3 RETURNING *',
-      [name, description, id]
+      'UPDATE categories SET name_ar = $1, name_en = $2, description_ar = $3, description_en = $4 WHERE id = $5 RETURNING *',
+      [name_ar, name_en || null, description_ar || null, description_en || null, id]
     );
     
     if (result.rows.length === 0) {
@@ -70,7 +71,7 @@ const updateCategory = async (req, res) => {
     
     // Log activity
     logActivity(req, ACTIONS.UPDATE, 'category', id, 
-      name, `تم تحديث الفئة: ${name}`);
+      name_ar, `تم تحديث الفئة: ${name_ar}`);
     
     res.json({
       success: true,
@@ -78,7 +79,7 @@ const updateCategory = async (req, res) => {
       data: result.rows[0]
     });
   } catch (error) {
-    console.error('Error updating category:', error);
+    logger.error('Error updating category:', error);
     res.status(500).json({ success: false, message: 'حدث خطأ في تحديث الفئة' });
   }
 };
@@ -89,7 +90,7 @@ const deleteCategory = async (req, res) => {
     const { id } = req.params;
     
     // Get category name
-    const cat = await pool.query('SELECT name FROM categories WHERE id = $1', [id]);
+    const cat = await pool.query('SELECT name_ar FROM categories WHERE id = $1', [id]);
     
     // Check if category has products
     const products = await pool.query(
@@ -114,7 +115,7 @@ const deleteCategory = async (req, res) => {
     }
     
     // Log activity
-    const catName = cat.rows[0]?.name || `فئة #${id}`;
+    const catName = cat.rows[0]?.name_ar || `فئة #${id}`;
     logActivity(req, ACTIONS.DELETE, 'category', id, 
       catName, `تم حذف الفئة: ${catName}`);
     
@@ -123,7 +124,7 @@ const deleteCategory = async (req, res) => {
       message: 'تم حذف الفئة بنجاح'
     });
   } catch (error) {
-    console.error('Error deleting category:', error);
+    logger.error('Error deleting category:', error);
     res.status(500).json({ success: false, message: 'حدث خطأ في حذف الفئة' });
   }
 };

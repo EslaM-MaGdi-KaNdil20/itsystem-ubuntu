@@ -1,4 +1,5 @@
 const pool = require('../config/database');
+const logger = require('../utils/logger');
 
 const getDashboardStats = async (req, res) => {
   try {
@@ -325,7 +326,7 @@ const getDashboardStats = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Error fetching dashboard stats:', error);
+    logger.error('Error fetching dashboard stats:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب إحصائيات لوحة التحكم' });
   }
 };

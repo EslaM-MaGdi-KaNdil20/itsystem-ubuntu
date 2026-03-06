@@ -130,7 +130,7 @@ export default function EmployeeProfile() {
   const fetchProfile = async () => {
     try {
       const res = await fetch(`${API_URL}/employees/${id}/profile`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+        credentials: 'include'
       });
       const data = await res.json();
       setProfile(data);

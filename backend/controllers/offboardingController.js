@@ -1,4 +1,5 @@
 const pool = require('../config/database');
+const logger = require('../utils/logger');
 
 // ── Auto-generate checklist items from DB ──────────────────────────
 async function generateItems(employeeId) {
@@ -76,7 +77,7 @@ exports.getAll = async (req, res) => {
     `);
     res.json(result.rows);
   } catch (e) {
-    console.error('offboarding getAll:', e);
+    logger.error('offboarding getAll:', e);
     res.status(500).json({ error: e.message });
   }
 };
@@ -147,7 +148,7 @@ exports.getOrCreate = async (req, res) => {
       client.release();
     }
   } catch (e) {
-    console.error('offboarding getOrCreate:', e);
+    logger.error('offboarding getOrCreate:', e);
     res.status(500).json({ error: e.message });
   }
 };

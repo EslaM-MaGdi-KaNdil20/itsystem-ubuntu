@@ -1,5 +1,6 @@
 const pool = require('../config/database');
 const { logActivity, ACTIONS, ENTITIES } = require('./activityLogController');
+const logger = require('../utils/logger');
 
 // Get all accessories
 const getAll = async (req, res) => {
@@ -9,7 +10,7 @@ const getAll = async (req, res) => {
     );
     res.json(result.rows);
   } catch (error) {
-    console.error('Error:', error);
+    logger.error('Error:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب البيانات' });
   }
 };
@@ -27,7 +28,7 @@ const getByAssignment = async (req, res) => {
     `, [assignmentId]);
     res.json(result.rows);
   } catch (error) {
-    console.error('Error:', error);
+    logger.error('Error:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب البيانات' });
   }
 };
@@ -45,7 +46,7 @@ const addToAssignment = async (req, res) => {
     
     res.status(201).json(result.rows[0]);
   } catch (error) {
-    console.error('Error:', error);
+    logger.error('Error:', error);
     res.status(500).json({ error: 'حدث خطأ في إضافة الملحق' });
   }
 };
@@ -67,7 +68,7 @@ const addMultipleToAssignment = async (req, res) => {
     
     res.status(201).json(results);
   } catch (error) {
-    console.error('Error:', error);
+    logger.error('Error:', error);
     res.status(500).json({ error: 'حدث خطأ في إضافة الملحقات' });
   }
 };
@@ -87,7 +88,7 @@ const markReturned = async (req, res) => {
     
     res.json(result.rows[0]);
   } catch (error) {
-    console.error('Error:', error);
+    logger.error('Error:', error);
     res.status(500).json({ error: 'حدث خطأ في تحديث الملحق' });
   }
 };
@@ -109,7 +110,7 @@ const create = async (req, res) => {
     
     res.status(201).json(result.rows[0]);
   } catch (error) {
-    console.error('Error:', error);
+    logger.error('Error:', error);
     res.status(500).json({ error: 'حدث خطأ في إضافة الملحق' });
   }
 };
@@ -133,7 +134,7 @@ const update = async (req, res) => {
     
     res.json(result.rows[0]);
   } catch (error) {
-    console.error('Error:', error);
+    logger.error('Error:', error);
     res.status(500).json({ error: 'حدث خطأ في تحديث الملحق' });
   }
 };
@@ -145,7 +146,7 @@ const removeFromAssignment = async (req, res) => {
     await pool.query('DELETE FROM assignment_accessories WHERE id = $1', [id]);
     res.json({ message: 'تم الحذف بنجاح' });
   } catch (error) {
-    console.error('Error:', error);
+    logger.error('Error:', error);
     res.status(500).json({ error: 'حدث خطأ في الحذف' });
   }
 };

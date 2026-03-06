@@ -7,6 +7,7 @@
  */
 
 const logger = require('../utils/logger');
+const Sentry = require('@sentry/node');
 
 class AppError extends Error {
   constructor(message, statusCode = 500, code = 'SERVER_ERROR') {
@@ -91,6 +92,15 @@ function errorHandler(err, req, res, _next) {
 
   // ── Log full error (server-side only) ──
   if (statusCode >= 500) {
+    // Report to Sentry if configured
+    Sentry.withScope(scope => {
+      scope.setTag('status_code', statusCode);
+      scope.setTag('error_code', code);
+      scope.setExtra('url', req.originalUrl);
+      scope.setExtra('method', req.method);
+      Sentry.captureException(err);
+    });
+
     const safeBody = req.body ? { ...req.body } : {};
     ['password', 'token', 'secret', 'key'].forEach(k => {
       if (safeBody[k]) safeBody[k] = '***';

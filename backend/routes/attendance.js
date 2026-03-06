@@ -2,15 +2,19 @@ const express = require('express');
 const router = express.Router();
 const ctrl = require('../controllers/attendanceController');
 const { requireAuth, requirePermission } = require('../middleware/auth');
+const { validate, validateId, V } = require('../middleware/validate');
 
 router.use(requireAuth);
 router.use(requirePermission('attendance_view'));
 
 // Devices
 router.get('/devices', ctrl.getDevices);
-router.post('/devices', requirePermission('attendance_manage'), ctrl.addDevice);
-router.put('/devices/:id', requirePermission('attendance_manage'), ctrl.updateDevice);
-router.delete('/devices/:id', requirePermission('attendance_manage'), ctrl.deleteDevice);
+router.post('/devices', requirePermission('attendance_manage'), validate({
+  name: [V.required('name', 'اسم الجهاز'), V.string('name', 'الاسم', { min: 2, max: 100 })],
+  ip:   [V.required('ip', 'عنوان IP'), V.ip('ip', 'IP')],
+}), ctrl.addDevice);
+router.put('/devices/:id', requirePermission('attendance_manage'), validateId, ctrl.updateDevice);
+router.delete('/devices/:id', requirePermission('attendance_manage'), validateId, ctrl.deleteDevice);
 router.post('/devices/test', requirePermission('attendance_manage'), ctrl.testConnection);
 
 // Sync

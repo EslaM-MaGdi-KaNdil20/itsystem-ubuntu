@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const ticketsController = require('../controllers/ticketsController');
 const { requireAuth, requirePermission } = require('../middleware/auth');
+const { validate, validateId, V } = require('../middleware/validate');
 
 /**
  * @swagger
@@ -150,7 +151,13 @@ const { requireAuth, requirePermission } = require('../middleware/auth');
  */
 
 // Public route - anyone can create a ticket
-router.post('/', ticketsController.createTicket);
+router.post('/', validate({
+  requester_name:  [V.required('requester_name', 'اسم مقدم الطلب'), V.string('requester_name', 'الاسم', { min: 2, max: 100 })],
+  requester_email: [V.required('requester_email', 'البريد الإلكتروني'), V.email('requester_email', 'البريد')],
+  subject:         [V.required('subject', 'الموضوع'), V.string('subject', 'الموضوع', { min: 3, max: 200 })],
+  description:     [V.required('description', 'الوصف'), V.string('description', 'الوصف', { min: 5, max: 5000 })],
+  priority:        [V.enum('priority', 'الأولوية', ['low', 'medium', 'high', 'critical'])],
+}), ticketsController.createTicket);
 
 // Public route - track ticket by ticket_number (no auth needed)
 router.get('/track/:ticket_number', ticketsController.trackTicket);
@@ -161,11 +168,17 @@ router.get('/stats', requireAuth, requirePermission('tickets_view'), ticketsCont
 router.get('/it-users', requireAuth, requirePermission('tickets_view'), ticketsController.getITUsers);
 
 router.get('/', requireAuth, requirePermission('tickets_view'), ticketsController.getAllTickets);
-router.get('/:id', requireAuth, requirePermission('tickets_view'), ticketsController.getTicketById);
-router.put('/:id', requireAuth, requirePermission('tickets_manage'), ticketsController.updateTicket);
-router.delete('/:id', requireAuth, requirePermission('tickets_manage'), ticketsController.deleteTicket);
-router.post('/:id/comments', requireAuth, requirePermission('tickets_manage'), ticketsController.addComment);
-router.put('/:id/assign', requireAuth, requirePermission('tickets_manage'), ticketsController.assignTicket);
-router.put('/:id/status', requireAuth, requirePermission('tickets_manage'), ticketsController.changeStatus);
+router.get('/:id', requireAuth, requirePermission('tickets_view'), validateId, ticketsController.getTicketById);
+router.put('/:id', requireAuth, requirePermission('tickets_manage'), validateId, ticketsController.updateTicket);
+router.delete('/:id', requireAuth, requirePermission('tickets_manage'), validateId, ticketsController.deleteTicket);
+router.post('/:id/comments', requireAuth, requirePermission('tickets_manage'), validateId, validate({
+  content: [V.required('content', 'محتوى التعليق'), V.string('content', 'التعليق', { min: 1, max: 2000 })],
+}), ticketsController.addComment);
+router.put('/:id/assign', requireAuth, requirePermission('tickets_manage'), validateId, validate({
+  assigned_to: [V.required('assigned_to', 'المُسند إليه'), V.number('assigned_to', 'المُسند إليه', { integer: true, min: 1 })],
+}), ticketsController.assignTicket);
+router.put('/:id/status', requireAuth, requirePermission('tickets_manage'), validateId, validate({
+  status: [V.required('status', 'الحالة'), V.enum('status', 'الحالة', ['open', 'in_progress', 'resolved', 'closed'])],
+}), ticketsController.changeStatus);
 
 module.exports = router;

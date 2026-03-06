@@ -29,7 +29,7 @@ export default function DevicePublicPage() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    fetch(`${API_URL}/devices/public/${id}`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } })
+    fetch(`${API_URL}/devices/public/${id}`, { credentials: 'include', headers: { 'Content-Type': 'application/json' } })
       .then(r => r.ok ? r.json() : Promise.reject('not found'))
       .then(data => { setDevice(data); setLoading(false); })
       .catch(() => { setError(true); setLoading(false); });

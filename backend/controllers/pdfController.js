@@ -1,4 +1,5 @@
 const puppeteer = require('puppeteer');
+const logger = require('../utils/logger');
 
 // Generate Assignment PDF
 const generateAssignmentPDF = async (req, res) => {
@@ -515,7 +516,7 @@ const generateAssignmentPDF = async (req, res) => {
     res.send(pdfBuffer);
 
   } catch (error) {
-    console.error('PDF Generation Error:', error);
+    logger.error('PDF Generation Error:', error);
     if (browser) await browser.close();
     res.status(500).json({ error: 'فشل في إنشاء ملف PDF', details: error.message });
   }

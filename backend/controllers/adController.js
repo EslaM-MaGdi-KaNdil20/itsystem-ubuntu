@@ -2,178 +2,13 @@ const ldap = require('ldapjs');
 const pool = require('../config/database');
 const bcrypt = require('bcrypt');
 const { encrypt, decrypt } = require('../utils/encryption');
+const { createClient, bindClient, searchAD, parseGUID, isAccountEnabled, parseADDate } = require('./adHelpers');
+const { findDeptFromADUser, findZKUser, findCPanelEmail, findExistingEmployee } = require('./adMatchingHelpers');
+const logger = require('../utils/logger');
 
-// ─── Helper: create LDAP client ───
-function createClient(config) {
-  const url = config.use_ssl
-    ? `ldaps://${config.server_url.replace(/^ldaps?:\/\//, '')}:${config.port || 636}`
-    : `ldap://${config.server_url.replace(/^ldaps?:\/\//, '')}:${config.port || 389}`;
 
-  const client = ldap.createClient({
-    url,
-    reconnect: false,
-    connectTimeout: 10000,
-    tlsOptions: { rejectUnauthorized: false }
-  });
-
-  return client;
-}
-
-// ─── Helper: bind to AD ───
-function bindClient(client, dn, password) {
-  return new Promise((resolve, reject) => {
-    client.bind(dn, password, (err) => {
-      if (err) reject(err);
-      else resolve();
-    });
-  });
-}
-
-// ─── Helper: search AD ───
-function searchAD(client, baseDN, filter, attributes) {
-  return new Promise((resolve, reject) => {
-    const results = [];
-    const opts = {
-      filter,
-      scope: 'sub',
-      attributes: attributes || [
-        'objectGUID', 'sAMAccountName', 'userPrincipalName',
-        'displayName', 'givenName', 'sn', 'mail', 'telephoneNumber',
-        'mobile', 'title', 'department', 'company', 'physicalDeliveryOfficeName',
-        'manager', 'distinguishedName', 'memberOf', 'userAccountControl',
-        'whenCreated', 'whenChanged', 'lastLogon'
-      ],
-      paged: { pageSize: 500 }
-    };
-
-    client.search(baseDN, opts, (err, res) => {
-      if (err) return reject(err);
-
-      res.on('searchEntry', (entry) => {
-        const obj = {};
-        if (entry.pojo && entry.pojo.attributes) {
-          entry.pojo.attributes.forEach(attr => {
-            if (attr.values && attr.values.length === 1) {
-              obj[attr.type] = attr.values[0];
-            } else if (attr.values && attr.values.length > 1) {
-              obj[attr.type] = attr.values;
-            }
-          });
-        }
-        results.push(obj);
-      });
-
-      res.on('error', (err) => {
-        // Size limit exceeded is okay — we got partial results
-        if (err.name === 'SizeLimitExceededError') resolve(results);
-        else reject(err);
-      });
-
-      res.on('end', () => resolve(results));
-    });
-  });
-}
-
-// ─── Helper: parse objectGUID buffer to string ───
-function parseGUID(raw) {
-  if (!raw) return null;
-  
-  // Helper: convert 16-byte hex to GUID string format
-  function hexToGUID(hex) {
-    if (hex.length !== 32) return null;
-    return [
-      hex.substring(6, 8) + hex.substring(4, 6) + hex.substring(2, 4) + hex.substring(0, 2),
-      hex.substring(10, 12) + hex.substring(8, 10),
-      hex.substring(14, 16) + hex.substring(12, 14),
-      hex.substring(16, 20),
-      hex.substring(20, 32)
-    ].join('-').toLowerCase();
-  }
-
-  // Handle Buffer objects directly
-  if (Buffer.isBuffer(raw)) {
-    if (raw.length === 16) {
-      return hexToGUID(raw.toString('hex'));
-    }
-    return raw.toString('hex');
-  }
-
-  if (typeof raw === 'string') {
-    // Already looks like a formatted GUID (xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx)
-    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw)) {
-      return raw.toLowerCase();
-    }
-
-    // Convert string to a raw byte buffer for consistent processing
-    // This handles binary strings, UTF-8 replacement chars, etc.
-    let buf;
-    
-    // Try base64 first (short strings)
-    if (raw.length <= 24 && raw.length > 0) {
-      try {
-        const b64buf = Buffer.from(raw, 'base64');
-        if (b64buf.length === 16) {
-          buf = b64buf;
-        }
-      } catch (e) { /* fall through */ }
-    }
-
-    // If not base64, convert character codes to bytes
-    if (!buf) {
-      const bytes = [];
-      for (let i = 0; i < raw.length; i++) {
-        const code = raw.charCodeAt(i);
-        if (code <= 0xFF) {
-          bytes.push(code);
-        } else {
-          // Multi-byte char (e.g. UTF-8 replacement \uFFFD) — not a clean binary string
-          // Fall through to use raw string as-is
-          break;
-        }
-      }
-      if (bytes.length === 16) {
-        buf = Buffer.from(bytes);
-      }
-    }
-
-    if (buf && buf.length === 16) {
-      return hexToGUID(buf.toString('hex'));
-    }
-    
-    // Return raw string as fallback (already a text GUID or unknown format)
-    return raw;
-  }
-  return String(raw);
-}
-
-// ─── Helper: check if AD account is enabled ───
-function isAccountEnabled(uac) {
-  if (!uac) return true;
-  const value = parseInt(uac, 10);
-  return !(value & 0x0002); // ACCOUNTDISABLE flag
-}
-
-// ─── Helper: parse AD date ───
-function parseADDate(val) {
-  if (!val) return null;
-  // AD dates can be "yyyyMMddHHmmss.0Z" format
-  if (typeof val === 'string' && val.includes('.0Z')) {
-    const y = val.substring(0, 4);
-    const m = val.substring(4, 6);
-    const d = val.substring(6, 8);
-    const h = val.substring(8, 10);
-    const min = val.substring(10, 12);
-    const s = val.substring(12, 14);
-    return new Date(`${y}-${m}-${d}T${h}:${min}:${s}Z`);
-  }
-  // Windows FILETIME (100ns intervals since 1601-01-01)
-  const num = parseInt(val, 10);
-  if (num > 100000000000000) {
-    const ms = (num / 10000) - 11644473600000;
-    return new Date(ms);
-  }
-  return null;
-}
+// LDAP helpers: see ./adHelpers.js
+// Matching helpers: see ./adMatchingHelpers.js
 
 // ═══════════════════════════════════════════════
 // CONTROLLER METHODS
@@ -191,7 +26,7 @@ const getConfig = async (req, res) => {
     config.bind_password = config.bind_password ? '********' : '';
     res.json({ configured: true, config });
   } catch (error) {
-    console.error('AD getConfig error:', error);
+    logger.error('AD getConfig error:', error);
     res.status(500).json({ error: 'خطأ في جلب إعدادات Active Directory' });
   }
 };
@@ -247,7 +82,7 @@ const saveConfig = async (req, res) => {
 
     res.json({ success: true, message: 'تم حفظ إعدادات Active Directory بنجاح' });
   } catch (error) {
-    console.error('AD saveConfig error:', error);
+    logger.error('AD saveConfig error:', error);
     res.status(500).json({ error: 'خطأ في حفظ الإعدادات' });
   }
 };
@@ -272,14 +107,14 @@ const testConnection = async (req, res) => {
       ? `ldaps://${config.server_url.replace(/^ldaps?:\/\//, '')}:${config.port || 636}`
       : `ldap://${config.server_url.replace(/^ldaps?:\/\//, '')}:${config.port || 389}`;
 
-    console.log('━━━ AD Test Connection Debug ━━━');
-    console.log('  URL:', url);
-    console.log('  Bind DN:', config.bind_dn);
-    console.log('  Base DN:', config.base_dn);
-    console.log('  SSL:', config.use_ssl);
-    console.log('  Port:', config.port);
-    console.log('  Password length:', config.bind_password?.length || 0);
-    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    logger.debug('━━━ AD Test Connection Debug ━━━');
+    logger.debug('  URL:', url);
+    logger.debug('  Bind DN:', config.bind_dn);
+    logger.debug('  Base DN:', config.base_dn);
+    logger.debug('  SSL:', config.use_ssl);
+    logger.debug('  Port:', config.port);
+    logger.debug('  Password length:', config.bind_password?.length || 0);
+    logger.debug('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 
     client = createClient(config);
 
@@ -299,9 +134,9 @@ const testConnection = async (req, res) => {
     });
   } catch (error) {
     if (client) try { client.unbind(); } catch (e) { /* ignore */ }
-    console.error('AD testConnection error:', error.message);
-    console.error('AD error code:', error.code);
-    console.error('AD full error name:', error.name);
+    logger.error('AD testConnection error:', error.message);
+    logger.error('AD error code:', error.code);
+    logger.error('AD full error name:', error.name);
 
     let msg = 'فشل الاتصال: ';
     if (error.message?.includes('ECONNREFUSED')) msg += 'لا يمكن الوصول للسيرفر - تأكد من عنوان IP والبورت';
@@ -357,7 +192,7 @@ const fetchADUsers = async (req, res) => {
     res.json({ success: true, users, total: users.length });
   } catch (error) {
     if (client) try { client.unbind(); } catch (e) { /* ignore */ }
-    console.error('AD fetchUsers error:', error);
+    logger.error('AD fetchUsers error:', error);
     res.status(500).json({ error: 'خطأ في جلب المستخدمين من Active Directory: ' + error.message });
   }
 };
@@ -487,7 +322,7 @@ const syncADUsers = async (req, res) => {
     });
   } catch (error) {
     if (client) try { client.unbind(); } catch (e) { /* ignore */ }
-    console.error('AD syncUsers error:', error);
+    logger.error('AD syncUsers error:', error);
     res.status(500).json({ error: 'خطأ في المزامنة: ' + error.message });
   }
 };
@@ -534,7 +369,7 @@ const getADUsers = async (req, res) => {
       departments: depts.rows.map(d => d.department)
     });
   } catch (error) {
-    console.error('AD getADUsers error:', error);
+    logger.error('AD getADUsers error:', error);
     res.status(500).json({ error: 'خطأ في جلب المستخدمين' });
   }
 };
@@ -576,271 +411,10 @@ const createUserFromAD = async (req, res) => {
 
     res.json({ success: true, message: 'تم إنشاء المستخدم بنجاح', userId: newUser.rows[0].id });
   } catch (error) {
-    console.error('AD createUser error:', error);
+    logger.error('AD createUser error:', error);
     res.status(500).json({ error: 'خطأ في إنشاء المستخدم: ' + error.message });
   }
 };
-
-// ─── Helper: find department ID from AD user data (department field + OU path + memberOf groups) ───
-async function findDeptFromADUser(adUser, overrideDeptId = null) {
-  if (overrideDeptId) return overrideDeptId;
-
-  // 1) Match by AD department field directly against departments table
-  if (adUser.department) {
-    const dept = await pool.query(
-      `SELECT id FROM departments WHERE name ILIKE $1 OR ad_ou ILIKE $1 LIMIT 1`,
-      [adUser.department]
-    );
-    if (dept.rows.length > 0) return dept.rows[0].id;
-
-    // 2) Match by department field against ad_groups_ous cache
-    const ouMatch = await pool.query(
-      `SELECT local_department_id FROM ad_groups_ous
-       WHERE name ILIKE $1 AND local_department_id IS NOT NULL LIMIT 1`,
-      [adUser.department]
-    );
-    if (ouMatch.rows.length > 0) return ouMatch.rows[0].local_department_id;
-  }
-
-  // 3) Extract OU parts from distinguishedName and match against synced OUs
-  if (adUser.distinguished_name) {
-    const ouParts = adUser.distinguished_name.split(',')
-      .filter(p => p.trim().toUpperCase().startsWith('OU='))
-      .map(p => p.trim().substring(3)); // remove 'OU='
-
-    for (const ouName of ouParts) {
-      // Check ad_groups_ous by name or dn fragment
-      const ouDeptMatch = await pool.query(
-        `SELECT local_department_id FROM ad_groups_ous
-         WHERE (name ILIKE $1 OR display_name ILIKE $1)
-         AND local_department_id IS NOT NULL LIMIT 1`,
-        [ouName]
-      );
-      if (ouDeptMatch.rows.length > 0) return ouDeptMatch.rows[0].local_department_id;
-
-      // Also check departments table directly
-      const deptMatch = await pool.query(
-        `SELECT id FROM departments WHERE name ILIKE $1 OR ad_ou ILIKE $1 LIMIT 1`,
-        [ouName]
-      );
-      if (deptMatch.rows.length > 0) return deptMatch.rows[0].id;
-    }
-  }
-
-  // 4) Check memberOf groups against ad_groups_ous
-  if (adUser.member_of) {
-    const groups = adUser.member_of.split(';').map(g => g.trim()).filter(Boolean);
-    for (const groupDN of groups) {
-      // Try full DN match
-      const dnMatch = await pool.query(
-        `SELECT local_department_id FROM ad_groups_ous
-         WHERE distinguished_name ILIKE $1 AND local_department_id IS NOT NULL LIMIT 1`,
-        [groupDN]
-      );
-      if (dnMatch.rows.length > 0) return dnMatch.rows[0].local_department_id;
-
-      // Try CN= name match
-      const cnReg = groupDN.match(/^CN=([^,]+)/i);
-      if (cnReg) {
-        const groupNameMatch = await pool.query(
-          `SELECT local_department_id FROM ad_groups_ous
-           WHERE name ILIKE $1 AND local_department_id IS NOT NULL LIMIT 1`,
-          [cnReg[1]]
-        );
-        if (groupNameMatch.rows.length > 0) return groupNameMatch.rows[0].local_department_id;
-      }
-    }
-  }
-
-  return null;
-}
-
-// ─── Helper: Levenshtein distance ───
-function levenshtein(a, b) {
-  if (a.length === 0) return b.length;
-  if (b.length === 0) return a.length;
-  const matrix = [];
-  for (let i = 0; i <= b.length; i++) matrix[i] = [i];
-  for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
-  for (let i = 1; i <= b.length; i++) {
-    for (let j = 1; j <= a.length; j++) {
-      const cost = a[j - 1] === b[i - 1] ? 0 : 1;
-      matrix[i][j] = Math.min(matrix[i - 1][j] + 1, matrix[i][j - 1] + 1, matrix[i - 1][j - 1] + cost);
-    }
-  }
-  return matrix[b.length][a.length];
-}
-
-function fuzzyMatch(a, b) {
-  if (!a || !b) return false;
-  const al = a.toLowerCase(), bl = b.toLowerCase();
-  if (al === bl) return true;
-  // Only allow substring match when lengths are very similar (prevent "micro" matching "analystmicro")
-  const lenRatio = Math.min(al.length, bl.length) / Math.max(al.length, bl.length);
-  if (lenRatio >= 0.7 && (al.includes(bl) || bl.includes(al))) return true;
-  const maxDist = Math.max(1, Math.floor(Math.min(al.length, bl.length) / 3));
-  return levenshtein(al, bl) <= maxDist;
-}
-
-// ─── Helper: Find ZK fingerprint user matching AD user ───
-async function findZKUser(adUser) {
-  const displayName = (adUser.display_name || '').toLowerCase().trim();
-  const sam = (adUser.sam_account_name || '').toLowerCase();
-  if (!displayName && !sam) return null;
-
-  // Get all unmapped ZK users with names
-  const zkResult = await pool.query(
-    "SELECT zk_user_id, zk_user_name FROM zk_employee_map WHERE employee_id IS NULL AND zk_user_name IS NOT NULL AND zk_user_name != ''"
-  );
-
-  let bestMatch = null;
-  let bestScore = 0;
-
-  for (const zk of zkResult.rows) {
-    const zkName = (zk.zk_user_name || '').toLowerCase().trim();
-    if (!zkName || zkName.length < 2) continue;
-
-    // Method 1: Exact name match
-    if (zkName === displayName) {
-      return zk;
-    }
-
-    // Method 2: Fuzzy name part matching
-    const adParts = displayName.split(/[\s._,-]+/).filter(p => p.length > 1);
-    const zkParts = zkName.split(/[\s._,-]+/).filter(p => p.length > 1);
-    if (adParts.length > 0 && zkParts.length > 0) {
-      const matched = adParts.filter(ap => zkParts.some(zp => fuzzyMatch(ap, zp)));
-      const reverse = zkParts.filter(zp => adParts.some(ap => fuzzyMatch(ap, zp)));
-      if (matched.length >= Math.min(2, adParts.length) && reverse.length >= Math.min(2, zkParts.length)) {
-        const score = (matched.length / adParts.length) + (reverse.length / zkParts.length);
-        if (score > bestScore) {
-          bestScore = score;
-          bestMatch = zk;
-        }
-      }
-    }
-
-    // Method 3: sam_account_name parts vs ZK name parts
-    if (sam) {
-      const samParts = sam.replace(/[._-]/g, ' ').split(/\s+/).filter(p => p.length > 1);
-      const zkParts2 = zkName.split(/[\s._,-]+/).filter(p => p.length > 1);
-      if (samParts.length > 0 && zkParts2.length > 0) {
-        const matched = samParts.filter(sp => zkParts2.some(zp => fuzzyMatch(sp, zp)));
-        const reverse = zkParts2.filter(zp => samParts.some(sp => fuzzyMatch(sp, zp)));
-        if (matched.length >= Math.min(2, samParts.length) && reverse.length >= Math.min(2, zkParts2.length)) {
-          const score = (matched.length / samParts.length) + (reverse.length / zkParts2.length);
-          if (score > bestScore) {
-            bestScore = score;
-            bestMatch = zk;
-          }
-        }
-      }
-    }
-  }
-  return bestScore >= 1.0 ? bestMatch : null;
-}
-
-// ─── Helper: Find cPanel email matching AD user ───
-async function findCPanelEmail(adUser) {
-  const sam = (adUser.sam_account_name || '').toLowerCase();
-  const displayName = (adUser.display_name || '').toLowerCase().trim();
-  if (!sam && !displayName) return null;
-
-  // Get all unlinked personal-looking cPanel emails
-  const emailResult = await pool.query(
-    "SELECT id, email_address FROM email_accounts WHERE employee_id IS NULL AND source = 'cpanel'"
-  );
-
-  let bestMatch = null;
-  let bestScore = 0;
-
-  const samParts = sam.replace(/[._-]/g, ' ').split(/\s+/).filter(p => p.length > 1);
-  const nameParts = displayName.split(/\s+/).filter(p => p.length > 1);
-
-  for (const ea of emailResult.rows) {
-    const emailUser = ea.email_address.split('@')[0].toLowerCase();
-    const emailParts = emailUser.replace(/[._-]/g, ' ').split(/\s+/).filter(p => p.length > 1);
-    if (emailParts.length === 0) continue;
-
-    // Method 1: sam_account_name vs email username (fuzzy)
-    if (samParts.length > 0) {
-      const matched = samParts.filter(sp => emailParts.some(ep => fuzzyMatch(sp, ep)));
-      const reverse = emailParts.filter(ep => samParts.some(sp => fuzzyMatch(sp, ep)));
-      if (matched.length === samParts.length && reverse.length === emailParts.length) {
-        const score = 95; // Almost exact match via AD username
-        if (score > bestScore) { bestScore = score; bestMatch = ea; }
-      }
-    }
-
-    // Method 2: display_name vs email username (fuzzy)
-    if (nameParts.length > 0 && bestScore < 90) {
-      const matched = nameParts.filter(np => emailParts.some(ep => fuzzyMatch(np, ep)));
-      const reverse = emailParts.filter(ep => nameParts.some(np => fuzzyMatch(np, ep)));
-      if (matched.length >= Math.min(2, nameParts.length) && reverse.length >= Math.min(2, emailParts.length)) {
-        const score = 80 + (matched.length / nameParts.length) * 10;
-        if (score > bestScore) { bestScore = score; bestMatch = ea; }
-      }
-    }
-  }
-  return bestScore >= 80 ? bestMatch : null;
-}
-
-// ─── Helper: Find existing employee that matches AD user ───
-async function findExistingEmployee(adUser, autoEmail, autoZkId) {
-  const sam = adUser.sam_account_name || '';
-  const displayName = (adUser.display_name || '').trim();
-
-  // Phase 1: Exact matches by GUID, email, employee_code
-  const checks = [
-    adUser.ad_guid ? pool.query('SELECT id, full_name, employee_code, email FROM employees WHERE ad_guid = $1 LIMIT 1', [adUser.ad_guid]) : Promise.resolve({ rows: [] }),
-    autoEmail      ? pool.query('SELECT id, full_name, employee_code, email FROM employees WHERE email = $1 LIMIT 1', [autoEmail]) : Promise.resolve({ rows: [] }),
-    sam            ? pool.query('SELECT id, full_name, employee_code, email FROM employees WHERE employee_code = $1 LIMIT 1', [sam]) : Promise.resolve({ rows: [] }),
-    autoZkId       ? pool.query('SELECT id, full_name, employee_code, email FROM employees WHERE employee_code = $1 LIMIT 1', [String(autoZkId)]) : Promise.resolve({ rows: [] }),
-  ];
-  const [byGuid, byEmail, byCode, byZk] = await Promise.all(checks);
-  const found = byGuid.rows[0] || byEmail.rows[0] || byCode.rows[0] || byZk.rows[0];
-  if (found) return found;
-
-  // Phase 2: Check via email_accounts (even already-linked ones) matching sam_account_name
-  if (sam) {
-    const emailUsername = sam.replace(/[._-]/g, '.'); // normalize
-    const byLinkedEmail = await pool.query(
-      `SELECT e.id, e.full_name, e.employee_code, e.email 
-       FROM email_accounts ea JOIN employees e ON ea.employee_id = e.id 
-       WHERE ea.email_address ILIKE $1 LIMIT 1`,
-      [`${emailUsername}@%`]
-    );
-    if (byLinkedEmail.rows[0]) return byLinkedEmail.rows[0];
-    // Also try with dots replaced by different separators
-    const samNoDots = sam.replace(/[._-]/g, '%');
-    const byFuzzyEmail = await pool.query(
-      `SELECT e.id, e.full_name, e.employee_code, e.email 
-       FROM email_accounts ea JOIN employees e ON ea.employee_id = e.id 
-       WHERE ea.email_address ILIKE $1 LIMIT 1`,
-      [`${samNoDots}@%`]
-    );
-    if (byFuzzyEmail.rows[0]) return byFuzzyEmail.rows[0];
-  }
-
-  // Phase 3: Fuzzy name match against employees
-  if (displayName && displayName.length > 2) {
-    const allEmps = await pool.query('SELECT id, full_name, employee_code, email FROM employees WHERE full_name IS NOT NULL AND full_name != \'\'');
-    const nameParts = displayName.toLowerCase().split(/\s+/).filter(p => p.length > 1);
-    if (nameParts.length >= 2) {
-      for (const emp of allEmps.rows) {
-        const empParts = (emp.full_name || '').toLowerCase().split(/\s+/).filter(p => p.length > 1);
-        if (empParts.length < 2) continue;
-        const matched = nameParts.filter(np => empParts.some(ep => fuzzyMatch(np, ep)));
-        const reverse = empParts.filter(ep => nameParts.some(np => fuzzyMatch(np, ep)));
-        if (matched.length >= Math.min(2, nameParts.length) && reverse.length >= Math.min(2, empParts.length)) {
-          return emp;
-        }
-      }
-    }
-  }
-
-  return null;
-}
 
 // ─── Create local employee from AD user ───
 const createEmployeeFromAD = async (req, res) => {
@@ -956,7 +530,7 @@ const createEmployeeFromAD = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('AD createEmployee error:', error);
+    logger.error('AD createEmployee error:', error);
     res.status(500).json({ error: 'خطأ في إنشاء الموظف: ' + error.message });
   }
 };
@@ -1016,7 +590,7 @@ const bulkCreateUsers = async (req, res) => {
       stats: { created, linked, skipped, errors: errors.length }
     });
   } catch (error) {
-    console.error('AD bulkCreate error:', error);
+    logger.error('AD bulkCreate error:', error);
     res.status(500).json({ error: 'خطأ في الإنشاء الجماعي: ' + error.message });
   }
 };
@@ -1097,7 +671,7 @@ const bulkCreateEmployees = async (req, res) => {
         if (cpanelEmail) await pool.query('UPDATE email_accounts SET employee_id = $1, updated_at = NOW() WHERE id = $2', [newEmpId, cpanelEmail.id]);
         if (zkUser) await pool.query('UPDATE zk_employee_map SET employee_id = $1, is_mapped = true WHERE zk_user_id = $2', [newEmpId, zkUser.zk_user_id]);
         created++;
-      } catch (e) { console.error('bulkCreate skip:', e.message); skipped++; }
+      } catch (e) { logger.error('bulkCreate skip:', e.message); skipped++; }
     }
 
     res.json({
@@ -1106,7 +680,7 @@ const bulkCreateEmployees = async (req, res) => {
       stats: { created, linked, skipped }
     });
   } catch (error) {
-    console.error('AD bulkCreateEmployees error:', error);
+    logger.error('AD bulkCreateEmployees error:', error);
     res.status(500).json({ error: 'خطأ في الإنشاء الجماعي' });
   }
 };
@@ -1167,7 +741,7 @@ const getSyncLogs = async (req, res) => {
     const result = await pool.query('SELECT * FROM ad_sync_logs ORDER BY created_at DESC LIMIT 50');
     res.json(result.rows);
   } catch (error) {
-    console.error('AD getSyncLogs error:', error);
+    logger.error('AD getSyncLogs error:', error);
     res.status(500).json({ error: 'خطأ في جلب سجل المزامنة' });
   }
 };
@@ -1195,7 +769,7 @@ const getStats = async (req, res) => {
       lastSyncCount: config?.last_sync_count
     });
   } catch (error) {
-    console.error('AD getStats error:', error);
+    logger.error('AD getStats error:', error);
     res.status(500).json({ error: 'خطأ في جلب الإحصائيات' });
   }
 };
@@ -1222,7 +796,7 @@ const unlinkADUser = async (req, res) => {
 
     res.json({ success: true, message: 'تم فك الربط بنجاح' });
   } catch (error) {
-    console.error('AD unlink error:', error);
+    logger.error('AD unlink error:', error);
     res.status(500).json({ error: 'خطأ في فك الربط' });
   }
 };
@@ -1256,7 +830,7 @@ const fetchADOUs = async (req, res) => {
     res.json({ success: true, ous: ouList, count: ouList.length });
   } catch (error) {
     if (client) try { client.unbind(); } catch (e) {}
-    console.error('AD fetchOUs error:', error.message);
+    logger.error('AD fetchOUs error:', error.message);
     res.status(500).json({ error: 'خطأ في جلب OUs: ' + error.message });
   }
 };
@@ -1297,7 +871,7 @@ const fetchADGroups = async (req, res) => {
     res.json({ success: true, groups: groupList, count: groupList.length });
   } catch (error) {
     if (client) try { client.unbind(); } catch (e) {}
-    console.error('AD fetchGroups error:', error.message);
+    logger.error('AD fetchGroups error:', error.message);
     res.status(500).json({ error: 'خطأ في جلب Groups: ' + error.message });
   }
 };
@@ -1380,7 +954,7 @@ const syncAsDepartments = async (req, res) => {
       created, linked, skipped, results
     });
   } catch (error) {
-    console.error('AD syncAsDepartments error:', error);
+    logger.error('AD syncAsDepartments error:', error);
     res.status(500).json({ error: 'خطأ في مزامنة الأقسام: ' + error.message });
   }
 };
@@ -1432,7 +1006,7 @@ const fixEmployeeDepartments = async (req, res) => {
       details
     });
   } catch (error) {
-    console.error('fixEmployeeDepartments error:', error);
+    logger.error('fixEmployeeDepartments error:', error);
     res.status(500).json({ error: 'خطأ في إصلاح الأقسام: ' + error.message });
   }
 };
@@ -1511,7 +1085,7 @@ const previewEmployeeAutoLink = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('previewAutoLink error:', error);
+    logger.error('previewAutoLink error:', error);
     res.status(500).json({ error: 'خطأ في المعاينة: ' + error.message });
   }
 };

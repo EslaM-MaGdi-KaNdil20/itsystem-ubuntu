@@ -32,7 +32,7 @@ export default function Departments() {
     setFetchingOUs(true);
     try {
       const res = await fetch(`${API_URL}/ad/fetch-ous`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+        credentials: 'include'
       });
       const data = await res.json();
       if (data.ous) {
@@ -52,7 +52,7 @@ export default function Departments() {
 
   const fetchDepartments = async () => {
     try {
-      const res = await fetch(`${API_URL}/departments`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
+      const res = await fetch(`${API_URL}/departments`, { credentials: 'include', headers: { 'Content-Type': 'application/json' } });
       const data = await res.json();
       setDepartments(data);
     } catch (error) {
@@ -71,7 +71,8 @@ export default function Departments() {
       
       const res = await fetch(url, {
         method: editingDept ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('token')}` },
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData)
       });
 
@@ -98,7 +99,7 @@ export default function Departments() {
     try {
       const res = await fetch(`${API_URL}/departments/${deptToDelete.id}`, {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+        credentials: 'include'
       });
       
       if (res.ok) {
@@ -120,7 +121,7 @@ export default function Departments() {
   const exportToExcel = async () => {
     try {
       toast.loading(t('departments.downloading'), { id: 'export' });
-      const response = await fetch(`${API_URL}/departments/export/excel`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
+      const response = await fetch(`${API_URL}/departments/export/excel`, { credentials: 'include', headers: { 'Content-Type': 'application/json' } });
       if (!response.ok) throw new Error('Export failed');
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);

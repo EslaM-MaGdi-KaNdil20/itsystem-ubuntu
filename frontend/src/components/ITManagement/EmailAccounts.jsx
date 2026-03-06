@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
-import { API_URL, getAuthHeaders, handleAuthError } from '../../utils/api';
+import { API_URL, handleAuthError } from '../../utils/api';
 import { useLang } from '../../contexts/LanguageContext';
 
 const EmailAccounts = () => {
@@ -41,7 +41,8 @@ const EmailAccounts = () => {
   const authFetch = async (url, options = {}) => {
     const response = await fetch(url, {
       ...options,
-      headers: { ...getAuthHeaders(), ...(options.headers || {}) }
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
     });
     await handleAuthError(response);
     return response;
@@ -65,10 +66,9 @@ const EmailAccounts = () => {
 
   const fetchHostingStats = async () => {
     try {
-      const token = localStorage.getItem('token');
-      if (!token) return;
       const response = await fetch(`${API_URL}/hosting/stats`, {
-        headers: getAuthHeaders()
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' }
       });
       if (response.ok) setHostingStats(await response.json());
     } catch (error) { console.error(error); }
@@ -76,10 +76,9 @@ const EmailAccounts = () => {
 
   const fetchHostingConfig = async () => {
     try {
-      const token = localStorage.getItem('token');
-      if (!token) return;
       const response = await fetch(`${API_URL}/hosting/config`, {
-        headers: getAuthHeaders()
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' }
       });
       if (response.ok) {
         const data = await response.json();
@@ -108,10 +107,9 @@ const EmailAccounts = () => {
 
   const fetchSyncLogs = async () => {
     try {
-      const token = localStorage.getItem('token');
-      if (!token) return;
       const response = await fetch(`${API_URL}/hosting/sync-logs`, {
-        headers: getAuthHeaders()
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' }
       });
       if (response.ok) setSyncLogs(await response.json());
     } catch (error) { console.error(error); }
@@ -126,6 +124,7 @@ const EmailAccounts = () => {
       const url = editingEmail ? `${API_URL}/email-accounts/${editingEmail.id}` : `${API_URL}/email-accounts`;
       const response = await fetch(url, {
         method: editingEmail ? 'PUT' : 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData)
       });

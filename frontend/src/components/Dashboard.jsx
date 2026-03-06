@@ -77,10 +77,9 @@ export default function Dashboard() {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 8000);
-      const token = localStorage.getItem('token');
       const res = await fetch(`${API_URL}/dashboard/stats`, {
         signal: controller.signal,
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+        credentials: 'include'
       });
       clearTimeout(timeoutId);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);

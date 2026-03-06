@@ -1,4 +1,5 @@
 const pool = require('../config/database');
+const logger = require('../utils/logger');
 
 // ══════════════════════════════════════════════════════════════════════════════
 // GENERATOR — scans DB and creates new notifications if not already present
@@ -122,9 +123,9 @@ exports.generate = async () => {
       }
     }
 
-    console.log('🔔 Notifications generated');
+    logger.debug('🔔 Notifications generated');
   } catch (err) {
-    console.error('❌ Error generating notifications:', err.message);
+    logger.error('❌ Error generating notifications:', err.message);
   }
 };
 
@@ -289,13 +290,13 @@ exports.getContext = async (req, res) => {
 
         }
       } catch (contextErr) {
-        console.error('Context fetch error:', contextErr.message);
+        logger.error('Context fetch error:', contextErr.message);
       }
     }
 
     res.json(context);
   } catch (error) {
-    console.error('getContext error:', error);
+    logger.error('getContext error:', error);
     res.status(500).json({ error: error.message });
   }
 };

@@ -44,9 +44,8 @@ export default function Layout({ children }) {
   }, []);
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
     const userData = localStorage.getItem('user');
-    if (!token || !userData) { navigate('/login'); return; }
+    if (!userData) { navigate('/login'); return; }
     const parsedUser = JSON.parse(userData);
     
     // If user must change password, redirect
@@ -92,7 +91,7 @@ export default function Layout({ children }) {
   };
 
   const handleNotifClick = async (notif) => {
-    try { await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/notifications/${notif.id}/read`, { method: 'PUT', headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }); } catch { /* silent */ }
+    try { await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/notifications/${notif.id}/read`, { method: 'PUT', credentials: 'include' }); } catch { /* silent */ }
     setNotifications(prev => prev.map(n => n.id === notif.id ? { ...n, is_read: true } : n));
     setNotifOpen(false);
     setDetailNotif(notif);
@@ -100,7 +99,7 @@ export default function Layout({ children }) {
 
   const markAllRead = async () => {
     try {
-      await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/notifications/read-all`, { method: 'PUT', headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } });
+      await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/notifications/read-all`, { method: 'PUT', credentials: 'include' });
       setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
       setUnreadCount(0);
     } catch { /* silent */ }
@@ -108,13 +107,17 @@ export default function Layout({ children }) {
 
   const clearRead = async () => {
     try {
-      await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/notifications/clear-read`, { method: 'DELETE', headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } });
+      await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/notifications/clear-read`, { method: 'DELETE', credentials: 'include' });
       setNotifications(prev => prev.filter(n => !n.is_read));
     } catch { /* silent */ }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
+  const handleLogout = async () => {
+    try {
+      await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/auth/logout`, {
+        method: 'POST', credentials: 'include'
+      });
+    } catch { /* silent */ }
     localStorage.removeItem('user');
     toast.success(t('auth.logout_success'));
     navigate('/login');

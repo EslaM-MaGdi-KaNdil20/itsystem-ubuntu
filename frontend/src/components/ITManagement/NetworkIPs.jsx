@@ -24,7 +24,7 @@ const NetworkIPs = () => {
   const fetchIPs = async () => {
     try {
       const params = filterStatus ? `?status=${filterStatus}` : '';
-      const response = await fetch(`${API_URL}/network-ips${params}`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
+      const response = await fetch(`${API_URL}/network-ips${params}`, { credentials: 'include', headers: { 'Content-Type': 'application/json' } });
       setIPs(await response.json());
     } catch (error) { toast.error(t('networkIPs.loadError')); }
     finally { setLoading(false); }
@@ -32,7 +32,7 @@ const NetworkIPs = () => {
 
   const fetchStats = async () => {
     try {
-      const response = await fetch(`${API_URL}/network-ips/stats`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
+      const response = await fetch(`${API_URL}/network-ips/stats`, { credentials: 'include', headers: { 'Content-Type': 'application/json' } });
       setStats(await response.json());
     } catch (error) { console.error(error); }
   };
@@ -62,7 +62,7 @@ const NetworkIPs = () => {
 
   const confirmDelete = async () => {
     try {
-      await fetch(`${API_URL}/network-ips/${deleteTargetId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
+      await fetch(`${API_URL}/network-ips/${deleteTargetId}`, { method: 'DELETE', credentials: 'include', headers: { 'Content-Type': 'application/json' } });
       toast.success(t('networkIPs.deleted')); fetchIPs(); fetchStats();
     } catch (error) { toast.error(t('networkIPs.deleteFailed')); }
     finally { setShowDeleteModal(false); setDeleteTargetId(null); }

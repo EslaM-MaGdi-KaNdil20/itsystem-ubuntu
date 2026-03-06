@@ -4,22 +4,26 @@ import { toast } from 'react-hot-toast';
 import { useLang } from '../contexts/LanguageContext';
 
 function CategorySelect({ categories, value, onChange, onCategoryAdded }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [showAddNew, setShowAddNew] = useState(false);
-  const [newCategory, setNewCategory] = useState({ name: '', description: '' });
+  const [newCategory, setNewCategory] = useState({ name_ar: '', name_en: '', description_ar: '', description_en: '' });
   const [loading, setLoading] = useState(false);
   const inputRef = useRef(null);
   const dropdownRef = useRef(null);
+
+  // Get category display name based on language
+  const getCatName = (cat) => lang === 'en' && cat.name_en ? cat.name_en : (cat.name_ar || cat.name || '');
 
   // Get selected category name
   const selectedCategory = categories.find(c => c.id == value);
   
   // Filter categories based on search
-  const filteredCategories = categories.filter(cat => 
-    cat.name.toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredCategories = categories.filter(cat => {
+    const s = search.toLowerCase();
+    return (cat.name_ar || '').toLowerCase().includes(s) || (cat.name_en || '').toLowerCase().includes(s);
+  });
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -34,7 +38,7 @@ function CategorySelect({ categories, value, onChange, onCategoryAdded }) {
   }, []);
 
   const handleAddCategory = async () => {
-    if (!newCategory.name.trim()) {
+    if (!newCategory.name_ar.trim()) {
       toast.error(t('categorySelect.enterName'));
       return;
     }
@@ -43,6 +47,7 @@ function CategorySelect({ categories, value, onChange, onCategoryAdded }) {
     try {
       const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/categories`, {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newCategory)
       });
@@ -52,7 +57,7 @@ function CategorySelect({ categories, value, onChange, onCategoryAdded }) {
       if (data.success) {
         toast.success(t('categorySelect.addedSuccess'));
         onChange(data.data.id); // Select the new category
-        setNewCategory({ name: '', description: '' });
+        setNewCategory({ name_ar: '', name_en: '', description_ar: '', description_en: '' });
         setShowAddNew(false);
         setIsOpen(false);
         if (onCategoryAdded) onCategoryAdded(); // Refresh categories list
@@ -74,7 +79,7 @@ function CategorySelect({ categories, value, onChange, onCategoryAdded }) {
         onClick={() => setIsOpen(!isOpen)}
       >
         <span className={selectedCategory ? 'text-slate-800' : 'text-slate-400'}>
-          {selectedCategory ? selectedCategory.name : t('categorySelect.placeholder')}
+          {selectedCategory ? getCatName(selectedCategory) : t('categorySelect.placeholder')}
         </span>
         <svg className={`w-5 h-5 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
@@ -136,7 +141,7 @@ function CategorySelect({ categories, value, onChange, onCategoryAdded }) {
                       setSearch('');
                     }}
                   >
-                    <span className="font-medium">{cat.name}</span>
+                    <span className="font-medium">{getCatName(cat)}</span>
                     {value == cat.id && (
                       <svg className="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
@@ -167,17 +172,33 @@ function CategorySelect({ categories, value, onChange, onCategoryAdded }) {
                 <div className="p-3 space-y-3 bg-slate-50" onClick={(e) => e.stopPropagation()}>
                   <input
                     type="text"
-                    placeholder={t('categorySelect.newCategoryName')}
+                    placeholder={t('categorySelect.newCategoryNameAr')}
                     className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
-                    value={newCategory.name}
-                    onChange={(e) => setNewCategory({ ...newCategory, name: e.target.value })}
+                    value={newCategory.name_ar}
+                    onChange={(e) => setNewCategory({ ...newCategory, name_ar: e.target.value })}
+                  />
+                  <input
+                    type="text"
+                    dir="ltr"
+                    placeholder={t('categorySelect.newCategoryNameEn')}
+                    className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                    value={newCategory.name_en}
+                    onChange={(e) => setNewCategory({ ...newCategory, name_en: e.target.value })}
                   />
                   <textarea
-                    placeholder={t('categorySelect.descOptional')}
+                    placeholder={t('categorySelect.descOptionalAr')}
                     className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none resize-none"
                     rows="2"
-                    value={newCategory.description}
-                    onChange={(e) => setNewCategory({ ...newCategory, description: e.target.value })}
+                    value={newCategory.description_ar}
+                    onChange={(e) => setNewCategory({ ...newCategory, description_ar: e.target.value })}
+                  ></textarea>
+                  <textarea
+                    dir="ltr"
+                    placeholder={t('categorySelect.descOptionalEn')}
+                    className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none resize-none"
+                    rows="2"
+                    value={newCategory.description_en}
+                    onChange={(e) => setNewCategory({ ...newCategory, description_en: e.target.value })}
                   ></textarea>
                   <div className="flex space-x-2 space-x-reverse">
                     <button
@@ -185,7 +206,7 @@ function CategorySelect({ categories, value, onChange, onCategoryAdded }) {
                       className="flex-1 px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-sm font-medium transition-colors"
                       onClick={() => {
                         setShowAddNew(false);
-                        setNewCategory({ name: '', description: '' });
+                        setNewCategory({ name_ar: '', name_en: '', description_ar: '', description_en: '' });
                       }}
                     >
                       {t('categorySelect.cancelBtn')}

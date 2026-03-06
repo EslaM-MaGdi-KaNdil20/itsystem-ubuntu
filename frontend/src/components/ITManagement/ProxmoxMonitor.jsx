@@ -4,7 +4,7 @@ import { toast, Toaster } from 'react-hot-toast';
 import { useLang } from '../../contexts/LanguageContext';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
-const authHeaders = () => ({ Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' });
+const authHeaders = () => ({ 'Content-Type': 'application/json' });
 
 function formatBytes(bytes) {
   if (!bytes || bytes === 0) return '0 B';
@@ -138,7 +138,7 @@ function ConfigModal({ show, onClose, onSave, config, t }) {
   const handleTest = async () => {
     setTesting(true); setTestResult(null);
     try {
-      const res = await fetch(`${API_URL}/proxmox/test-connection`, { method: 'POST', headers: authHeaders(), body: JSON.stringify(form) });
+      const res = await fetch(`${API_URL}/proxmox/test-connection`, { method: 'POST', credentials: 'include', headers: authHeaders(), body: JSON.stringify(form) });
       setTestResult(await res.json());
     } catch (e) { setTestResult({ success: false, error: e.message }); }
     finally { setTesting(false); }
@@ -281,7 +281,7 @@ export default function ProxmoxMonitor() {
   const fetchDashboard = useCallback(async (node) => {
     try {
       const q = node ? `?node=${node}` : '';
-      const res = await fetch(`${API_URL}/proxmox/dashboard${q}`, { headers: authHeaders() });
+      const res = await fetch(`${API_URL}/proxmox/dashboard${q}`, { credentials: 'include', headers: authHeaders() });
       if (!res.ok) {
         const err = await res.json();
         if (err.error?.includes('No active Proxmox')) { setNoConfig(true); return; }
@@ -299,56 +299,56 @@ export default function ProxmoxMonitor() {
 
   const fetchConfigs = useCallback(async () => {
     try {
-      const res = await fetch(`${API_URL}/proxmox/config`, { headers: authHeaders() });
+      const res = await fetch(`${API_URL}/proxmox/config`, { credentials: 'include', headers: authHeaders() });
       if (res.ok) setConfigs(await res.json());
     } catch (e) { console.error(e); }
   }, []);
 
   const fetchBackups = useCallback(async () => {
     try {
-      const res = await fetch(`${API_URL}/proxmox/backups${selectedNode ? `?node=${selectedNode}` : ''}`, { headers: authHeaders() });
+      const res = await fetch(`${API_URL}/proxmox/backups${selectedNode ? `?node=${selectedNode}` : ''}`, { credentials: 'include', headers: authHeaders() });
       if (res.ok) setBackups(await res.json());
     } catch (e) { console.error(e); }
   }, [selectedNode]);
 
   const fetchTasks = useCallback(async () => {
     try {
-      const res = await fetch(`${API_URL}/proxmox/tasks${selectedNode ? `?node=${selectedNode}` : ''}`, { headers: authHeaders() });
+      const res = await fetch(`${API_URL}/proxmox/tasks${selectedNode ? `?node=${selectedNode}` : ''}`, { credentials: 'include', headers: authHeaders() });
       if (res.ok) { const data = await res.json(); setTasks(Array.isArray(data) ? data : []); }
     } catch (e) { console.error(e); }
   }, [selectedNode]);
 
   const fetchAlerts = useCallback(async () => {
     try {
-      const res = await fetch(`${API_URL}/proxmox/alerts`, { headers: authHeaders() });
+      const res = await fetch(`${API_URL}/proxmox/alerts`, { credentials: 'include', headers: authHeaders() });
       if (res.ok) setAlerts(await res.json());
     } catch (e) { console.error(e); }
   }, []);
 
   const fetchAlertStats = useCallback(async () => {
     try {
-      const res = await fetch(`${API_URL}/proxmox/alerts/stats`, { headers: authHeaders() });
+      const res = await fetch(`${API_URL}/proxmox/alerts/stats`, { credentials: 'include', headers: authHeaders() });
       if (res.ok) setAlertStats(await res.json());
     } catch (e) { console.error(e); }
   }, []);
 
   const fetchThresholds = useCallback(async () => {
     try {
-      const res = await fetch(`${API_URL}/proxmox/thresholds`, { headers: authHeaders() });
+      const res = await fetch(`${API_URL}/proxmox/thresholds`, { credentials: 'include', headers: authHeaders() });
       if (res.ok) setThresholds(await res.json());
     } catch (e) { console.error(e); }
   }, []);
 
   const handleResolveAlert = async (id) => {
     try {
-      const res = await fetch(`${API_URL}/proxmox/alerts/${id}/resolve`, { method: 'PUT', headers: authHeaders() });
+      const res = await fetch(`${API_URL}/proxmox/alerts/${id}/resolve`, { method: 'PUT', credentials: 'include', headers: authHeaders() });
       if (res.ok) { toast.success(t('proxmox.alertResolved')); fetchAlerts(); fetchAlertStats(); }
     } catch (e) { toast.error(e.message); }
   };
 
   const handleResolveAll = async () => {
     try {
-      const res = await fetch(`${API_URL}/proxmox/alerts/resolve-all`, { method: 'POST', headers: authHeaders() });
+      const res = await fetch(`${API_URL}/proxmox/alerts/resolve-all`, { method: 'POST', credentials: 'include', headers: authHeaders() });
       if (res.ok) { toast.success(t('proxmox.allAlertsResolved')); fetchAlerts(); fetchAlertStats(); }
     } catch (e) { toast.error(e.message); }
   };
@@ -356,7 +356,7 @@ export default function ProxmoxMonitor() {
   const handleSaveThresholds = async (metrics) => {
     try {
       const res = await fetch(`${API_URL}/proxmox/thresholds`, {
-        method: 'POST', headers: authHeaders(),
+        method: 'POST', credentials: 'include', headers: authHeaders(),
         body: JSON.stringify({ metrics })
       });
       if (res.ok) { toast.success(t('proxmox.thresholdsSaved')); setShowThresholdSettings(false); fetchThresholds(); }
@@ -379,7 +379,7 @@ export default function ProxmoxMonitor() {
 
   const confirmDeleteConfig = async () => {
     try {
-      await fetch(`${API_URL}/proxmox/config/${deleteConfigTargetId}`, { method: 'DELETE', headers: authHeaders() });
+      await fetch(`${API_URL}/proxmox/config/${deleteConfigTargetId}`, { method: 'DELETE', credentials: 'include', headers: authHeaders() });
       fetchConfigs();
       toast.success(t('proxmox.configDeleted'));
     } catch (e) { toast.error(e.message); }
@@ -390,7 +390,7 @@ export default function ProxmoxMonitor() {
     try {
       const url = editConfig ? `${API_URL}/proxmox/config/${editConfig.id}` : `${API_URL}/proxmox/config`;
       const method = editConfig ? 'PUT' : 'POST';
-      const res = await fetch(url, { method, headers: authHeaders(), body: JSON.stringify(form) });
+      const res = await fetch(url, { method, credentials: 'include', headers: authHeaders(), body: JSON.stringify(form) });
       if (res.ok) { toast.success(t('proxmox.configSaved')); setShowConfig(false); setEditConfig(null); fetchConfigs(); fetchDashboard(); }
       else { const err = await res.json(); toast.error(err.error); }
     } catch (e) { toast.error(e.message); }
@@ -400,7 +400,7 @@ export default function ProxmoxMonitor() {
     try {
       const endpoint = type === 'lxc' ? 'containers' : 'vms';
       const res = await fetch(`${API_URL}/proxmox/${endpoint}/${vmid}/${action}`, {
-        method: 'POST', headers: authHeaders(), body: JSON.stringify({ node: selectedNode })
+        method: 'POST', credentials: 'include', headers: authHeaders(), body: JSON.stringify({ node: selectedNode })
       });
       if (res.ok) { toast.success(t('proxmox.actionSent')); setSelectedGuest(null); setTimeout(() => fetchDashboard(selectedNode), 3000); }
       else { toast.error((await res.json()).error); }

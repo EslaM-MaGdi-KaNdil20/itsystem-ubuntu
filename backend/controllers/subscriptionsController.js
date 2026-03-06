@@ -1,5 +1,7 @@
 const pool = require('../config/database');
 const { logActivity, ACTIONS, ENTITIES } = require('./activityLogController');
+const { paginate, paginatedResponse } = require('../utils/paginate');
+const logger = require('../utils/logger');
 
 // Get all subscriptions
 exports.getAllSubscriptions = async (req, res) => {
@@ -19,19 +21,30 @@ exports.getAllSubscriptions = async (req, res) => {
       WHERE deleted_at IS NULL
     `;
     
+    let countWhere = 'WHERE deleted_at IS NULL';
     const params = [];
     
     if (status) {
       query += ` AND status = $${params.length + 1}`;
+      countWhere += ` AND status = $${params.length + 1}`;
       params.push(status);
     }
     
     query += ' ORDER BY end_date ASC, name ASC';
-    
+
+    const pag = paginate(req.query);
+    if (pag) {
+      const countResult = await pool.query(`SELECT COUNT(*) FROM subscriptions ${countWhere}`, params);
+      query += ` LIMIT $${params.length + 1} OFFSET $${params.length + 2}`;
+      params.push(pag.limit, pag.offset);
+      const result = await pool.query(query, params);
+      return res.json(paginatedResponse(result.rows, parseInt(countResult.rows[0].count), pag.page, pag.pageSize));
+    }
+
     const result = await pool.query(query, params);
     res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching subscriptions:', error);
+    logger.error('Error fetching subscriptions:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب الاشتراكات' });
   }
 };
@@ -48,7 +61,7 @@ exports.getSubscriptionById = async (req, res) => {
     
     res.json(result.rows[0]);
   } catch (error) {
-    console.error('Error fetching subscription:', error);
+    logger.error('Error fetching subscription:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب الاشتراك' });
   }
 };
@@ -82,7 +95,7 @@ exports.createSubscription = async (req, res) => {
       subscription: result.rows[0]
     });
   } catch (error) {
-    console.error('Error creating subscription:', error);
+    logger.error('Error creating subscription:', error);
     res.status(500).json({ error: 'حدث خطأ في إضافة الاشتراك' });
   }
 };
@@ -126,7 +139,7 @@ exports.updateSubscription = async (req, res) => {
     
     res.json({ message: 'تم تحديث الاشتراك بنجاح', subscription: result.rows[0] });
   } catch (error) {
-    console.error('Error updating subscription:', error);
+    logger.error('Error updating subscription:', error);
     res.status(500).json({ error: 'حدث خطأ في تحديث الاشتراك' });
   }
 };
@@ -148,7 +161,7 @@ exports.deleteSubscription = async (req, res) => {
     
     res.json({ message: 'تم حذف الاشتراك بنجاح' });
   } catch (error) {
-    console.error('Error deleting subscription:', error);
+    logger.error('Error deleting subscription:', error);
     res.status(500).json({ error: 'حدث خطأ في حذف الاشتراك' });
   }
 };
@@ -156,21 +169,20 @@ exports.deleteSubscription = async (req, res) => {
 // Get expiring subscriptions
 exports.getExpiringSubscriptions = async (req, res) => {
   try {
-    const { days } = req.query;
-    const daysFilter = days || 30;
+    const daysFilter = parseInt(req.query.days) || 30;
     
     const result = await pool.query(`
       SELECT *, end_date - CURRENT_DATE as days_remaining
       FROM subscriptions
       WHERE status = 'active'
-        AND end_date <= CURRENT_DATE + INTERVAL '${daysFilter} days'
+        AND end_date <= CURRENT_DATE + INTERVAL '1 day' * $1
         AND end_date >= CURRENT_DATE
       ORDER BY end_date ASC
-    `);
+    `, [daysFilter]);
     
     res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching expiring subscriptions:', error);
+    logger.error('Error fetching expiring subscriptions:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب الاشتراكات المنتهية' });
   }
 };
@@ -193,7 +205,7 @@ exports.getSubscriptionStats = async (req, res) => {
     
     res.json(result.rows[0]);
   } catch (error) {
-    console.error('Error fetching subscription stats:', error);
+    logger.error('Error fetching subscription stats:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب الإحصائيات' });
   }
 };

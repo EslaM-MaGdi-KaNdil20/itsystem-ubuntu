@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { requireAuth } = require('../middleware/auth');
+const { validate, validateId, V } = require('../middleware/validate');
 const ctrl = require('../controllers/usersController');
 
 // Only super_admin can manage users
@@ -109,11 +110,23 @@ router.use(requireSuperAdmin);
  */
 
 router.get('/',                       ctrl.getAll);
-router.get('/:id',                    ctrl.getOne);
-router.post('/',                      ctrl.create);
-router.put('/:id',                    ctrl.update);
-router.put('/:id/permissions',        ctrl.updatePermissions);
-router.put('/:id/change-password',    ctrl.changePassword);
-router.delete('/:id',                 ctrl.remove);
+router.get('/:id',                    validateId, ctrl.getOne);
+router.post('/',                      validate({
+  username: [V.required('username', 'اسم المستخدم'), V.string('username', 'اسم المستخدم', { min: 3, max: 50 })],
+  email:    [V.required('email', 'البريد'), V.email('email', 'البريد')],
+  password: [V.required('password', 'كلمة المرور'), V.password('password', 'كلمة المرور', { min: 6 })],
+  role:     [V.required('role', 'الدور'), V.enum('role', 'الدور', ['super_admin', 'admin', 'support', 'user'])],
+  full_name:[V.string('full_name', 'الاسم الكامل', { max: 100 })],
+}), ctrl.create);
+router.put('/:id',                    validateId, validate({
+  email:    [V.email('email', 'البريد')],
+  role:     [V.enum('role', 'الدور', ['super_admin', 'admin', 'support', 'user'])],
+  full_name:[V.string('full_name', 'الاسم الكامل', { max: 100 })],
+}), ctrl.update);
+router.put('/:id/permissions',        validateId, ctrl.updatePermissions);
+router.put('/:id/change-password',    validateId, validate({
+  password: [V.required('password', 'كلمة المرور'), V.password('password', 'كلمة المرور', { min: 6 })],
+}), ctrl.changePassword);
+router.delete('/:id',                 validateId, ctrl.remove);
 
 module.exports = router;

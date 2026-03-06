@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
 import { useLang } from '../../contexts/LanguageContext';
+import Pagination from '../Pagination';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 
@@ -18,6 +19,8 @@ const Subscriptions = () => {
   const [showPassword, setShowPassword] = useState({});
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState(null);
+  const [page, setPage] = useState(1);
+  const [paginationData, setPaginationData] = useState(null);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -41,7 +44,7 @@ const Subscriptions = () => {
       const params = new URLSearchParams();
       if (filterStatus) params.append('status', filterStatus);
       
-      const response = await fetch(`${API_URL}/subscriptions?${params.toString()}`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
+      const response = await fetch(`${API_URL}/subscriptions?${params.toString()}`, { credentials: 'include', headers: { 'Content-Type': 'application/json' } });
       const data = await response.json();
       setSubscriptions(data);
     } catch (error) {
@@ -55,7 +58,7 @@ const Subscriptions = () => {
   // Fetch stats
   const fetchStats = async () => {
     try {
-      const response = await fetch(`${API_URL}/subscriptions/stats`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
+      const response = await fetch(`${API_URL}/subscriptions/stats`, { credentials: 'include', headers: { 'Content-Type': 'application/json' } });
       const data = await response.json();
       setStats(data);
     } catch (error) {
@@ -109,7 +112,7 @@ const Subscriptions = () => {
     try {
       const response = await fetch(`${API_URL}/subscriptions/${deleteTargetId}`, {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+        credentials: 'include'
       });
 
       if (response.ok) {
@@ -204,7 +207,7 @@ const Subscriptions = () => {
       const params = new URLSearchParams();
       if (filterStatus) params.append('status', filterStatus);
       
-      const response = await fetch(`${API_URL}/subscriptions/export/pdf?${params.toString()}`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' } });
+      const response = await fetch(`${API_URL}/subscriptions/export/pdf?${params.toString()}`, { credentials: 'include', headers: { 'Content-Type': 'application/json' } });
       
       if (!response.ok) throw new Error('Failed to generate PDF');
       
@@ -403,6 +406,15 @@ const Subscriptions = () => {
           </tbody>
         </table>
       </div>
+
+      {paginationData && (
+        <Pagination
+          page={paginationData.page}
+          totalPages={paginationData.totalPages}
+          totalCount={paginationData.totalCount}
+          onPageChange={setPage}
+        />
+      )}
 
       {/* Add/Edit Modal */}
       <AnimatePresence>

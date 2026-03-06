@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const voipController = require('../controllers/voipController');
 const { requireAuth, requirePermission } = require('../middleware/auth');
+const { validateId } = require('../middleware/validate');
 
 router.use(requireAuth);
 router.use(requirePermission('voip_view'));
@@ -19,8 +20,8 @@ router.post('/sync-extensions', requirePermission('voip_manage'), voipController
 
 // Extensions
 router.get('/extensions', voipController.getExtensions);
-router.put('/extensions/:id/link', requirePermission('voip_manage'), voipController.linkExtension);
-router.delete('/extensions/:id', requirePermission('voip_manage'), voipController.deleteExtension);
+router.put('/extensions/:id/link', requirePermission('voip_manage'), validateId, voipController.linkExtension);
+router.delete('/extensions/:id', requirePermission('voip_manage'), validateId, voipController.deleteExtension);
 
 // Stats & Logs
 router.get('/stats', voipController.getStats);

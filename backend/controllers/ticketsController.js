@@ -1,7 +1,9 @@
 const pool = require('../config/database');
 const { logActivity, ACTIONS, ENTITIES } = require('./activityLogController');
 const { assignSLAToTicket, recordFirstResponse } = require('./slaController');
+const { paginate, paginatedResponse } = require('../utils/paginate');
 const nodemailer = require('nodemailer');
+const logger = require('../utils/logger');
 
 // Email transporter
 const transporter = nodemailer.createTransport({
@@ -109,9 +111,9 @@ const sendTicketNotification = async (ticket) => {
     };
 
     await transporter.sendMail(mailOptions);
-    console.log(`✅ Email notification sent for ticket ${ticket.ticket_number}`);
+    logger.debug(`✅ Email notification sent for ticket ${ticket.ticket_number}`);
   } catch (error) {
-    console.error('❌ Error sending email notification:', error);
+    logger.error('❌ Error sending email notification:', error);
     // Don't throw error - ticket should still be created even if email fails
   }
 };
@@ -226,9 +228,9 @@ const sendRequesterConfirmation = async (ticket) => {
     };
 
     await transporter.sendMail(mailOptions);
-    console.log(`✅ Confirmation email sent to requester: ${ticket.requester_email}`);
+    logger.debug(`✅ Confirmation email sent to requester: ${ticket.requester_email}`);
   } catch (error) {
-    console.error('❌ Error sending requester confirmation email:', error);
+    logger.error('❌ Error sending requester confirmation email:', error);
   }
 };
 
@@ -271,45 +273,61 @@ exports.getAllTickets = async (req, res) => {
       LEFT JOIN sla_policies sp ON t.sla_policy_id = sp.id
       WHERE 1=1
     `;
-    
+
+    let countWhere = 'WHERE 1=1';
     const params = [];
     
     if (status) {
       params.push(status);
       query += ` AND t.status = $${params.length}`;
+      countWhere += ` AND status = $${params.length}`;
     }
     
     if (priority) {
       params.push(priority);
       query += ` AND t.priority = $${params.length}`;
+      countWhere += ` AND priority = $${params.length}`;
     }
     
     if (category) {
       params.push(category);
       query += ` AND t.category = $${params.length}`;
+      countWhere += ` AND category = $${params.length}`;
     }
     
     if (assigned_to) {
       params.push(assigned_to);
       query += ` AND t.assigned_to = $${params.length}`;
+      countWhere += ` AND assigned_to = $${params.length}`;
     }
     
     if (requester_id) {
       params.push(requester_id);
       query += ` AND t.requester_id = $${params.length}`;
+      countWhere += ` AND requester_id = $${params.length}`;
     }
     
     if (search) {
       params.push(`%${search}%`);
       query += ` AND (t.ticket_number ILIKE $${params.length} OR t.title ILIKE $${params.length} OR t.requester_name ILIKE $${params.length})`;
+      countWhere += ` AND (ticket_number ILIKE $${params.length} OR title ILIKE $${params.length} OR requester_name ILIKE $${params.length})`;
     }
     
     query += ' ORDER BY t.created_at DESC';
-    
+
+    const pag = paginate(req.query);
+    if (pag) {
+      const countResult = await pool.query(`SELECT COUNT(*) FROM tickets ${countWhere}`, params);
+      query += ` LIMIT $${params.length + 1} OFFSET $${params.length + 2}`;
+      params.push(pag.limit, pag.offset);
+      const result = await pool.query(query, params);
+      return res.json(paginatedResponse(result.rows, parseInt(countResult.rows[0].count), pag.page, pag.pageSize));
+    }
+
     const result = await pool.query(query, params);
     res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching tickets:', error);
+    logger.error('Error fetching tickets:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب الطلبات' });
   }
 };
@@ -351,7 +369,7 @@ exports.getTicketById = async (req, res) => {
       comments: commentsResult.rows
     });
   } catch (error) {
-    console.error('Error fetching ticket:', error);
+    logger.error('Error fetching ticket:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب الطلب' });
   }
 };
@@ -397,7 +415,7 @@ exports.createTicket = async (req, res) => {
       requester_phone,
       requester_department
     }).catch(error => {
-      console.error('Failed to send email notification:', error);
+      logger.error('Failed to send email notification:', error);
     });
 
     // Send confirmation email to requester (non-blocking)
@@ -409,7 +427,7 @@ exports.createTicket = async (req, res) => {
       requester_name,
       requester_email,
     }).catch(error => {
-      console.error('Failed to send requester confirmation:', error);
+      logger.error('Failed to send requester confirmation:', error);
     });
     
     res.status(201).json({
@@ -420,10 +438,10 @@ exports.createTicket = async (req, res) => {
 
     // Assign SLA policy (non-blocking, after response sent)
     assignSLAToTicket(result.rows[0].id, priority || 'medium').catch(err => {
-      console.error('Failed to assign SLA:', err);
+      logger.error('Failed to assign SLA:', err);
     });
   } catch (error) {
-    console.error('Error creating ticket:', error);
+    logger.error('Error creating ticket:', error);
     res.status(500).json({ error: 'حدث خطأ في إنشاء الطلب' });
   }
 };
@@ -484,7 +502,7 @@ exports.updateTicket = async (req, res) => {
     
     res.json({ message: 'تم تحديث الطلب بنجاح', ticket: result.rows[0] });
   } catch (error) {
-    console.error('Error updating ticket:', error);
+    logger.error('Error updating ticket:', error);
     res.status(500).json({ error: 'حدث خطأ في تحديث الطلب' });
   }
 };
@@ -507,7 +525,7 @@ exports.deleteTicket = async (req, res) => {
     
     res.json({ message: 'تم حذف الطلب بنجاح' });
   } catch (error) {
-    console.error('Error deleting ticket:', error);
+    logger.error('Error deleting ticket:', error);
     res.status(500).json({ error: 'حدث خطأ في حذف الطلب' });
   }
 };
@@ -531,7 +549,7 @@ exports.addComment = async (req, res) => {
 
     // Record first response for SLA tracking
     recordFirstResponse(id).catch(err => {
-      console.error('Failed to record first response:', err);
+      logger.error('Failed to record first response:', err);
     });
     
     res.status(201).json({
@@ -539,7 +557,7 @@ exports.addComment = async (req, res) => {
       comment: result.rows[0]
     });
   } catch (error) {
-    console.error('Error adding comment:', error);
+    logger.error('Error adding comment:', error);
     res.status(500).json({ error: 'حدث خطأ في إضافة التعليق' });
   }
 };
@@ -588,7 +606,7 @@ exports.getTicketStats = async (req, res) => {
       by_assignee: byAssignee.rows
     });
   } catch (error) {
-    console.error('Error fetching ticket stats:', error);
+    logger.error('Error fetching ticket stats:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب الإحصائيات' });
   }
 };
@@ -619,12 +637,12 @@ exports.assignTicket = async (req, res) => {
 
     // Record first response for SLA tracking
     recordFirstResponse(id).catch(err => {
-      console.error('Failed to record first response:', err);
+      logger.error('Failed to record first response:', err);
     });
     
     res.json({ message: 'تم تعيين الطلب بنجاح', ticket: result.rows[0] });
   } catch (error) {
-    console.error('Error assigning ticket:', error);
+    logger.error('Error assigning ticket:', error);
     res.status(500).json({ error: 'حدث خطأ في تعيين الطلب' });
   }
 };
@@ -675,7 +693,7 @@ exports.changeStatus = async (req, res) => {
     
     res.json({ message: 'تم تغيير حالة الطلب بنجاح', ticket: result.rows[0] });
   } catch (error) {
-    console.error('Error changing ticket status:', error);
+    logger.error('Error changing ticket status:', error);
     res.status(500).json({ error: 'حدث خطأ في تغيير حالة الطلب' });
   }
 };
@@ -691,7 +709,7 @@ exports.getITUsers = async (req, res) => {
     `);
     res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching IT users:', error);
+    logger.error('Error fetching IT users:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب المستخدمين' });
   }
 };
@@ -712,7 +730,7 @@ exports.trackTicket = async (req, res) => {
     }
     res.json(result.rows[0]);
   } catch (error) {
-    console.error('Error tracking ticket:', error);
+    logger.error('Error tracking ticket:', error);
     res.status(500).json({ error: 'حدث خطأ أثناء البحث' });
   }
 };

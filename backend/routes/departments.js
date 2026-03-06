@@ -4,6 +4,7 @@ const departmentsController = require('../controllers/departmentsController');
 const departmentsExport = require('../controllers/departmentsExport');
 const departmentsImport = require('../controllers/departmentsImportController');
 const { requireAuth, requirePermission } = require('../middleware/auth');
+const { validate, validateId, V } = require('../middleware/validate');
 
 // Apply auth and base permission to all routes
 router.use(requireAuth);
@@ -86,9 +87,15 @@ router.post('/import/execute', requirePermission('departments_manage'), departme
 
 // CRUD routes
 router.get('/', departmentsController.getAll);
-router.get('/:id', departmentsController.getById);
-router.post('/', requirePermission('departments_manage'), departmentsController.create);
-router.put('/:id', requirePermission('departments_manage'), departmentsController.update);
-router.delete('/:id', requirePermission('departments_manage'), departmentsController.delete);
+router.get('/:id', validateId, departmentsController.getById);
+router.post('/', requirePermission('departments_manage'), validate({
+  name: [V.required('name', 'اسم القسم'), V.string('name', 'الاسم', { min: 2, max: 100 })],
+  description: [V.string('description', 'الوصف', { max: 500 })],
+}), departmentsController.create);
+router.put('/:id', requirePermission('departments_manage'), validateId, validate({
+  name: [V.string('name', 'الاسم', { min: 2, max: 100 })],
+  description: [V.string('description', 'الوصف', { max: 500 })],
+}), departmentsController.update);
+router.delete('/:id', requirePermission('departments_manage'), validateId, departmentsController.delete);
 
 module.exports = router;

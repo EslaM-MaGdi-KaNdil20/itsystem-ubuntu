@@ -1,5 +1,6 @@
 const puppeteer = require('puppeteer');
 const pool = require('../config/database');
+const logger = require('../utils/logger');
 
 // Generate Devices Report PDF
 const generateDevicesReportPDF = async (req, res) => {
@@ -592,13 +593,13 @@ const generateDevicesReportPDF = async (req, res) => {
       res.send(pdfBuffer);
 
     } catch (error) {
-      console.error('PDF Generation Error:', error);
+      logger.error('PDF Generation Error:', error);
       if (browser) await browser.close();
       res.status(500).json({ error: 'فشل في إنشاء ملف PDF', details: error.message });
     }
     
   } catch (error) {
-    console.error('Error generating devices PDF:', error);
+    logger.error('Error generating devices PDF:', error);
     res.status(500).json({ error: 'حدث خطأ في إنشاء التقرير' });
   }
 };

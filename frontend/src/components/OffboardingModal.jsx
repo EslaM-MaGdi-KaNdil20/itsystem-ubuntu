@@ -8,7 +8,7 @@ import { toast } from 'react-hot-toast';
 import { useLang } from '../contexts/LanguageContext';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
-const authHeaders = () => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('token')}` });
+const authHeaders = () => ({ 'Content-Type': 'application/json' });
 
 // ── Category config ──────────────────────────────────────────────
 const CATEGORIES = {
@@ -166,7 +166,7 @@ export default function OffboardingModal({ employee, onClose }) {
   useEffect(() => {
     if (!employee) return;
     setLoading(true);
-    fetch(`${API_URL}/offboarding/employee/${employee.id}`, { headers: authHeaders() })
+    fetch(`${API_URL}/offboarding/employee/${employee.id}`, { credentials: 'include', headers: authHeaders() })
       .then(r => r.json())
       .then(data => { setChecklist(data); setLoading(false); })
       .catch(e => { toast.error(e.message); setLoading(false); });
@@ -195,7 +195,7 @@ export default function OffboardingModal({ employee, onClose }) {
   const handleUpdateItem = async (itemId, status, notes) => {
     try {
       const res = await fetch(`${API_URL}/offboarding/${checklist.id}/items/${itemId}`, {
-        method: 'PUT', headers: authHeaders(),
+        method: 'PUT', credentials: 'include', headers: authHeaders(),
         body: JSON.stringify({ status, notes })
       });
       const updated = await res.json();
@@ -206,7 +206,7 @@ export default function OffboardingModal({ employee, onClose }) {
         items: prev.items.map(i => i.id === itemId ? { ...i, ...updated } : i)
       }));
       // Re-fetch to get possible auto-completion
-      const r2 = await fetch(`${API_URL}/offboarding/${checklist.id}`, { headers: authHeaders() });
+      const r2 = await fetch(`${API_URL}/offboarding/${checklist.id}`, { credentials: 'include', headers: authHeaders() });
       const fresh = await r2.json();
       setChecklist(fresh);
     } catch (e) { toast.error(e.message); }
@@ -216,7 +216,7 @@ export default function OffboardingModal({ employee, onClose }) {
     setCompleting(true);
     try {
       const res = await fetch(`${API_URL}/offboarding/${checklist.id}/complete`, {
-        method: 'PUT', headers: authHeaders(), body: JSON.stringify({})
+        method: 'PUT', credentials: 'include', headers: authHeaders(), body: JSON.stringify({})
       });
       const data = await res.json();
       setChecklist(prev => ({ ...prev, status: 'completed', completed_at: data.completed_at }));
@@ -229,7 +229,7 @@ export default function OffboardingModal({ employee, onClose }) {
     if (!newItem.title.trim()) return;
     try {
       const res = await fetch(`${API_URL}/offboarding/${checklist.id}/items`, {
-        method: 'POST', headers: authHeaders(), body: JSON.stringify(newItem)
+        method: 'POST', credentials: 'include', headers: authHeaders(), body: JSON.stringify(newItem)
       });
       const item = await res.json();
       setChecklist(prev => ({ ...prev, items: [...(prev.items || []), item] }));

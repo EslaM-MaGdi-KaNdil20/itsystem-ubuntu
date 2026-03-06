@@ -1,6 +1,7 @@
 const pool = require('../config/database');
 const { logActivity, ACTIONS, ENTITIES } = require('./activityLogController');
 const { encrypt, decrypt } = require('../utils/encryption');
+const logger = require('../utils/logger');
 
 // Get all passwords
 exports.getAllPasswords = async (req, res) => {
@@ -23,14 +24,14 @@ exports.getAllPasswords = async (req, res) => {
     
     const result = await pool.query(query, params);
     
-    // Decrypt passwords
+    // Mask passwords in list view — use /:id/reveal to get actual password
     result.rows.forEach(row => {
-      row.password_encrypted = decrypt(row.password_encrypted);
+      row.password_encrypted = '••••••••';
     });
     
     res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching passwords:', error);
+    logger.error('Error fetching passwords:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب كلمات المرور' });
   }
 };
@@ -48,13 +49,32 @@ exports.getPasswordById = async (req, res) => {
     // Update last_used
     await pool.query('UPDATE password_vault SET last_used = CURRENT_TIMESTAMP WHERE id = $1', [id]);
     
-    // Decrypt password
-    result.rows[0].password_encrypted = decrypt(result.rows[0].password_encrypted);
+    // Don't decrypt in normal getById — use /reveal
+    result.rows[0].password_encrypted = '••••••••';
     
     res.json(result.rows[0]);
   } catch (error) {
-    console.error('Error fetching password:', error);
+    logger.error('Error fetching password:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب كلمة المرور' });
+  }
+};
+
+// Reveal single password (decrypt on demand)
+exports.revealPassword = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const result = await pool.query('SELECT password_encrypted FROM password_vault WHERE id = $1', [id]);
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'كلمة المرور غير موجودة' });
+    }
+    
+    await pool.query('UPDATE password_vault SET last_used = CURRENT_TIMESTAMP WHERE id = $1', [id]);
+    
+    res.json({ password: decrypt(result.rows[0].password_encrypted) });
+  } catch (error) {
+    logger.error('Error revealing password:', error);
+    res.status(500).json({ error: 'حدث خطأ في عرض كلمة المرور' });
   }
 };
 
@@ -84,7 +104,7 @@ exports.createPassword = async (req, res) => {
     logActivity(req, ACTIONS.CREATE, ENTITIES.PASSWORD, result.rows[0].id, 
       title, `تم إضافة بيانات اعتماد جديدة: ${title}`);
   } catch (error) {
-    console.error('Error creating password:', error);
+    logger.error('Error creating password:', error);
     res.status(500).json({ error: 'حدث خطأ في إضافة كلمة المرور' });
   }
 };
@@ -123,7 +143,7 @@ exports.updatePassword = async (req, res) => {
     
     res.json({ message: 'تم تحديث كلمة المرور بنجاح', password: result.rows[0] });
   } catch (error) {
-    console.error('Error updating password:', error);
+    logger.error('Error updating password:', error);
     res.status(500).json({ error: 'حدث خطأ في تحديث كلمة المرور' });
   }
 };
@@ -145,7 +165,7 @@ exports.deletePassword = async (req, res) => {
     
     res.json({ message: 'تم حذف كلمة المرور بنجاح' });
   } catch (error) {
-    console.error('Error deleting password:', error);
+    logger.error('Error deleting password:', error);
     res.status(500).json({ error: 'حدث خطأ في حذف كلمة المرور' });
   }
 };
@@ -164,7 +184,7 @@ exports.getPasswordStats = async (req, res) => {
     
     res.json(result.rows[0]);
   } catch (error) {
-    console.error('Error fetching password stats:', error);
+    logger.error('Error fetching password stats:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب الإحصائيات' });
   }
 };
@@ -181,7 +201,7 @@ exports.getCategories = async (req, res) => {
     `);
     res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching categories:', error);
+    logger.error('Error fetching categories:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب التصنيفات' });
   }
 };
@@ -202,7 +222,7 @@ exports.toggleFavorite = async (req, res) => {
     
     res.json({ message: 'تم تحديث المفضلة', password: result.rows[0] });
   } catch (error) {
-    console.error('Error toggling favorite:', error);
+    logger.error('Error toggling favorite:', error);
     res.status(500).json({ error: 'حدث خطأ' });
   }
 };

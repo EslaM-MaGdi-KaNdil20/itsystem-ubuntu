@@ -1,5 +1,6 @@
 const pool = require('../config/database');
 const { logActivity, ACTIONS } = require('./activityLogController');
+const logger = require('../utils/logger');
 
 // ══════════════════════════════════════════════════════════════════════════════
 // SLA POLICIES CRUD
@@ -22,7 +23,7 @@ exports.getAllPolicies = async (req, res) => {
     `);
     res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching SLA policies:', error);
+    logger.error('Error fetching SLA policies:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب سياسات SLA' });
   }
 };
@@ -60,7 +61,7 @@ exports.updatePolicy = async (req, res) => {
 
     res.json({ message: 'تم تحديث السياسة بنجاح', policy: result.rows[0] });
   } catch (error) {
-    console.error('Error updating SLA policy:', error);
+    logger.error('Error updating SLA policy:', error);
     res.status(500).json({ error: 'حدث خطأ في تحديث السياسة' });
   }
 };
@@ -93,7 +94,7 @@ exports.assignSLAToTicket = async (ticketId, priority) => {
 
     return { sla, responseDeadline, resolutionDeadline };
   } catch (error) {
-    console.error('Error assigning SLA to ticket:', error);
+    logger.error('Error assigning SLA to ticket:', error);
     return null;
   }
 };
@@ -136,7 +137,7 @@ exports.recordFirstResponse = async (ticketId) => {
 
     return wasBreached;
   } catch (error) {
-    console.error('Error recording first response:', error);
+    logger.error('Error recording first response:', error);
   }
 };
 
@@ -264,10 +265,10 @@ exports.checkSLABreaches = async () => {
 
     const total = responseBreaches.rows.length + resolutionBreaches.rows.length + escalationCheck.rows.length;
     if (total > 0) {
-      console.log(`🔴 SLA Check: ${responseBreaches.rows.length} response breaches, ${resolutionBreaches.rows.length} resolution breaches, ${escalationCheck.rows.length} escalations`);
+      logger.debug(`🔴 SLA Check: ${responseBreaches.rows.length} response breaches, ${resolutionBreaches.rows.length} resolution breaches, ${escalationCheck.rows.length} escalations`);
     }
   } catch (error) {
-    console.error('❌ Error checking SLA breaches:', error.message);
+    logger.error('❌ Error checking SLA breaches:', error.message);
   }
 };
 
@@ -369,7 +370,7 @@ exports.getStats = async (req, res) => {
       at_risk: atRisk.rows,
     });
   } catch (error) {
-    console.error('Error fetching SLA stats:', error);
+    logger.error('Error fetching SLA stats:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب إحصائيات SLA' });
   }
 };
@@ -403,7 +404,7 @@ exports.getBreaches = async (req, res) => {
     const result = await pool.query(query, params);
     res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching SLA breaches:', error);
+    logger.error('Error fetching SLA breaches:', error);
     res.status(500).json({ error: 'حدث خطأ' });
   }
 };

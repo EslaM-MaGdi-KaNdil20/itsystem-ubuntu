@@ -1,5 +1,6 @@
 const pool = require('../config/database');
 const { logActivity, ACTIONS, ENTITIES } = require('./activityLogController');
+const logger = require('../utils/logger');
 
 // Get all accessories with stock info
 exports.getAllWithStock = async (req, res) => {
@@ -22,7 +23,7 @@ exports.getAllWithStock = async (req, res) => {
     `);
     res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching accessories stock:', error);
+    logger.error('Error fetching accessories stock:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب بيانات المخزون' });
   }
 };
@@ -84,7 +85,7 @@ exports.updateStock = async (req, res) => {
       current.rows[0].name_ar, `تم تحديث مخزون ${current.rows[0].name_ar}: ${currentQty} → ${newQuantity}`);
   } catch (error) {
     await client.query('ROLLBACK');
-    console.error('Error updating stock:', error);
+    logger.error('Error updating stock:', error);
     res.status(500).json({ error: 'حدث خطأ في تحديث المخزون' });
   } finally {
     client.release();
@@ -149,7 +150,7 @@ exports.assignToEmployee = async (req, res) => {
       accessory.rows[0].name_ar, `تم تسليم ملحق: ${accessory.rows[0].name_ar} (الكمية: ${qty})`);
   } catch (error) {
     await client.query('ROLLBACK');
-    console.error('Error assigning accessory:', error);
+    logger.error('Error assigning accessory:', error);
     res.status(500).json({ error: 'حدث خطأ في تسليم الملحق' });
   } finally {
     client.release();
@@ -187,7 +188,7 @@ exports.getAssignments = async (req, res) => {
     
     res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching accessory assignments:', error);
+    logger.error('Error fetching accessory assignments:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب بيانات التسليم' });
   }
 };
@@ -211,7 +212,7 @@ exports.getByEmployee = async (req, res) => {
     
     res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching employee accessories:', error);
+    logger.error('Error fetching employee accessories:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب ملحقات الموظف' });
   }
 };
@@ -276,7 +277,7 @@ exports.returnAccessory = async (req, res) => {
     res.json({ message: 'تم استرجاع الملحق بنجاح' });
   } catch (error) {
     await client.query('ROLLBACK');
-    console.error('Error returning accessory:', error);
+    logger.error('Error returning accessory:', error);
     res.status(500).json({ error: 'حدث خطأ في استرجاع الملحق' });
   } finally {
     client.release();
@@ -305,7 +306,7 @@ exports.getStockMovements = async (req, res) => {
     const result = await pool.query(query, accessory_id ? [accessory_id] : []);
     res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching stock movements:', error);
+    logger.error('Error fetching stock movements:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب سجل الحركات' });
   }
 };
@@ -341,7 +342,7 @@ exports.getStockSummary = async (req, res) => {
       low_stock_items: lowStockItems.rows
     });
   } catch (error) {
-    console.error('Error fetching stock summary:', error);
+    logger.error('Error fetching stock summary:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب ملخص المخزون' });
   }
 };
@@ -366,7 +367,7 @@ exports.createAccessory = async (req, res) => {
       accessory: result.rows[0]
     });
   } catch (error) {
-    console.error('Error creating accessory:', error);
+    logger.error('Error creating accessory:', error);
     if (error.code === '23505') {
       return res.status(400).json({ error: 'هذا الملحق موجود مسبقاً' });
     }
@@ -402,7 +403,7 @@ exports.updateAccessory = async (req, res) => {
       accessory: result.rows[0]
     });
   } catch (error) {
-    console.error('Error updating accessory:', error);
+    logger.error('Error updating accessory:', error);
     res.status(500).json({ error: 'حدث خطأ في تحديث الملحق' });
   }
 };
@@ -432,7 +433,7 @@ exports.deleteAccessory = async (req, res) => {
     
     res.json({ message: 'تم حذف الملحق بنجاح' });
   } catch (error) {
-    console.error('Error deleting accessory:', error);
+    logger.error('Error deleting accessory:', error);
     res.status(500).json({ error: 'حدث خطأ في حذف الملحق' });
   }
 };
@@ -569,7 +570,7 @@ exports.exportToExcel = async (req, res) => {
     res.end();
 
   } catch (error) {
-    console.error('Error exporting to Excel:', error);
+    logger.error('Error exporting to Excel:', error);
     res.status(500).json({ error: 'حدث خطأ أثناء تصدير الملف' });
   }
 };
@@ -936,7 +937,7 @@ exports.exportToPDF = async (req, res) => {
     doc.end();
 
   } catch (error) {
-    console.error('Error exporting to PDF:', error);
+    logger.error('Error exporting to PDF:', error);
     res.status(500).json({ error: 'حدث خطأ أثناء تصدير الملف' });
   }
 };

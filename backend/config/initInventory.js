@@ -6,8 +6,10 @@ async function initInventory() {
     await pool.query(`
       CREATE TABLE IF NOT EXISTS categories (
         id SERIAL PRIMARY KEY,
-        name VARCHAR(255) NOT NULL,
-        description TEXT,
+        name_ar VARCHAR(255) NOT NULL,
+        name_en VARCHAR(255),
+        description_ar TEXT,
+        description_en TEXT,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
     `);

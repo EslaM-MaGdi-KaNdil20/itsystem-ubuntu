@@ -1,5 +1,7 @@
 const pool = require('../config/database');
 const { logActivity, ACTIONS, ENTITIES } = require('./activityLogController');
+const { paginate, paginatedResponse } = require('../utils/paginate');
+const logger = require('../utils/logger');
 
 // Get all maintenance records
 exports.getAll = async (req, res) => {
@@ -16,37 +18,51 @@ exports.getAll = async (req, res) => {
     
     const params = [];
     let paramIndex = 1;
+    let countWhere = 'WHERE 1=1';
     
     if (device_id) {
       query += ` AND m.device_id = $${paramIndex}`;
+      countWhere += ` AND device_id = $${paramIndex}`;
       params.push(device_id);
       paramIndex++;
     }
     
     if (status) {
       query += ` AND m.status = $${paramIndex}`;
+      countWhere += ` AND status = $${paramIndex}`;
       params.push(status);
       paramIndex++;
     }
     
     if (start_date) {
       query += ` AND m.start_date >= $${paramIndex}`;
+      countWhere += ` AND start_date >= $${paramIndex}`;
       params.push(start_date);
       paramIndex++;
     }
     
     if (end_date) {
       query += ` AND m.start_date <= $${paramIndex}`;
+      countWhere += ` AND start_date <= $${paramIndex}`;
       params.push(end_date);
       paramIndex++;
     }
     
     query += ' ORDER BY m.created_at DESC';
-    
+
+    const pag = paginate(req.query);
+    if (pag) {
+      const countResult = await pool.query(`SELECT COUNT(*) FROM maintenance_records ${countWhere}`, params);
+      query += ` LIMIT $${params.length + 1} OFFSET $${params.length + 2}`;
+      params.push(pag.limit, pag.offset);
+      const result = await pool.query(query, params);
+      return res.json(paginatedResponse(result.rows, parseInt(countResult.rows[0].count), pag.page, pag.pageSize));
+    }
+
     const result = await pool.query(query, params);
     res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching maintenance records:', error);
+    logger.error('Error fetching maintenance records:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب سجلات الصيانة' });
   }
 };
@@ -69,7 +85,7 @@ exports.getById = async (req, res) => {
     
     res.json(result.rows[0]);
   } catch (error) {
-    console.error('Error fetching maintenance record:', error);
+    logger.error('Error fetching maintenance record:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب سجل الصيانة' });
   }
 };
@@ -110,7 +126,7 @@ exports.create = async (req, res) => {
       `تم إنشاء طلب صيانة: ${maintenance_type || 'صيانة'} - ${description || ''}`);
   } catch (error) {
     await client.query('ROLLBACK');
-    console.error('Error creating maintenance record:', error);
+    logger.error('Error creating maintenance record:', error);
     res.status(500).json({ error: 'حدث خطأ في إنشاء سجل الصيانة' });
   } finally {
     client.release();
@@ -170,7 +186,7 @@ exports.update = async (req, res) => {
     res.json(result.rows[0]);
   } catch (error) {
     await client.query('ROLLBACK');
-    console.error('Error updating maintenance record:', error);
+    logger.error('Error updating maintenance record:', error);
     res.status(500).json({ error: 'حدث خطأ في تحديث سجل الصيانة' });
   } finally {
     client.release();
@@ -200,7 +216,7 @@ exports.delete = async (req, res) => {
     
     res.json({ message: 'تم حذف سجل الصيانة بنجاح' });
   } catch (error) {
-    console.error('Error deleting maintenance record:', error);
+    logger.error('Error deleting maintenance record:', error);
     res.status(500).json({ error: 'حدث خطأ في حذف سجل الصيانة' });
   }
 };
@@ -266,7 +282,7 @@ exports.getStats = async (req, res) => {
       totals: totals.rows[0]
     });
   } catch (error) {
-    console.error('Error fetching maintenance stats:', error);
+    logger.error('Error fetching maintenance stats:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب إحصائيات الصيانة' });
   }
 };
@@ -303,7 +319,7 @@ exports.getMonthlyReport = async (req, res) => {
       stats: stats.rows[0]
     });
   } catch (error) {
-    console.error('Error fetching monthly report:', error);
+    logger.error('Error fetching monthly report:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب التقرير الشهري' });
   }
 };

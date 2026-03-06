@@ -3,6 +3,7 @@ const pool = require('../config/database');
 const path = require('path');
 const fs = require('fs');
 const { getLogoHTML } = require('../utils/logoHelper');
+const logger = require('../utils/logger');
 
 // Generate Guide PDF
 const generateGuidePDF = async (req, res) => {
@@ -58,7 +59,7 @@ const generateGuidePDF = async (req, res) => {
             step.image_base64 = `data:image/${ext};base64,${base64Image}`;
           }
         } catch (error) {
-          console.error('Error reading image:', error);
+          logger.error('Error reading image:', error);
         }
       }
       return step;
@@ -421,7 +422,7 @@ const generateGuidePDF = async (req, res) => {
     res.send(pdfBuffer);
 
   } catch (error) {
-    console.error('PDF Generation Error:', error);
+    logger.error('PDF Generation Error:', error);
     if (browser) await browser.close();
     res.status(500).json({ error: 'فشل في إنشاء ملف PDF', details: error.message });
   }

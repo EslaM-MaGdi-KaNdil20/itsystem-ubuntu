@@ -1,5 +1,7 @@
 const pool = require('../config/database');
 const bcrypt = require('bcrypt');
+const { paginate, paginatedResponse } = require('../utils/paginate');
+const logger = require('../utils/logger');
 
 // Default empty permissions — all false
 const DEFAULT_PERMISSIONS = {
@@ -35,13 +37,23 @@ exports.DEFAULT_PERMISSIONS = DEFAULT_PERMISSIONS;
 // GET all users (except passwords)
 exports.getAll = async (req, res) => {
   try {
+    const pag = paginate(req.query);
+    if (pag) {
+      const countResult = await pool.query('SELECT COUNT(*) FROM users');
+      const result = await pool.query(
+        `SELECT id, email, full_name, role, phone, avatar, is_active, permissions, username, force_password_change, created_at, updated_at
+         FROM users ORDER BY id ASC LIMIT $1 OFFSET $2`, [pag.limit, pag.offset]
+      );
+      return res.json(paginatedResponse(result.rows, parseInt(countResult.rows[0].count), pag.page, pag.pageSize));
+    }
+
     const result = await pool.query(
       `SELECT id, email, full_name, role, phone, avatar, is_active, permissions, username, force_password_change, created_at, updated_at
        FROM users ORDER BY id ASC`
     );
     res.json(result.rows);
   } catch (err) {
-    console.error(err);
+    logger.error(err);
     res.status(500).json({ error: 'حدث خطأ في جلب المستخدمين' });
   }
 };
@@ -57,7 +69,7 @@ exports.getOne = async (req, res) => {
     if (!result.rows.length) return res.status(404).json({ error: 'المستخدم غير موجود' });
     res.json(result.rows[0]);
   } catch (err) {
-    console.error(err);
+    logger.error(err);
     res.status(500).json({ error: 'حدث خطأ' });
   }
 };
@@ -89,7 +101,7 @@ exports.create = async (req, res) => {
     );
     res.status(201).json(result.rows[0]);
   } catch (err) {
-    console.error(err);
+    logger.error(err);
     res.status(500).json({ error: 'حدث خطأ في إنشاء المستخدم' });
   }
 };
@@ -127,7 +139,7 @@ exports.update = async (req, res) => {
     );
     res.json(result.rows[0]);
   } catch (err) {
-    console.error(err);
+    logger.error(err);
     res.status(500).json({ error: 'حدث خطأ في تحديث المستخدم' });
   }
 };
@@ -152,7 +164,7 @@ exports.updatePermissions = async (req, res) => {
     );
     res.json(result.rows[0]);
   } catch (err) {
-    console.error(err);
+    logger.error(err);
     res.status(500).json({ error: 'حدث خطأ في تحديث الصلاحيات' });
   }
 };
@@ -172,7 +184,7 @@ exports.changePassword = async (req, res) => {
     );
     res.json({ success: true, message: 'تم تغيير كلمة المرور' });
   } catch (err) {
-    console.error(err);
+    logger.error(err);
     res.status(500).json({ error: 'حدث خطأ في تغيير كلمة المرور' });
   }
 };
@@ -193,7 +205,7 @@ exports.remove = async (req, res) => {
     await pool.query('DELETE FROM users WHERE id = $1', [id]);
     res.json({ success: true });
   } catch (err) {
-    console.error(err);
+    logger.error(err);
     res.status(500).json({ error: 'حدث خطأ في حذف المستخدم' });
   }
 };

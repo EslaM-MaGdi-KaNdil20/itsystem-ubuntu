@@ -1,4 +1,5 @@
 const pool = require('../config/database');
+const logger = require('../utils/logger');
 
 // Get all maintenance types
 exports.getAll = async (req, res) => {
@@ -6,7 +7,7 @@ exports.getAll = async (req, res) => {
     const result = await pool.query('SELECT * FROM maintenance_types ORDER BY id');
     res.json({ success: true, data: result.rows });
   } catch (error) {
-    console.error('Error fetching maintenance types:', error);
+    logger.error('Error fetching maintenance types:', error);
     res.status(500).json({ success: false, message: 'حدث خطأ في جلب أنواع الصيانة' });
   }
 };
@@ -29,7 +30,7 @@ exports.create = async (req, res) => {
 
     res.json({ success: true, data: result.rows[0] });
   } catch (error) {
-    console.error('Error creating maintenance type:', error);
+    logger.error('Error creating maintenance type:', error);
     res.status(500).json({ success: false, message: 'حدث خطأ في إضافة نوع الصيانة' });
   }
 };
@@ -41,7 +42,7 @@ exports.delete = async (req, res) => {
     await pool.query('DELETE FROM maintenance_types WHERE id = $1', [id]);
     res.json({ success: true });
   } catch (error) {
-    console.error('Error deleting maintenance type:', error);
+    logger.error('Error deleting maintenance type:', error);
     res.status(500).json({ success: false, message: 'حدث خطأ في حذف نوع الصيانة' });
   }
 };

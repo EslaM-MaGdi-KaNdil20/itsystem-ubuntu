@@ -2,6 +2,8 @@ const pool = require('../config/database');
 const ExcelJS = require('exceljs');
 const PDFDocument = require('pdfkit');
 const { logActivity, ACTIONS, ENTITIES } = require('./activityLogController');
+const { paginate, paginatedResponse } = require('../utils/paginate');
+const logger = require('../utils/logger');
 
 // Get all products with category info and calculated stock from movements
 const getAllProducts = async (req, res) => {
@@ -9,7 +11,7 @@ const getAllProducts = async (req, res) => {
     const { search, category } = req.query;
     
     let query = `
-      SELECT p.*, c.name as category_name,
+      SELECT p.*, c.name_ar as category_name, c.name_ar as category_name_ar, c.name_en as category_name_en,
         COALESCE((
           SELECT SUM(CASE WHEN movement_type = 'in' THEN quantity ELSE -quantity END)
           FROM stock_movements 
@@ -20,34 +22,43 @@ const getAllProducts = async (req, res) => {
       WHERE p.is_active = true
     `;
     
+    let countWhere = 'WHERE p.is_active = true';
     const params = [];
     
     if (search) {
-      query += ` AND (p.name ILIKE $${params.length + 1} OR p.name_ar ILIKE $${params.length + 1} OR p.code ILIKE $${params.length + 1})`;
       params.push(`%${search}%`);
+      const si = params.length;
+      query += ` AND (p.name ILIKE $${si} OR p.name_ar ILIKE $${si} OR p.code ILIKE $${si})`;
+      countWhere += ` AND (p.name ILIKE $${si} OR p.name_ar ILIKE $${si} OR p.code ILIKE $${si})`;
     }
     
     if (category) {
-      query += ` AND p.category_id = $${params.length + 1}`;
       params.push(category);
+      query += ` AND p.category_id = $${params.length}`;
+      countWhere += ` AND p.category_id = $${params.length}`;
     }
     
     query += ' ORDER BY p.created_at DESC';
-    
+
+    const mapStock = rows => rows.map(p => ({ ...p, current_stock: parseInt(p.calculated_stock) || 0 }));
+
+    const pag = paginate(req.query);
+    if (pag) {
+      const countResult = await pool.query(`SELECT COUNT(*) FROM products p ${countWhere}`, params);
+      query += ` LIMIT $${params.length + 1} OFFSET $${params.length + 2}`;
+      params.push(pag.limit, pag.offset);
+      const result = await pool.query(query, params);
+      return res.json({ success: true, ...paginatedResponse(mapStock(result.rows), parseInt(countResult.rows[0].count), pag.page, pag.pageSize) });
+    }
+
     const result = await pool.query(query, params);
-    
-    // Replace current_stock with calculated_stock
-    const products = result.rows.map(p => ({
-      ...p,
-      current_stock: parseInt(p.calculated_stock) || 0
-    }));
-    
+    const products = mapStock(result.rows);
     res.json({
       success: true,
       data: products
     });
   } catch (error) {
-    console.error('Error fetching products:', error);
+    logger.error('Error fetching products:', error);
     res.status(500).json({ success: false, message: 'حدث خطأ في جلب المنتجات' });
   }
 };
@@ -58,7 +69,7 @@ const getProduct = async (req, res) => {
     const { id } = req.params;
     
     const result = await pool.query(
-      `SELECT p.*, c.name as category_name,
+      `SELECT p.*, c.name_ar as category_name, c.name_ar as category_name_ar, c.name_en as category_name_en,
         COALESCE((
           SELECT SUM(CASE WHEN movement_type = 'in' THEN quantity ELSE -quantity END)
           FROM stock_movements 
@@ -84,7 +95,7 @@ const getProduct = async (req, res) => {
       data: product
     });
   } catch (error) {
-    console.error('Error fetching product:', error);
+    logger.error('Error fetching product:', error);
     res.status(500).json({ success: false, message: 'حدث خطأ في جلب المنتج' });
   }
 };
@@ -117,7 +128,7 @@ const createProduct = async (req, res) => {
       data: result.rows[0]
     });
   } catch (error) {
-    console.error('Error creating product:', error);
+    logger.error('Error creating product:', error);
     res.status(500).json({ success: false, message: 'حدث خطأ في إضافة المنتج' });
   }
 };
@@ -151,7 +162,7 @@ const updateProduct = async (req, res) => {
       data: result.rows[0]
     });
   } catch (error) {
-    console.error('Error updating product:', error);
+    logger.error('Error updating product:', error);
     res.status(500).json({ success: false, message: 'حدث خطأ في تحديث المنتج' });
   }
 };
@@ -183,7 +194,7 @@ const deleteProduct = async (req, res) => {
       message: 'تم حذف المنتج بنجاح'
     });
   } catch (error) {
-    console.error('Error deleting product:', error);
+    logger.error('Error deleting product:', error);
     res.status(500).json({ success: false, message: 'حدث خطأ في حذف المنتج' });
   }
 };
@@ -192,7 +203,7 @@ const deleteProduct = async (req, res) => {
 const getLowStockProducts = async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT p.*, c.name as category_name,
+      `SELECT p.*, c.name_ar as category_name, c.name_ar as category_name_ar, c.name_en as category_name_en,
         COALESCE((
           SELECT SUM(CASE WHEN movement_type = 'in' THEN quantity ELSE -quantity END)
           FROM stock_movements 
@@ -217,7 +228,7 @@ const getLowStockProducts = async (req, res) => {
       data: lowStockProducts
     });
   } catch (error) {
-    console.error('Error fetching low stock products:', error);
+    logger.error('Error fetching low stock products:', error);
     res.status(500).json({ success: false, message: 'حدث خطأ في جلب المنتجات' });
   }
 };
@@ -228,7 +239,7 @@ const exportToExcel = async (req, res) => {
     const { category } = req.query;
     
     let query = `
-      SELECT p.code, p.name, c.name as category_name, p.unit, 
+      SELECT p.code, p.name, c.name_ar as category_name, p.unit, 
              p.unit_price, p.min_stock_alert, p.description,
         COALESCE((
           SELECT SUM(CASE WHEN movement_type = 'in' THEN quantity ELSE -quantity END)
@@ -362,7 +373,7 @@ const exportToExcel = async (req, res) => {
     res.end();
 
   } catch (error) {
-    console.error('Error exporting to Excel:', error);
+    logger.error('Error exporting to Excel:', error);
     res.status(500).json({ success: false, message: 'حدث خطأ في تصدير الملف' });
   }
 };
@@ -374,7 +385,7 @@ const exportToPDF = async (req, res) => {
     const reportTitle = title || 'تقرير جرد المخزون';
     
     let query = `
-      SELECT p.code, p.name, c.name as category_name, p.unit, 
+      SELECT p.code, p.name, c.name_ar as category_name, p.unit, 
              p.unit_price, p.min_stock_alert, p.description,
         COALESCE((
           SELECT SUM(CASE WHEN movement_type = 'in' THEN quantity ELSE -quantity END)
@@ -393,7 +404,7 @@ const exportToPDF = async (req, res) => {
       params.push(category);
     }
     
-    query += ' ORDER BY c.name ASC, p.name ASC';
+    query += ' ORDER BY c.name_ar ASC, p.name ASC';
     
     const result = await pool.query(query, params);
     const products = result.rows;
@@ -660,7 +671,7 @@ const exportToPDF = async (req, res) => {
     doc.end();
 
   } catch (error) {
-    console.error('Error exporting to PDF:', error);
+    logger.error('Error exporting to PDF:', error);
     res.status(500).json({ success: false, message: 'حدث خطأ في تصدير الملف' });
   }
 };

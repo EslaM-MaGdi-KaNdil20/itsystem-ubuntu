@@ -1,62 +1,9 @@
-const ldap = require('ldapjs');
 const pool = require('../config/database');
+const { createClient, bindClient, searchAD, parseADDate } = require('./adHelpers');
+const { getCollectorScript, getGPOScript } = require('./adScriptsHelper');
+const logger = require('../utils/logger');
 
-// ─── Helper: create LDAP client ───
-function createClient(config) {
-  const url = config.use_ssl
-    ? `ldaps://${config.server_url.replace(/^ldaps?:\/\//, '')}:${config.port || 636}`
-    : `ldap://${config.server_url.replace(/^ldaps?:\/\//, '')}:${config.port || 389}`;
-
-  return ldap.createClient({
-    url,
-    reconnect: false,
-    connectTimeout: 10000,
-    tlsOptions: { rejectUnauthorized: false }
-  });
-}
-
-function bindClient(client, dn, password) {
-  return new Promise((resolve, reject) => {
-    client.bind(dn, password, (err) => {
-      if (err) reject(err);
-      else resolve();
-    });
-  });
-}
-
-function searchAD(client, baseDN, filter, attributes) {
-  return new Promise((resolve, reject) => {
-    const results = [];
-    const opts = { filter, scope: 'sub', attributes, paged: { pageSize: 500 } };
-
-    client.search(baseDN, opts, (err, res) => {
-      if (err) return reject(err);
-
-      res.on('searchEntry', (entry) => {
-        const obj = {};
-        if (entry.pojo && entry.pojo.attributes) {
-          entry.pojo.attributes.forEach(attr => {
-            if (attr.values && attr.values.length === 1) {
-              obj[attr.type] = attr.values[0];
-            } else if (attr.values && attr.values.length > 1) {
-              obj[attr.type] = attr.values;
-            }
-          });
-        }
-        results.push(obj);
-      });
-
-      res.on('error', (err) => {
-        if (err.name === 'SizeLimitExceededError') resolve(results);
-        else reject(err);
-      });
-
-      res.on('end', () => resolve(results));
-    });
-  });
-}
-
-// Parse Windows FILETIME to JS Date
+// Parse Windows FILETIME to JS Date (specific to computers - includes range check)
 function parseADTimestamp(val) {
   if (!val) return null;
   const num = parseInt(val, 10);
@@ -64,17 +11,6 @@ function parseADTimestamp(val) {
     const ms = (num / 10000) - 11644473600000;
     const d = new Date(ms);
     if (d.getFullYear() > 1970 && d.getFullYear() < 2100) return d;
-  }
-  return null;
-}
-
-// Parse AD date format "yyyyMMddHHmmss.0Z"
-function parseADDate(val) {
-  if (!val) return null;
-  if (typeof val === 'string' && val.includes('.0Z')) {
-    const y = val.substring(0, 4), m = val.substring(4, 6), d = val.substring(6, 8);
-    const h = val.substring(8, 10), min = val.substring(10, 12), s = val.substring(12, 14);
-    return new Date(`${y}-${m}-${d}T${h}:${min}:${s}Z`);
   }
   return null;
 }
@@ -263,7 +199,7 @@ exports.getCachedComputers = async (req, res) => {
 
     res.json({ computers, stats, cached: true });
   } catch (error) {
-    console.error('Error getting cached computers:', error);
+    logger.error('Error getting cached computers:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب البيانات' });
   }
 };
@@ -404,9 +340,9 @@ exports.fetchComputers = async (req, res) => {
           comp.managed_by?.department || null, comp.managed_by?.email || null
         ]);
       }
-      console.log(`✅ Cached ${result.length} computers in database`);
+      logger.debug(`✅ Cached ${result.length} computers in database`);
     } catch (cacheErr) {
-      console.error('Warning: Failed to cache computers:', cacheErr.message);
+      logger.error('Warning: Failed to cache computers:', cacheErr.message);
     }
 
     const syncTime = new Date();
@@ -431,7 +367,7 @@ exports.fetchComputers = async (req, res) => {
       cached: false
     });
   } catch (error) {
-    console.error('Error fetching AD computers:', error);
+    logger.error('Error fetching AD computers:', error);
     if (client) try { client.unbind(); } catch(e) {}
     res.status(500).json({ error: 'فشل في جلب الكمبيوترات من الـ AD: ' + error.message });
   }
@@ -446,7 +382,7 @@ exports.assignEmployee = async (req, res) => {
       ? parseInt(req.body.employee_id)
       : null;
 
-    console.log('[assignEmployee]', { computer_name, employee_id, raw: req.body.employee_id });
+    logger.debug('[assignEmployee]', { computer_name, employee_id, raw: req.body.employee_id });
 
     // Ensure table exists
     await pool.query(`
@@ -471,7 +407,7 @@ exports.assignEmployee = async (req, res) => {
       const delResult = await pool.query(`
         DELETE FROM ad_computers WHERE computer_name = $1
       `, [computer_name]);
-      console.log('[assignEmployee] DELETE result:', delResult.rowCount, 'rows deleted for', computer_name);
+      logger.debug('[assignEmployee] DELETE result:', delResult.rowCount, 'rows deleted for', computer_name);
     }
 
     // Check if device exists in asset management (by serial_number OR asset_tag=computer_name)
@@ -529,7 +465,7 @@ exports.assignEmployee = async (req, res) => {
       } else {
         deviceInAssets = false;
       }
-    } catch (e) { console.error('Asset sync error:', e.message); }
+    } catch (e) { logger.error('Asset sync error:', e.message); }
 
     res.json({
       message: employee_id ? 'تم ربط الموظف بالجهاز' : 'تم إلغاء الربط' + (autoReturned ? ' وتم إرجاع الجهاز في إدارة الأصول' : ''),
@@ -539,7 +475,7 @@ exports.assignEmployee = async (req, res) => {
       auto_returned: autoReturned
     });
   } catch (error) {
-    console.error('Error assigning employee:', error);
+    logger.error('Error assigning employee:', error);
     res.status(500).json({ error: 'حدث خطأ' });
   }
 };
@@ -670,7 +606,7 @@ exports.getComputerDetails = async (req, res) => {
       is_enabled: comp.userAccountControl ? !(parseInt(comp.userAccountControl) & 0x0002) : true
     });
   } catch (error) {
-    console.error('Error getting computer details:', error);
+    logger.error('Error getting computer details:', error);
     if (client) try { client.unbind(); } catch(e) {}
     res.status(500).json({ error: error.message });
   }
@@ -752,11 +688,11 @@ exports.importSpecs = async (req, res) => {
                   const { sendADComputerErrorAlert: sendAlert } = require('../services/emailService');
                   sendAlert(newErr, s.email_recipients).then(() =>
                     pool.query(`UPDATE ad_computer_errors SET email_sent=true WHERE id=$1`, [newErr.id])
-                  ).catch(e => console.error('Low disk email (importSpecs):', e.message));
+                  ).catch(e => logger.error('Low disk email (importSpecs):', e.message));
                 }
               }
             }
-          } catch (alertErr) { console.error('Alert check error:', alertErr.message); }
+          } catch (alertErr) { logger.error('Alert check error:', alertErr.message); }
         }
       } else {
         notFound++;
@@ -764,7 +700,7 @@ exports.importSpecs = async (req, res) => {
       }
     }
 
-    console.log(`✅ Imported specs for ${updated} computers`);
+    logger.debug(`✅ Imported specs for ${updated} computers`);
     
     res.json({ 
       message: `تم تحديث مواصفات ${updated} جهاز`,
@@ -773,156 +709,14 @@ exports.importSpecs = async (req, res) => {
       notFoundNames: notFoundNames.slice(0, 10) // Show first 10
     });
   } catch (error) {
-    console.error('Error importing specs:', error);
+    logger.error('Error importing specs:', error);
     res.status(500).json({ error: 'حدث خطأ في استيراد المواصفات' });
   }
 };
 
-// ───── Generate PowerShell Script ─────
-exports.getCollectorScript = async (req, res) => {
-  try {
-    // Get server URL - use the actual server IP
-    let serverUrl = req.query.server || `${req.protocol}://${req.get('host')}`;
-    
-    // Get auth token from the request
-    const token = req.headers.authorization?.replace('Bearer ', '') || 'YOUR_TOKEN_HERE';
-    
-    // Simple LOCAL-ONLY agent script
-    const script = `# IT System Agent - Collects THIS computer's specs and sends to server
-# Install: Create scheduled task to run at startup
-# Run: powershell -ExecutionPolicy Bypass -File C:\\IT-Agent\\agent.ps1
-
-$ServerUrl = "${serverUrl}"
-$Token = "${token}"
-
-# Ignore SSL
-try {
-    Add-Type @"
-using System.Net;
-using System.Security.Cryptography.X509Certificates;
-public class TrustAllCertsPolicy : ICertificatePolicy {
-    public bool CheckValidationResult(ServicePoint srvPoint, X509Certificate certificate, WebRequest request, int certificateProblem) { return true; }
-}
-"@
-    [System.Net.ServicePointManager]::CertificatePolicy = New-Object TrustAllCertsPolicy
-} catch {}
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-
-# Collect local specs
-$ComputerName = $env:COMPUTERNAME
-$CS = Get-WmiObject Win32_ComputerSystem
-$CPU = Get-WmiObject Win32_Processor | Select -First 1
-$BIOS = Get-WmiObject Win32_BIOS
-$Net = Get-WmiObject Win32_NetworkAdapterConfiguration -Filter "IPEnabled=True" | Select -First 1
-
-# Get ALL disks (not just C:)
-$AllDisks = Get-WmiObject Win32_LogicalDisk -Filter "DriveType=3"
-$DisksArray = @()
-$TotalSize = 0
-$TotalFree = 0
-foreach ($d in $AllDisks) {
-    $size = [math]::Round($d.Size / 1GB, 2)
-    $free = [math]::Round($d.FreeSpace / 1GB, 2)
-    $TotalSize += $size
-    $TotalFree += $free
-    $DisksArray += @{ drive = $d.DeviceID; size_gb = $size; free_gb = $free; label = $d.VolumeName }
-}
-
-$ipAddr = $null
-if ($Net.IPAddress) { $ipAddr = ($Net.IPAddress | Where-Object { $_ -match '^[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+$' } | Select -First 1) }
-
-$Spec = @{
-    name = $ComputerName
-    processor = $CPU.Name
-    ram_gb = [math]::Round($CS.TotalPhysicalMemory / 1GB, 2)
-    disk_size_gb = $TotalSize
-    disk_free_gb = $TotalFree
-    disks = $DisksArray
-    manufacturer = $CS.Manufacturer
-    model = $CS.Model
-    serial_number = $BIOS.SerialNumber
-    ip_address = $ipAddr
-    mac_address = $Net.MACAddress
-}
-
-$Body = @{ computers = @($Spec) } | ConvertTo-Json -Depth 5
-$Headers = @{ "Authorization" = "Bearer $Token"; "Content-Type" = "application/json" }
-
-try {
-    Invoke-RestMethod -Uri "$ServerUrl/api/ad/computers/import-specs" -Method POST -Headers $Headers -Body $Body -TimeoutSec 30 | Out-Null
-} catch {
-    # Silent fail for scheduled task
-}
-`;
-
-    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-    res.setHeader('Content-Disposition', 'attachment; filename="IT-Agent.ps1"');
-    res.send(script);
-  } catch (error) {
-    console.error('Error generating script:', error);
-    res.status(500).json({ error: 'Error generating script' });
-  }
-};
-
-// ───── Generate GPO Deployment Script ─────
-exports.getGPOScript = async (req, res) => {
-  try {
-    let serverUrl = req.query.server || `${req.protocol}://${req.get('host')}`;
-    const token = req.headers.authorization?.replace('Bearer ', '') || 'YOUR_TOKEN_HERE';
-    
-    const script = `@echo off
-REM IT System Agent Installer - Deploy via GPO
-REM Copy this to: \\\\domain\\NETLOGON\\IT-Agent-Install.bat
-
-set INSTALL_DIR=C:\\IT-Agent
-set SERVER_URL=${serverUrl}
-set TOKEN=${token}
-
-if not exist "%INSTALL_DIR%" mkdir "%INSTALL_DIR%"
-
-REM Create the agent script
-(
-echo $ServerUrl = "%SERVER_URL%"
-echo $Token = "%TOKEN%"
-echo try { Add-Type @"
-echo using System.Net;
-echo using System.Security.Cryptography.X509Certificates;
-echo public class TrustAllCertsPolicy : ICertificatePolicy {
-echo     public bool CheckValidationResult^(ServicePoint srvPoint, X509Certificate certificate, WebRequest request, int certificateProblem^) { return true; }
-echo }
-echo "@
-echo [System.Net.ServicePointManager]::CertificatePolicy = New-Object TrustAllCertsPolicy
-echo } catch {}
-echo [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-echo $CS = Get-WmiObject Win32_ComputerSystem
-echo $CPU = Get-WmiObject Win32_Processor ^| Select -First 1
-echo $BIOS = Get-WmiObject Win32_BIOS
-echo $Disk = Get-WmiObject Win32_LogicalDisk -Filter "DeviceID='C:'"
-echo $Net = Get-WmiObject Win32_NetworkAdapterConfiguration -Filter "IPEnabled=True" ^| Select -First 1
-echo $ipAddr = $null
-echo if ^($Net.IPAddress^) { $ipAddr = ^($Net.IPAddress ^| Where-Object { $_ -match '^[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+$' } ^| Select -First 1^) }
-echo $Spec = @{ name = $env:COMPUTERNAME; processor = $CPU.Name; ram_gb = [math]::Round^($CS.TotalPhysicalMemory / 1GB, 2^); disk_size_gb = [math]::Round^($Disk.Size / 1GB, 2^); disk_free_gb = [math]::Round^($Disk.FreeSpace / 1GB, 2^); manufacturer = $CS.Manufacturer; model = $CS.Model; serial_number = $BIOS.SerialNumber; ip_address = $ipAddr; mac_address = $Net.MACAddress }
-echo $Body = @{ computers = @^($Spec^) } ^| ConvertTo-Json -Depth 5
-echo try { Invoke-RestMethod -Uri "$ServerUrl/api/ad/computers/import-specs" -Method POST -Headers @{ "Authorization" = "Bearer $Token"; "Content-Type" = "application/json" } -Body $Body -TimeoutSec 30 ^| Out-Null } catch {}
-) > "%INSTALL_DIR%\\agent.ps1"
-
-REM Create scheduled task (runs at startup and every 6 hours)
-schtasks /create /tn "IT-System-Agent" /tr "powershell -ExecutionPolicy Bypass -WindowStyle Hidden -File %INSTALL_DIR%\\agent.ps1" /sc onstart /ru SYSTEM /f
-schtasks /create /tn "IT-System-Agent-Update" /tr "powershell -ExecutionPolicy Bypass -WindowStyle Hidden -File %INSTALL_DIR%\\agent.ps1" /sc daily /st 08:00 /ru SYSTEM /f
-
-REM Run now
-powershell -ExecutionPolicy Bypass -WindowStyle Hidden -File "%INSTALL_DIR%\\agent.ps1"
-
-echo IT Agent installed successfully
-`;
-
-    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-    res.setHeader('Content-Disposition', 'attachment; filename="IT-Agent-Install.bat"');
-    res.send(script);
-  } catch (error) {
-    res.status(500).json({ error: 'Error generating script' });
-  }
-};
+// Script generation: see ./adScriptsHelper.js
+exports.getCollectorScript = getCollectorScript;
+exports.getGPOScript = getGPOScript;
 
 // ══════════════════════════════════════════════════════════
 //  AD ALERT SETTINGS
@@ -933,7 +727,7 @@ exports.getAlertSettings = async (req, res) => {
     const result = await pool.query('SELECT * FROM ad_alert_settings WHERE id = 1');
     res.json(result.rows[0] || {});
   } catch (error) {
-    console.error('Error fetching AD alert settings:', error);
+    logger.error('Error fetching AD alert settings:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب الإعدادات' });
   }
 };
@@ -983,7 +777,7 @@ exports.updateAlertSettings = async (req, res) => {
 
     res.json({ message: 'تم حفظ الإعدادات', settings: result.rows[0] });
   } catch (error) {
-    console.error('Error updating AD alert settings:', error);
+    logger.error('Error updating AD alert settings:', error);
     res.status(500).json({ error: 'حدث خطأ في حفظ الإعدادات' });
   }
 };
@@ -1009,7 +803,7 @@ async function insertErrorNotification(error) {
       error.id || null
     ]);
   } catch (e) {
-    console.error('Failed to insert AD error notification:', e.message);
+    logger.error('Failed to insert AD error notification:', e.message);
   }
 }
 
@@ -1062,13 +856,13 @@ exports.reportError = async (req, res) => {
         await sendADComputerErrorAlert(newError, settings.email_recipients);
         await pool.query(`UPDATE ad_computer_errors SET email_sent = true WHERE id = $1`, [newError.id]);
       } catch (emailErr) {
-        console.error('AD error email failed:', emailErr.message);
+        logger.error('AD error email failed:', emailErr.message);
       }
     }
 
     res.status(201).json({ message: 'تم تسجيل الخطأ', id: newError.id });
   } catch (error) {
-    console.error('Error reporting AD computer error:', error);
+    logger.error('Error reporting AD computer error:', error);
     res.status(500).json({ error: 'حدث خطأ في تسجيل الخطأ' });
   }
 };
@@ -1109,7 +903,7 @@ exports.getErrors = async (req, res) => {
 
     res.json({ errors: result.rows, summary: summary.rows[0] });
   } catch (error) {
-    console.error('Error fetching AD errors:', error);
+    logger.error('Error fetching AD errors:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب الأخطاء' });
   }
 };
@@ -1132,7 +926,7 @@ exports.resolveError = async (req, res) => {
     }
     res.json({ message: 'تم حل الخطأ', error: result.rows[0] });
   } catch (error) {
-    console.error('Error resolving AD error:', error);
+    logger.error('Error resolving AD error:', error);
     res.status(500).json({ error: 'حدث خطأ' });
   }
 };
@@ -1144,7 +938,7 @@ exports.deleteError = async (req, res) => {
     await pool.query('DELETE FROM ad_computer_errors WHERE id = $1', [id]);
     res.json({ message: 'تم حذف الخطأ' });
   } catch (error) {
-    console.error('Error deleting AD error:', error);
+    logger.error('Error deleting AD error:', error);
     res.status(500).json({ error: 'حدث خطأ' });
   }
 };
@@ -1205,10 +999,10 @@ exports.checkComputerIssues = async () => {
           try {
             await sendADComputerErrorAlert(newErr, settings.email_recipients);
             await pool.query(`UPDATE ad_computer_errors SET email_sent = true WHERE id = $1`, [newErr.id]);
-          } catch (e) { console.error('Low disk email error:', e.message); }
+          } catch (e) { logger.error('Low disk email error:', e.message); }
         }
 
-        console.log(`⚠️  [AD Alert] Low disk on ${comp.computer_name}: ${comp.disk_free_gb} GB free`);
+        logger.debug(`⚠️  [AD Alert] Low disk on ${comp.computer_name}: ${comp.disk_free_gb} GB free`);
       }
     }
 
@@ -1255,11 +1049,11 @@ exports.checkComputerIssues = async () => {
           try {
             await sendADComputerErrorAlert(newErr, settings.email_recipients);
             await pool.query(`UPDATE ad_computer_errors SET email_sent = true WHERE id = $1`, [newErr.id]);
-          } catch (e) { console.error('Offline computer email error:', e.message); }
+          } catch (e) { logger.error('Offline computer email error:', e.message); }
         }
       }
     }
   } catch (error) {
-    console.error('❌ [AD checkComputerIssues] Error:', error.message);
+    logger.error('❌ [AD checkComputerIssues] Error:', error.message);
   }
 };

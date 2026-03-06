@@ -1,5 +1,6 @@
 const pool = require('../config/database');
 const ExcelJS = require('exceljs');
+const logger = require('../utils/logger');
 
 // Export departments to Excel
 exports.exportToExcel = async (req, res) => {
@@ -75,7 +76,7 @@ exports.exportToExcel = async (req, res) => {
     res.end();
 
   } catch (error) {
-    console.error('Error exporting departments to Excel:', error);
+    logger.error('Error exporting departments to Excel:', error);
     res.status(500).json({ error: 'حدث خطأ في تصدير الملف' });
   }
 };

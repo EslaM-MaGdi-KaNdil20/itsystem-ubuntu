@@ -15,13 +15,13 @@ function Login() {
   const { t, lang, toggleLang } = useLang();
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (token) {
+    const user = localStorage.getItem('user');
+    if (user) {
       navigate('/dashboard');
       return;
     }
     // Check if system needs initial setup
-    fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/auth/check-setup`)
+    fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/auth/check-setup`, { credentials: 'include' })
       .then(r => r.json())
       .then(data => {
         if (data.needsSetup) {
@@ -42,6 +42,7 @@ function Login() {
       console.log('📡 Sending login request to:', `${window.location.protocol}//${window.location.hostname}:3000/api/auth/login`);
       const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/auth/login`, {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
         },
@@ -53,7 +54,6 @@ function Login() {
       console.log('📦 Response data:', data);
 
       if (data.success) {
-        localStorage.setItem('token', data.token);
         localStorage.setItem('user', JSON.stringify(data.user));
         
         // Check if user must change password on first login

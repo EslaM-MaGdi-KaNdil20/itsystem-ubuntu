@@ -1,5 +1,7 @@
 const pool = require('../config/database');
 const nodemailer = require('nodemailer');
+const { paginate, paginatedResponse } = require('../utils/paginate');
+const logger = require('../utils/logger');
 
 // Email transporter (same config as emailService)
 const transporter = nodemailer.createTransport({
@@ -29,7 +31,7 @@ async function notifyAssignee(task, assigneeUser, assignerUser) {
       ]
     );
   } catch (e) {
-    console.error('Notification insert error:', e.message);
+    logger.error('Notification insert error:', e.message);
   }
 
   // 2. Email notification
@@ -88,25 +90,32 @@ async function notifyAssignee(task, assigneeUser, assignerUser) {
       </html>`
     });
   } catch (e) {
-    console.error('Task email error:', e.message);
+    logger.error('Task email error:', e.message);
   }
 }
 
 // ─── GET /api/tasks ────────────────────────────────────────────────────────
 exports.getAll = async (req, res) => {
   try {
-    const result = await pool.query(`
+    const baseQuery = `
       SELECT t.*,
         u1.full_name AS assigned_to_name, u1.email AS assigned_to_email, u1.avatar AS assigned_to_avatar,
         u2.full_name AS created_by_name
       FROM tasks t
       LEFT JOIN users u1 ON t.assigned_to = u1.id
-      LEFT JOIN users u2 ON t.created_by = u2.id
-      ORDER BY t.status, t.position, t.created_at DESC
-    `);
+      LEFT JOIN users u2 ON t.created_by = u2.id`;
+
+    const pag = paginate(req.query);
+    if (pag) {
+      const countResult = await pool.query('SELECT COUNT(*) FROM tasks');
+      const result = await pool.query(baseQuery + ' ORDER BY t.status, t.position, t.created_at DESC LIMIT $1 OFFSET $2', [pag.limit, pag.offset]);
+      return res.json(paginatedResponse(result.rows, parseInt(countResult.rows[0].count), pag.page, pag.pageSize));
+    }
+
+    const result = await pool.query(baseQuery + ' ORDER BY t.status, t.position, t.created_at DESC');
     res.json(result.rows);
   } catch (e) {
-    console.error(e);
+    logger.error(e);
     res.status(500).json({ error: 'حدث خطأ' });
   }
 };
@@ -136,7 +145,7 @@ exports.getById = async (req, res) => {
 
     res.json({ ...task.rows[0], comments: comments.rows });
   } catch (e) {
-    console.error(e);
+    logger.error(e);
     res.status(500).json({ error: 'حدث خطأ' });
   }
 };
@@ -172,7 +181,7 @@ exports.create = async (req, res) => {
 
     res.status(201).json(newTask);
   } catch (e) {
-    console.error(e);
+    logger.error(e);
     res.status(500).json({ error: 'حدث خطأ في إنشاء المهمة' });
   }
 };
@@ -201,7 +210,7 @@ exports.update = async (req, res) => {
 
     res.json(result.rows[0]);
   } catch (e) {
-    console.error(e);
+    logger.error(e);
     res.status(500).json({ error: 'حدث خطأ في تحديث المهمة' });
   }
 };
@@ -255,7 +264,7 @@ exports.moveTask = async (req, res) => {
     res.json(result.rows[0]);
   } catch (e) {
     await client.query('ROLLBACK');
-    console.error(e);
+    logger.error(e);
     res.status(500).json({ error: 'حدث خطأ في تحريك المهمة' });
   } finally {
     client.release();
@@ -286,7 +295,7 @@ exports.assignTask = async (req, res) => {
 
     res.json(task);
   } catch (e) {
-    console.error(e);
+    logger.error(e);
     res.status(500).json({ error: 'حدث خطأ في تعيين المهمة' });
   }
 };
@@ -297,7 +306,7 @@ exports.remove = async (req, res) => {
     await pool.query('DELETE FROM tasks WHERE id = $1', [req.params.id]);
     res.json({ success: true });
   } catch (e) {
-    console.error(e);
+    logger.error(e);
     res.status(500).json({ error: 'حدث خطأ في حذف المهمة' });
   }
 };
@@ -321,7 +330,7 @@ exports.addComment = async (req, res) => {
 
     res.status(201).json(withUser.rows[0]);
   } catch (e) {
-    console.error(e);
+    logger.error(e);
     res.status(500).json({ error: 'حدث خطأ في إضافة التعليق' });
   }
 };

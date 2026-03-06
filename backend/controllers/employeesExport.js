@@ -2,6 +2,7 @@ const pool = require('../config/database');
 const ExcelJS = require('exceljs');
 const PDFDocument = require('pdfkit');
 const path = require('path');
+const logger = require('../utils/logger');
 
 // Export employees to Excel
 exports.exportToExcel = async (req, res) => {
@@ -111,7 +112,7 @@ exports.exportToExcel = async (req, res) => {
     res.end();
 
   } catch (error) {
-    console.error('Error exporting employees to Excel:', error);
+    logger.error('Error exporting employees to Excel:', error);
     res.status(500).json({ error: 'حدث خطأ في تصدير الملف' });
   }
 };
@@ -154,7 +155,7 @@ exports.exportToPDF = async (req, res) => {
       doc.registerFont('Arabic', fontPath);
       doc.registerFont('ArabicBold', fontBoldPath);
     } catch (fontError) {
-      console.warn('Arabic font not found, using default');
+      logger.warn('Arabic font not found, using default');
     }
 
     doc.font('ArabicBold').fontSize(20).fillColor('#10b981')
@@ -183,7 +184,7 @@ exports.exportToPDF = async (req, res) => {
     doc.end();
 
   } catch (error) {
-    console.error('Error exporting employees to PDF:', error);
+    logger.error('Error exporting employees to PDF:', error);
     if (!res.headersSent) {
       res.status(500).json({ error: 'حدث خطأ في تصدير الملف' });
     }

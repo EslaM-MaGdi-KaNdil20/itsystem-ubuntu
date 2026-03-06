@@ -64,9 +64,8 @@ export default function Profile() {
   const loadProfile = async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem('token');
       const res = await fetch(`${API}/auth/profile`, {
-        headers: { Authorization: `Bearer ${token}` }
+        credentials: 'include'
       });
       const data = await res.json();
       if (data.success) {
@@ -116,12 +115,11 @@ export default function Profile() {
     // Upload
     setAvatarUploading(true);
     try {
-      const token = localStorage.getItem('token');
       const fd = new FormData();
       fd.append('avatar', file);
       const res = await fetch(`${API}/auth/avatar`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: 'include',
         body: fd
       });
       const data = await res.json();

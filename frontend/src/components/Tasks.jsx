@@ -5,8 +5,7 @@ import { toast, Toaster } from 'react-hot-toast';
 import { useLang } from '../contexts/LanguageContext';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
-const token = () => localStorage.getItem('token');
-const headers = () => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` });
+const headers = () => ({ 'Content-Type': 'application/json' });
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 const COLUMNS = [
@@ -138,6 +137,7 @@ function CreateTaskModal({ isOpen, onClose, onCreated, users }) {
     try {
       const res = await fetch(`${API_URL}/tasks`, {
         method: 'POST',
+        credentials: 'include',
         headers: headers(),
         body: JSON.stringify({ ...form, assigned_to: form.assigned_to || null })
       });
@@ -248,12 +248,12 @@ function TaskDetailDrawer({ task, users, onClose, onSave, onDelete }) {
     setLoading(true);
     try {
       const res = await fetch(`${API_URL}/tasks/${task.id}`, {
-        method: 'PUT', headers: headers(),
+        method: 'PUT', credentials: 'include', headers: headers(),
         body: JSON.stringify({ ...form, assigned_to: form.assigned_to || null })
       });
       if (String(form.assigned_to) !== String(task.assigned_to || '')) {
         await fetch(`${API_URL}/tasks/${task.id}/assign`, {
-          method: 'PUT', headers: headers(),
+          method: 'PUT', credentials: 'include', headers: headers(),
           body: JSON.stringify({ assigned_to: form.assigned_to || null })
         });
       }
@@ -270,7 +270,7 @@ function TaskDetailDrawer({ task, users, onClose, onSave, onDelete }) {
     if (!newComment.trim()) return;
     try {
       const res = await fetch(`${API_URL}/tasks/${task.id}/comments`, {
-        method: 'POST', headers: headers(),
+        method: 'POST', credentials: 'include', headers: headers(),
         body: JSON.stringify({ comment: newComment })
       });
       const data = await res.json();
@@ -491,8 +491,8 @@ export default function Tasks() {
   const fetchTasks = useCallback(async () => {
     try {
       const [tasksRes, usersRes] = await Promise.all([
-        fetch(`${API_URL}/tasks`, { headers: headers() }),
-        fetch(`${API_URL}/tasks/users-list`, { headers: headers() })
+        fetch(`${API_URL}/tasks`, { credentials: 'include', headers: headers() }),
+        fetch(`${API_URL}/tasks/users-list`, { credentials: 'include', headers: headers() })
       ]);
       const [tasksData, usersData] = await Promise.all([tasksRes.json(), usersRes.json()]);
       setTasks(Array.isArray(tasksData) ? tasksData : []);
@@ -529,7 +529,7 @@ export default function Tasks() {
 
     try {
       await fetch(`${API_URL}/tasks/${taskId}/move`, {
-        method: 'PUT', headers: headers(),
+        method: 'PUT', credentials: 'include', headers: headers(),
         body: JSON.stringify({ status: newStatus, position: newPosition })
       });
     } catch (e) {
@@ -549,7 +549,7 @@ export default function Tasks() {
 
   const handleDelete = async (taskId) => {
     try {
-      await fetch(`${API_URL}/tasks/${taskId}`, { method: 'DELETE', headers: headers() });
+      await fetch(`${API_URL}/tasks/${taskId}`, { method: 'DELETE', credentials: 'include', headers: headers() });
       setTasks(prev => prev.filter(tk => tk.id !== taskId));
       setSelectedTask(null);
       toast.success(t('tasks.task_deleted'));
@@ -560,7 +560,7 @@ export default function Tasks() {
 
   const openTaskDetail = async (task) => {
     try {
-      const res = await fetch(`${API_URL}/tasks/${task.id}`, { headers: headers() });
+      const res = await fetch(`${API_URL}/tasks/${task.id}`, { credentials: 'include', headers: headers() });
       const data = await res.json();
       setSelectedTask(data);
     } catch {

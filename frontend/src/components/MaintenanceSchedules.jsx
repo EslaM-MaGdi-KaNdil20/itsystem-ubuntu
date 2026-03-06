@@ -6,7 +6,6 @@ import { useLang } from '../contexts/LanguageContext';
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 const authHeaders = () => ({
   'Content-Type': 'application/json',
-  Authorization: `Bearer ${localStorage.getItem('token')}`,
 });
 
 const dueBadge = (days, t) => {
@@ -39,7 +38,7 @@ export default function MaintenanceSchedules() {
 
   const fetchAll = async () => {
     try {
-      const res = await fetch(`${API_URL}/maintenance-schedules`, { headers: authHeaders() });
+      const res = await fetch(`${API_URL}/maintenance-schedules`, { credentials: 'include', headers: authHeaders() });
       const data = await res.json();
       setSchedules(Array.isArray(data) ? data : []);
     } catch (err) {
@@ -51,7 +50,7 @@ export default function MaintenanceSchedules() {
 
   const fetchDevices = async () => {
     try {
-      const res = await fetch(`${API_URL}/devices`, { headers: authHeaders() });
+      const res = await fetch(`${API_URL}/devices`, { credentials: 'include', headers: authHeaders() });
       const data = await res.json();
       setDevices(Array.isArray(data) ? data : (data.devices || []));
     } catch (_) {}
@@ -59,7 +58,7 @@ export default function MaintenanceSchedules() {
 
   const fetchUsers = async () => {
     try {
-      const res = await fetch(`${API_URL}/tasks/users`, { headers: authHeaders() });
+      const res = await fetch(`${API_URL}/tasks/users`, { credentials: 'include', headers: authHeaders() });
       const data = await res.json();
       setUsers(Array.isArray(data) ? data : []);
     } catch (_) {}
@@ -72,7 +71,7 @@ export default function MaintenanceSchedules() {
 
   const confirmDelete = async () => {
     try {
-      await fetch(`${API_URL}/maintenance-schedules/${deleteTargetId}`, { method: 'DELETE', headers: authHeaders() });
+      await fetch(`${API_URL}/maintenance-schedules/${deleteTargetId}`, { method: 'DELETE', credentials: 'include', headers: authHeaders() });
       toast.success(t('maintSchedules.deleted'));
       fetchAll();
     } catch (_) { toast.error(t('maintSchedules.deleteError')); }
@@ -83,6 +82,7 @@ export default function MaintenanceSchedules() {
     try {
       const res = await fetch(`${API_URL}/maintenance-schedules/${id}/mark-done`, {
         method: 'POST',
+        credentials: 'include',
         headers: authHeaders(),
         body: JSON.stringify(formData),
       });
@@ -326,6 +326,7 @@ function ScheduleModal({ item, devices, users, onClose, onSave }) {
       const method = isEdit ? 'PUT' : 'POST';
       const res = await fetch(url, {
         method,
+        credentials: 'include',
         headers: authHeaders(),
         body: JSON.stringify({ ...form, device_id: parseInt(form.device_id) || undefined, assigned_to: form.assigned_to || null }),
       });

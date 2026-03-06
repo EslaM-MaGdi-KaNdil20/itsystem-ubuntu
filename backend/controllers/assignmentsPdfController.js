@@ -1,6 +1,7 @@
 const puppeteer = require('puppeteer');
 const pool = require('../config/database');
 const { getLogoHTML } = require('../utils/logoHelper');
+const logger = require('../utils/logger');
 
 // Generate Assignments Report PDF
 const generateAssignmentsReportPDF = async (req, res) => {
@@ -579,13 +580,13 @@ const generateAssignmentsReportPDF = async (req, res) => {
       res.send(pdfBuffer);
 
     } catch (error) {
-      console.error('PDF Generation Error:', error);
+      logger.error('PDF Generation Error:', error);
       if (browser) await browser.close();
       res.status(500).json({ error: 'فشل في إنشاء ملف PDF', details: error.message });
     }
     
   } catch (error) {
-    console.error('Error generating assignments PDF:', error);
+    logger.error('Error generating assignments PDF:', error);
     res.status(500).json({ error: 'حدث خطأ في إنشاء التقرير' });
   }
 };

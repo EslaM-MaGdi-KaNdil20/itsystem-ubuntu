@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 import { useLang } from '../contexts/LanguageContext';
+import Pagination from './Pagination';
 
 function Products() {
   const navigate = useNavigate();
@@ -20,22 +21,25 @@ function Products() {
   const [productToDelete, setProductToDelete] = useState(null);
   const [productToEdit, setProductToEdit] = useState(null);
   const [showMovementModal, setShowMovementModal] = useState(false);
+  const [page, setPage] = useState(1);
+  const [paginationData, setPaginationData] = useState(null);
 
   useEffect(() => {
     fetchProducts();
     fetchCategories();
-  }, [searchTerm, selectedCategory]);
+  }, [searchTerm, selectedCategory, page]);
 
   const fetchProducts = async () => {
     try {
-      const params = new URLSearchParams();
+      const params = new URLSearchParams({ page, pageSize: 20 });
       if (searchTerm) params.append('search', searchTerm);
       if (selectedCategory) params.append('category', selectedCategory);
       
-      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/products?${params}`);
+      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/products?${params}`, { credentials: 'include' });
       const data = await response.json();
       if (data.success) {
         setProducts(data.data);
+        setPaginationData(data.pagination || null);
       }
     } catch (error) {
       console.error('Error fetching products:', error);
@@ -307,7 +311,7 @@ function Products() {
                 {/* Category & Actions */}
                 <div className="mt-4 pt-3 border-t border-slate-50 flex items-center justify-between">
                   <span className="inline-flex items-center px-2 py-1 bg-slate-50 text-slate-600 rounded-lg text-[10px] font-bold border border-slate-100">
-                    {product.category_name || t('products.noCategory')}
+                    {(lang === 'en' && product.category_name_en) ? product.category_name_en : (product.category_name || t('products.noCategory'))}
                   </span>
                   
                   <div className="flex items-center space-x-1 space-x-reverse opacity-0 group-hover:opacity-100 transition-all">
@@ -342,6 +346,15 @@ function Products() {
           ))
         )}
       </div>
+
+      {paginationData && (
+        <Pagination
+          page={paginationData.page}
+          totalPages={paginationData.totalPages}
+          totalCount={paginationData.totalCount}
+          onPageChange={setPage}
+        />
+      )}
 
       {/* Add Product Modal */}
       <AnimatePresence>

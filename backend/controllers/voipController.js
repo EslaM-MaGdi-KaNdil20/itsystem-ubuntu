@@ -3,6 +3,7 @@ const https = require('https');
 const http = require('http');
 const crypto = require('crypto');
 const { encrypt, decrypt } = require('../utils/encryption');
+const logger = require('../utils/logger');
 
 // ───────────── Grandstream UCM API helper ─────────────
 let ucmCookie = null;
@@ -29,7 +30,7 @@ function callUcmApi(config, params) {
       timeout: 30000
     };
 
-    console.log(`📞 UCM API: GET /cgi?action=${params.action}`);
+    logger.debug(`📞 UCM API: GET /cgi?action=${params.action}`);
 
     const req = protocol.request(options, (res) => {
       let data = '';
@@ -88,7 +89,7 @@ async function ucmLogin(config) {
   }
 
   const challenge = challengeResp.response.challenge;
-  console.log(`   Challenge received: ${challenge}`);
+  logger.debug(`   Challenge received: ${challenge}`);
 
   // Step 2: Create MD5 token = md5(challenge + password)
   const token = crypto.createHash('md5')
@@ -117,7 +118,7 @@ async function ucmLogin(config) {
     ucmCookie = `session_id=${loginResp.response.cookie}`;
   }
 
-  console.log('   ✅ UCM login successful');
+  logger.debug('   ✅ UCM login successful');
   return loginResp;
 }
 
@@ -143,7 +144,7 @@ exports.getConfig = async (req, res) => {
     }
     res.json(config);
   } catch (error) {
-    console.error('Error getting VoIP config:', error);
+    logger.error('Error getting VoIP config:', error);
     res.status(500).json({ error: 'Error fetching VoIP settings' });
   }
 };
@@ -155,7 +156,7 @@ exports.resetLockout = async (req, res) => {
   await pool.query(
     `UPDATE voip_config SET last_sync_status = 'idle', last_sync_message = 'Ready to connect', updated_at = NOW() WHERE id = 1`
   ).catch(() => {});
-  console.log('🔓 VoIP status cleared manually');
+  logger.debug('🔓 VoIP status cleared manually');
   res.json({ message: 'Status cleared. You can try connecting again.' });
 };
 
@@ -200,7 +201,7 @@ exports.saveConfig = async (req, res) => {
 
     res.json({ message: 'Settings saved successfully' });
   } catch (error) {
-    console.error('Error saving VoIP config:', error);
+    logger.error('Error saving VoIP config:', error);
     res.status(500).json({ error: 'Error saving VoIP settings' });
   }
 };
@@ -233,7 +234,7 @@ exports.testConnection = async (req, res) => {
       message: 'Connected to PBX successfully!'
     });
   } catch (error) {
-    console.error('UCM connection test failed:', error);
+    logger.error('UCM connection test failed:', error);
     const isLockout = error.message.toLowerCase().includes('locked');
     // Do NOT update DB status on test failure — only actual sync updates the saved status
     res.status(isLockout ? 429 : 400).json({ error: error.message, lockout: isLockout });
@@ -256,7 +257,7 @@ exports.syncExtensions = async (req, res) => {
     // Decrypt password for UCM login
     config.password = decrypt(config.password);
 
-    console.log(`\n📞 Syncing extensions from Grandstream UCM: ${config.server_url}`);
+    logger.debug(`\n📞 Syncing extensions from Grandstream UCM: ${config.server_url}`);
 
     // Login
     await ucmLogin(config);
@@ -294,7 +295,7 @@ exports.syncExtensions = async (req, res) => {
     // Logout
     await ucmLogout(config);
 
-    console.log(`   Found ${allExtensions.length} extensions on UCM`);
+    logger.debug(`   Found ${allExtensions.length} extensions on UCM`);
 
     // Get employees for auto-linking
     const employeesResult = await pool.query('SELECT id, full_name, email, phone FROM employees');
@@ -366,12 +367,12 @@ exports.syncExtensions = async (req, res) => {
         }
 
         if (employeeId) {
-          console.log(`   ✅ Ext ${extension} (${callerIdName}) → employee #${employeeId}`);
+          logger.debug(`   ✅ Ext ${extension} (${callerIdName}) → employee #${employeeId}`);
         }
       } catch (err) {
         errorCount++;
         errors.push({ extension: ext.extension, error: err.message });
-        console.error(`   ❌ Error syncing ext ${ext.extension}:`, err.message);
+        logger.error(`   ❌ Error syncing ext ${ext.extension}:`, err.message);
       }
     }
 
@@ -394,7 +395,7 @@ exports.syncExtensions = async (req, res) => {
       VALUES ('extensions', $1, $2, $3, $4, $5, $6, $7)
     `, [allExtensions.length, newCount, updatedCount, errorCount, errorCount === 0 ? 'success' : 'partial', message, JSON.stringify({ errors })]);
 
-    console.log(`   📞 Sync complete: ${message}`);
+    logger.debug(`   📞 Sync complete: ${message}`);
 
     res.json({
       total: allExtensions.length,
@@ -405,7 +406,7 @@ exports.syncExtensions = async (req, res) => {
       errorDetails: errors.length > 0 ? errors : undefined
     });
   } catch (error) {
-    console.error('❌ Error syncing extensions:', error);
+    logger.error('❌ Error syncing extensions:', error);
 
     try {
       await pool.query(`
@@ -420,7 +421,7 @@ exports.syncExtensions = async (req, res) => {
         VALUES ('extensions', 'error', $1)
       `, [error.message]);
     } catch (logErr) {
-      console.error('Error logging sync failure:', logErr);
+      logger.error('Error logging sync failure:', logErr);
     }
 
     await ucmLogout({}).catch(() => {});
@@ -458,7 +459,7 @@ exports.getExtensions = async (req, res) => {
     const result = await pool.query(query, params);
     res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching extensions:', error);
+    logger.error('Error fetching extensions:', error);
     res.status(500).json({ error: 'Error fetching extensions' });
   }
 };
@@ -476,7 +477,7 @@ exports.linkExtension = async (req, res) => {
 
     res.json({ message: employee_id ? 'Extension linked to employee' : 'Extension unlinked' });
   } catch (error) {
-    console.error('Error linking extension:', error);
+    logger.error('Error linking extension:', error);
     res.status(500).json({ error: 'Error linking extension' });
   }
 };
@@ -506,7 +507,7 @@ exports.getStats = async (req, res) => {
       last_sync_message: config.last_sync_message
     });
   } catch (error) {
-    console.error('Error getting VoIP stats:', error);
+    logger.error('Error getting VoIP stats:', error);
     res.status(500).json({ error: 'Error getting stats' });
   }
 };
@@ -519,7 +520,7 @@ exports.getSyncLogs = async (req, res) => {
     );
     res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching VoIP sync logs:', error);
+    logger.error('Error fetching VoIP sync logs:', error);
     res.status(500).json({ error: 'Error fetching sync logs' });
   }
 };
@@ -531,7 +532,7 @@ exports.deleteExtension = async (req, res) => {
     await pool.query('DELETE FROM voip_extensions WHERE id = $1', [id]);
     res.json({ message: 'Extension deleted' });
   } catch (error) {
-    console.error('Error deleting extension:', error);
+    logger.error('Error deleting extension:', error);
     res.status(500).json({ error: 'Error deleting extension' });
   }
 };

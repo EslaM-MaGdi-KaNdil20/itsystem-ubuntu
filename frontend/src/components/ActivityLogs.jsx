@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { apiGet } from '../utils/api';
 import { useLang } from '../contexts/LanguageContext';
+import { useApiQuery } from '../hooks/useApi';
 
 // Icons
 const Icons = {
@@ -73,10 +73,7 @@ export default function ActivityLogs() {
     accessory: t('activityLogs.entityAccessory'),
   };
 
-  const [logs, setLogs] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [pagination, setPagination] = useState({ page: 1, totalPages: 1, totalItems: 0 });
-  const [stats, setStats] = useState(null);
+  const [page, setPage] = useState(1);
   const [showStats, setShowStats] = useState(false);
   
   // Filters
@@ -89,42 +86,24 @@ export default function ActivityLogs() {
   });
   const [showFilters, setShowFilters] = useState(false);
 
-  useEffect(() => {
-    fetchLogs();
-    fetchStats();
-  }, [pagination.page]);
+  const logsParams = new URLSearchParams({
+    page,
+    limit: 30,
+    ...Object.fromEntries(Object.entries(filters).filter(([_, v]) => v))
+  }).toString();
 
-  const fetchLogs = async () => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams({
-        page: pagination.page,
-        limit: 30,
-        ...Object.fromEntries(Object.entries(filters).filter(([_, v]) => v))
-      });
-      
-      const data = await apiGet(`/activity-logs?${params}`);
-      setLogs(data.logs || []);
-      setPagination(data.pagination || { page: 1, totalPages: 1, totalItems: 0 });
-    } catch (error) {
-      console.error('Error fetching logs:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { data: logsData, isLoading: loading, refetch: refetchLogs } = useApiQuery(
+    ['activity-logs', page, filters],
+    `/activity-logs?${logsParams}`
+  );
 
-  const fetchStats = async () => {
-    try {
-      const data = await apiGet('/activity-logs/stats?days=30');
-      setStats(data);
-    } catch (error) {
-      console.error('Error fetching stats:', error);
-    }
-  };
+  const logs = logsData?.logs || [];
+  const pagination = logsData?.pagination || { page: 1, totalPages: 1, totalItems: 0 };
+
+  const { data: stats } = useApiQuery('activity-logs-stats', '/activity-logs/stats?days=30');
 
   const handleFilter = () => {
-    setPagination(prev => ({ ...prev, page: 1 }));
-    fetchLogs();
+    setPage(1);
   };
 
   const clearFilters = () => {
@@ -135,8 +114,7 @@ export default function ActivityLogs() {
       start_date: '',
       end_date: ''
     });
-    setPagination(prev => ({ ...prev, page: 1 }));
-    setTimeout(fetchLogs, 100);
+    setPage(1);
   };
 
   const formatDate = (dateString) => {
@@ -199,7 +177,7 @@ export default function ActivityLogs() {
             {t('activityLogs.filter')}
           </button>
           <button
-            onClick={fetchLogs}
+            onClick={() => refetchLogs()}
             className="flex items-center gap-2 px-4 py-2 bg-white text-gray-700 rounded-xl border border-gray-200 hover:border-indigo-300 transition-all"
           >
             <Icons.Refresh />
@@ -412,14 +390,14 @@ export default function ActivityLogs() {
             </div>
             <div className="flex gap-2">
               <button
-                onClick={() => setPagination(prev => ({ ...prev, page: Math.max(1, prev.page - 1) }))}
+                onClick={() => setPage(p => Math.max(1, p - 1))}
                 disabled={pagination.page === 1}
                 className="p-2 rounded-lg border border-gray-200 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
               >
                 <Icons.ChevronRight />
               </button>
               <button
-                onClick={() => setPagination(prev => ({ ...prev, page: Math.min(prev.totalPages, prev.page + 1) }))}
+                onClick={() => setPage(p => Math.min(pagination.totalPages, p + 1))}
                 disabled={pagination.page === pagination.totalPages}
                 className="p-2 rounded-lg border border-gray-200 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
               >

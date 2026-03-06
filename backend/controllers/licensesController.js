@@ -1,5 +1,7 @@
 const pool = require('../config/database');
 const { logActivity, ACTIONS } = require('./activityLogController');
+const { paginate, paginatedResponse } = require('../utils/paginate');
+const logger = require('../utils/logger');
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 const assignedCount = `
@@ -21,6 +23,21 @@ exports.getAll = async (req, res) => {
       where += ` AND l.expiry_date IS NOT NULL AND l.expiry_date <= CURRENT_DATE + INTERVAL '60 days'`;
     }
 
+    const pag = paginate(req.query);
+    if (pag) {
+      const countResult = await pool.query(`SELECT COUNT(*) FROM licenses l ${where}`, params);
+      const result = await pool.query(`
+        SELECT l.*,
+          ${assignedCount} AS assigned_count,
+          (l.total_quantity - ${assignedCount}) AS available_count
+        FROM licenses l
+        ${where}
+        ORDER BY l.type, l.name
+        LIMIT $${params.length + 1} OFFSET $${params.length + 2}
+      `, [...params, pag.limit, pag.offset]);
+      return res.json(paginatedResponse(result.rows, parseInt(countResult.rows[0].count), pag.page, pag.pageSize));
+    }
+
     const result = await pool.query(`
       SELECT l.*,
         ${assignedCount} AS assigned_count,
@@ -32,7 +49,7 @@ exports.getAll = async (req, res) => {
 
     res.json(result.rows);
   } catch (err) {
-    console.error(err);
+    logger.error(err);
     res.status(500).json({ error: 'حدث خطأ في جلب الليسنز' });
   }
 };
@@ -65,7 +82,7 @@ exports.getById = async (req, res) => {
 
     res.json({ ...lic.rows[0], assignments: assignments.rows });
   } catch (err) {
-    console.error(err);
+    logger.error(err);
     res.status(500).json({ error: 'حدث خطأ' });
   }
 };
@@ -93,7 +110,7 @@ exports.create = async (req, res) => {
       `تم إضافة ليسنز: ${name}`);
     res.status(201).json(result.rows[0]);
   } catch (err) {
-    console.error(err);
+    logger.error(err);
     res.status(500).json({ error: 'حدث خطأ في إنشاء الليسنز' });
   }
 };
@@ -122,7 +139,7 @@ exports.update = async (req, res) => {
     logActivity(req, ACTIONS.UPDATE, 'license', id, name, `تم تعديل ليسنز: ${name}`);
     res.json(result.rows[0]);
   } catch (err) {
-    console.error(err);
+    logger.error(err);
     res.status(500).json({ error: 'حدث خطأ في التعديل' });
   }
 };
@@ -174,7 +191,7 @@ exports.assign = async (req, res) => {
       `تم تعيين ليسنز "${name}"`);
     res.status(201).json(result.rows[0]);
   } catch (err) {
-    console.error(err);
+    logger.error(err);
     res.status(500).json({ error: 'حدث خطأ في التعيين' });
   }
 };

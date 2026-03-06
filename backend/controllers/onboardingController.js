@@ -1,5 +1,6 @@
 const pool = require('../config/database');
 const nodemailer = require('nodemailer');
+const logger = require('../utils/logger');
 
 // ── Helpers ───────────────────────────────────────────────────────────
 
@@ -503,7 +504,7 @@ exports.execute = async (req, res) => {
     res.json({ request_id: reqResult.rows[0].id, employee_id: employeeId, status: overallStatus, steps });
 
   } catch (e) {
-    console.error('onboarding execute:', e);
+    logger.error('onboarding execute:', e);
     res.status(500).json({ error: e.message, steps });
   }
 };

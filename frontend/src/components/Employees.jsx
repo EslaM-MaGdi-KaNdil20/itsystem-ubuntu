@@ -9,6 +9,7 @@ import { validate } from '../utils/validate';
 import { useLang } from '../contexts/LanguageContext';
 import { TableSkeleton } from './Skeleton';
 import { useDebounce } from '../hooks/useDebounce';
+import Pagination from './Pagination';
 
 export default function Employees() {
   const navigate = useNavigate();
@@ -25,6 +26,8 @@ export default function Employees() {
   const [filterDept, setFilterDept] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const debouncedSearch = useDebounce(searchTerm, 300);
+  const [page, setPage] = useState(1);
+  const [paginationData, setPaginationData] = useState(null);
   const [formData, setFormData] = useState({
     employee_code: '',
     full_name: '',
@@ -41,14 +44,20 @@ export default function Employees() {
   useEffect(() => {
     fetchEmployees();
     fetchDepartments();
-  }, [filterDept]);
+  }, [filterDept, page]);
 
   const fetchEmployees = async () => {
     try {
-      let url = `/employees`;
-      if (filterDept) url += `?department_id=${filterDept}`;
-      const data = await apiGet(url);
-      setEmployees(data);
+      const params = new URLSearchParams({ page, pageSize: 30 });
+      if (filterDept) params.set('department_id', filterDept);
+      const data = await apiGet(`/employees?${params}`);
+      if (data.pagination) {
+        setEmployees(data.data);
+        setPaginationData(data.pagination);
+      } else {
+        setEmployees(data);
+        setPaginationData(null);
+      }
     } catch (error) {
       console.error('Error:', error);
     } finally {
@@ -116,7 +125,7 @@ export default function Employees() {
   const exportToExcel = async () => {
     try {
       toast.loading(t('employees.downloading_file'), { id: 'export' });
-      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/employees/export/excel`);
+      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/employees/export/excel`, { credentials: 'include' });
       if (!response.ok) throw new Error('Export failed');
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
@@ -138,7 +147,7 @@ export default function Employees() {
   const exportToPDF = async () => {
     try {
       toast.loading(t('employees.generating_report'), { id: 'export-pdf' });
-      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/employees/export/pdf`);
+      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/employees/export/pdf`, { credentials: 'include' });
       if (!response.ok) throw new Error('PDF export failed');
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
@@ -389,6 +398,15 @@ export default function Employees() {
             </svg>
             <p className="text-gray-500">{t('employees.no_employees')}</p>
           </div>
+        )}
+
+        {paginationData && (
+          <Pagination
+            page={paginationData.page}
+            totalPages={paginationData.totalPages}
+            totalCount={paginationData.totalCount}
+            onPageChange={setPage}
+          />
         )}
       </div>
 

@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { login, updateProfile, changePassword, forceChangePassword, getProfile, uploadAvatar, checkSetup, initialSetup } = require('../controllers/authController');
+const { login, updateProfile, changePassword, forceChangePassword, getProfile, uploadAvatar, checkSetup, initialSetup, logout } = require('../controllers/authController');
 const { authenticateToken } = require('../middleware/auth');
 
 /**
@@ -186,5 +186,17 @@ router.put('/force-change-password', authenticateToken, forceChangePassword);
  *         description: Avatar uploaded
  */
 router.post('/avatar', authenticateToken, ...uploadAvatar);
+
+/**
+ * @swagger
+ * /auth/logout:
+ *   post:
+ *     tags: [Auth]
+ *     summary: Logout and clear auth cookie
+ *     responses:
+ *       200:
+ *         description: Logged out successfully
+ */
+router.post('/logout', logout);
 
 module.exports = router;

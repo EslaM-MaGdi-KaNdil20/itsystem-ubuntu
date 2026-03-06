@@ -1,5 +1,6 @@
 const pool = require('../config/database');
 const nodemailer = require('nodemailer');
+const logger = require('../utils/logger');
 
 const transporter = nodemailer.createTransport({
   host: process.env.EMAIL_HOST,
@@ -145,7 +146,7 @@ exports.getRecipients = async (req, res) => {
     const result = await pool.query(query, params);
     res.json({ recipients: result.rows, count: result.rows.length });
   } catch (error) {
-    console.error('Error fetching recipients:', error);
+    logger.error('Error fetching recipients:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب المستلمين' });
   }
 };
@@ -241,7 +242,7 @@ exports.sendBroadcast = async (req, res) => {
       total: recipients.length,
     });
   } catch (error) {
-    console.error('Error sending broadcast:', error);
+    logger.error('Error sending broadcast:', error);
     res.status(500).json({ error: 'حدث خطأ أثناء الإرسال' });
   }
 };

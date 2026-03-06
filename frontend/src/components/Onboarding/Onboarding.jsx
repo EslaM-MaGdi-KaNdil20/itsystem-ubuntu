@@ -3,8 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 
 const API = `${window.location.protocol}//${window.location.hostname}:3000/api`;
-const hdr = () => ({ 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('token')}` });
-const apiFetch = (url, opts = {}) => fetch(`${API}${url}`, { ...opts, headers: hdr() });
+const hdr = () => ({ 'Content-Type': 'application/json' });
+const apiFetch = (url, opts = {}) => fetch(`${API}${url}`, { ...opts, credentials: 'include', headers: hdr() });
 
 // ── Status config ─────────────────────────────────────────────
 const STEP_STATUS = {
@@ -333,7 +333,7 @@ function WizardTab({ onDone }) {
   const f = (k, v) => setForm(p => ({ ...p, [k]: v }));
 
   useEffect(() => {
-    fetch(`${API}/departments`, { headers: hdr() }).then(r => r.json()).then(setDepts).catch(() => {});
+    fetch(`${API}/departments`, { credentials: 'include', headers: hdr() }).then(r => r.json()).then(setDepts).catch(() => {});
   }, []);
 
   useEffect(() => {

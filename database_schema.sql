@@ -648,8 +648,10 @@ ALTER SEQUENCE public.attendance_records_id_seq OWNED BY public.attendance_recor
 
 CREATE TABLE public.categories (
     id integer NOT NULL,
-    name character varying(255) NOT NULL,
-    description text,
+    name_ar character varying(255) NOT NULL,
+    name_en character varying(255),
+    description_ar text,
+    description_en text,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
 );
 

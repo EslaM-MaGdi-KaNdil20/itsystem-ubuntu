@@ -1,4 +1,5 @@
 const pool = require('../config/database');
+const logger = require('../utils/logger');
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -33,7 +34,7 @@ const createTaskForSchedule = async (schedule) => {
       VALUES ('maintenance', 'صيانة دورية قادمة', $1, '/maintenance-schedules')
     `, [msg]);
   } catch (err) {
-    console.error('Error creating task for schedule:', err.message);
+    logger.error('Error creating task for schedule:', err.message);
   }
 };
 
@@ -55,10 +56,10 @@ const checkAndCreateTasks = async () => {
     }
 
     if (result.rows.length > 0) {
-      console.log(`✅ Created ${result.rows.length} maintenance schedule tasks`);
+      logger.debug(`✅ Created ${result.rows.length} maintenance schedule tasks`);
     }
   } catch (err) {
-    console.error('Error in checkAndCreateTasks:', err.message);
+    logger.error('Error in checkAndCreateTasks:', err.message);
   }
 };
 
@@ -81,7 +82,7 @@ exports.getAll = async (req, res) => {
     `);
     res.json(result.rows);
   } catch (error) {
-    console.error('Error fetching maintenance schedules:', error);
+    logger.error('Error fetching maintenance schedules:', error);
     res.status(500).json({ error: 'حدث خطأ في جلب جداول الصيانة' });
   }
 };
@@ -102,7 +103,7 @@ exports.getById = async (req, res) => {
     if (result.rows.length === 0) return res.status(404).json({ error: 'لم يتم العثور على الجدول' });
     res.json(result.rows[0]);
   } catch (error) {
-    console.error(error);
+    logger.error(error);
     res.status(500).json({ error: 'حدث خطأ' });
   }
 };
@@ -120,7 +121,7 @@ exports.create = async (req, res) => {
 
     res.status(201).json(result.rows[0]);
   } catch (error) {
-    console.error('Error creating schedule:', error);
+    logger.error('Error creating schedule:', error);
     res.status(500).json({ error: 'حدث خطأ في إنشاء الجدول' });
   }
 };
@@ -148,7 +149,7 @@ exports.update = async (req, res) => {
     if (result.rows.length === 0) return res.status(404).json({ error: 'لم يتم العثور على الجدول' });
     res.json(result.rows[0]);
   } catch (error) {
-    console.error(error);
+    logger.error(error);
     res.status(500).json({ error: 'حدث خطأ في تحديث الجدول' });
   }
 };
@@ -184,7 +185,7 @@ exports.markDone = async (req, res) => {
 
     res.json({ ...updated.rows[0], next_due: nextDue });
   } catch (error) {
-    console.error(error);
+    logger.error(error);
     res.status(500).json({ error: 'حدث خطأ في تسجيل الصيانة' });
   }
 };
@@ -195,7 +196,7 @@ exports.delete = async (req, res) => {
     await pool.query('DELETE FROM maintenance_schedules WHERE id = $1', [req.params.id]);
     res.json({ message: 'تم حذف الجدول بنجاح' });
   } catch (error) {
-    console.error(error);
+    logger.error(error);
     res.status(500).json({ error: 'حدث خطأ في الحذف' });
   }
 };
