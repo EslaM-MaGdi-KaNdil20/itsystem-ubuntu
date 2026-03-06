@@ -13,6 +13,7 @@ const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/a
 const PasswordVault = () => {
   const { t, lang } = useLang();
   const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
+  const [filterCategory, setFilterCategory] = useState('');
   const { data: passwords = [], isLoading: loading, refetch: fetchPasswords } = useApiQuery(
     ['passwords', filterCategory],
     `/password-vault${filterCategory ? `?category=${filterCategory}` : ''}`
@@ -22,7 +23,6 @@ const PasswordVault = () => {
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingPassword, setEditingPassword] = useState(null);
   const [visiblePasswords, setVisiblePasswords] = useState({});
-  const [filterCategory, setFilterCategory] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState(null);

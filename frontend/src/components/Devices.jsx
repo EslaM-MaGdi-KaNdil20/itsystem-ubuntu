@@ -102,6 +102,9 @@ export default function Devices() {
   const { t, lang } = useLang();
   const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
 
+  const [filterType, setFilterType] = useState('');
+  const [filterStatus, setFilterStatus] = useState('');
+
   const devicesUrl = `/devices?${filterType ? `device_type_id=${filterType}&` : ''}${filterStatus ? `status=${filterStatus}` : ''}`;
   const { data: devices = [], isLoading: loading, refetch: fetchDevices } = useApiQuery(
     ['devices', filterType, filterStatus], devicesUrl
@@ -115,8 +118,6 @@ export default function Devices() {
   const [showImportModal, setShowImportModal] = useState(false);
   const [qrDevice, setQrDevice] = useState(null);
   const [editingDevice, setEditingDevice] = useState(null);
-  const [filterType, setFilterType] = useState('');
-  const [filterStatus, setFilterStatus] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const debouncedSearch = useDebounce(searchTerm, 300);
   const [viewMode, setViewMode] = useState('grid'); // grid or table

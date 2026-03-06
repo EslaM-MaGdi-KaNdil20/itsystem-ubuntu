@@ -12,6 +12,7 @@ const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/a
 
 const NetworkIPs = () => {
   const { t, lang } = useLang();
+  const [filterStatus, setFilterStatus] = useState('');
   const { data: ips = [], isLoading: loading, refetch: fetchIPs } = useApiQuery(
     ['networkIPs', filterStatus],
     `/network-ips${filterStatus ? `?status=${filterStatus}` : ''}`
@@ -19,7 +20,6 @@ const NetworkIPs = () => {
   const { data: stats = null, refetch: fetchStats } = useApiQuery('networkIPStats', '/network-ips/stats');
   const [showModal, setShowModal] = useState(false);
   const [editingIP, setEditingIP] = useState(null);
-  const [filterStatus, setFilterStatus] = useState('');
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState(null);
 

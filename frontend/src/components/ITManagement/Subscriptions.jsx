@@ -14,6 +14,7 @@ const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/a
 const Subscriptions = () => {
   const { t, lang } = useLang();
   const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
+  const [filterStatus, setFilterStatus] = useState('');
   const { data: subscriptions = [], isLoading: loading, refetch: fetchSubscriptions } = useApiQuery(
     ['subscriptions', filterStatus],
     `/subscriptions${filterStatus ? `?status=${filterStatus}` : ''}`
@@ -22,7 +23,6 @@ const Subscriptions = () => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingSubscription, setEditingSubscription] = useState(null);
-  const [filterStatus, setFilterStatus] = useState('');
   const [showPassword, setShowPassword] = useState({});
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState(null);
