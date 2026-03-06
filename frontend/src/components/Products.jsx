@@ -6,6 +6,7 @@ import { toast } from 'react-hot-toast';
 import { useLang } from '../contexts/LanguageContext';
 import Pagination from './Pagination';
 import { useApiQuery } from '../hooks/useApi';
+import PageHeader from './PageHeader';
 
 function Products() {
   const navigate = useNavigate();
@@ -105,15 +106,7 @@ function Products() {
 
   return (
     <div className="p-8 space-y-8 max-w-[1600px] mx-auto min-h-screen">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-slate-200/60">
-        <div>
-          <h1 className="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-slate-800 to-slate-600 tracking-tight mb-2">
-            {t('products.title')}
-          </h1>
-          <p className="text-slate-500 text-lg font-medium">{t('products.subtitle')}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
+      <PageHeader title={t('products.title')} subtitle={t('products.subtitle')}>
           <button
             onClick={openInventoryReport}
             className="flex items-center space-x-2 space-x-reverse px-6 py-3.5 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold shadow-lg shadow-red-600/20 hover:shadow-red-600/30 hover:-translate-y-0.5 transition-all active:scale-95"
@@ -150,8 +143,7 @@ function Products() {
             </svg>
             <span>{t('products.newProduct')}</span>
           </button>
-        </div>
-      </div>
+      </PageHeader>
 
       {/* Filters */}
       <div className="bg-white rounded-2xl border border-slate-100 p-1 shadow-sm">

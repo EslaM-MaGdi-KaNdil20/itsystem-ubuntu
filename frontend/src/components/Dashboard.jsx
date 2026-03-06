@@ -8,6 +8,7 @@ import {
 import { useTheme } from '../contexts/ThemeContext';
 import { useLang } from '../contexts/LanguageContext';
 import { useApiQuery } from '../hooks/useApi';
+import PageHeader from './PageHeader';
 
 /* ═══════════════════════ ICONS ═══════════════════════ */
 const I = {
@@ -147,12 +148,7 @@ export default function Dashboard() {
     <div className="p-4 lg:p-6 space-y-6 max-w-[1800px] mx-auto min-h-screen bg-slate-50/80" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
 
       {/* ═══════════════ HEADER ═══════════════ */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-        <div>
-          <h1 className="text-2xl lg:text-3xl font-bold text-slate-900">{t('nav.dashboard')}</h1>
-          <p className="text-slate-500 text-sm mt-0.5">{currentDate}</p>
-        </div>
-        <div className="flex items-center gap-2">
+      <PageHeader title={t('nav.dashboard')} subtitle={t('dashboard.subtitle')}>
           <motion.button
             whileTap={{ rotate: 180 }}
             onClick={() => refetch()}
@@ -169,8 +165,7 @@ export default function Dashboard() {
             <I.Report className="w-4 h-4" />
             {t('dashboard.reports')}
           </button>
-        </div>
-      </div>
+      </PageHeader>
 
       {/* ═══════════════ KPI CARDS ═══════════════ */}
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">

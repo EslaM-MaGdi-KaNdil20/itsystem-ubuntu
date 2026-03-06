@@ -8,6 +8,7 @@ import { apiPost, apiPut, apiDelete } from '../utils/api';
 import { useLang } from '../contexts/LanguageContext';
 import Pagination from './Pagination';
 import { useApiQuery } from '../hooks/useApi';
+import PageHeader from './PageHeader';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 
@@ -200,13 +201,7 @@ export default function Maintenance() {
   return (
     <div className="p-6">
       <Toaster position="top-center" />
-      {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800">{t('maint.title')}</h1>
-          <p className="text-gray-600 mt-1">{t('maint.subtitle')}</p>
-        </div>
-        <div className="flex gap-2">
+      <PageHeader title={t('maint.title')} subtitle={t('maint.subtitle')}>
           <button
             onClick={exportMaintenancePDF}
             className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition flex items-center gap-2"
@@ -235,8 +230,7 @@ export default function Maintenance() {
             </svg>
             {t('maint.add_maintenance')}
           </button>
-        </div>
-      </div>
+      </PageHeader>
 
       {/* Stats Cards */}
       {stats && (

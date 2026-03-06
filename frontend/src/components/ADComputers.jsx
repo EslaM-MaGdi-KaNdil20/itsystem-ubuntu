@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
 import { API_URL, handleAuthError } from '../utils/api';
 import { useLang } from '../contexts/LanguageContext';
+import PageHeader from './PageHeader';
 import AlertSettingsModal from './AlertSettingsModal';
 
 const ADComputers = () => {
@@ -416,17 +417,9 @@ const ADComputers = () => {
       <Toaster position="top-center" />
 
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-cyan-500/30">
-              <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
-            </div>
-            {t('adComputers.pageTitle')}
-          </h1>
-          <p className="text-slate-500 text-sm mt-1">{t('adComputers.pageSubtitle')}</p>
-        </div>
-        <div className="flex items-center gap-3">
+      <PageHeader title={t('adComputers.pageTitle')} subtitle={t('adComputers.pageSubtitle')}
+        icon={<svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>}
+      >
           {stats?.last_sync && (
             <span className="text-xs text-slate-400 hidden md:block">
               {t('adComputers.lastUpdate')} {new Date(stats.last_sync).toLocaleString(locale, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
@@ -498,8 +491,7 @@ const ADComputers = () => {
               )}
             </button>
           </div>
-        </div>
-      </div>
+      </PageHeader>
 
       {/* Stats Cards */}
       {stats && (

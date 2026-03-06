@@ -136,6 +136,7 @@ const en = {
 
   // ── Dashboard ──
   dashboard: {
+    subtitle: 'Overview of your IT system performance',
     loading_dashboard: 'Loading dashboard...',
     total_devices: 'Total Devices',
     active_devices: 'Active Devices',
@@ -2156,6 +2157,7 @@ const en = {
 
   // ── Active Directory ──
   activeDirectory: {
+    pageTitle: 'Active Directory',
     pageSubtitle: 'Manage and link domain users to the system',
     tabOverview: 'Overview',
     tabConfig: 'Settings',

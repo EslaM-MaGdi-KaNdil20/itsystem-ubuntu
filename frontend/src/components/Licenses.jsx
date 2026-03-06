@@ -5,8 +5,9 @@ import { apiGet, apiPost, apiPut, apiDelete } from '../utils/api';
 import { useLang } from '../contexts/LanguageContext';
 import Pagination from './Pagination';
 import { useApiQuery } from '../hooks/useApi';
+import PageHeader from './PageHeader';
 
-// ─── Constants ────────────────────────────────────────────────────────────────
+// ─── Constants ────────────────────────────────────────────────────────────────────
 const LICENSE_TYPES = [
   { id: 'windows',   key: 'typeWindows',   color: '#0078d4', bg: '#eff6ff' },
   { id: 'office',    key: 'typeOffice',    color: '#d83b01', bg: '#fff4f0' },
@@ -341,17 +342,12 @@ export default function Licenses() {
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6" dir="rtl">
 
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-extrabold text-slate-900">{t('licenses.pageTitle')}</h1>
-          <p className="text-slate-500 mt-1">{t('licenses.pageSubtitle')}</p>
-        </div>
+      <PageHeader title={t('licenses.pageTitle')} subtitle={t('licenses.pageSubtitle')}>
         <button onClick={openAdd}
           className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl font-bold shadow-lg shadow-indigo-200 transition">
           <PlusIcon /> {t('licenses.addLicense')}
         </button>
-      </div>
+      </PageHeader>
 
       {/* Stats */}
       {stats && (

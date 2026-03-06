@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
 import { API_URL, handleAuthError } from '../../utils/api';
 import { useLang } from '../../contexts/LanguageContext';
+import PageHeader from '../PageHeader';
 
 const VoIP = () => {
   const { t, lang } = useLang();
@@ -210,11 +211,7 @@ const VoIP = () => {
     <div className="p-6 max-w-7xl mx-auto">
       <Toaster position="top-center" />
       
-      {/* Header */}
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-800 mb-2">{t('voip.title')}</h1>
-        <p className="text-gray-600">{t('voip.subtitle')}</p>
-      </div>
+      <PageHeader title={t('voip.title')} subtitle={t('voip.subtitle')} />
 
       {/* Stats Cards */}
       {stats && (

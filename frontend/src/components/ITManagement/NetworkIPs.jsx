@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { useLang } from '../../contexts/LanguageContext';
 import { apiPost, apiPut } from '../../utils/api';
 import { useApiQuery } from '../../hooks/useApi';
-
+import PageHeader from '../PageHeader';
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 
 const NetworkIPs = () => {
@@ -83,10 +83,7 @@ const NetworkIPs = () => {
   return (
     <div className="p-6 max-w-7xl mx-auto">
       <Toaster position="top-center" />
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-800 mb-2">{t('networkIPs.title')}</h1>
-        <p className="text-gray-600">{t('networkIPs.subtitle')}</p>
-      </div>
+      <PageHeader title={t('networkIPs.title')} subtitle={t('networkIPs.subtitle')} />
 
       {stats && (
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">

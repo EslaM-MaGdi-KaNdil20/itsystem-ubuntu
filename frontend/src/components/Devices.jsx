@@ -9,6 +9,7 @@ import DeviceTimelineModal from './DeviceTimelineModal';
 import { useLang } from '../contexts/LanguageContext';
 import { validate } from '../utils/validate';
 import { TableSkeleton, StatsSkeleton } from './Skeleton';
+import PageHeader from './PageHeader';
 import { useDebounce } from '../hooks/useDebounce';
 import { useApiQuery } from '../hooks/useApi';
 
@@ -335,13 +336,7 @@ export default function Devices() {
   return (
     <div className="p-6">
       <Toaster position="top-center" />
-      {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800">{t('devices.title')}</h1>
-          <p className="text-gray-600 mt-1">{t('devices.subtitle')}</p>
-        </div>
-        <div className="flex gap-2">
+      <PageHeader title={t('devices.title')} subtitle={t('devices.subtitle')}>
           <button
             onClick={() => setShowImportModal(true)}
             className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition flex items-center gap-2"
@@ -378,8 +373,7 @@ export default function Devices() {
             </svg>
             {t('devices.add_device')}
           </button>
-        </div>
-      </div>
+      </PageHeader>
 
       {/* Stats Cards */}
       {stats && (

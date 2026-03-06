@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 import { apiGet, apiPost, apiPut, apiDelete } from '../utils/api';
 import { useLang } from '../contexts/LanguageContext';
+import PageHeader from './PageHeader';
 
 // ─── Tab Buttons ───
 const tabs = [
@@ -18,13 +19,7 @@ export default function Attendance() {
 
   return (
     <div className="p-4 md:p-6 space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-800">{t('attendance.title')}</h1>
-          <p className="text-slate-500 text-sm mt-1">{t('attendance.subtitle')}</p>
-        </div>
-      </div>
+      <PageHeader title={t('attendance.title')} subtitle={t('attendance.subtitle')} />
 
       {/* Tabs */}
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-1 flex gap-1">

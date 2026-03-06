@@ -136,6 +136,7 @@ const ar = {
 
   // ── Dashboard ──
   dashboard: {
+    subtitle: 'نظرة عامة على أداء نظام IT',
     loading_dashboard: 'جاري تحميل لوحة التحكم...',
     total_devices: 'إجمالي الأجهزة',
     active_devices: 'أجهزة نشطة',
@@ -2156,6 +2157,7 @@ const ar = {
 
   // ── Active Directory ──
   activeDirectory: {
+    pageTitle: 'Active Directory',
     pageSubtitle: 'إدارة وربط مستخدمين الدومين بالنظام',
     tabOverview: 'نظرة عامة',
     tabConfig: 'الإعدادات',

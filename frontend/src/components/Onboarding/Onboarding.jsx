@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
+import PageHeader from '../PageHeader';
 
 const API = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 const hdr = () => ({ 'Content-Type': 'application/json' });
@@ -572,18 +573,7 @@ export default function Onboarding() {
 
       <div className="relative z-10 max-w-7xl mx-auto flex flex-col h-full">
         
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
-          <div className="flex items-center gap-5">
-            <div className="w-16 h-16 rounded-3xl bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center text-3xl shadow-lg shadow-indigo-600/30 text-white rotate-3 hover:rotate-0 transition-transform">
-              🤝
-            </div>
-            <div>
-              <p className="text-indigo-600 font-black tracking-widest text-xs uppercase mb-1 drop-shadow-sm">IT Automation</p>
-              <h1 className="text-3xl font-black text-slate-800 tracking-tight">Onboarding System</h1>
-              <p className="text-slate-500 font-medium mt-1">تجهيز حسابات الموظفين الجدد تلقائياً في دقائق.</p>
-            </div>
-          </div>
-
+        <PageHeader title="Onboarding System" subtitle="تجهيز حسابات الموظفين الجدد تلقائياً في دقائق.">
           <div className="bg-white p-1.5 rounded-2xl shadow-sm border border-slate-100 flex gap-1">
             {TABS.map(t => (
               <button key={t.key} onClick={() => setTab(t.key)}
@@ -597,7 +587,7 @@ export default function Onboarding() {
               </button>
             ))}
           </div>
-        </div>
+        </PageHeader>
 
         <div className="flex-1">
           <AnimatePresence mode="wait">

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
 import ImportDepartmentsModal from './ImportDepartmentsModal';
+import PageHeader from './PageHeader';
 import { useLang } from '../contexts/LanguageContext';
 import { useApiQuery } from '../hooks/useApi';
 import { useForm } from 'react-hook-form';
@@ -165,13 +166,7 @@ export default function Departments() {
   return (
     <div className="p-6">
       <Toaster position="top-center" />
-      {/* Header */}
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800">{t('departments.title')}</h1>
-          <p className="text-gray-600 mt-1">{t('departments.subtitle')}</p>
-        </div>
-        <div className="flex gap-2">
+      <PageHeader title={t('departments.title')} subtitle={t('departments.subtitle')}>
           <button
             onClick={() => setShowImportModal(true)}
             className="bg-amber-600 text-white px-4 py-2 rounded-lg hover:bg-amber-700 transition flex items-center gap-2"
@@ -199,8 +194,7 @@ export default function Departments() {
             </svg>
             {t('departments.add_department')}
           </button>
-        </div>
-      </div>
+      </PageHeader>
       {/* Departments Grid */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
         {departments.length === 0 && (

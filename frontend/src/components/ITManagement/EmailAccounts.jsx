@@ -4,6 +4,7 @@ import { toast, Toaster } from 'react-hot-toast';
 import { API_URL, handleAuthError } from '../../utils/api';
 import { useLang } from '../../contexts/LanguageContext';
 import { useApiQuery } from '../../hooks/useApi';
+import PageHeader from '../PageHeader';
 
 const EmailAccounts = () => {
   const { t, lang } = useLang();
@@ -268,10 +269,7 @@ const EmailAccounts = () => {
   return (
     <div className="p-6 max-w-7xl mx-auto">
       <Toaster position="top-center" />
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-800 mb-2">📧 {t('emailAccounts.title')}</h1>
-        <p className="text-gray-600">{t('emailAccounts.subtitle')}</p>
-      </div>
+      <PageHeader title={t('emailAccounts.title')} subtitle={t('emailAccounts.subtitle')} />
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">

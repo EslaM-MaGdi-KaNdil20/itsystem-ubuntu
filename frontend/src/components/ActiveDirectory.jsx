@@ -5,6 +5,7 @@ import { apiGet, apiPost, apiPut } from '../utils/api';
 import ADDepartmentsTab from './ITManagement/ADDepartmentsTab';
 import EmployeePreviewModal from './EmployeePreviewModal';
 import { useLang } from '../contexts/LanguageContext';
+import PageHeader from './PageHeader';
 import {
   FiServer, FiUsers, FiRefreshCw, FiSearch, FiCheck,
   FiX, FiLink, FiUserPlus, FiSettings, FiActivity,
@@ -365,17 +366,9 @@ export default function ActiveDirectory() {
       <Toaster position="top-center" />
 
       {/* Header */}
-      <div className="mb-6">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="w-12 h-12 bg-gradient-to-br from-blue-600 to-cyan-500 rounded-xl flex items-center justify-center shadow-lg">
-            <FiServer className="w-6 h-6 text-white" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-gray-800">Active Directory</h1>
-            <p className="text-gray-500 text-sm">{t('activeDirectory.pageSubtitle')}</p>
-          </div>
-        </div>
-      </div>
+      <PageHeader title={t('activeDirectory.pageTitle') || 'Active Directory'} subtitle={t('activeDirectory.pageSubtitle')}
+        icon={<FiServer className="w-6 h-6" />}
+      />
 
       {/* Tabs */}
       <div className="flex gap-2 mb-6 bg-white rounded-xl p-2 shadow-sm border border-gray-100 overflow-x-auto">

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { useLang } from '../contexts/LanguageContext';
+import PageHeader from './PageHeader';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 const authHeaders = () => ({
@@ -106,18 +107,14 @@ export default function MaintenanceSchedules() {
   return (
     <div className="p-6 max-w-6xl mx-auto space-y-6" dir="rtl">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-3xl font-extrabold text-gray-900">{t('maintSchedules.pageTitle')}</h1>
-          <p className="text-gray-500 mt-1">{t('maintSchedules.subtitle')}</p>
-        </div>
+      <PageHeader title={t('maintSchedules.pageTitle')} subtitle={t('maintSchedules.subtitle')}>
         <button
           onClick={() => { setEditItem(null); setShowModal(true); }}
           className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 text-white rounded-2xl font-semibold hover:bg-indigo-700 transition"
         >
           {t('maintSchedules.newScheduleBtn')}
         </button>
-      </div>
+      </PageHeader>
 
       {/* Filter Tabs */}
       <div className="flex gap-2 flex-wrap">

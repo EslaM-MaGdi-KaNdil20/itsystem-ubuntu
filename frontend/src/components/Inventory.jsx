@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 import { useLang } from '../contexts/LanguageContext';
+import PageHeader from './PageHeader';
 
 function Inventory() {
   const { t, lang } = useLang();
@@ -59,12 +60,7 @@ function Inventory() {
 
   return (
     <div className="p-8 space-y-8 max-w-[1600px] mx-auto">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-800 tracking-tight">{t('inventory.title')}</h1>
-          <p className="text-slate-500 mt-2 text-lg">{t('inventory.subtitle')}</p>
-        </div>
+      <PageHeader title={t('inventory.title')} subtitle={t('inventory.subtitle')}>
         <button
           onClick={() => setShowMovementModal(true)}
           className="flex items-center justify-center space-x-2 space-x-reverse px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold shadow-lg shadow-emerald-200 transition-all transform hover:-translate-y-0.5"
@@ -74,7 +70,7 @@ function Inventory() {
           </svg>
           <span>{t('inventory.newMovement')}</span>
         </button>
-      </div>
+      </PageHeader>
 
       {/* Filter and Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

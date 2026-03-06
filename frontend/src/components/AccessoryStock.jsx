@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
 import { useLang } from '../contexts/LanguageContext';
 import AccessoryAssignModal from './AccessoryAssignModal';
+import PageHeader from './PageHeader';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 
@@ -333,11 +334,7 @@ export default function AccessoryStock() {
     <div className="p-6 bg-gray-50 min-h-screen font-sans" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       <Toaster position="top-center" />
       
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-800 mb-2">{t('accessoryStock.title')}</h1>
-        <p className="text-gray-500">{t('accessoryStock.subtitle')}</p>
-      </div>
+      <PageHeader title={t('accessoryStock.title')} subtitle={t('accessoryStock.subtitle')} />
 
       {/* Summary Cards */}
       {summary && (

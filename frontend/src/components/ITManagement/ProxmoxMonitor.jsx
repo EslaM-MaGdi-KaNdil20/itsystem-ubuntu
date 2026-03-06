@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
 import { useLang } from '../../contexts/LanguageContext';
+import PageHeader from '../PageHeader';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 const authHeaders = () => ({ 'Content-Type': 'application/json' });
@@ -439,16 +440,7 @@ export default function ProxmoxMonitor() {
   return (
     <div className="p-4 sm:p-6 space-y-6">
       <Toaster position="top-center" />
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-800 flex items-center gap-3">
-            {'\uD83D\uDDA5\uFE0F'} {t('proxmox.title')}
-          </h1>
-          <p className="text-gray-500 text-sm mt-1">
-            {lastRefresh && `${t('proxmox.lastRefresh')}: ${lastRefresh.toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en-US')}`}
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
+      <PageHeader title={t('proxmox.title')} subtitle={lastRefresh ? `${t('proxmox.lastRefresh')}: ${lastRefresh.toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en-US')}` : ''}>
           {dashboard?.availableNodes?.length > 1 && (
             <select className="border rounded-xl px-3 py-2 text-sm" value={selectedNode} onChange={e => { setSelectedNode(e.target.value); fetchDashboard(e.target.value); }}>
               {dashboard.availableNodes.map(n => <option key={n} value={n}>{n}</option>)}
@@ -459,8 +451,7 @@ export default function ProxmoxMonitor() {
             {t('proxmox.autoRefresh')}
           </label>
           <button onClick={() => fetchDashboard(selectedNode)} className="p-2.5 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-100">{'\uD83D\uDD04'}</button>
-        </div>
-      </div>
+      </PageHeader>
 
       <div className="flex gap-1 bg-gray-100 rounded-xl p-1 overflow-x-auto">
         {tabs.map(tb => (

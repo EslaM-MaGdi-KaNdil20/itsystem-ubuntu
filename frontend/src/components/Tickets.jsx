@@ -15,6 +15,7 @@ import { toast } from 'react-hot-toast';
 import { useLang } from '../contexts/LanguageContext';
 import Pagination from './Pagination';
 import { useApiQuery } from '../hooks/useApi';
+import PageHeader from './PageHeader';
 
 const Tickets = () => {
   const [showModal, setShowModal] = useState(false);
@@ -256,25 +257,7 @@ const Tickets = () => {
 
   return (
     <div className="p-6">
-      {/* Header */}
-      <div className="flex justify-between items-center mb-6">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-              {t('tickets.page_title')}
-              <motion.span
-                animate={{ scale: [1, 1.2, 1], opacity: [1, 0.7, 1] }}
-                transition={{ repeat: Infinity, duration: 2 }}
-                className="flex items-center gap-1 text-xs font-normal bg-green-100 text-green-700 px-2 py-1 rounded-full"
-              >
-                <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
-                Live
-              </motion.span>
-            </h1>
-            <p className="text-gray-500 text-sm mt-1">{t('tickets.page_subtitle')}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
+      <PageHeader title={t('tickets.page_title')} subtitle={t('tickets.page_subtitle')}>
           <motion.button
             whileHover={{ scale: 1.05, rotate: 180 }}
             whileTap={{ scale: 0.95 }}
@@ -284,8 +267,7 @@ const Tickets = () => {
           >
             <FiRefreshCw className="w-5 h-5" />
           </motion.button>
-        </div>
-      </div>
+      </PageHeader>
 
       {/* Stats Cards */}
       {stats && (

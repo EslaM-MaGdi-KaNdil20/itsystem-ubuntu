@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
 import { useLang } from '../../contexts/LanguageContext';
+import PageHeader from '../PageHeader';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 
@@ -246,11 +247,7 @@ export default function UserGuides() {
       <Toaster position="top-center" />
       
       {/* Header */}
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800">{t('userGuides.title')}</h1>
-          <p className="text-gray-600 mt-1">{t('userGuides.subtitle')}</p>
-        </div>
+      <PageHeader title={t('userGuides.title')} subtitle={t('userGuides.subtitle')}>
         <button
           onClick={() => {
             setGuideForm({ title: '', category: '', description: '', created_by: '' });
@@ -263,7 +260,7 @@ export default function UserGuides() {
           </svg>
           {t('userGuides.createGuide')}
         </button>
-      </div>
+      </PageHeader>
 
       {/* Stats */}
       {stats && (

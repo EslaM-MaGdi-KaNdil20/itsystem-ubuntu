@@ -5,8 +5,9 @@ import { apiPost, apiPut, apiDelete } from '../utils/api';
 import { useLang } from '../contexts/LanguageContext';
 import Pagination from './Pagination';
 import { useApiQuery } from '../hooks/useApi';
+import PageHeader from './PageHeader';
 
-// ─── Constants ────────────────────────────────────────────────────────────────
+// ─── Constants ────────────────────────────────────────────────────────────────────
 const CATEGORIES = [
   { id: 'hardware',   key: 'catHardware',   color: '#0078d4', bg: '#eff6ff' },
   { id: 'software',   key: 'catSoftware',   color: '#5c2d91', bg: '#f5f0ff' },
@@ -200,17 +201,12 @@ export default function Vendors() {
   // ══════════════════════════════════════════════════════════════════════════
   return (
     <div className="space-y-6 max-w-7xl mx-auto px-2">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold text-slate-800">{t('vendors.pageTitle')}</h1>
-          <p className="text-sm text-slate-400 mt-0.5">{t('vendors.pageSubtitle')}</p>
-        </div>
+      <PageHeader title={t('vendors.pageTitle')} subtitle={t('vendors.pageSubtitle')}>
         <button onClick={openAdd}
           className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow transition">
           <PlusIcon /> {t('vendors.addVendor')}
         </button>
-      </div>
+      </PageHeader>
 
       {/* Stats */}
       {stats && (

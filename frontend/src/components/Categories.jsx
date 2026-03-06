@@ -7,6 +7,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import PageHeader from './PageHeader';
 
 function Categories() {
   const { t, lang } = useLang();
@@ -36,14 +37,7 @@ function Categories() {
 
   return (
     <div className="p-8 space-y-8 max-w-[1200px] mx-auto min-h-screen">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-slate-200/60">
-        <div>
-          <h1 className="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-slate-800 to-slate-600 tracking-tight mb-2">
-            {t('categories.title')}
-          </h1>
-          <p className="text-slate-500 text-lg font-medium">{t('categories.subtitle')}</p>
-        </div>
+      <PageHeader title={t('categories.title')} subtitle={t('categories.subtitle')}>
         <button
           onClick={() => setShowAddModal(true)}
           className="flex items-center space-x-2 space-x-reverse px-6 py-3.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold shadow-lg shadow-blue-600/20 hover:shadow-blue-600/30 hover:-translate-y-0.5 transition-all active:scale-95"
@@ -53,7 +47,7 @@ function Categories() {
           </svg>
           <span>{t('categories.newCategory')}</span>
         </button>
-      </div>
+      </PageHeader>
 
       {/* Categories Grid */}
       {loading ? (

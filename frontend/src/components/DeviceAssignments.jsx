@@ -6,6 +6,7 @@ import { validate } from '../utils/validate';
 import DeviceDetailsModal from './DeviceDetailsModal';
 import { useApiQuery } from '../hooks/useApi';
 import { useQueryClient } from '@tanstack/react-query';
+import PageHeader from './PageHeader';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 
@@ -593,13 +594,7 @@ export default function DeviceAssignments() {
   return (
     <div className="p-6">
       <Toaster position="top-center" />
-      {/* Header */}
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800">{t('assignments.title')}</h1>
-          <p className="text-gray-600 mt-1">{t('assignments.subtitle')}</p>
-        </div>
-        <div className="flex gap-2">
+      <PageHeader title={t('assignments.title')} subtitle={t('assignments.subtitle')}>
         <button
           onClick={exportToExcel}
           className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition flex items-center gap-2"
@@ -627,8 +622,7 @@ export default function DeviceAssignments() {
           </svg>
           {t('assignments.assign_device')}
         </button>
-      </div>
-      </div>
+      </PageHeader>
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">

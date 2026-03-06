@@ -8,7 +8,7 @@ import { useLang } from '../../contexts/LanguageContext';
 import { apiPost, apiPut } from '../../utils/api';
 import Pagination from '../Pagination';
 import { useApiQuery } from '../../hooks/useApi';
-
+import PageHeader from '../PageHeader';
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 
 const Subscriptions = () => {
@@ -201,13 +201,7 @@ const Subscriptions = () => {
     <div className="p-6" dir="rtl">
       <Toaster position="top-center" />
       
-      {/* Header */}
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800">{t('subscriptions.title')}</h1>
-          <p className="text-gray-500 text-sm">{t('subscriptions.subtitle')}</p>
-        </div>
-        <div className="flex gap-2">
+      <PageHeader title={t('subscriptions.title')} subtitle={t('subscriptions.subtitle')}>
           <button
             onClick={exportPDF}
             className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center gap-2"
@@ -226,8 +220,7 @@ const Subscriptions = () => {
             </svg>
             {t('subscriptions.addSubscription')}
           </button>
-        </div>
-      </div>
+      </PageHeader>
 
       {/* Stats Cards */}
       {stats && (

@@ -3,8 +3,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 import { apiGet, apiPost } from '../utils/api';
 import { useLang } from '../contexts/LanguageContext';
+import PageHeader from './PageHeader';
 
-// ─── Icons ────────────────────────────────────────────────────────────────────
+// ─── Icons ────────────────────────────────────────────────────────────────────────────
 const SendIcon = () => (
   <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
     <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
@@ -154,12 +155,7 @@ export default function EmailBroadcast() {
     <div className="p-6 max-w-7xl mx-auto space-y-6" dir="rtl">
 
       {/* ── Page Header ─────────────────────────────────────────────────── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-extrabold text-slate-900">{t('emailBroadcast.pageTitle')}</h1>
-          <p className="text-slate-500 mt-1">{t('emailBroadcast.pageSubtitle')}</p>
-        </div>
-        <div className="flex gap-2">
+      <PageHeader title={t('emailBroadcast.pageTitle')} subtitle={t('emailBroadcast.pageSubtitle')}>
           {['compose', 'history'].map(tabKey => (
             <button
               key={tabKey}
@@ -173,8 +169,7 @@ export default function EmailBroadcast() {
               {tabKey === 'compose' ? <><SendIcon /> {t('emailBroadcast.compose')}</> : <><HistoryIcon /> {t('emailBroadcast.historyTab')}</>}
             </button>
           ))}
-        </div>
-      </div>
+      </PageHeader>
 
       <AnimatePresence mode="wait">
 
