@@ -814,6 +814,74 @@
 
 ---
 
+## ✅ المرحلة 13: صفحة الإعدادات المركزية (Centralized Settings)
+
+### 13.1 ✅ تحويل صفحة الإعدادات من 2 تاب إلى 5 تابات — مركز تحكم كامل
+- **الحالة:** مكتمل
+- **تاريخ الانتهاء:** 6 مارس 2026
+- **التفاصيل:**
+  - **Backend — ملفات جديدة:**
+    - `backend/config/initSettings.js` — إنشاء جدولين: `notification_preferences` + `security_settings` مع قيم افتراضية
+    - `backend/controllers/settingsController.js` — 4 endpoints:
+      - `GET /api/settings/notifications` — جلب تفضيلات الإشعارات
+      - `PUT /api/settings/notifications` — حفظ تفضيلات الإشعارات
+      - `GET /api/settings/security` — جلب إعدادات الأمان
+      - `PUT /api/settings/security` — حفظ إعدادات الأمان (مع validation للحدود)
+    - `backend/routes/settings.js` — Routes مع `requireAuth` + `requirePermission('settings_manage')` على PUT
+    - `backend/migrations/006_settings_tables.sql` + `.down.sql` — migration كاملة مع rollback
+  - **Backend — ملفات معدلة:**
+    - `backend/server.js` — تسجيل `settingsRoutes` في v1 router + `initSettings()` في `startServer()`
+  - **Frontend — ملفات معدلة:**
+    - `frontend/src/components/Settings.jsx` — إعادة تصميم كاملة:
+      - **تاب معلومات الشركة** (اللوجو) — موجود + تحسين التصميم
+      - **تاب إدارة SLA** — موجود كما هو
+      - **تاب تنبيهات الأجهزة** (AD Alerts) — تم نقله من `AlertSettingsModal.jsx` وربطه بـ `/api/ad-computers/alert-settings`
+      - **تاب الإشعارات** — جديد: تراخيص، ضمانات، عقود، SLA، سيرفرات، بريد — متصل بـ `/api/settings/notifications`
+      - **تاب الأمان** — جديد: سياسة كلمات المرور، مهلة الجلسة، محاولات الدخول — متصل بـ `/api/settings/security`
+      - Toggle Switch component مخصص لكل الإعدادات البولية
+      - تصميم premium: gradient tabs، rounded-2xl cards، AnimatePresence transitions
+    - `frontend/src/locales/ar.js` — ~70 مفتاح ترجمة جديد لـ alerts, notifications, security
+    - `frontend/src/locales/en.js` — ~70 مفتاح ترجمة جديد مقابل
+  - **قاعدة بيانات — جداول جديدة:**
+    - `notification_preferences` — `license_expiry`, `warranty_expiry`, `contract_expiry`, `sla_breach`, `server_health`, `email_quota`, `expiry_days_before`
+    - `security_settings` — `min_password_length`, `require_uppercase`, `require_numbers`, `require_special_chars`, `session_timeout_minutes`, `max_login_attempts`
+
+### 13.2 ✅ نقل إعدادات Proxmox + AD Config إلى صفحة الإعدادات المركزية — 7 تابات كاملة
+- **الحالة:** مكتمل
+- **تاريخ الانتهاء:** 7 مارس 2026
+- **التفاصيل:**
+  - **نقل إعدادات Proxmox:**
+    - `frontend/src/components/Settings.jsx` — تاب جديد **Proxmox** لإدارة الاتصال + عتبات التنبيهات:
+      - إدارة الاتصالات: إضافة/حذف سيرفرات Proxmox (host, port, username, realm, token, fingerprint)
+      - عتبات التنبيه: CPU, RAM, Disk usage thresholds (%) + temperature threshold
+      - اختبار اتصال + حفظ
+    - `frontend/src/components/ITManagement/ProxmoxMonitor.jsx` — حذف تاب Config بالكامل + زر "الذهاب للإعدادات" بدلاً منه
+  - **نقل إعدادات Active Directory (LDAP Config):**
+    - `frontend/src/components/Settings.jsx` — تاب جديد **AD Config** لإعدادات LDAP:
+      - اسم الدومين، عنوان السيرفر، Base DN، Bind DN + Password
+      - بورت + SSL toggle + Search Filter
+      - Users OU picker مع "جلب من AD"
+      - Default Groups multi-select مع "جلب من AD"
+      - إعدادات متقدمة: إنشاء مستخدمين تلقائياً، مزامنة كموظفين، الدور الافتراضي
+      - اختبار اتصال + حفظ الإعدادات
+    - `frontend/src/components/ActiveDirectory.jsx` — حذف تاب Config بالكامل + تغيير التاب الافتراضي من `config` إلى `overview`
+    - `frontend/src/components/ADComputers.jsx` — حذف `AlertSettingsModal` + توجيه لصفحة الإعدادات
+  - **ترتيب التابات النهائي (7 تابات):**
+    1. معلومات الشركة (Company)
+    2. إدارة SLA
+    3. تنبيهات الأجهزة (AD Alerts)
+    4. إعدادات Active Directory (AD Config)
+    5. إعدادات Proxmox
+    6. الإشعارات (Notifications)
+    7. الأمان (Security)
+  - **الترجمات:**
+    - `frontend/src/locales/ar.js` — ~35 مفتاح ترجمة جديد لـ AD Config + ~35 لـ Proxmox
+    - `frontend/src/locales/en.js` — ~35 مفتاح ترجمة جديد مقابل لكل قسم
+  - **إصلاح إضافي:**
+    - `backend/server.js` — إصلاح مؤقت فحص AD: تغيير من `setInterval` الثابت إلى `setTimeout` ديناميكي يقرأ الفاصل من الإعدادات
+
+---
+
 ## 📊 ملخص التقدم
 
 | المرحلة | الإجمالي | مكتمل | متبقي | النسبة |
@@ -830,7 +898,8 @@
 | 10. تحسينات إضافية | 2 | 2 | 0 | 100% ✅ |
 | 11. عناصر الفحص المتبقية | 7 | 5 | 2 | 71% ⏭️ (11.2, 11.5 مؤجلة) |
 | 12. موديولات جديدة | 1 | 1 | 0 | 100% ✅ |
-| **الإجمالي** | **58** | **55** | **3** | **95%** |
+| 13. الإعدادات المركزية | 2 | 2 | 0 | 100% ✅ |
+| **الإجمالي** | **60** | **57** | **3** | **95%** |
 
 ---
 
@@ -869,3 +938,5 @@
 | 6 مارس 2026 | 05:45 م | دعم ثنائي اللغة لوصف الفئات: description→description_ar+description_en + migration 005 + تحديث controller + frontend |
 | 7 مارس 2026 | 01:45 م | **المرحلة 11:** JWT Slim (حذف permissions من التوكن)، حماية Uploads بـ Auth، CSP headers، React Query migration (15+ component)، React Hook Form migration (8 forms) |
 | 6 مارس 2026 | 11:00 م | **المرحلة 12.1:** موديول إدارة الموردين كامل — جدول vendors في DB + controller (CRUD + stats) + routes (auth + validation) + Vendors.jsx (كروت إحصائيات + فلاتر + بحث + عرض/إضافة/تعديل/حذف) + nav + صلاحيات + ترجمات AR/EN (90+ مفتاح) |
+| 6 مارس 2026 | — | **المرحلة 13.1:** صفحة الإعدادات المركزية — 5 تابات (شركة، SLA، تنبيهات أجهزة، إشعارات، أمان) + 2 جدول DB جديد + 4 API endpoints + controller + routes + migration 006 + ~140 مفتاح ترجمة |
+| 7 مارس 2026 | — | **المرحلة 13.2:** نقل إعدادات Proxmox + AD Config لصفحة الإعدادات المركزية — 7 تابات كاملة + حذف تاب Config من ProxmoxMonitor.jsx و ActiveDirectory.jsx + حذف AlertSettingsModal من ADComputers.jsx + إصلاح مؤقت فحص AD في server.js + ~70 مفتاح ترجمة جديد |

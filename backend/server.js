@@ -58,6 +58,7 @@ const proxmoxRoutes = require('./routes/proxmox');
 const offboardingRoutes = require('./routes/offboarding');
 const onboardingRoutes  = require('./routes/onboarding');
 const vendorsRoutes = require('./routes/vendors');
+const settingsRoutes = require('./routes/settings');
 const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 const { startHostingAutoSync } = require('./services/hostingSyncService');
 const { authLimiter, apiLimiter } = require('./middleware/rateLimiter');
@@ -181,6 +182,7 @@ v1.use('/proxmox', proxmoxRoutes);
 v1.use('/offboarding', offboardingRoutes);
 v1.use('/onboarding',  onboardingRoutes);
 v1.use('/vendors', vendorsRoutes);
+v1.use('/settings', settingsRoutes);
 
 // Mount v1 under /api/v1 and /api (backward compatible)
 app.use('/api/v1', v1);
@@ -235,6 +237,8 @@ async function startServer() {
     await initOffboarding();
     const initOnboarding = require('./config/initOnboarding');
     await initOnboarding();
+    const initSettings = require('./config/initSettings');
+    await initSettings();
     const { startAlertChecker } = require('./services/proxmoxAlertChecker');
     startAlertChecker(5);
     const { checkAndCreateTasks } = require('./controllers/maintenanceSchedulesController');
@@ -287,18 +291,23 @@ async function startServer() {
     timers.push(setInterval(slaCtrl.checkSLABreaches, 5 * 60 * 1000));
     console.log('⏱️  SLA breach checker running every 5 minutes');
 
-    // AD Computer issues checker — runs every hour (respects settings interval)
+    // AD Computer issues checker — dynamic interval from settings
     const { checkComputerIssues } = require('./controllers/adComputersController');
     await checkComputerIssues();
-    timers.push(setInterval(async () => {
+    let adCheckTimer = null;
+    const scheduleNextAdCheck = async () => {
+      let intervalMin = 60;
       try {
-        const pool = require('./config/database');
         const s = await pool.query('SELECT check_interval_minutes FROM ad_alert_settings WHERE id=1');
-        const interval = s.rows[0]?.check_interval_minutes || 60;
-        await checkComputerIssues();
-      } catch (e) { checkComputerIssues(); }
-    }, 60 * 60 * 1000));
-    console.log('🖥️  AD computers issue checker running every hour');
+        intervalMin = s.rows[0]?.check_interval_minutes || 60;
+      } catch (_) {}
+      adCheckTimer = setTimeout(async () => {
+        try { await checkComputerIssues(); } catch (e) { logger.error('AD check error:', e.message); }
+        scheduleNextAdCheck();
+      }, intervalMin * 60 * 1000);
+    };
+    await scheduleNextAdCheck();
+    console.log('🖥️  AD computers issue checker started (dynamic interval from settings)');
 
     // Server hardware health monitor — runs every 15 minutes
     const { startHealthMonitor } = require('./jobs/healthMonitor');
@@ -314,6 +323,7 @@ async function startServer() {
       
       // Clear all interval timers
       timers.forEach(t => clearInterval(t));
+      if (adCheckTimer) clearTimeout(adCheckTimer);
       
       // Stop proxmox alert checker
       try { const { stopAlertChecker } = require('./services/proxmoxAlertChecker'); stopAlertChecker(); } catch {}

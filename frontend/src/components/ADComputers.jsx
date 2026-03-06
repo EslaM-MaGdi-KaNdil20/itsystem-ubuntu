@@ -1,13 +1,14 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
 import { API_URL, handleAuthError } from '../utils/api';
 import { useLang } from '../contexts/LanguageContext';
 import PageHeader from './PageHeader';
-import AlertSettingsModal from './AlertSettingsModal';
 
 const ADComputers = () => {
   const { t, lang } = useLang();
+  const navigate = useNavigate();
   const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
   const [computers, setComputers] = useState([]);
   const [stats, setStats] = useState(null);
@@ -25,21 +26,7 @@ const ADComputers = () => {
   const [showDeleteKeyModal, setShowDeleteKeyModal] = useState(false);
   const [deleteKeyTargetId, setDeleteKeyTargetId] = useState(null);
 
-  // ── Alert Settings & Errors ──────────────────────────
-  const [showAlertSettingsModal, setShowAlertSettingsModal] = useState(false);
-  const [alertSettings, setAlertSettings] = useState({
-    email_alerts_enabled: true,
-    email_recipients: '',
-    system_notifications: true,
-    notify_offline_computers: true,
-    offline_days_threshold: 30,
-    notify_low_disk: true,
-    low_disk_threshold_gb: 10,
-    notify_agent_errors: true,
-    notify_disabled_accounts: false,
-    check_interval_minutes: 60
-  });
-  const [alertSettingsSaving, setAlertSettingsSaving] = useState(false);
+  // ── Alert Errors ──────────────────────────
   const [errors, setErrors] = useState([]);
   const [errorsSummary, setErrorsSummary] = useState(null);
   const [errorsLoading, setErrorsLoading] = useState(false);
@@ -295,31 +282,6 @@ const ADComputers = () => {
     }
   };
 
-  const loadAlertSettings = async () => {
-    try {
-      const res = await authFetch(`${API_URL}/ad/computers/alert-settings`);
-      if (res.ok) setAlertSettings(await res.json());
-    } catch { /* silent */ }
-  };
-
-  const saveAlertSettings = async () => {
-    setAlertSettingsSaving(true);
-    try {
-      const res = await authFetch(`${API_URL}/ad/computers/alert-settings`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(alertSettings)
-      });
-      if (res.ok) {
-        toast.success('✅ تم حفظ إعدادات التنبيهات');
-        setShowAlertSettingsModal(false);
-      } else {
-        toast.error('فشل في حفظ الإعدادات');
-      }
-    } catch { toast.error('حدث خطأ'); }
-    finally { setAlertSettingsSaving(false); }
-  };
-
   const loadErrors = async (filter = errorsFilter) => {
     setErrorsLoading(true);
     try {
@@ -373,7 +335,6 @@ const ADComputers = () => {
     fetchCachedComputers();
     fetchEmployees();
     fetchDeviceTypes();
-    loadAlertSettings();
     loadErrors();
   }, []);
 
@@ -473,17 +434,18 @@ const ADComputers = () => {
             {loading ? t('adComputers.updating') : t('adComputers.updateFromAD')}
           </button>
 
-          {/* Alert Settings Button */}
+          {/* Alert Settings - Go to Settings */}
           <div className="relative">
             <button
-              onClick={() => { setShowAlertSettingsModal(true); }}
+              onClick={() => navigate('/settings')}
               className="relative flex items-center gap-2 px-4 py-3 bg-white border-2 border-orange-300 text-orange-600 rounded-xl font-semibold hover:bg-orange-50 hover:border-orange-400 transition-all shadow-sm"
-              title="إعدادات تنبيهات الأجهزة"
+              title={t('adComputers.goToAlertSettings')}
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
               </svg>
-              تنبيهات
+              {t('adComputers.alertSettings')}
               {errorsSummary?.open > 0 && (
                 <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
                   {errorsSummary.open > 9 ? '9+' : errorsSummary.open}
@@ -536,9 +498,9 @@ const ADComputers = () => {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <button onClick={(e) => { e.stopPropagation(); setShowAlertSettingsModal(true); }}
+              <button onClick={(e) => { e.stopPropagation(); navigate('/settings'); }}
                 className="text-xs text-orange-500 hover:text-orange-700 border border-orange-200 rounded-lg px-2.5 py-1 hover:bg-orange-50 transition-colors">
-                إعدادات التنبيهات
+                {t('adComputers.alertSettings')}
               </button>
               <svg className={`w-4 h-4 text-orange-500 transition-transform ${showErrorsPanel ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
@@ -1251,19 +1213,6 @@ const ADComputers = () => {
               </div>
             </motion.div>
           </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ── Alert Settings Modal ─────────────────────────── */}
-      <AnimatePresence>
-        {showAlertSettingsModal && (
-          <AlertSettingsModal
-            alertSettings={alertSettings}
-            setAlertSettings={setAlertSettings}
-            onSave={saveAlertSettings}
-            saving={alertSettingsSaving}
-            onClose={() => setShowAlertSettingsModal(false)}
-          />
         )}
       </AnimatePresence>
     </div>

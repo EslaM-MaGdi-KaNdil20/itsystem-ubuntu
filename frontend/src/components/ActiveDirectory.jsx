@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
 import { apiGet, apiPost, apiPut } from '../utils/api';
+import { useNavigate } from 'react-router-dom';
 import ADDepartmentsTab from './ITManagement/ADDepartmentsTab';
 import EmployeePreviewModal from './EmployeePreviewModal';
 import { useLang } from '../contexts/LanguageContext';
@@ -20,21 +21,12 @@ const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/a
 export default function ActiveDirectory() {
   const { t, lang } = useLang();
   const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
-  const [activeTab, setActiveTab] = useState('config');
+  const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState('overview');
   const [loading, setLoading] = useState(false);
 
-  // Config state
-  const [config, setConfig] = useState({
-    domain_name: '', server_url: '', base_dn: '', bind_dn: '', bind_password: '',
-    search_filter: '(&(objectClass=user)(objectCategory=person))',
-    use_ssl: false, port: 389, sync_interval_minutes: 60,
-    auto_sync_enabled: false, auto_create_users: false,
-    default_role: 'user', sync_employees: true,
-    users_ou: '', default_groups: ''
-  });
+  // Config state (read-only, for checking if configured)
   const [configured, setConfigured] = useState(false);
-  const [testing, setTesting] = useState(false);
-  const [saving, setSaving] = useState(false);
 
   // Users state
   const [adUsers, setAdUsers] = useState([]);
@@ -78,7 +70,6 @@ export default function ActiveDirectory() {
     try {
       const data = await apiGet('/ad/config');
       setConfigured(data.configured);
-      if (data.config) setConfig(data.config);
     } catch (e) { /* not configured yet */ }
   }, []);
 
@@ -134,33 +125,6 @@ export default function ActiveDirectory() {
   useEffect(() => {
     if (activeTab === 'users') fetchUsers();
   }, [searchTerm, departmentFilter, syncFilter, enabledFilter]);
-
-  // Save config
-  const handleSaveConfig = async () => {
-    if (!config.domain_name || !config.server_url || !config.base_dn || !config.bind_dn) {
-      toast.error(t('activeDirectory.fillRequiredFields'));
-      return;
-    }
-    setSaving(true);
-    try {
-      await apiPost('/ad/config', config);
-      toast.success(t('activeDirectory.configSaved'));
-      setConfigured(true);
-    } catch (e) {
-      toast.error(e.message || t('activeDirectory.errorSaveConfig'));
-    } finally { setSaving(false); }
-  };
-
-  // Test connection
-  const handleTestConnection = async () => {
-    setTesting(true);
-    try {
-      const data = await apiPost('/ad/test-connection', config);
-      toast.success(data.message, { duration: 5000 });
-    } catch (e) {
-      toast.error(e.message || t('activeDirectory.connectionFailed'), { duration: 5000 });
-    } finally { setTesting(false); }
-  };
 
   // Sync users
   const handleSync = async () => {
@@ -355,7 +319,6 @@ export default function ActiveDirectory() {
 
   const tabs = [
     { id: 'overview', label: t('activeDirectory.tabOverview'), icon: FiActivity },
-    { id: 'config', label: t('activeDirectory.tabConfig'), icon: FiSettings },
     { id: 'users', label: t('activeDirectory.tabUsers'), icon: FiUsers },
     { id: 'departments', label: t('activeDirectory.tabDepartments'), icon: FiDatabase },
     { id: 'logs', label: t('activeDirectory.tabLogs'), icon: FiClock },
@@ -402,7 +365,7 @@ export default function ActiveDirectory() {
                 </div>
                 <h3 className="text-xl font-bold text-gray-800 mb-2">{t('activeDirectory.noSyncYet')}</h3>
                 <p className="text-gray-500 mb-6">{t('activeDirectory.noSyncDesc')}</p>
-                <button onClick={() => setActiveTab('config')} className="px-6 py-3 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 transition-colors">
+                <button onClick={() => navigate('/settings')} className="px-6 py-3 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 transition-colors">
                   {t('activeDirectory.setupConnection')}
                 </button>
               </div>
@@ -466,252 +429,6 @@ export default function ActiveDirectory() {
                 </div>
               </div>
             )}
-          </motion.div>
-        )}
-
-        {/* ═══════════════════ CONFIG TAB ═══════════════════ */}
-        {activeTab === 'config' && (
-          <motion.div key="config" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
-            <div className="bg-white rounded-xl shadow-lg p-6">
-              <div className="flex items-center gap-3 mb-6 pb-4 border-b">
-                <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center">
-                  <FiSettings className="w-6 h-6 text-white" />
-                </div>
-                <div>
-                  <h2 className="text-lg font-bold text-gray-800">{t('activeDirectory.configTitle')}</h2>
-                  <p className="text-sm text-gray-500">{t('activeDirectory.configSubtitle')}</p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {/* Domain Name */}
-                <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-1.5">
-                    <FiGlobe className="inline ml-1 text-blue-500" /> {t('activeDirectory.domainName')}
-                  </label>
-                  <input type="text" value={config.domain_name} onChange={e => setConfig({ ...config, domain_name: e.target.value })}
-                    placeholder="example.local" className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
-                  <p className="text-xs text-gray-400 mt-1">{t('activeDirectory.domainHint')}</p>
-                </div>
-
-                {/* Server URL */}
-                <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-1.5">
-                    <FiServer className="inline ml-1 text-blue-500" /> {t('activeDirectory.serverUrl')}
-                  </label>
-                  <input type="text" value={config.server_url} onChange={e => setConfig({ ...config, server_url: e.target.value })}
-                    placeholder={lang === 'ar' ? '192.168.1.10 أو dc.example.local' : '192.168.1.10 or dc.example.local'} className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
-                </div>
-
-                {/* Base DN */}
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-bold text-gray-700 mb-1.5">
-                    <FiDatabase className="inline ml-1 text-blue-500" /> Base DN
-                  </label>
-                  <input type="text" value={config.base_dn} onChange={e => setConfig({ ...config, base_dn: e.target.value })}
-                    placeholder="DC=example,DC=local" className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono text-sm" />
-                  <p className="text-xs text-gray-400 mt-1">{lang === 'ar' ? 'مثال: DC=company,DC=local' : 'Example: DC=company,DC=local'}</p>
-                </div>
-
-                {/* Bind DN */}
-                <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-1.5">
-                    <FiUser className="inline ml-1 text-blue-500" /> {t('activeDirectory.bindDnLabel')}
-                  </label>
-                  <input type="text" value={config.bind_dn} onChange={e => setConfig({ ...config, bind_dn: e.target.value })}
-                    placeholder="CN=Admin,CN=Users,DC=example,DC=local" className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono text-sm" />
-                  <p className="text-xs text-gray-400 mt-1">{t('activeDirectory.bindDnHint')}</p>
-                </div>
-
-                {/* Bind Password */}
-                <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-1.5">
-                    <FiLock className="inline ml-1 text-blue-500" /> {t('activeDirectory.bindPassword')}
-                  </label>
-                  <input type="password" value={config.bind_password} onChange={e => setConfig({ ...config, bind_password: e.target.value })}
-                    placeholder="••••••••" className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
-                </div>
-
-                {/* Port */}
-                <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-1.5">{t('activeDirectory.portLabel')}</label>
-                  <input type="number" value={config.port} onChange={e => setConfig({ ...config, port: parseInt(e.target.value) })}
-                    className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
-                </div>
-
-                {/* SSL */}
-                <div className="flex items-center gap-3 mt-6">
-                  <label className="relative inline-flex items-center cursor-pointer">
-                    <input type="checkbox" checked={config.use_ssl} onChange={e => setConfig({ ...config, use_ssl: e.target.checked, port: e.target.checked ? 636 : 389 })} className="sr-only peer" />
-                    <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-100 rounded-full peer peer-checked:after:translate-x-full peer-checked:bg-blue-600 after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
-                  </label>
-                  <span className="text-sm font-bold text-gray-700">{t('activeDirectory.useSSL')}</span>
-                </div>
-
-                {/* Search Filter */}
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-bold text-gray-700 mb-1.5">
-                    <FiFilter className="inline ml-1 text-blue-500" /> {t('activeDirectory.searchFilter')}
-                  </label>
-                  <input type="text" value={config.search_filter} onChange={e => setConfig({ ...config, search_filter: e.target.value })}
-                    className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono text-sm" />
-                </div>
-
-                {/* Users OU — picker from AD */}
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-bold text-gray-700 mb-1.5">
-                    <FiDatabase className="inline ml-1 text-purple-500" />
-                    {lang === 'ar' ? 'مسار OU إنشاء المستخدمين (Onboarding)' : 'Users OU for Onboarding'}
-                  </label>
-                  <div className="flex gap-2">
-                    <div className="relative flex-1">
-                      <select
-                        value={config.users_ou || ''}
-                        onChange={e => setConfig({ ...config, users_ou: e.target.value })}
-                        className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm appearance-none bg-white"
-                      >
-                        <option value="">{lang === 'ar' ? '— استخدام Base DN الافتراضي —' : '— Use default Base DN —'}</option>
-                        {(ousList || []).map(ou => (
-                          <option key={ou.distinguished_name} value={ou.distinguished_name}>
-                            {ou.name} — {ou.distinguished_name}
-                          </option>
-                        ))}
-                      </select>
-                      <FiChevronDown className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-                    </div>
-                    <button type="button" onClick={handleFetchOUs}
-                      disabled={fetchingOUs}
-                      className="px-4 py-2.5 bg-purple-50 text-purple-600 border border-purple-200 rounded-lg hover:bg-purple-100 transition-all disabled:opacity-50 flex items-center gap-1.5 whitespace-nowrap text-sm font-medium"
-                    >
-                      <FiRefreshCw className={fetchingOUs ? 'animate-spin' : ''} size={14} />
-                      {fetchingOUs
-                        ? (lang === 'ar' ? 'جاري السحب...' : 'Fetching...')
-                        : (lang === 'ar' ? 'سحب من AD' : 'Fetch from AD')}
-                    </button>
-                  </div>
-                  {config.users_ou && (
-                    <p className="text-xs text-purple-500 mt-1.5 font-mono bg-purple-50 px-2 py-1 rounded">
-                      {config.users_ou}
-                    </p>
-                  )}
-                  <p className="text-xs text-gray-400 mt-1">
-                    {lang === 'ar'
-                      ? 'اختار الـ OU اللي هيتضاف فيها حسابات الموظفين الجدد تلقائياً — اضغط "سحب من AD" لجلب القائمة'
-                      : 'Select the OU where new employee accounts will be created — click "Fetch from AD" to load the list'}
-                  </p>
-                </div>
-
-                {/* Default Groups — multi-select from AD */}
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-bold text-gray-700 mb-1.5">
-                    <FiUsers className="inline ml-1 text-purple-500" />
-                    {lang === 'ar' ? 'الجروبات الافتراضية عند الإنشاء' : 'Default Groups on Creation'}
-                  </label>
-                  <div className="flex gap-2">
-                    <div className="relative flex-1">
-                      <select
-                        value=""
-                        onChange={e => {
-                          if (!e.target.value) return;
-                          const current = (config.default_groups || '').split(',').map(s => s.trim()).filter(Boolean);
-                          if (!current.includes(e.target.value)) {
-                            setConfig({ ...config, default_groups: [...current, e.target.value].join(',') });
-                          }
-                          e.target.value = '';
-                        }}
-                        className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm appearance-none bg-white"
-                      >
-                        <option value="">{lang === 'ar' ? '— اختر جروب لإضافته —' : '— Select a group to add —'}</option>
-                        {(groupsList || []).map(g => (
-                          <option key={g.distinguished_name || g.name} value={g.name}>
-                            {g.name}{g.member_count ? ` (${g.member_count})` : ''}
-                          </option>
-                        ))}
-                      </select>
-                      <FiChevronDown className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-                    </div>
-                    <button type="button" onClick={handleFetchGroups}
-                      disabled={fetchingGroups}
-                      className="px-4 py-2.5 bg-purple-50 text-purple-600 border border-purple-200 rounded-lg hover:bg-purple-100 transition-all disabled:opacity-50 flex items-center gap-1.5 whitespace-nowrap text-sm font-medium"
-                    >
-                      <FiRefreshCw className={fetchingGroups ? 'animate-spin' : ''} size={14} />
-                      {fetchingGroups
-                        ? (lang === 'ar' ? 'جاري السحب...' : 'Fetching...')
-                        : (lang === 'ar' ? 'سحب من AD' : 'Fetch from AD')}
-                    </button>
-                  </div>
-                  {/* Selected groups chips */}
-                  {config.default_groups && (
-                    <div className="flex flex-wrap gap-2 mt-2">
-                      {config.default_groups.split(',').map(s => s.trim()).filter(Boolean).map(grp => (
-                        <span key={grp} className="inline-flex items-center gap-1 px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-xs font-medium">
-                          <FiShield size={12} /> {grp}
-                          <button type="button" onClick={() => {
-                            const updated = config.default_groups.split(',').map(s => s.trim()).filter(g => g && g !== grp).join(',');
-                            setConfig({ ...config, default_groups: updated });
-                          }} className="mr-1 hover:text-red-600 transition-colors">
-                            <FiX size={12} />
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  <p className="text-xs text-gray-400 mt-1">
-                    {lang === 'ar'
-                      ? 'اختار الجروبات اللي المستخدم الجديد هيتضاف ليها تلقائياً — ممكن تختار أكتر من واحد'
-                      : 'Select groups new users should be added to automatically — you can select multiple'}
-                  </p>
-                </div>
-              </div>
-
-              {/* Auto-sync settings */}
-              <div className="mt-6 pt-6 border-t">
-                <h3 className="font-bold text-gray-800 mb-4 flex items-center gap-2">
-                  <FiZap className="text-amber-500" /> {t('activeDirectory.advancedSettings')}
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="flex items-center gap-3">
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input type="checkbox" checked={config.auto_create_users} onChange={e => setConfig({ ...config, auto_create_users: e.target.checked })} className="sr-only peer" />
-                      <div className="w-11 h-6 bg-gray-200 peer-focus:ring-4 peer-focus:ring-blue-100 rounded-full peer peer-checked:after:translate-x-full peer-checked:bg-blue-600 after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
-                    </label>
-                    <span className="text-sm font-medium text-gray-700">{t('activeDirectory.autoCreateUser')}</span>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input type="checkbox" checked={config.sync_employees} onChange={e => setConfig({ ...config, sync_employees: e.target.checked })} className="sr-only peer" />
-                      <div className="w-11 h-6 bg-gray-200 peer-focus:ring-4 peer-focus:ring-blue-100 rounded-full peer peer-checked:after:translate-x-full peer-checked:bg-blue-600 after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
-                    </label>
-                    <span className="text-sm font-medium text-gray-700">{t('activeDirectory.syncAsEmployees')}</span>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('activeDirectory.defaultRole')}</label>
-                    <select value={config.default_role} onChange={e => setConfig({ ...config, default_role: e.target.value })}
-                      className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500">
-                      <option value="user">{t('activeDirectory.roleUser')}</option>
-                      <option value="support">{t('activeDirectory.roleSupport')}</option>
-                      <option value="admin">{t('activeDirectory.roleAdmin')}</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              {/* Actions */}
-              <div className="mt-6 pt-6 border-t flex items-center gap-3 flex-wrap">
-                <button onClick={handleTestConnection} disabled={testing}
-                  className="px-6 py-2.5 bg-amber-500 text-white rounded-lg font-bold hover:bg-amber-600 transition-all disabled:opacity-50 flex items-center gap-2">
-                  <FiPlay className={testing ? 'animate-pulse' : ''} size={16} />
-                  {testing ? t('activeDirectory.testingConnection') : t('activeDirectory.testConnection')}
-                </button>
-                <button onClick={handleSaveConfig} disabled={saving}
-                  className="px-6 py-2.5 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 transition-all disabled:opacity-50 flex items-center gap-2">
-                  <FiSave size={16} />
-                  {saving ? t('activeDirectory.savingConfig') : t('activeDirectory.saveConfig')}
-                </button>
-              </div>
-            </div>
           </motion.div>
         )}
 

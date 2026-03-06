@@ -4854,4 +4854,53 @@ ALTER TABLE ONLY public.zk_employee_map
 -- PostgreSQL database dump complete
 --
 
+--
+-- Name: notification_preferences; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.notification_preferences (
+    id integer NOT NULL,
+    license_expiry boolean DEFAULT true,
+    warranty_expiry boolean DEFAULT true,
+    contract_expiry boolean DEFAULT true,
+    sla_breach boolean DEFAULT true,
+    server_health boolean DEFAULT true,
+    email_quota boolean DEFAULT true,
+    expiry_days_before integer DEFAULT 30,
+    created_at timestamp with time zone DEFAULT now(),
+    updated_at timestamp with time zone DEFAULT now()
+);
+
+--
+-- Name: notification_preferences notification_preferences_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notification_preferences
+    ADD CONSTRAINT notification_preferences_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: security_settings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.security_settings (
+    id integer NOT NULL,
+    min_password_length integer DEFAULT 8,
+    require_uppercase boolean DEFAULT true,
+    require_numbers boolean DEFAULT true,
+    require_special_chars boolean DEFAULT false,
+    session_timeout_minutes integer DEFAULT 480,
+    max_login_attempts integer DEFAULT 5,
+    created_at timestamp with time zone DEFAULT now(),
+    updated_at timestamp with time zone DEFAULT now()
+);
+
+--
+-- Name: security_settings security_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.security_settings
+    ADD CONSTRAINT security_settings_pkey PRIMARY KEY (id);
+
+
 
