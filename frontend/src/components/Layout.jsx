@@ -304,54 +304,60 @@ export default function Layout({ children }) {
       <div className="flex-1 flex flex-col overflow-hidden relative">
         
         {/* Top Header */}
-        <header className={`h-16 backdrop-blur-md flex items-center justify-between px-6 sticky top-0 z-30 ${darkMode ? 'bg-slate-800/80 border-b border-slate-700/60' : 'bg-white/80 border-b border-slate-200/60'}`}>
-          {/* Left side - Page title */}
-          <div className="flex items-center gap-4">
-            <div>
-              <h2 className={`text-lg font-bold ${darkMode ? 'text-slate-100' : 'text-slate-800'}`}>
+        <header className={`h-[4.25rem] backdrop-blur-xl flex items-center justify-between px-4 sm:px-6 sticky top-0 z-30 transition-colors duration-300 ${darkMode ? 'bg-slate-900/70 border-b border-slate-700/40' : 'bg-white/70 border-b border-slate-200/50'}`}>
+          {/* Left side - Page title & date */}
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="min-w-0">
+              <h2 className={`text-lg font-extrabold tracking-tight truncate ${darkMode ? 'text-slate-100' : 'text-slate-800'}`}>
                 {t(`pages.${location.pathname}`) ||
                   (location.pathname.startsWith('/employees/') ? t('pages.employee_profile') :
                    location.pathname.startsWith('/products/') ? t('pages.product_details') :
                    location.pathname.startsWith('/device/') ? t('pages.device_info') : t('pages.home'))}
               </h2>
-              <p className={`text-[11px] font-medium ${darkMode ? 'text-slate-500' : 'text-slate-500'}`}>{getCurrentDate()}</p>
+              <p className={`text-[11px] font-semibold tracking-wide ${darkMode ? 'text-slate-500' : 'text-slate-400'}`}>{getCurrentDate()}</p>
             </div>
           </div>
 
           {/* Right side - Actions */}
-          <div className="flex items-center gap-3 sm:gap-4">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             {/* Language Toggle */}
             <button onClick={toggleLang}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${darkMode ? 'bg-slate-700 text-slate-300 hover:bg-slate-600' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+              className={`group relative flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all duration-200 ${darkMode ? 'bg-slate-800/80 text-slate-400 hover:text-indigo-400 hover:bg-slate-700/80 ring-1 ring-slate-700/50' : 'bg-slate-50 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 ring-1 ring-slate-200/60 hover:ring-indigo-200'}`}
               title={t('settings.language')}>
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" /></svg>
+              <svg className="w-4 h-4 transition-transform duration-200 group-hover:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" /></svg>
               <span>{lang === 'ar' ? 'EN' : 'عربي'}</span>
             </button>
 
             {/* Dark Mode Toggle */}
             <button onClick={toggleDarkMode}
-              className={`p-2 rounded-xl transition-all ${darkMode ? 'bg-yellow-500/20 text-yellow-400 hover:bg-yellow-500/30' : 'bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-700'}`}
+              className={`group relative p-2 rounded-xl transition-all duration-200 ${darkMode ? 'bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 ring-1 ring-amber-500/20' : 'bg-slate-50 text-slate-400 hover:text-amber-500 hover:bg-amber-50 ring-1 ring-slate-200/60 hover:ring-amber-200'}`}
               title={darkMode ? t('settings.light_mode') : t('settings.dark_mode')}>
               {darkMode ? (
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+                <svg className="w-[18px] h-[18px] transition-transform duration-300 group-hover:rotate-45" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
               ) : (
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>
+                <svg className="w-[18px] h-[18px] transition-transform duration-300 group-hover:-rotate-12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>
               )}
             </button>
 
+            {/* Separator */}
+            <div className={`hidden sm:block h-7 w-px mx-0.5 ${darkMode ? 'bg-slate-700/60' : 'bg-slate-200/80'}`} />
+
             {/* Submit Ticket Button */}
             <button onClick={() => window.open('/submit-ticket', '_blank')}
-              className="hidden sm:flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-xl hover:from-indigo-700 hover:to-violet-700 transition-all shadow-md shadow-indigo-500/20 font-semibold text-sm">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+              className="hidden sm:flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-xl hover:from-indigo-500 hover:to-violet-500 transition-all duration-200 shadow-lg shadow-indigo-500/20 hover:shadow-indigo-500/30 font-bold text-xs hover:-translate-y-px active:translate-y-0">
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
               <span>{t('nav.submit_ticket')}</span>
             </button>
 
+            {/* Separator */}
+            <div className={`hidden sm:block h-7 w-px mx-0.5 ${darkMode ? 'bg-slate-700/60' : 'bg-slate-200/80'}`} />
+
             {/* Notifications */}
             <div className="relative" ref={notifRef}>
-              <button onClick={openNotifications} className={`relative p-2.5 rounded-xl transition-all ${darkMode ? 'text-slate-400 hover:text-indigo-400 hover:bg-slate-700' : 'text-slate-500 hover:text-indigo-600 hover:bg-indigo-50'}`}>
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
+              <button onClick={openNotifications} className={`group relative p-2 rounded-xl transition-all duration-200 ${darkMode ? 'text-slate-400 hover:text-indigo-400 hover:bg-slate-800/80 ring-1 ring-slate-700/50 hover:ring-indigo-500/30' : 'text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 ring-1 ring-slate-200/60 hover:ring-indigo-200'}`}>
+                <svg className="w-[18px] h-[18px] transition-transform duration-200 group-hover:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
                 {unreadCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 min-w-[16px] h-[16px] bg-rose-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center px-1 ring-2 ring-white">
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] bg-gradient-to-r from-rose-500 to-pink-500 text-white text-[9px] font-black rounded-full flex items-center justify-center px-1 ring-2 ring-white dark:ring-slate-900 shadow-lg shadow-rose-500/30 animate-pulse">
                     {unreadCount > 99 ? '99+' : unreadCount}
                   </span>
                 )}
@@ -431,19 +437,19 @@ export default function Layout({ children }) {
               </AnimatePresence>
             </div>
 
-            <div className={`h-6 w-px mx-1 ${darkMode ? 'bg-slate-700' : 'bg-slate-200'}`}></div>
+            <div className={`h-7 w-px mx-0.5 ${darkMode ? 'bg-slate-700/60' : 'bg-slate-200/80'}`}></div>
 
             {/* User Menu */}
             <div className="relative" ref={userMenuRef}>
-              <button onClick={() => setUserMenuOpen(!userMenuOpen)} className={`flex items-center gap-2 p-1.5 rounded-xl transition-all ${darkMode ? 'hover:bg-slate-700' : 'hover:bg-slate-100'}`}>
+              <button onClick={() => setUserMenuOpen(!userMenuOpen)} className={`group flex items-center gap-2 p-1 rounded-xl transition-all duration-200 ${darkMode ? 'hover:bg-slate-800/80 ring-1 ring-slate-700/50 hover:ring-indigo-500/30' : 'hover:bg-slate-50 ring-1 ring-slate-200/60 hover:ring-indigo-200'}`}>
                 {user?.avatar ? (
-                  <img src={`${window.location.protocol}//${window.location.hostname}:3000${user.avatar}`} alt="Avatar" className={`w-8 h-8 rounded-lg object-cover border ${darkMode ? 'border-slate-600' : 'border-slate-200'}`} />
+                  <img src={`${window.location.protocol}//${window.location.hostname}:3000${user.avatar}`} alt="Avatar" className={`w-8 h-8 rounded-lg object-cover ring-2 transition-all duration-200 ${darkMode ? 'ring-slate-600 group-hover:ring-indigo-500/50' : 'ring-slate-200 group-hover:ring-indigo-300'}`} />
                 ) : (
-                  <div className="w-8 h-8 bg-gradient-to-br from-indigo-500 to-violet-600 rounded-lg flex items-center justify-center text-white font-bold text-xs shadow-sm">
+                  <div className="w-8 h-8 bg-gradient-to-br from-indigo-500 to-violet-600 rounded-lg flex items-center justify-center text-white font-black text-xs shadow-md shadow-indigo-500/20">
                     {user?.full_name?.charAt(0) || 'U'}
                   </div>
                 )}
-                <svg className={`w-4 h-4 transition-transform ${userMenuOpen ? 'rotate-180' : ''} ${darkMode ? 'text-slate-500' : 'text-slate-400'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+                <svg className={`w-3.5 h-3.5 transition-transform duration-200 ${userMenuOpen ? 'rotate-180' : ''} ${darkMode ? 'text-slate-500' : 'text-slate-400'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" /></svg>
               </button>
 
               <AnimatePresence>
