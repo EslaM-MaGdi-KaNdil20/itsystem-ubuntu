@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
 import { useLang } from '../../contexts/LanguageContext';
 import PageHeader from '../PageHeader';
+import { FiWifi, FiActivity, FiClock, FiSettings, FiRadio, FiRefreshCw, FiSearch, FiSmartphone, FiMonitor } from 'react-icons/fi';
 
 const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
 const authHeaders = () => ({ 'Content-Type': 'application/json' });
@@ -22,18 +23,23 @@ function SignalBar({ rssi }) {
   if (rssi == null) return <span className="text-gray-400 text-xs">—</span>;
   const level = rssi >= -50 ? 4 : rssi >= -65 ? 3 : rssi >= -75 ? 2 : 1;
   const color = level === 4 ? 'text-emerald-500' : level === 3 ? 'text-teal-500' : level === 2 ? 'text-amber-500' : 'text-red-400';
+  const bars = Array.from({ length: 4 }).map((_, i) => (
+    <div key={i} className={`w-1 rounded-sm ${i < level ? (level === 4 ? 'bg-emerald-500' : level === 3 ? 'bg-teal-500' : level === 2 ? 'bg-amber-500' : 'bg-red-400') : 'bg-gray-200'}`} style={{ height: `${(i + 1) * 25}%` }} />
+  ));
   return (
-    <span className={`font-mono text-xs font-semibold ${color}`}>
-      {rssi} dBm
-    </span>
+    <div className="flex items-end gap-[2px] h-3.5" title={`${rssi} dBm`}>
+      {bars}
+      <span className={`font-mono text-[10px] font-bold ${color} ms-1.5`}>{rssi} dBm</span>
+    </div>
   );
 }
 
 function StatusBadge({ status }) {
   const isOnline = status === 'connected' || status === 'online';
   return (
-    <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${isOnline ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-600'}`}>
-      {isOnline ? '● Online' : '○ Offline'}
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider ${isOnline ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/60' : 'bg-red-50 text-red-600 border border-red-200/60'}`}>
+      <span className={`w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'}`} />
+      {isOnline ? 'Online' : 'Offline'}
     </span>
   );
 }
@@ -119,46 +125,55 @@ export default function WirelessManagement() {
   ];
 
   const statCards = stats ? [
-    { label: t('wireless.total_aps'), value: stats.total_aps ?? 0, sub: `${stats.online_aps ?? 0} ${t('wireless.online')}`, color: 'from-teal-500 to-emerald-600', icon: '📡' },
-    { label: t('wireless.total_clients'), value: stats.total_clients ?? 0, sub: `${stats.active_clients ?? 0} ${t('wireless.active')}`, color: 'from-cyan-500 to-teal-500', icon: '💻' },
-    { label: t('wireless.last_sync'), value: stats.last_sync_at ? new Date(stats.last_sync_at).toLocaleTimeString() : '—', sub: stats.last_sync_at ? new Date(stats.last_sync_at).toLocaleDateString() : t('wireless.never_synced'), color: 'from-indigo-500 to-purple-600', icon: '🔄' },
-    { label: t('wireless.controller'), value: stats.controller_url ? t('wireless.configured') : t('wireless.not_configured'), sub: stats.controller_url || '—', color: stats.controller_url ? 'from-emerald-500 to-teal-600' : 'from-gray-400 to-gray-500', icon: '⚙️' },
+    { label: t('wireless.total_aps'), value: stats.total_aps ?? 0, sub: `${stats.online_aps ?? 0} ${t('wireless.online')}`, color: 'from-teal-500 to-emerald-600', icon: <FiRadio size={24} strokeWidth={1.5} /> },
+    { label: t('wireless.total_clients'), value: stats.total_clients ?? 0, sub: `${stats.active_clients ?? 0} ${t('wireless.active')}`, color: 'from-cyan-500 to-teal-500', icon: <FiActivity size={24} strokeWidth={1.5} /> },
+    { label: t('wireless.last_sync'), value: stats.last_sync_at ? new Date(stats.last_sync_at).toLocaleTimeString() : '—', sub: stats.last_sync_at ? new Date(stats.last_sync_at).toLocaleDateString() : t('wireless.never_synced'), color: 'from-indigo-500 to-purple-600', icon: <FiClock size={24} strokeWidth={1.5} /> },
+    { label: t('wireless.controller'), value: stats.controller_url ? t('wireless.configured') : t('wireless.not_configured'), sub: stats.controller_url || '—', color: stats.controller_url ? 'from-emerald-500 to-teal-600' : 'from-slate-400 to-slate-500', icon: <FiSettings size={24} strokeWidth={1.5} /> },
   ] : [];
 
   return (
-    <div className="p-6 space-y-6" dir={isRTL ? 'rtl' : 'ltr'}>
+    <div className="p-6 space-y-6 max-w-[1400px] mx-auto" dir={isRTL ? 'rtl' : 'ltr'}>
       <Toaster position="top-center" />
 
       <PageHeader
         title={t('wireless.title')}
         subtitle={t('wireless.subtitle')}
-        actions={
-          <button
-            onClick={handleSync}
-            disabled={syncing}
-            className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-teal-500 to-emerald-600 text-white rounded-xl font-semibold text-sm hover:opacity-90 disabled:opacity-60 shadow-sm transition-all"
-          >
-            <span className={syncing ? 'animate-spin inline-block' : 'inline-block'}>🔄</span>
-            {syncing ? t('wireless.syncing') : t('wireless.sync_btn')}
-          </button>
-        }
-      />
+        icon={<FiWifi className="w-7 h-7" />}
+      >
+        <button
+          onClick={handleSync}
+          disabled={syncing}
+          className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-teal-500 to-emerald-600 text-white rounded-xl font-bold text-sm hover:opacity-90 hover:shadow-lg hover:shadow-teal-500/25 disabled:opacity-60 transition-all border border-teal-400/20"
+        >
+          <FiRefreshCw className={syncing ? 'animate-spin' : ''} />
+          {syncing ? t('wireless.syncing') : t('wireless.sync_btn')}
+        </button>
+      </PageHeader>
 
       {/* Stats */}
       {stats && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {statCards.map((card, i) => (
             <motion.div
               key={i}
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.07 }}
-              className={`bg-gradient-to-br ${card.color} rounded-2xl p-5 text-white shadow-sm`}
+              className={`relative overflow-hidden bg-gradient-to-br ${card.color} rounded-2xl p-6 text-white shadow-lg border border-white/10`}
             >
-              <div className="text-2xl mb-2">{card.icon}</div>
-              <div className="text-2xl font-bold">{card.value}</div>
-              <div className="text-xs font-semibold opacity-90 mt-0.5">{card.label}</div>
-              <div className="text-xs opacity-70 mt-0.5 truncate">{card.sub}</div>
+              <div className="absolute -right-4 -top-4 opacity-10 pointer-events-none transform rotate-12 scale-150">
+                {card.icon}
+              </div>
+              <div className="flex items-start justify-between">
+                <div className="min-w-0">
+                  <div className="text-3xl font-extrabold tracking-tight">{card.value}</div>
+                  <div className="text-sm font-semibold opacity-90 mt-1">{card.label}</div>
+                  <div className="text-[11px] font-medium opacity-80 mt-1.5 bg-black/10 inline-block px-2.5 py-0.5 rounded-full backdrop-blur-sm truncate max-w-full">{card.sub}</div>
+                </div>
+                <div className="w-12 h-12 shrink-0 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm border border-white/20 shadow-inner">
+                  {card.icon}
+                </div>
+              </div>
             </motion.div>
           ))}
         </div>
@@ -166,14 +181,17 @@ export default function WirelessManagement() {
 
       {/* Tabs */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <div className="flex border-b border-gray-100">
+        <div className="flex border-b border-gray-100 bg-gray-50/50">
           {tabs.map(tab => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`px-6 py-4 text-sm font-semibold transition-colors ${activeTab === tab.id ? 'text-teal-600 border-b-2 border-teal-500 bg-teal-50/50' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'}`}
+              className={`relative px-6 py-4 text-sm font-bold transition-all ${activeTab === tab.id ? 'text-teal-700 bg-white' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-100/50'}`}
             >
               {tab.label}
+              {activeTab === tab.id && (
+                <motion.div layoutId="wirelessTabIndicator" className="absolute bottom-0 left-0 right-0 h-0.5 bg-teal-500" />
+              )}
             </button>
           ))}
         </div>

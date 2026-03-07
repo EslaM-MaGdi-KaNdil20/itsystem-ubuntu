@@ -4934,5 +4934,110 @@ CREATE TABLE public.vendors (
 ALTER TABLE ONLY public.vendors
     ADD CONSTRAINT vendors_pkey PRIMARY KEY (id);
 
+--
+-- Name: omada_config; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.omada_config (
+    id SERIAL PRIMARY KEY,
+    controller_url character varying(500) NOT NULL,
+    username character varying(255) NOT NULL,
+    password text NOT NULL,
+    site_name character varying(255) DEFAULT 'Default'::character varying,
+    site_id character varying(255),
+    omadac_id character varying(255),
+    is_active boolean DEFAULT true,
+    last_sync_at timestamp with time zone,
+    last_sync_status character varying(50),
+    created_at timestamp with time zone DEFAULT now(),
+    updated_at timestamp with time zone DEFAULT now()
+);
+
+--
+-- Name: omada_aps; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.omada_aps (
+    id SERIAL PRIMARY KEY,
+    mac character varying(50) UNIQUE NOT NULL,
+    name character varying(255),
+    ip_address character varying(50),
+    model character varying(100),
+    firmware character varying(100),
+    status integer DEFAULT 0,
+    clients_count integer DEFAULT 0,
+    uptime bigint DEFAULT 0,
+    tx_bytes bigint DEFAULT 0,
+    rx_bytes bigint DEFAULT 0,
+    cpu_used integer DEFAULT 0,
+    mem_used integer DEFAULT 0,
+    last_seen_at timestamp with time zone,
+    synced_at timestamp with time zone DEFAULT now()
+);
+
+--
+-- Name: omada_clients; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.omada_clients (
+    id SERIAL PRIMARY KEY,
+    mac character varying(50) NOT NULL,
+    hostname character varying(255),
+    ip_address character varying(50),
+    ssid character varying(255),
+    ap_mac character varying(50),
+    ap_name character varying(255),
+    signal_level integer DEFAULT 0,
+    signal_rank integer DEFAULT 0,
+    rx_rate bigint DEFAULT 0,
+    tx_rate bigint DEFAULT 0,
+    traffic_down bigint DEFAULT 0,
+    traffic_up bigint DEFAULT 0,
+    uptime bigint DEFAULT 0,
+    active boolean DEFAULT true,
+    last_seen_at timestamp with time zone DEFAULT now(),
+    synced_at timestamp with time zone DEFAULT now(),
+    CONSTRAINT omada_clients_mac_key UNIQUE (mac)
+);
+
+--
+-- Name: omada_config omada_config_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.omada_config
+    ADD CONSTRAINT omada_config_pkey PRIMARY KEY (id);
+
+--
+-- Name: omada_aps omada_aps_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.omada_aps
+    ADD CONSTRAINT omada_aps_pkey PRIMARY KEY (id);
+
+--
+-- Name: omada_clients omada_clients_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.omada_clients
+    ADD CONSTRAINT omada_clients_pkey PRIMARY KEY (id);
+
+--
+-- Name: idx_omada_aps_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_omada_aps_status ON public.omada_aps USING btree (status);
+
+--
+-- Name: idx_omada_clients_ap; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_omada_clients_ap ON public.omada_clients USING btree (ap_mac);
+
+--
+-- Name: idx_omada_clients_active; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_omada_clients_active ON public.omada_clients USING btree (active);
+
 
 

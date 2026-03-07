@@ -103,14 +103,6 @@ export default function Settings() {
   const [omadaTestResult, setOmadaTestResult] = useState(null);
   const [omadaSites, setOmadaSites] = useState([]);
 
-  // Omada State
-  const [omadaConfig, setOmadaConfig] = useState(null);
-  const [omadaForm, setOmadaForm] = useState({ controller_url: '', username: '', password: '', site_name: 'Default' });
-  const [omadaSaving, setOmadaSaving] = useState(false);
-  const [omadaTesting, setOmadaTesting] = useState(false);
-  const [omadaTestResult, setOmadaTestResult] = useState(null);
-  const [omadaSites, setOmadaSites] = useState([]);
-
   const isSuperAdmin = () => {
     try { const u = JSON.parse(localStorage.getItem('user')); return u?.role === 'super_admin'; } catch { return false; }
   };

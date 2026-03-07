@@ -21,7 +21,8 @@ const SECTIONS = {
   '/it/network-ips':         'it',
   '/it/email-accounts':      'it',
   '/it/user-guides':         'it',
-  '/it/proxmox':             'it',
+  '/it/proxmox':             'monitoring',
+  '/wireless':               'monitoring',
   '/email-broadcast':        'it',
   '/licenses':               'it',
   '/vendors':                'it',
@@ -86,6 +87,18 @@ const SECTION_META = {
     orbA: 'bg-violet-400/15',
     orbB: 'bg-purple-400/10',
   },
+  monitoring: {
+    gradient: 'from-teal-600 via-emerald-600 to-green-500',
+    glow: 'shadow-teal-500/20',
+    bg: 'bg-teal-500/8',
+    text: 'text-teal-700',
+    border: 'border-teal-200/60',
+    dot: 'bg-teal-500',
+    iconBg: 'from-teal-500 to-emerald-600',
+    ring: 'ring-teal-500/20',
+    orbA: 'bg-teal-400/15',
+    orbB: 'bg-emerald-400/10',
+  },
   other: {
     gradient: 'from-slate-600 via-gray-500 to-zinc-400',
     glow: 'shadow-slate-500/15',
@@ -105,6 +118,7 @@ const SECTION_LABELS = {
   assets:    { en: 'Asset Management',  ar: 'إدارة الأصول' },
   inventory: { en: 'Inventory',         ar: 'المخزون' },
   it:        { en: 'IT Management',     ar: 'إدارة IT' },
+  monitoring:{ en: 'Monitoring',        ar: 'المراقبة' },
   other:     { en: 'System',            ar: 'النظام' },
 };
 

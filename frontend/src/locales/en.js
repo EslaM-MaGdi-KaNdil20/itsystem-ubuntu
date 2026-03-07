@@ -94,6 +94,7 @@ const en = {
     '/vendors': 'Vendor Management',
     '/onboarding': 'Employee Onboarding',
     '/it/proxmox': 'Proxmox Monitor',
+    '/wireless': 'Wireless Network',
     '/inventory': 'Inventory Movements',
     employee_profile: 'Employee Profile',
     product_details: 'Product Details',

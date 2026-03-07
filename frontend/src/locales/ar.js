@@ -94,6 +94,7 @@ const ar = {
     '/vendors': 'إدارة الموردين',
     '/onboarding': 'تهيئة الموظفين الجدد',
     '/it/proxmox': 'مراقبة السيرفرات (Proxmox)',
+    '/wireless': 'الشبكة اللاسلكية',
     '/inventory': 'حركة المخزون',
     employee_profile: 'ملف الموظف',
     product_details: 'تفاصيل المنتج',
