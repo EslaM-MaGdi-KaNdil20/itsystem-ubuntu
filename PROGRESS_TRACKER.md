@@ -1,5 +1,5 @@
 # 📋 سجل التقدم — IT System Improvements
-### آخر تحديث: 6 مارس 2026 — 11:00 مساءً
+### آخر تحديث: 7 مارس 2026 — 03:00 مساءً
 
 ---
 
@@ -882,6 +882,58 @@
 
 ---
 
+## ✅ المرحلة 14: تقارير PDF ثنائية اللغة (Bilingual PDF Reports)
+
+### 14.1 ✅ دعم العربي والإنجليزي في كل تقارير PDF
+- **الحالة:** مكتمل ✅
+- **تاريخ الإنجاز:** 7 مارس 2026
+- **التفاصيل:**
+  - **Backend — ملف جديد:**
+    - `backend/config/pdfTranslations.js` — قاموس ترجمات AR/EN لكل التقارير الخمسة (devices, employees, maintenance, subscriptions, assignments)
+  - **Backend — 5 controllers معدلة:**
+    - `devicesPdfController.js` — يقرأ `req.query.lang`، يحمّل `T = pdfTranslations[lang]`، يستخدم `dir` الديناميكي + `dateLocale`
+    - `employeesPdfController.js` — نفس النمط
+    - `maintenancePdfController.js` — نفس النمط
+    - `subscriptionsPdfController.js` — نفس النمط
+    - `assignmentsPdfController.js` — نفس النمط
+  - **Frontend — 6 components معدلة:**
+    - `Devices.jsx`, `Employees.jsx`, `Maintenance.jsx`, `DeviceAssignments.jsx`, `ITManagement/Subscriptions.jsx`, `AccessoryStock.jsx`
+    - كلهم يأخذوا `lang` من `useLang()` hook ويمررونه في URL: `?lang=${lang}`
+
+---
+
+## ✅ المرحلة 15: إعادة هيكلة الشريط الجانبي (Sidebar Restructure)
+
+### 15.1 ✅ SectionGroup موحد + Monitoring + تنظيم عناصر Support
+- **الحالة:** مكتمل ✅
+- **تاريخ الإنجاز:** 7 مارس 2026
+- **التفاصيل:**
+  - **`SectionGroup` component جديد** في `Layout.jsx`:
+    - يقبل: `icon`, `label`, `isOpen`, `onToggle`, `color`, `isActiveSection`, `sidebarOpen`, `darkMode`, `onCollapsedClick`
+    - عند الـ sidebar مطوية: يعرض icon فقط (NavItem)
+    - عند الـ sidebar مفتوحة: يعرض button (icon + label + chevron) + children مع `pl-3` indent
+    - `AnimatePresence` على الـ children
+  - **`SECTION_COLORS` map** — 8 ألوان: emerald, sky, amber, violet, teal, cyan, rose, slate
+  - **8 أيقونات SVG مخصصة:** SectionAssetsIcon, SectionHRIcon, SectionInventoryIcon, SectionITIcon, SectionMonitoringIcon, ADDomainIcon, SectionSupportIcon, SectionSystemIcon + ADComputerIcon
+  - **قسم Monitoring جديد (teal):**
+    - `SectionMonitoringIcon` (pulse/heartbeat)
+    - يحتوي على: Proxmox Monitor
+    - `'/it/proxmox':'monitoring'` في `HEADER_SECTIONS`
+    - `monitor_section` مضاف في ar.js (المراقبة) و en.js (Monitoring)
+    - جاهز لاستقبال ESXi لاحقاً
+  - **قسم AD مستقل (cyan):**
+    - `ADDomainIcon` (shield)
+    - يحتوي على: Active Directory + AD Computers
+    - `'/active-directory':'ad'`, `'/ad-computers':'ad'` في `HEADER_SECTIONS`
+    - `ad_section` مضاف في locales
+  - **نقل عناصر من IT إلى Support & Operations:**
+    - البريد الجماعي (`/email-broadcast`) → Support
+    - دليل المستخدم (`/it/user-guides`) → Support  
+    - `'/email-broadcast':'support'`, `'/it/user-guides':'support'` في `HEADER_SECTIONS`
+  - **8 حالات state:** assetsOpen, hrOpen, inventoryOpen, itOpen, monitoringOpen, adOpen, supportOpen, systemOpen
+
+---
+
 ## 📊 ملخص التقدم
 
 | المرحلة | الإجمالي | مكتمل | متبقي | النسبة |
@@ -899,7 +951,9 @@
 | 11. عناصر الفحص المتبقية | 7 | 5 | 2 | 71% ⏭️ (11.2, 11.5 مؤجلة) |
 | 12. موديولات جديدة | 1 | 1 | 0 | 100% ✅ |
 | 13. الإعدادات المركزية | 2 | 2 | 0 | 100% ✅ |
-| **الإجمالي** | **60** | **57** | **3** | **95%** |
+| 14. تقارير PDF ثنائية اللغة | 1 | 1 | 0 | 100% ✅ |
+| 15. إعادة هيكلة الشريط الجانبي | 1 | 1 | 0 | 100% ✅ |
+| **الإجمالي** | **62** | **59** | **3** | **95%** |
 
 ---
 
@@ -940,3 +994,5 @@
 | 6 مارس 2026 | 11:00 م | **المرحلة 12.1:** موديول إدارة الموردين كامل — جدول vendors في DB + controller (CRUD + stats) + routes (auth + validation) + Vendors.jsx (كروت إحصائيات + فلاتر + بحث + عرض/إضافة/تعديل/حذف) + nav + صلاحيات + ترجمات AR/EN (90+ مفتاح) |
 | 6 مارس 2026 | — | **المرحلة 13.1:** صفحة الإعدادات المركزية — 5 تابات (شركة، SLA، تنبيهات أجهزة، إشعارات، أمان) + 2 جدول DB جديد + 4 API endpoints + controller + routes + migration 006 + ~140 مفتاح ترجمة |
 | 7 مارس 2026 | — | **المرحلة 13.2:** نقل إعدادات Proxmox + AD Config لصفحة الإعدادات المركزية — 7 تابات كاملة + حذف تاب Config من ProxmoxMonitor.jsx و ActiveDirectory.jsx + حذف AlertSettingsModal من ADComputers.jsx + إصلاح مؤقت فحص AD في server.js + ~70 مفتاح ترجمة جديد |
+| 7 مارس 2026 | — | **المرحلة 14.1:** تقارير PDF ثنائية اللغة — `backend/config/pdfTranslations.js` + 5 PDF controllers (devices, employees, maintenance, subscriptions, assignments) تدعم `?lang=ar/en` + 6 frontend components تمرر `lang=${lang}` في الـ PDF URL |
+| 7 مارس 2026 | — | **المرحلة 15.1:** إعادة هيكلة الشريط الجانبي كاملاً — `SectionGroup` component موحد مع `SECTION_COLORS` (8 ألوان) + 8 sections بأيقونات SVG مخصصة + قسم Monitoring مستقل (teal) + قسم AD مستقل (cyan) + نقل Proxmox من IT للـ Monitoring + نقل البريد الجماعي ودليل المستخدم من IT للـ Support |

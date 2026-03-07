@@ -4902,5 +4902,37 @@ CREATE TABLE public.security_settings (
 ALTER TABLE ONLY public.security_settings
     ADD CONSTRAINT security_settings_pkey PRIMARY KEY (id);
 
+--
+-- Name: vendors; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.vendors (
+    id integer NOT NULL,
+    name character varying(255) NOT NULL,
+    contact_person character varying(255),
+    email character varying(255),
+    phone character varying(100),
+    address text,
+    website character varying(500),
+    category character varying(50) DEFAULT 'other'::character varying NOT NULL,
+    contract_start date,
+    contract_end date,
+    contract_value numeric(12,2),
+    payment_terms character varying(100),
+    status character varying(20) DEFAULT 'active'::character varying NOT NULL,
+    notes text,
+    created_at timestamp with time zone DEFAULT now(),
+    updated_at timestamp with time zone DEFAULT now(),
+    CONSTRAINT vendor_category_check CHECK (((category)::text = ANY (ARRAY[('hardware'::character varying)::text, ('software'::character varying)::text, ('services'::character varying)::text, ('networking'::character varying)::text, ('cloud'::character varying)::text, ('telecom'::character varying)::text, ('other'::character varying)::text]))),
+    CONSTRAINT vendor_status_check CHECK (((status)::text = ANY (ARRAY[('active'::character varying)::text, ('inactive'::character varying)::text, ('suspended'::character varying)::text])))
+);
+
+--
+-- Name: vendors vendors_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.vendors
+    ADD CONSTRAINT vendors_pkey PRIMARY KEY (id);
+
 
 

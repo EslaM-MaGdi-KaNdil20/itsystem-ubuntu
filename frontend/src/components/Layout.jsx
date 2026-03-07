@@ -17,8 +17,8 @@ const HEADER_SECTIONS = {
   '/products':'inventory', '/categories':'inventory', '/inventory':'inventory',
   '/accessory-stock':'inventory', '/vendors':'inventory',
   '/it/subscriptions':'it', '/it/servers':'it', '/it/password-vault':'it',
-  '/it/network-ips':'it', '/it/email-accounts':'it', '/it/user-guides':'it',
-  '/it/proxmox':'monitoring', '/email-broadcast':'it', '/licenses':'it',
+  '/it/network-ips':'it', '/it/email-accounts':'it', '/it/user-guides':'support',
+  '/it/proxmox':'monitoring', '/email-broadcast':'support', '/licenses':'it',
   '/voip':'it',
   '/active-directory':'ad', '/ad-computers':'ad',
   '/tickets':'support', '/tasks':'support', '/activity-logs':'support',
@@ -238,15 +238,13 @@ export default function Layout({ children }) {
           )}
 
           {/* ═══ IT Management ═══ */}
-          {canAny('it_subscriptions_view','it_servers_view','it_password_vault_view','it_network_ips_view','it_email_accounts_view','it_user_guides_view','email_broadcast','licenses_view','voip_view') && (
+          {canAny('it_subscriptions_view','it_servers_view','it_password_vault_view','it_network_ips_view','it_email_accounts_view','licenses_view','voip_view') && (
             <SectionGroup icon={SectionITIcon} label={t('nav.it_section')} isOpen={itOpen} onToggle={() => setItOpen(!itOpen)} color="violet" isActiveSection={HEADER_SECTIONS[location.pathname] === 'it'} sidebarOpen={sidebarOpen} darkMode={darkMode} onCollapsedClick={() => navigate('/it/subscriptions')}>
               {can('it_subscriptions_view') && <NavItem icon={ITManagementIcon} label={t('nav.subscriptions')} active={isActive('/it/subscriptions')} onClick={() => navigate('/it/subscriptions')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               {can('it_servers_view') && <NavItem icon={ServerIcon} label={t('nav.servers')} active={isActive('/it/servers')} onClick={() => navigate('/it/servers')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               {can('it_password_vault_view') && <NavItem icon={KeyIcon} label={t('nav.password_vault')} active={isActive('/it/password-vault')} onClick={() => navigate('/it/password-vault')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               {can('it_network_ips_view') && <NavItem icon={NetworkIcon} label={t('nav.network_ips')} active={isActive('/it/network-ips')} onClick={() => navigate('/it/network-ips')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               {can('it_email_accounts_view') && <NavItem icon={EmailIcon} label={t('nav.email_accounts')} active={isActive('/it/email-accounts')} onClick={() => navigate('/it/email-accounts')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
-              {can('it_user_guides_view') && <NavItem icon={GuidesIcon} label={t('nav.user_guides')} active={isActive('/it/user-guides')} onClick={() => navigate('/it/user-guides')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
-              {can('email_broadcast') && <NavItem icon={BroadcastIcon} label={t('nav.email_broadcast')} active={isActive('/email-broadcast')} onClick={() => navigate('/email-broadcast')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               {can('licenses_view') && <NavItem icon={LicenseIcon} label={t('nav.licenses')} active={isActive('/licenses')} onClick={() => navigate('/licenses')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               {can('voip_view') && <NavItem icon={PhoneIcon} label={t('nav.voip')} active={isActive('/voip')} onClick={() => navigate('/voip')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
             </SectionGroup>
@@ -268,10 +266,12 @@ export default function Layout({ children }) {
           )}
 
           {/* ═══ Support & Operations ═══ */}
-          {canAny('tickets_view','activity_logs') && (
+          {canAny('tickets_view','activity_logs','email_broadcast','it_user_guides_view') && (
             <SectionGroup icon={SectionSupportIcon} label={t('nav.support_section')} isOpen={supportOpen} onToggle={() => setSupportOpen(!supportOpen)} color="rose" isActiveSection={HEADER_SECTIONS[location.pathname] === 'support'} sidebarOpen={sidebarOpen} darkMode={darkMode} onCollapsedClick={() => navigate('/tickets')}>
               {can('tickets_view') && <NavItem icon={TicketIcon} label={t('nav.tickets')} active={isActive('/tickets')} onClick={() => navigate('/tickets')} sidebarOpen={sidebarOpen} darkMode={darkMode} count={newTicketsCount} />}
               <NavItem icon={TasksIcon} label={t('nav.tasks')} active={isActive('/tasks')} onClick={() => navigate('/tasks')} sidebarOpen={sidebarOpen} darkMode={darkMode} />
+              {can('email_broadcast') && <NavItem icon={BroadcastIcon} label={t('nav.email_broadcast')} active={isActive('/email-broadcast')} onClick={() => navigate('/email-broadcast')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+              {can('it_user_guides_view') && <NavItem icon={GuidesIcon} label={t('nav.user_guides')} active={isActive('/it/user-guides')} onClick={() => navigate('/it/user-guides')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               {can('activity_logs') && <NavItem icon={ActivityIcon} label={t('nav.activity_logs')} active={isActive('/activity-logs')} onClick={() => navigate('/activity-logs')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
             </SectionGroup>
           )}
