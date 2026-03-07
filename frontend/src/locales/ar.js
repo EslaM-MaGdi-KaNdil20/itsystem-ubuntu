@@ -49,7 +49,7 @@ const ar = {
     attendance: 'الحضور والانصراف',
     voip: 'نظام الهاتف',
     proxmox: 'مراقبة Proxmox',
-    onboarding: 'Onboarding الموظفين',
+    onboarding: 'تهيئة الموظفين',
     submit_ticket: 'طلب دعم',
     profile: 'الملف الشخصي',
     my_activity: 'سجل نشاطاتي',
@@ -87,7 +87,7 @@ const ar = {
     '/ad-computers': 'أجهزة الكمبيوتر (AD)',
     '/active-directory': 'Active Directory',
     '/vendors': 'إدارة الموردين',
-    '/onboarding': 'تجهيز الموظفين الجدد',
+    '/onboarding': 'تهيئة الموظفين الجدد',
     '/it/proxmox': 'مراقبة السيرفرات (Proxmox)',
     '/inventory': 'حركة المخزون',
     employee_profile: 'ملف الموظف',
@@ -3597,7 +3597,7 @@ const ar = {
 
   // ─── Onboarding ───
   onboarding: {
-    page_title: 'نظام Onboarding',
+    page_title: 'نظام تهيئة الموظفين',
     page_subtitle: 'إنشاء حسابات الموظفين الجدد والصلاحيات تلقائياً',
     tab_wizard: 'موظف جديد',
     tab_history: 'السجل',
@@ -3625,10 +3625,10 @@ const ar = {
     ad_card_desc: 'إعدادات AD (السيرفر، الدومين، المسؤول) تُسحب مباشرة من إعدادات إدارة IT. النظام يستخدمها لإنشاء المستخدمين تلقائياً.',
     ad_card_link: 'الذهاب لإعدادات AD ←',
     cpanel_card_title: 'cPanel والبريد',
-    cpanel_card_desc: 'أضف الـ cPanel API token في إعدادات حسابات البريد لأتمتة إنشاء صناديق البريد أثناء الـ Onboarding.',
+    cpanel_card_desc: 'أضف الـ cPanel API token في إعدادات حسابات البريد لأتمتة إنشاء صناديق البريد أثناء تهيئة الموظفين.',
     cpanel_card_link: 'الذهاب لإعدادات البريد ←',
     // Modal
-    modal_request: 'طلب Onboarding #',
+    modal_request: 'طلب تهيئة #',
     modal_timeline: 'مسار التنفيذ',
     // History
     no_records: 'لا توجد عمليات بعد',
@@ -3659,9 +3659,9 @@ const ar = {
     btn_back: '→ رجوع',
     btn_review: 'مراجعة ←',
     btn_edit: '→ تعديل',
-    btn_execute: '🚀 تنفيذ الـ Onboarding',
+    btn_execute: '🚀 بدء التهيئة',
     btn_processing: 'جارٍ التنفيذ...',
-    btn_new_onboarding: '➕ بدء Onboarding لموظف جديد',
+    btn_new_onboarding: '➕ تهيئة موظف جديد',
     // Validation
     full_name_required: 'الاسم الكامل مطلوب',
     // Confirmation step
@@ -3673,7 +3673,7 @@ const ar = {
     review_work_email: 'البريد الرسمي',
     // Result
     result_partial: 'مكتمل جزئياً',
-    result_success: 'تم الـ Onboarding بنجاح!',
+    result_success: 'تمت التهيئة بنجاح!',
     result_provisioned: 'تم إنشاء الحسابات لـ',
     // Per-setting labels & descriptions (keyed by setting key)
     setting: {
@@ -3707,7 +3707,7 @@ const ar = {
       },
       auto_send_welcome: {
         label: 'إرسال تلقائي لرسالة الترحيب',
-        description: 'إذا فُعِّل: يُرسل بريد ترحيب للموظف على بريده الشخصي بعد اكتمال الـ Onboarding.',
+        description: 'إذا فُعِّل: يُرسل بريد ترحيب للموظف على بريده الشخصي بعد اكتمال التهيئة.',
       },
     },
   },
