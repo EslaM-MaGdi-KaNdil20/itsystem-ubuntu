@@ -8,7 +8,7 @@ import {
   FiCheckCircle, FiUsers, FiSave, FiRefreshCw, FiZap,
   FiTrendingUp, FiTarget, FiArrowUp, FiBell, FiMonitor, FiLock,
   FiServer, FiTrash2, FiEdit2, FiPlus,
-  FiGlobe, FiDatabase, FiUser, FiFilter, FiPlay, FiChevronDown
+  FiGlobe, FiDatabase, FiUser, FiFilter, FiPlay, FiChevronDown, FiWifi
 } from 'react-icons/fi';
 
 // Toggle Switch Component
@@ -95,6 +95,22 @@ export default function Settings() {
   const [proxmoxThresholdMetrics, setProxmoxThresholdMetrics] = useState([]);
   const [proxmoxThresholdSaving, setProxmoxThresholdSaving] = useState(false);
 
+  // Omada State
+  const [omadaConfig, setOmadaConfig] = useState(null);
+  const [omadaForm, setOmadaForm] = useState({ controller_url: '', username: '', password: '', site_name: 'Default' });
+  const [omadaSaving, setOmadaSaving] = useState(false);
+  const [omadaTesting, setOmadaTesting] = useState(false);
+  const [omadaTestResult, setOmadaTestResult] = useState(null);
+  const [omadaSites, setOmadaSites] = useState([]);
+
+  // Omada State
+  const [omadaConfig, setOmadaConfig] = useState(null);
+  const [omadaForm, setOmadaForm] = useState({ controller_url: '', username: '', password: '', site_name: 'Default' });
+  const [omadaSaving, setOmadaSaving] = useState(false);
+  const [omadaTesting, setOmadaTesting] = useState(false);
+  const [omadaTestResult, setOmadaTestResult] = useState(null);
+  const [omadaSites, setOmadaSites] = useState([]);
+
   const isSuperAdmin = () => {
     try { const u = JSON.parse(localStorage.getItem('user')); return u?.role === 'super_admin'; } catch { return false; }
   };
@@ -108,6 +124,8 @@ export default function Settings() {
     if (activeTab === 'security') fetchSecuritySettings();
     if (activeTab === 'ad_config') fetchAdConfig();
     if (activeTab === 'proxmox') { fetchProxmoxConfigs(); fetchProxmoxThresholds(); }
+    if (activeTab === 'omada') fetchOmadaConfig();
+    if (activeTab === 'omada') fetchOmadaConfig();
   }, [activeTab]);
 
   const fetchSLAData = async () => {
@@ -410,6 +428,41 @@ export default function Settings() {
     finally { setProxmoxThresholdSaving(false); }
   };
 
+  // ── Omada handlers ──
+  const fetchOmadaConfig = async () => {
+    try {
+      const data = await apiGet('/omada/config');
+      if (data.config) {
+        setOmadaConfig(data.config);
+        setOmadaForm(f => ({ ...f, controller_url: data.config.controller_url || '', username: data.config.username || '', site_name: data.config.site_name || 'Default' }));
+      }
+    } catch (e) { console.error(e); }
+  };
+
+  const saveOmadaConfig = async () => {
+    setOmadaSaving(true);
+    try {
+      await apiPut('/omada/config', omadaForm);
+      toast.success(t('settings.omada_saved'));
+      fetchOmadaConfig();
+    } catch (e) { toast.error(e.message || t('settings.omada_save_error')); }
+    finally { setOmadaSaving(false); }
+  };
+
+  const testOmadaConnection = async () => {
+    setOmadaTesting(true);
+    setOmadaTestResult(null);
+    try {
+      const data = await apiPost('/omada/test-connection', omadaForm);
+      setOmadaTestResult({ success: true, message: data.message, sites: data.sites });
+      setOmadaSites(data.sites || []);
+      if (data.sites?.length) setOmadaForm(f => ({ ...f, site_name: data.sites[0].name }));
+    } catch (err) {
+      setOmadaTestResult({ success: false, message: err.message || t('settings.omada_test_failed') });
+    }
+    finally { setOmadaTesting(false); }
+  };
+
   const formatMinutes = (mins) => {
     if (!mins || mins <= 0) return '—';
     if (mins < 60) return t('settings.minutes_label').replace('{mins}', mins);
@@ -432,7 +485,8 @@ export default function Settings() {
     { id: 'alerts', label: t('settings.tab_alerts'), icon: FiMonitor, color: 'text-orange-500' },
     { id: 'ad_config', label: t('settings.tab_ad_config'), icon: FiGlobe, color: 'text-blue-500' },
     { id: 'proxmox', label: t('settings.tab_proxmox'), icon: FiServer, color: 'text-cyan-500' },
-    { id: 'notifications', label: t('settings.tab_notifications'), icon: FiBell, color: 'text-rose-500' },
+    { id: 'omada', label: t('settings.tab_omada'), icon: FiWifi, color: 'text-teal-500' },
+    { id: 'notifications', label: t('settings.tab_notifications'), icon: FiBell, color: 'text-rose-500' },,
     { id: 'security', label: t('settings.tab_security'), icon: FiLock, color: 'text-emerald-500' },
   ];
 
@@ -1220,6 +1274,75 @@ export default function Settings() {
                 </div>
               </div>
             )}
+          </motion.div>
+        )}
+
+        {/* ═══════════════════ OMADA TAB ═══════════════════ */}
+        {activeTab === 'omada' && (
+          <motion.div key="omada" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="space-y-6">
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+              <div className="flex items-center gap-3 p-6 pb-4 border-b border-gray-100">
+                <div className="w-11 h-11 bg-gradient-to-br from-teal-500 to-emerald-600 rounded-xl flex items-center justify-center">
+                  <FiWifi className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold text-gray-800">{t('settings.omada_title')}</h2>
+                  <p className="text-xs text-gray-500">{t('settings.omada_subtitle')}</p>
+                </div>
+              </div>
+              <div className="p-6 space-y-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div className="md:col-span-2">
+                    <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">{t('settings.omada_url')}</label>
+                    <input type="text" value={omadaForm.controller_url} onChange={e => setOmadaForm({...omadaForm, controller_url: e.target.value})}
+                      placeholder="https://10.1.10.55:8043" dir="ltr"
+                      className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">{t('settings.omada_username')}</label>
+                    <input type="text" value={omadaForm.username} onChange={e => setOmadaForm({...omadaForm, username: e.target.value})}
+                      dir="ltr" className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">{t('settings.omada_password')}</label>
+                    <input type="password" value={omadaForm.password} onChange={e => setOmadaForm({...omadaForm, password: e.target.value})}
+                      dir="ltr" className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">{t('settings.omada_site')}</label>
+                    <input type="text" value={omadaForm.site_name} onChange={e => setOmadaForm({...omadaForm, site_name: e.target.value})}
+                      placeholder="Default" dir="ltr"
+                      className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400" />
+                  </div>
+                </div>
+                {omadaTestResult && (
+                  <div className={`flex items-start gap-3 p-4 rounded-xl border ${omadaTestResult.success ? 'bg-teal-50 border-teal-200 text-teal-800' : 'bg-red-50 border-red-200 text-red-700'}`}>
+                    {omadaTestResult.success ? <FiCheckCircle className="mt-0.5 flex-shrink-0" /> : <FiAlertTriangle className="mt-0.5 flex-shrink-0" />}
+                    <div>
+                      <p className="text-sm font-semibold">{omadaTestResult.message}</p>
+                      {omadaTestResult.sites?.length > 0 && (
+                        <p className="text-xs mt-1">{t('settings.omada_sites')}: {omadaTestResult.sites.map(s => s.name).join(', ')}</p>
+                      )}
+                    </div>
+                  </div>
+                )}
+                {omadaConfig?.last_sync_at && (
+                  <p className="text-xs text-gray-400">{t('settings.omada_last_sync')}: {new Date(omadaConfig.last_sync_at).toLocaleString()}</p>
+                )}
+              </div>
+              <div className="px-6 py-4 border-t border-gray-100 bg-gray-50/50 flex justify-between items-center gap-3 flex-wrap">
+                <button onClick={testOmadaConnection} disabled={omadaTesting || !omadaForm.controller_url}
+                  className="px-5 py-2.5 bg-white border border-teal-300 text-teal-700 rounded-xl font-semibold text-sm hover:bg-teal-50 disabled:opacity-50 flex items-center gap-2">
+                  {omadaTesting ? <FiRefreshCw className="animate-spin" size={14} /> : <FiPlay size={14} />}
+                  {omadaTesting ? t('settings.testing') : t('settings.omada_test_btn')}
+                </button>
+                <button onClick={saveOmadaConfig} disabled={omadaSaving}
+                  className="px-8 py-2.5 bg-gradient-to-r from-teal-500 to-emerald-600 text-white rounded-xl font-bold hover:opacity-90 disabled:opacity-60 flex items-center gap-2 shadow-sm">
+                  {omadaSaving ? <FiRefreshCw className="animate-spin" size={14} /> : <FiSave size={14} />}
+                  {omadaSaving ? t('settings.saving') : t('settings.save')}
+                </button>
+              </div>
+            </div>
           </motion.div>
         )}
 

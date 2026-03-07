@@ -51,6 +51,7 @@ const PERM_GROUPS = [
   { groupKey: 'permGroupInfrastructure', icon: '🖧', perms: [
     { key: 'voip',     labelKey: 'permVoIP' },
     { key: 'proxmox',  labelKey: 'permProxmox', single: true },
+    { key: 'omada',    labelKey: 'permOmada' },
   ]},
   { groupKey: 'permGroupHR', icon: '🏢', perms: [
     { key: 'attendance', labelKey: 'permAttendance' },
@@ -78,6 +79,7 @@ const PRESETS = {
     it_network_ips_view: true, it_network_ips_manage: false,
     voip_view: true, voip_manage: false,
     proxmox_view: true,
+    omada_view: true, omada_manage: false,
     dashboard: true,
   },
   presetHRSupervisor: {

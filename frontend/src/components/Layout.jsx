@@ -18,7 +18,7 @@ const HEADER_SECTIONS = {
   '/accessory-stock':'inventory', '/vendors':'inventory',
   '/it/subscriptions':'it', '/it/servers':'it', '/it/password-vault':'it',
   '/it/network-ips':'it', '/it/email-accounts':'it', '/it/user-guides':'support',
-  '/it/proxmox':'monitoring', '/email-broadcast':'support', '/licenses':'it',
+  '/it/proxmox':'monitoring', '/wireless':'monitoring', '/email-broadcast':'support', '/licenses':'it',
   '/voip':'it',
   '/active-directory':'ad', '/ad-computers':'ad',
   '/tickets':'support', '/tasks':'support', '/activity-logs':'support',
@@ -251,9 +251,10 @@ export default function Layout({ children }) {
           )}
 
           {/* ═══ Monitoring ═══ */}
-          {can('proxmox_view') && (
+          {canAny('proxmox_view', 'omada_view') && (
             <SectionGroup icon={SectionMonitoringIcon} label={t('nav.monitor_section')} isOpen={monitoringOpen} onToggle={() => setMonitoringOpen(!monitoringOpen)} color="teal" isActiveSection={HEADER_SECTIONS[location.pathname] === 'monitoring'} sidebarOpen={sidebarOpen} darkMode={darkMode} onCollapsedClick={() => navigate('/it/proxmox')}>
               {can('proxmox_view') && <NavItem icon={ProxmoxIcon} label={t('nav.proxmox')} active={isActive('/it/proxmox')} onClick={() => navigate('/it/proxmox')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+              {can('omada_view') && <NavItem icon={WifiNavIcon} label={t('nav.wireless')} active={isActive('/wireless')} onClick={() => navigate('/wireless')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
             </SectionGroup>
           )}
 
@@ -701,6 +702,8 @@ const SectionMonitoringIcon = (p) => <svg {...p} viewBox="0 0 24 24" fill="none"
 const PhoneIcon = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M3 18v-6a9 9 0 0118 0v6" /><path d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3z" /><path d="M3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z" /></svg>;
 // Proxmox - server cluster
 const ProxmoxIcon = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" /><rect x="2" y="14" width="20" height="8" rx="2" /><circle cx="6" cy="6" r="1.5" fill="currentColor" /><circle cx="6" cy="18" r="1.5" fill="currentColor" /><path d="M14 6h4" /><path d="M14 18h4" /></svg>;
+// Wireless / WiFi
+const WifiNavIcon = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.55a11 11 0 0114.08 0" /><path d="M1.42 9a16 16 0 0121.16 0" /><path d="M8.53 16.11a6 6 0 016.95 0" /><circle cx="12" cy="20" r="1" fill="currentColor" /></svg>;
 // Onboarding - user plus
 const OnboardingIcon = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" /><circle cx="8.5" cy="7" r="4" /><line x1="20" y1="8" x2="20" y2="14" /><line x1="23" y1="11" x2="17" y2="11" /></svg>;
 // Inventory movements - arrows exchange
@@ -716,7 +719,7 @@ const ROUTE_ICONS = {
   '/it/subscriptions': ITManagementIcon, '/it/servers': ServerIcon,
   '/it/password-vault': KeyIcon, '/it/network-ips': NetworkIcon,
   '/it/email-accounts': EmailIcon, '/it/user-guides': GuidesIcon,
-  '/it/proxmox': ProxmoxIcon, '/email-broadcast': BroadcastIcon,
+  '/it/proxmox': ProxmoxIcon, '/wireless': WifiNavIcon, '/email-broadcast': BroadcastIcon,
   '/licenses': LicenseIcon, '/vendors': VendorIcon,
   '/tickets': TicketIcon, '/tasks': TasksIcon, '/activity-logs': ActivityIcon,
   '/settings': SettingsIcon, '/users': UsersIcon,

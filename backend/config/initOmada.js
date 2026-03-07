@@ -1,0 +1,77 @@
+const pool = require('./database');
+
+const initOmada = async () => {
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS omada_config (
+        id SERIAL PRIMARY KEY,
+        controller_url VARCHAR(500) NOT NULL,
+        username VARCHAR(255) NOT NULL,
+        password TEXT NOT NULL,
+        site_name VARCHAR(255) DEFAULT 'Default',
+        site_id VARCHAR(255),
+        omadac_id VARCHAR(255),
+        is_active BOOLEAN DEFAULT true,
+        last_sync_at TIMESTAMPTZ,
+        last_sync_status VARCHAR(50),
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        updated_at TIMESTAMPTZ DEFAULT NOW()
+      );
+    `);
+
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS omada_aps (
+        id SERIAL PRIMARY KEY,
+        mac VARCHAR(50) UNIQUE NOT NULL,
+        name VARCHAR(255),
+        ip_address VARCHAR(50),
+        model VARCHAR(100),
+        firmware VARCHAR(100),
+        status INTEGER DEFAULT 0,
+        clients_count INTEGER DEFAULT 0,
+        uptime BIGINT DEFAULT 0,
+        tx_bytes BIGINT DEFAULT 0,
+        rx_bytes BIGINT DEFAULT 0,
+        cpu_used INTEGER DEFAULT 0,
+        mem_used INTEGER DEFAULT 0,
+        last_seen_at TIMESTAMPTZ,
+        synced_at TIMESTAMPTZ DEFAULT NOW()
+      );
+    `);
+
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS omada_clients (
+        id SERIAL PRIMARY KEY,
+        mac VARCHAR(50) NOT NULL,
+        hostname VARCHAR(255),
+        ip_address VARCHAR(50),
+        ssid VARCHAR(255),
+        ap_mac VARCHAR(50),
+        ap_name VARCHAR(255),
+        signal_level INTEGER DEFAULT 0,
+        signal_rank INTEGER DEFAULT 0,
+        rx_rate BIGINT DEFAULT 0,
+        tx_rate BIGINT DEFAULT 0,
+        traffic_down BIGINT DEFAULT 0,
+        traffic_up BIGINT DEFAULT 0,
+        uptime BIGINT DEFAULT 0,
+        active BOOLEAN DEFAULT true,
+        last_seen_at TIMESTAMPTZ DEFAULT NOW(),
+        synced_at TIMESTAMPTZ DEFAULT NOW(),
+        UNIQUE(mac)
+      );
+    `);
+
+    await pool.query(`
+      CREATE INDEX IF NOT EXISTS idx_omada_aps_status ON omada_aps(status);
+      CREATE INDEX IF NOT EXISTS idx_omada_clients_ap ON omada_clients(ap_mac);
+      CREATE INDEX IF NOT EXISTS idx_omada_clients_active ON omada_clients(active);
+    `);
+
+    console.log('✅ Omada tables created/verified');
+  } catch (error) {
+    console.error('❌ Error initializing Omada tables:', error);
+  }
+};
+
+module.exports = initOmada;
