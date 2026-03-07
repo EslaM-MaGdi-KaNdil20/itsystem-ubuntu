@@ -261,16 +261,17 @@ async function trySendWelcome(s, toEmail, vars) {
   if (s.auto_send_welcome !== 'true') return { status: 'skipped', msg: 'Auto welcome email disabled' };
   if (!process.env.EMAIL_HOST) return { status: 'manual', msg: 'Email not configured in .env' };
   try {
-    const welcomeUser = process.env.WELCOME_EMAIL_FROM || process.env.EMAIL_USER;
-    const welcomePass = process.env.WELCOME_EMAIL_PASSWORD || process.env.EMAIL_PASSWORD;
+    const authUser = process.env.EMAIL_USER;
+    const authPass = process.env.EMAIL_PASSWORD;
+    const fromAddr = process.env.WELCOME_EMAIL_FROM || authUser;
     const transporter = nodemailer.createTransport({
       host: process.env.EMAIL_HOST, port: parseInt(process.env.EMAIL_PORT) || 465,
-      secure: true, auth: { user: welcomeUser, pass: welcomePass }
+      secure: true, auth: { user: authUser, pass: authPass }
     });
     const htmlBody = buildWelcomeHtml(vars);
     const textBody = applyVars(s.welcome_email_ar || s.welcome_email_en, vars);
     await transporter.sendMail({
-      from: `"IT Support - Sobek" <${welcomeUser}>`,
+      from: `"IT Support - Sobek" <${fromAddr}>`,
       to: toEmail,
       subject: '🎉 مرحباً بك في فريق سوبك — بيانات حسابك',
       html: htmlBody,
