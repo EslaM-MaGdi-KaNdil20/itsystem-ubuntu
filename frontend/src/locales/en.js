@@ -3626,6 +3626,123 @@ const en = {
   pagination: {
     pageOf: 'Page {{page}} of {{totalPages}} ({{totalCount}} records)',
   },
+
+  // ─── Onboarding ───
+  onboarding: {
+    page_title: 'Onboarding System',
+    page_subtitle: 'Provision new employee accounts & permissions automatically.',
+    tab_wizard: 'New Employee',
+    tab_history: 'History',
+    tab_settings: 'Settings',
+    // Step statuses
+    step_status_completed: 'Done',
+    step_status_failed: 'Failed',
+    step_status_manual: 'Manual',
+    step_status_skipped: 'Skipped',
+    step_status_pending: 'Pending',
+    // Request statuses
+    req_status_completed: 'Completed',
+    req_status_partial: 'Partial',
+    req_status_failed: 'Failed',
+    req_status_pending: 'Pending',
+    // Settings
+    settings_saved: 'Settings saved!',
+    settings_save_failed: 'Failed to save settings',
+    save_changes: 'Save Changes',
+    saving: 'Saving...',
+    configurations: 'configurations',
+    section_email: 'Email & Welcome',
+    section_general: 'General Settings',
+    ad_card_title: 'Active Directory',
+    ad_card_desc: 'AD settings (Server, Domain, Admin) are pulled directly from IT Management. The system uses these to auto-create users.',
+    ad_card_link: 'Go to AD Settings \u2192',
+    cpanel_card_title: 'cPanel & Email',
+    cpanel_card_desc: 'Configure your cPanel API token in Email Accounts to automate mailbox creation during onboarding.',
+    cpanel_card_link: 'Go to Email Settings \u2192',
+    // Modal
+    modal_request: 'Onboarding Request #',
+    modal_timeline: 'Execution Timeline',
+    // History
+    no_records: 'No operations recorded yet',
+    no_dept: 'No Department',
+    // Wizard
+    wizard_auto_title: 'Auto-Generated Accounts',
+    wizard_auto_desc: "These values were automatically generated based on the employee's name. You can edit them.",
+    // Form fields
+    field_full_name: 'Full Name *',
+    field_employee_code: 'Employee Code',
+    field_department: 'Department',
+    field_job_title: 'Job Title',
+    field_phone: 'Phone Number',
+    field_personal_email: 'Personal Email (Send Welcome Info) *',
+    field_personal_email_hint: 'Initial credentials will be sent here before the work email is activated.',
+    field_username: 'Username',
+    field_work_email: 'Work Email',
+    field_initial_password: 'Initial Password',
+    // Stepper steps
+    step_personal: 'Personal Info',
+    step_accounts: 'IT Accounts',
+    step_confirm: 'Confirm & Deploy',
+    // Controls
+    select_dept: '-- Select Department --',
+    suggested: 'Suggested:',
+    // Buttons
+    next_accounts: 'Next: Accounts \u2192',
+    btn_back: '\u2190 Back',
+    btn_review: 'Review \u2192',
+    btn_edit: '\u2190 Edit',
+    btn_execute: '\uD83D\uDE80 Execute Onboarding',
+    btn_processing: 'Processing...',
+    btn_new_onboarding: '\u2795 Start Another Onboarding',
+    // Validation
+    full_name_required: 'Full name is required',
+    // Confirmation step
+    confirm_title: 'Confirm Provisioning',
+    confirm_subtitle: 'Accounts will be created automatically across all configured systems.',
+    review_full_name: 'Full Name',
+    review_personal_email: 'Personal Email',
+    review_username: 'Username',
+    review_work_email: 'Work Email',
+    // Result
+    result_partial: 'Partially Completed',
+    result_success: 'Onboarding Successful!',
+    result_provisioned: 'Accounts provisioned for',
+    // Per-setting labels & descriptions (keyed by setting key)
+    setting: {
+      email_format: {
+        label: 'Auto Email Format',
+        description: 'How the new employee email is generated automatically.\nAvailable variables: {firstname} {lastname} {dept}\nExample: {firstname}.{lastname} → ahmed.ali\nExample: {firstname}{lastname} → ahmedali',
+      },
+      email_domain: {
+        label: 'Email Domain (if different from cPanel)',
+        description: 'Only set this if the email domain differs from the cPanel domain.\nLeave blank to use the same cpanel_domain.',
+      },
+      temp_password: {
+        label: 'Temporary Password Format',
+        description: 'The initial password sent to the new employee.\nVariables: {year} {firstname} {lastname}\nExample: Welcome@{year} → Welcome@2026\nMust contain uppercase + number + symbol.',
+      },
+      welcome_email_en: {
+        label: 'Welcome Email Body (English)',
+        description: '',
+      },
+      welcome_email_ar: {
+        label: 'Welcome Email Body (Arabic)',
+        description: '',
+      },
+      auto_create_ad: {
+        label: 'Auto-create user in Active Directory',
+        description: 'If enabled: connects to AD and creates the user automatically after confirmation.\nIf disabled: shows a manual reminder with the required credentials.',
+      },
+      auto_create_email: {
+        label: 'Auto-create mailbox in cPanel',
+        description: 'If enabled: connects to cPanel and creates the email account automatically.\nIf disabled: shows a manual reminder.',
+      },
+      auto_send_welcome: {
+        label: 'Auto-send welcome email to employee',
+        description: "If enabled: sends a welcome email to the employee's personal address after onboarding completes.",
+      },
+    },
+  },
 };
 
 export default en;

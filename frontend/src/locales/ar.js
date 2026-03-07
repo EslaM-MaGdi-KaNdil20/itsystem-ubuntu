@@ -3594,6 +3594,123 @@ const ar = {
   pagination: {
     pageOf: 'صفحة {{page}} من {{totalPages}} ({{totalCount}} سجل)',
   },
+
+  // ─── Onboarding ───
+  onboarding: {
+    page_title: 'نظام Onboarding',
+    page_subtitle: 'إنشاء حسابات الموظفين الجدد والصلاحيات تلقائياً',
+    tab_wizard: 'موظف جديد',
+    tab_history: 'السجل',
+    tab_settings: 'الإعدادات',
+    // Step statuses
+    step_status_completed: 'تم',
+    step_status_failed: 'فشل',
+    step_status_manual: 'يدوي',
+    step_status_skipped: 'تخطي',
+    step_status_pending: 'في الانتظار',
+    // Request statuses
+    req_status_completed: 'مكتمل',
+    req_status_partial: 'جزئي',
+    req_status_failed: 'فشل',
+    req_status_pending: 'في الانتظار',
+    // Settings
+    settings_saved: 'تم حفظ الإعدادات!',
+    settings_save_failed: 'فشل حفظ الإعدادات',
+    save_changes: 'حفظ التغييرات',
+    saving: 'جارٍ الحفظ...',
+    configurations: 'إعداد',
+    section_email: 'البريد والترحيب',
+    section_general: 'الإعدادات العامة',
+    ad_card_title: 'Active Directory',
+    ad_card_desc: 'إعدادات AD (السيرفر، الدومين، المسؤول) تُسحب مباشرة من إعدادات إدارة IT. النظام يستخدمها لإنشاء المستخدمين تلقائياً.',
+    ad_card_link: 'الذهاب لإعدادات AD ←',
+    cpanel_card_title: 'cPanel والبريد',
+    cpanel_card_desc: 'أضف الـ cPanel API token في إعدادات حسابات البريد لأتمتة إنشاء صناديق البريد أثناء الـ Onboarding.',
+    cpanel_card_link: 'الذهاب لإعدادات البريد ←',
+    // Modal
+    modal_request: 'طلب Onboarding #',
+    modal_timeline: 'مسار التنفيذ',
+    // History
+    no_records: 'لا توجد عمليات بعد',
+    no_dept: 'بدون قسم',
+    // Wizard
+    wizard_auto_title: 'حسابات مُولَّدة تلقائياً',
+    wizard_auto_desc: 'تم توليد هذه القيم تلقائياً بناءً على اسم الموظف. يمكنك تعديلها.',
+    // Form fields
+    field_full_name: 'الاسم الكامل *',
+    field_employee_code: 'كود الموظف',
+    field_department: 'القسم',
+    field_job_title: 'المسمى الوظيفي',
+    field_phone: 'رقم الهاتف',
+    field_personal_email: 'البريد الشخصي (إرسال معلومات الترحيب) *',
+    field_personal_email_hint: 'سيتم إرسال بيانات الدخول هنا قبل تفعيل البريد الرسمي.',
+    field_username: 'اسم المستخدم',
+    field_work_email: 'البريد الرسمي',
+    field_initial_password: 'كلمة المرور الأولية',
+    // Stepper steps
+    step_personal: 'البيانات الشخصية',
+    step_accounts: 'حسابات IT',
+    step_confirm: 'تأكيد وإطلاق',
+    // Controls
+    select_dept: '-- اختر القسم --',
+    suggested: 'مقترح:',
+    // Buttons
+    next_accounts: 'التالي: الحسابات ←',
+    btn_back: '→ رجوع',
+    btn_review: 'مراجعة ←',
+    btn_edit: '→ تعديل',
+    btn_execute: '🚀 تنفيذ الـ Onboarding',
+    btn_processing: 'جارٍ التنفيذ...',
+    btn_new_onboarding: '➕ بدء Onboarding لموظف جديد',
+    // Validation
+    full_name_required: 'الاسم الكامل مطلوب',
+    // Confirmation step
+    confirm_title: 'تأكيد الإنشاء',
+    confirm_subtitle: 'سيتم إنشاء الحسابات تلقائياً على جميع الأنظمة المُهيأة.',
+    review_full_name: 'الاسم الكامل',
+    review_personal_email: 'البريد الشخصي',
+    review_username: 'اسم المستخدم',
+    review_work_email: 'البريد الرسمي',
+    // Result
+    result_partial: 'مكتمل جزئياً',
+    result_success: 'تم الـ Onboarding بنجاح!',
+    result_provisioned: 'تم إنشاء الحسابات لـ',
+    // Per-setting labels & descriptions (keyed by setting key)
+    setting: {
+      email_format: {
+        label: 'صيغة البريد التلقائية',
+        description: 'كيفية توليد بريد الموظف الجديد تلقائياً.\nالمتغيرات المتاحة: {firstname} {lastname} {dept}\nمثال: {firstname}.{lastname} → ahmed.ali\nمثال: {firstname}{lastname} → ahmedali',
+      },
+      email_domain: {
+        label: 'نطاق البريد (إن اختلف عن cPanel)',
+        description: 'اتركه فارغاً لاستخدام نفس نطاق cPanel، أو أدخل نطاقاً مختلفاً.',
+      },
+      temp_password: {
+        label: 'صيغة كلمة المرور المؤقتة',
+        description: 'كلمة المرور الأولية التي تُرسل للموظف الجديد.\nالمتغيرات: {year} {firstname} {lastname}\nمثال: Welcome@{year} → Welcome@2026\nيجب أن تحتوي على حرف كبير + رقم + رمز.',
+      },
+      welcome_email_en: {
+        label: 'نص رسالة الترحيب (إنجليزي)',
+        description: '',
+      },
+      welcome_email_ar: {
+        label: 'نص رسالة الترحيب (عربي)',
+        description: '',
+      },
+      auto_create_ad: {
+        label: 'إنشاء تلقائي في Active Directory',
+        description: 'إذا فُعِّل: يتصل بـ AD ويُنشئ المستخدم تلقائياً بعد التأكيد.\nإذا أُوقف: يُظهر تذكيراً يدوياً بالبيانات المطلوبة.',
+      },
+      auto_create_email: {
+        label: 'إنشاء تلقائي لصندوق البريد في cPanel',
+        description: 'إذا فُعِّل: يتصل بـ cPanel ويُنشئ حساب البريد تلقائياً.\nإذا أُوقف: يُظهر تذكيراً يدوياً.',
+      },
+      auto_send_welcome: {
+        label: 'إرسال تلقائي لرسالة الترحيب',
+        description: 'إذا فُعِّل: يُرسل بريد ترحيب للموظف على بريده الشخصي بعد اكتمال الـ Onboarding.',
+      },
+    },
+  },
 };
 
 export default ar;
