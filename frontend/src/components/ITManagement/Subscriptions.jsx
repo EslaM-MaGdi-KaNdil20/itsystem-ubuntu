@@ -167,6 +167,7 @@ const Subscriptions = () => {
     try {
       const params = new URLSearchParams();
       if (filterStatus) params.append('status', filterStatus);
+      params.append('lang', lang);
       
       const response = await fetch(`${API_URL}/subscriptions/export/pdf?${params.toString()}`, { credentials: 'include', headers: { 'Content-Type': 'application/json' } });
       

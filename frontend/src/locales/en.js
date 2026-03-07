@@ -44,10 +44,14 @@ const en = {
     system_section: 'System',
     settings: 'Settings',
     user_management: 'User Management',
+    // Active Directory
+    ad_section: 'Active Directory',
     active_directory: 'Active Directory',
     ad_computers: 'AD Computers',
     attendance: 'Attendance',
     voip: 'VoIP System',
+    // Monitoring
+    monitor_section: 'Monitoring',
     proxmox: 'Proxmox Monitor',
     onboarding: 'Employee Onboarding',
     submit_ticket: 'Submit Ticket',

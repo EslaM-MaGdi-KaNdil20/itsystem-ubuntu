@@ -2,11 +2,21 @@ const puppeteer = require('puppeteer');
 const pool = require('../config/database');
 const { getLogoHTML } = require('../utils/logoHelper');
 const logger = require('../utils/logger');
+const pdfTranslations = require('../config/pdfTranslations');
 
 // Generate Maintenance Report PDF
 const generateMaintenancePDF = async (req, res) => {
   let browser;
   try {
+    const lang = req.query.lang === 'en' ? 'en' : 'ar';
+    const T = pdfTranslations[lang];
+    const dir = lang === 'ar' ? 'rtl' : 'ltr';
+    const dateLocale = lang === 'ar' ? 'ar-SA' : 'en-GB';
+    const fontImport = lang === 'ar'
+      ? `@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;600;700;800&display=swap');`
+      : `@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');`;
+    const fontFamily = lang === 'ar' ? "'Tajawal', sans-serif" : "'Inter', sans-serif";
+    const thAlign = dir === 'rtl' ? 'center' : 'center';
     const { status, start_date, end_date } = req.query;
     
     // Build query
@@ -69,7 +79,7 @@ const generateMaintenancePDF = async (req, res) => {
     const statsResult = await pool.query(statsQuery);
     const stats = statsResult.rows[0];
     
-    const today = new Date().toLocaleDateString('ar-SA', {
+    const today = new Date().toLocaleDateString(dateLocale, {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
@@ -79,34 +89,30 @@ const generateMaintenancePDF = async (req, res) => {
     const reportDate = new Date().toISOString().split('T')[0];
     
     // Filter description
-    let filterDesc = 'جميع السجلات';
+    let filterDesc = T.maint_all_records;
     if (status || start_date || end_date) {
       filterDesc = '';
       if (status) {
         const statusLabels = {
-          pending: 'قيد الانتظار',
-          in_progress: 'جاري العمل',
-          completed: 'مكتمل',
-          cancelled: 'ملغي'
+          pending: T.maint_pending,
+          in_progress: T.maint_in_progress,
+          completed: T.maint_completed,
+          cancelled: T.maint_cancelled
         };
-        filterDesc += `الحالة: ${statusLabels[status] || status}`;
+        filterDesc += `${T.maint_status_filter} ${statusLabels[status] || status}`;
       }
-      if (start_date) {
-        filterDesc += `${filterDesc ? ' • ' : ''}من: ${start_date}`;
-      }
-      if (end_date) {
-        filterDesc += `${filterDesc ? ' • ' : ''}إلى: ${end_date}`;
-      }
+      if (start_date) filterDesc += `${filterDesc ? ' • ' : ''}${T.maint_from} ${start_date}`;
+      if (end_date) filterDesc += `${filterDesc ? ' • ' : ''}${T.maint_to} ${end_date}`;
     }
 
     const htmlContent = `
 <!DOCTYPE html>
-<html dir="rtl" lang="ar">
+<html dir="${dir}" lang="${lang}">
 <head>
   <meta charset="UTF-8">
-  <title>تقرير الصيانة - ${reportDate}</title>
+  <title>${T.maint_title} - ${reportDate}</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;600;700;800&display=swap');
+    ${fontImport}
     
     * {
       margin: 0;
@@ -120,12 +126,12 @@ const generateMaintenancePDF = async (req, res) => {
     }
     
     body {
-      font-family: 'Tajawal', sans-serif;
+      font-family: ${fontFamily};
       background: #fff;
       color: #1f2937;
       font-size: 10px;
       line-height: 1.4;
-      direction: rtl;
+      direction: ${dir};
     }
     
     .page {
@@ -272,11 +278,11 @@ const generateMaintenancePDF = async (req, res) => {
   <div class="page">
     <div class="header">
       <div class="header-right">
-        <h1>📋 تقرير سجلات الصيانة</h1>
-        <p>نظام إدارة تقنية المعلومات</p>
+        <h1>📋 ${T.maint_title}</h1>
+        <p>${T.maint_subtitle}</p>
       </div>
       <div class="header-left">
-        <div><strong>تاريخ التقرير:</strong> ${today}</div>
+        <div><strong>${T.report_date}</strong> ${today}</div>
         <div style="margin-top: 5px; background: rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 15px;">
           ${reportDate}
         </div>
@@ -284,37 +290,37 @@ const generateMaintenancePDF = async (req, res) => {
     </div>
     
     <div class="filter-info">
-      <strong>الفلتر المطبق:</strong> ${filterDesc}
+      <strong>${T.maint_filter_applied}</strong> ${filterDesc}
     </div>
     
     <div class="stats-grid">
       <div class="stat-card total">
         <div class="stat-value">${stats.total}</div>
-        <div class="stat-label">إجمالي السجلات</div>
+        <div class="stat-label">${T.maint_total}</div>
       </div>
       <div class="stat-card pending">
         <div class="stat-value">${stats.pending}</div>
-        <div class="stat-label">قيد الانتظار</div>
+        <div class="stat-label">${T.maint_pending}</div>
       </div>
       <div class="stat-card in-progress">
         <div class="stat-value">${stats.in_progress}</div>
-        <div class="stat-label">جاري العمل</div>
+        <div class="stat-label">${T.maint_in_progress}</div>
       </div>
       <div class="stat-card completed">
         <div class="stat-value">${stats.completed}</div>
-        <div class="stat-label">مكتمل</div>
+        <div class="stat-label">${T.maint_completed}</div>
       </div>
       <div class="stat-card cancelled">
         <div class="stat-value">${stats.cancelled}</div>
-        <div class="stat-label">ملغي</div>
+        <div class="stat-label">${T.maint_cancelled}</div>
       </div>
       <div class="stat-card">
-        <div class="stat-value">${parseFloat(stats.total_cost || 0).toLocaleString('ar-EG')} ج.م</div>
-        <div class="stat-label">التكلفة الإجمالية</div>
+        <div class="stat-value">${parseFloat(stats.total_cost || 0).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US')} ${T.currency}</div>
+        <div class="stat-label">${T.maint_total_cost}</div>
       </div>
       <div class="stat-card">
-        <div class="stat-value">${parseFloat(stats.avg_cost || 0).toFixed(0)} ج.م</div>
-        <div class="stat-label">متوسط التكلفة</div>
+        <div class="stat-value">${parseFloat(stats.avg_cost || 0).toFixed(0)} ${T.currency}</div>
+        <div class="stat-label">${T.maint_avg_cost}</div>
       </div>
     </div>
     
@@ -323,24 +329,24 @@ const generateMaintenancePDF = async (req, res) => {
         <tr>
           <th style="width: 5%;">#</th>
           <th style="width: 10%;">Asset Tag</th>
-          <th style="width: 12%;">نوع الجهاز</th>
-          <th style="width: 13%;">نوع الصيانة</th>
-          <th style="width: 18%;">الوصف</th>
-          <th style="width: 9%;">تاريخ البدء</th>
-          <th style="width: 9%;">تاريخ الانتهاء</th>
-          <th style="width: 10%;">القائم بالصيانة</th>
-          <th style="width: 7%;">التكلفة</th>
-          <th style="width: 7%;">الحالة</th>
+          <th style="width: 12%;">${T.maint_col_device_type}</th>
+          <th style="width: 13%;">${T.maint_col_type}</th>
+          <th style="width: 18%;">${T.maint_col_desc}</th>
+          <th style="width: 9%;">${T.maint_col_start}</th>
+          <th style="width: 9%;">${T.maint_col_end}</th>
+          <th style="width: 10%;">${T.maint_col_by}</th>
+          <th style="width: 7%;">${T.maint_col_cost}</th>
+          <th style="width: 7%;">${T.maint_col_status}</th>
         </tr>
       </thead>
       <tbody>
-        ${records.length === 0 ? '<tr><td colspan="10" style="padding: 20px; text-align: center; color: #9ca3af;">لا توجد سجلات صيانة</td></tr>' : ''}
+        ${records.length === 0 ? `<tr><td colspan="10" style="padding: 20px; text-align: center; color: #9ca3af;">${T.maint_no_data}</td></tr>` : ''}
         ${records.map((record, index) => {
           const statusLabels = {
-            pending: 'قيد الانتظار',
-            in_progress: 'جاري العمل',
-            completed: 'مكتمل',
-            cancelled: 'ملغي'
+            pending: T.maint_pending,
+            in_progress: T.maint_in_progress,
+            completed: T.maint_completed,
+            cancelled: T.maint_cancelled
           };
           
           return `
@@ -350,10 +356,10 @@ const generateMaintenancePDF = async (req, res) => {
               <td>${record.device_type_ar || record.device_type || '—'}</td>
               <td>${record.maintenance_type || '—'}</td>
               <td style="text-align: right; font-size: 8px;">${record.description ? record.description.substring(0, 60) + (record.description.length > 60 ? '...' : '') : '—'}</td>
-              <td>${record.start_date ? new Date(record.start_date).toLocaleDateString('ar-SA') : '—'}</td>
-              <td>${record.end_date ? new Date(record.end_date).toLocaleDateString('ar-SA') : '—'}</td>
+              <td>${record.start_date ? new Date(record.start_date).toLocaleDateString(dateLocale) : '—'}</td>
+              <td>${record.end_date ? new Date(record.end_date).toLocaleDateString(dateLocale) : '—'}</td>
               <td>${record.performed_by || '—'}</td>
-              <td style="font-family: monospace; font-weight: 600;">${record.cost ? parseFloat(record.cost).toLocaleString('ar-EG') : '—'}</td>
+              <td style="font-family: monospace; font-weight: 600;">${record.cost ? `${parseFloat(record.cost).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US')} ${T.currency}` : '—'}</td>
               <td><span class="status-badge status-${record.status}">${statusLabels[record.status] || record.status}</span></td>
             </tr>
           `;
@@ -362,7 +368,7 @@ const generateMaintenancePDF = async (req, res) => {
     </table>
     
     <div class="footer">
-      تم إنشاء هذا التقرير تلقائياً بواسطة نظام إدارة تقنية المعلومات • ${today}
+      ${T.maint_footer} • ${today}
     </div>
   </div>
 </body>

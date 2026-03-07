@@ -2,10 +2,17 @@ const puppeteer = require('puppeteer');
 const pool = require('../config/database');
 const { getLogoHTML } = require('../utils/logoHelper');
 const logger = require('../utils/logger');
+const pdfTranslations = require('../config/pdfTranslations');
 
 const generateSubscriptionsPDF = async (req, res) => {
   let browser;
   try {
+    const lang = req.query.lang === 'en' ? 'en' : 'ar';
+    const T = pdfTranslations[lang];
+    const dir = lang === 'ar' ? 'rtl' : 'ltr';
+    const dateLocale = lang === 'ar' ? 'ar-EG' : 'en-GB';
+    const fontFamily = lang === 'ar' ? "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif" : "'Segoe UI', system-ui, sans-serif";
+    const thAlign = dir === 'rtl' ? 'right' : 'left';
     // Get filters from query params
     const { status, provider } = req.query;
 
@@ -44,7 +51,7 @@ const generateSubscriptionsPDF = async (req, res) => {
     // Generate HTML for PDF
     const html = `
       <!DOCTYPE html>
-      <html dir="rtl" lang="ar">
+      <html dir="${dir}" lang="${lang}">
       <head>
         <meta charset="UTF-8">
         <style>
@@ -55,8 +62,8 @@ const generateSubscriptionsPDF = async (req, res) => {
           }
           
           body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            direction: rtl;
+            font-family: ${fontFamily};
+            direction: ${dir};
             padding: 30px;
             background: white;
           }
@@ -147,13 +154,13 @@ const generateSubscriptionsPDF = async (req, res) => {
           
           th {
             padding: 12px 8px;
-            text-align: right;
+            text-align: ${thAlign};
             font-weight: 600;
           }
           
           td {
             padding: 10px 8px;
-            text-align: right;
+            text-align: ${thAlign};
             border-bottom: 1px solid #dee2e6;
           }
           
@@ -214,8 +221,8 @@ const generateSubscriptionsPDF = async (req, res) => {
         ${getLogoHTML('Sobek')}
         
         <div class="header">
-          <h1>📋 تقرير الاشتراكات</h1>
-          <div class="date">تاريخ التقرير: ${new Date().toLocaleDateString('ar-EG', { 
+          <h1>📋 ${T.sub_title}</h1>
+          <div class="date">${T.sub_date} ${new Date().toLocaleDateString(dateLocale, { 
             weekday: 'long', 
             year: 'numeric', 
             month: 'long', 
@@ -225,32 +232,32 @@ const generateSubscriptionsPDF = async (req, res) => {
         
         ${status || provider ? `
         <div class="filters">
-          <strong>الفلاتر المطبقة:</strong>
-          ${status && status !== 'all' ? `الحالة: ${status === 'active' ? 'نشط' : status === 'expired' ? 'منتهي' : status}` : ''}
-          ${provider && provider !== 'all' ? ` | المزود: ${provider}` : ''}
+          <strong>${T.sub_filters}</strong>
+          ${status && status !== 'all' ? `${T.sub_status_filter} ${status === 'active' ? T.sub_active : status === 'expired' ? T.sub_expired : status}` : ''}
+          ${provider && provider !== 'all' ? ` | ${T.sub_provider_filter} ${provider}` : ''}
         </div>
         ` : ''}
         
         <div class="stats">
           <div class="stat-card">
             <div class="value">${stats.total}</div>
-            <div class="label">إجمالي الاشتراكات</div>
+            <div class="label">${T.sub_total}</div>
           </div>
           <div class="stat-card active">
             <div class="value">${stats.active}</div>
-            <div class="label">نشط</div>
+            <div class="label">${T.sub_active}</div>
           </div>
           <div class="stat-card expired">
             <div class="value">${stats.expired}</div>
-            <div class="label">منتهي</div>
+            <div class="label">${T.sub_expired}</div>
           </div>
           <div class="stat-card expiring">
             <div class="value">${stats.expiringSoon}</div>
-            <div class="label">ينتهي قريباً</div>
+            <div class="label">${T.sub_expiring}</div>
           </div>
           <div class="stat-card cost">
             <div class="value">${stats.totalCost.toFixed(2)}</div>
-            <div class="label">إجمالي التكلفة (جنيه)</div>
+            <div class="label">${T.sub_cost_label}</div>
           </div>
         </div>
         
@@ -259,14 +266,14 @@ const generateSubscriptionsPDF = async (req, res) => {
           <thead>
             <tr>
               <th style="width: 5%">#</th>
-              <th style="width: 20%">اسم الاشتراك</th>
-              <th style="width: 15%">المزود</th>
-              <th style="width: 12%">النوع</th>
-              <th style="width: 10%">التكلفة</th>
-              <th style="width: 10%">دورة الدفع</th>
-              <th style="width: 10%">تاريخ البداية</th>
-              <th style="width: 10%">تاريخ الانتهاء</th>
-              <th style="width: 8%">الحالة</th>
+              <th style="width: 20%">${T.sub_col_name}</th>
+              <th style="width: 15%">${T.sub_col_provider}</th>
+              <th style="width: 12%">${T.sub_col_type}</th>
+              <th style="width: 10%">${T.sub_col_cost}</th>
+              <th style="width: 10%">${T.sub_col_billing}</th>
+              <th style="width: 10%">${T.sub_col_start}</th>
+              <th style="width: 10%">${T.sub_col_end}</th>
+              <th style="width: 8%">${T.sub_col_status}</th>
             </tr>
           </thead>
           <tbody>
@@ -281,16 +288,16 @@ const generateSubscriptionsPDF = async (req, res) => {
                 <td>${sub.provider || '-'}</td>
                 <td>${sub.subscription_type || '-'}</td>
                 <td>${sub.cost ? parseFloat(sub.cost).toFixed(2) + ' ج' : '-'}</td>
-                <td>${sub.billing_cycle === 'monthly' ? 'شهري' : 
-                       sub.billing_cycle === 'yearly' ? 'سنوي' : 
-                       sub.billing_cycle === 'quarterly' ? 'ربع سنوي' : 
+                <td>${sub.billing_cycle === 'monthly' ? T.sub_billing_monthly : 
+                       sub.billing_cycle === 'yearly' ? T.sub_billing_yearly : 
+                       sub.billing_cycle === 'quarterly' ? T.sub_billing_quarterly : 
                        sub.billing_cycle || '-'}</td>
-                <td>${sub.start_date ? new Date(sub.start_date).toLocaleDateString('ar-EG') : '-'}</td>
-                <td>${sub.end_date ? new Date(sub.end_date).toLocaleDateString('ar-EG') : '-'}</td>
+                <td>${sub.start_date ? new Date(sub.start_date).toLocaleDateString(dateLocale) : '-'}</td>
+                <td>${sub.end_date ? new Date(sub.end_date).toLocaleDateString(dateLocale) : '-'}</td>
                 <td>
                   <span class="badge ${isExpiring ? 'expiring' : sub.status}">
-                    ${sub.status === 'active' ? (isExpiring ? `ينتهي في ${daysRemaining} يوم` : '✓ نشط') : 
-                      sub.status === 'expired' ? '✗ منتهي' : sub.status}
+                    ${sub.status === 'active' ? (isExpiring ? T.sub_expiring_badge.replace('{n}', daysRemaining) : T.sub_active_badge) : 
+                      sub.status === 'expired' ? T.sub_expired_badge : sub.status}
                   </span>
                 </td>
               </tr>
@@ -300,13 +307,13 @@ const generateSubscriptionsPDF = async (req, res) => {
         </table>
         ` : `
         <div class="no-data">
-          🔍 لا توجد اشتراكات متطابقة مع الفلاتر المحددة
+          ${T.sub_no_data}
         </div>
         `}
         
         <div class="footer">
-          <p>تم إنشاء هذا التقرير بواسطة نظام إدارة تكنولوجيا المعلومات</p>
-          <p>Sobek IT Management System © 2026</p>
+          <p>${T.sub_footer1}</p>
+          <p>${T.sub_footer2}</p>
         </div>
       </body>
       </html>

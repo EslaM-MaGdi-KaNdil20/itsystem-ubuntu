@@ -1,10 +1,20 @@
 const puppeteer = require('puppeteer');
 const pool = require('../config/database');
 const logger = require('../utils/logger');
+const pdfTranslations = require('../config/pdfTranslations');
 
 // Generate Employees Report PDF
 const generateEmployeesReportPDF = async (req, res) => {
   try {
+    const lang = req.query.lang === 'en' ? 'en' : 'ar';
+    const T = pdfTranslations[lang];
+    const dir = lang === 'ar' ? 'rtl' : 'ltr';
+    const dateLocale = lang === 'ar' ? 'ar-SA' : 'en-GB';
+    const fontImport = lang === 'ar'
+      ? `@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;600;700;800&display=swap');`
+      : `@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');`;
+    const fontFamily = lang === 'ar' ? "'Tajawal', 'Segoe UI', Tahoma, sans-serif" : "'Inter', 'Segoe UI', system-ui, sans-serif";
+    const thAlign = dir === 'rtl' ? 'right' : 'left';
     // Fetch employees with department info
     const result = await pool.query(`
       SELECT e.*, d.name as department_name
@@ -45,7 +55,7 @@ const generateEmployeesReportPDF = async (req, res) => {
     `);
     const jobTitles = jobsResult.rows;
     
-    const today = new Date().toLocaleDateString('ar-SA', {
+    const today = new Date().toLocaleDateString(dateLocale, {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
@@ -56,12 +66,12 @@ const generateEmployeesReportPDF = async (req, res) => {
 
     const htmlContent = `
 <!DOCTYPE html>
-<html dir="rtl" lang="ar">
+<html dir="${dir}" lang="${lang}">
 <head>
   <meta charset="UTF-8">
-  <title>تقرير الموظفين - ${reportDate}</title>
+  <title>${T.emp_title} - ${reportDate}</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;600;700;800&display=swap');
+    ${fontImport}
     
     * {
       margin: 0;
@@ -75,12 +85,12 @@ const generateEmployeesReportPDF = async (req, res) => {
     }
     
     body {
-      font-family: 'Tajawal', 'Segoe UI', Tahoma, sans-serif;
+      font-family: ${fontFamily};
       background: #fff;
       color: #1f2937;
       font-size: 10px;
       line-height: 1.4;
-      direction: rtl;
+      direction: ${dir};
     }
     
     .page {
@@ -281,7 +291,7 @@ const generateEmployeesReportPDF = async (req, res) => {
     
     th {
       padding: 8px 6px;
-      text-align: right;
+      text-align: ${thAlign};
       font-weight: 600;
       white-space: nowrap;
     }
@@ -386,11 +396,11 @@ const generateEmployeesReportPDF = async (req, res) => {
     <!-- Header -->
     <div class="header">
       <div class="header-right">
-        <h1>👥 تقرير بيانات الموظفين</h1>
-        <p>إدارة الموارد البشرية - سجل الموظفين الشامل</p>
+        <h1>👥 ${T.emp_title}</h1>
+        <p>${T.emp_subtitle}</p>
       </div>
       <div class="header-left">
-        <div>رقم التقرير: HR-EMP-${reportDate.replace(/-/g, '')}</div>
+        <div>${T.report_number}: HR-EMP-${reportDate.replace(/-/g, '')}</div>
         <div class="date">📅 ${today}</div>
       </div>
     </div>
@@ -399,19 +409,19 @@ const generateEmployeesReportPDF = async (req, res) => {
     <div class="stats-grid">
       <div class="stat-card total">
         <span class="stat-number">${stats.total || 0}</span>
-        <span class="stat-label">إجمالي الموظفين</span>
+        <span class="stat-label">${T.emp_total}</span>
       </div>
       <div class="stat-card departments">
         <span class="stat-number">${stats.departments_count || 0}</span>
-        <span class="stat-label">عدد الأقسام</span>
+        <span class="stat-label">${T.emp_departments}</span>
       </div>
       <div class="stat-card jobs">
         <span class="stat-number">${jobTitles.length || 0}</span>
-        <span class="stat-label">المسميات الوظيفية</span>
+        <span class="stat-label">${T.emp_job_titles}</span>
       </div>
       <div class="stat-card active">
         <span class="stat-number">${stats.total || 0}</span>
-        <span class="stat-label">موظفين نشطين</span>
+        <span class="stat-label">${T.emp_active}</span>
       </div>
     </div>
     
@@ -421,29 +431,29 @@ const generateEmployeesReportPDF = async (req, res) => {
       <div class="sidebar">
         <div class="sidebar-card">
           <div class="sidebar-header">
-            <span>🏢</span> الموظفين حسب القسم
+            <span>🏢</span> ${T.emp_by_dept}
           </div>
           <div class="dept-list">
             ${departments.length > 0 ? departments.map(dept => `
               <div class="dept-item">
-                <span class="dept-name">${dept.name || 'غير محدد'}</span>
+                <span class="dept-name">${dept.name || T.unspecified}</span>
                 <span class="dept-count">${dept.count || 0}</span>
               </div>
-            `).join('') : '<div class="no-data">لا توجد بيانات</div>'}
+            `).join('') : `<div class="no-data">${T.emp_no_data}</div>`}
           </div>
         </div>
         
         <div class="sidebar-card">
           <div class="sidebar-header">
-            <span>💼</span> المسميات الوظيفية
+            <span>💼</span> ${T.emp_job_titles_header}
           </div>
           <div class="job-list">
             ${jobTitles.length > 0 ? jobTitles.map(job => `
               <div class="job-item">
-                <span class="job-name">${job.job_title || 'غير محدد'}</span>
+                <span class="job-name">${job.job_title || T.unspecified}</span>
                 <span class="job-count">${job.count || 0}</span>
               </div>
-            `).join('') : '<div class="no-data">لا توجد بيانات</div>'}
+            `).join('') : `<div class="no-data">${T.emp_no_data}</div>`}
           </div>
         </div>
       </div>
@@ -452,7 +462,7 @@ const generateEmployeesReportPDF = async (req, res) => {
       <div class="main-content">
         <div class="section-header">
           <div class="icon">📋</div>
-          <span>سجل الموظفين (${employees.length} موظف)</span>
+          <span>${T.emp_list} (${employees.length} ${T.emp_count_unit})</span>
         </div>
         <div class="table-container">
           ${employees.length > 0 ? `
@@ -460,13 +470,13 @@ const generateEmployeesReportPDF = async (req, res) => {
             <thead>
               <tr>
                 <th style="width: 20px">#</th>
-                <th>الكود</th>
-                <th>الاسم الكامل</th>
-                <th>القسم</th>
-                <th>المسمى الوظيفي</th>
-                <th>البريد الإلكتروني</th>
-                <th>الهاتف</th>
-                <th>التحويلة</th>
+                <th>${T.emp_col_code}</th>
+                <th>${T.emp_col_name}</th>
+                <th>${T.emp_col_dept}</th>
+                <th>${T.emp_col_job}</th>
+                <th>${T.emp_col_email}</th>
+                <th>${T.emp_col_phone}</th>
+                <th>${T.emp_col_ext}</th>
               </tr>
             </thead>
             <tbody>
@@ -484,10 +494,10 @@ const generateEmployeesReportPDF = async (req, res) => {
               `).join('')}
             </tbody>
           </table>
-          ${employees.length > 30 ? `<div style="text-align: center; padding: 8px; color: #6b7280; font-size: 9px">... و ${employees.length - 30} موظف آخر</div>` : ''}
+          ${employees.length > 30 ? `<div style="text-align: center; padding: 8px; color: #6b7280; font-size: 9px">... ${T.emp_more.replace('{n}', employees.length - 30)} (${employees.length - 30})</div>` : ''}
           ` : `
           <div class="no-data">
-            <p>لا يوجد موظفين مسجلين</p>
+            <p>${T.emp_no_employees}</p>
           </div>
           `}
         </div>
@@ -497,14 +507,14 @@ const generateEmployeesReportPDF = async (req, res) => {
     <!-- Footer -->
     <div class="footer">
       <div class="footer-left">
-        تم إنشاء هذا التقرير بواسطة نظام إدارة الموارد البشرية | ${today}
+        ${T.emp_footer} | ${today}
       </div>
       <div class="footer-right">
         <div class="footer-stat">
-          <span>✓</span> تم التحقق
+          <span>✓</span> ${T.verified}
         </div>
         <div class="footer-stat">
-          الصفحة <span>1</span> من <span>1</span>
+          ${T.page} <span>1</span> ${T.of} <span>1</span>
         </div>
       </div>
     </div>

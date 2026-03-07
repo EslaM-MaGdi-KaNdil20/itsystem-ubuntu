@@ -2,10 +2,20 @@ const puppeteer = require('puppeteer');
 const pool = require('../config/database');
 const { getLogoHTML } = require('../utils/logoHelper');
 const logger = require('../utils/logger');
+const pdfTranslations = require('../config/pdfTranslations');
 
 // Generate Assignments Report PDF
 const generateAssignmentsReportPDF = async (req, res) => {
   try {
+    const lang = req.query.lang === 'en' ? 'en' : 'ar';
+    const T = pdfTranslations[lang];
+    const dir = lang === 'ar' ? 'rtl' : 'ltr';
+    const dateLocale = lang === 'ar' ? 'ar-SA' : 'en-GB';
+    const fontImport = lang === 'ar'
+      ? `@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;600;700;800&display=swap');`
+      : `@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');`;
+    const fontFamily = lang === 'ar' ? "'Tajawal', 'Segoe UI', Tahoma, sans-serif" : "'Inter', 'Segoe UI', system-ui, sans-serif";
+    const thAlign = dir === 'rtl' ? 'right' : 'left';
     // Fetch assignments with filters
     let query = `
       SELECT da.*, 
@@ -49,7 +59,7 @@ const generateAssignmentsReportPDF = async (req, res) => {
     `);
     const departments = deptResult.rows;
     
-    const today = new Date().toLocaleDateString('ar-SA', {
+    const today = new Date().toLocaleDateString(dateLocale, {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
@@ -60,12 +70,12 @@ const generateAssignmentsReportPDF = async (req, res) => {
 
     const htmlContent = `
 <!DOCTYPE html>
-<html dir="rtl" lang="ar">
+<html dir="${dir}" lang="${lang}">
 <head>
   <meta charset="UTF-8">
-  <title>تقرير التسليمات - ${reportDate}</title>
+  <title>${T.assign_title} - ${reportDate}</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;600;700;800&display=swap');
+    ${fontImport}
     
     * {
       margin: 0;
@@ -79,12 +89,12 @@ const generateAssignmentsReportPDF = async (req, res) => {
     }
     
     body {
-      font-family: 'Tajawal', 'Segoe UI', Tahoma, sans-serif;
+      font-family: ${fontFamily};
       background: #fff;
       color: #1f2937;
       font-size: 10px;
       line-height: 1.4;
-      direction: rtl;
+      direction: ${dir};
     }
     
     .page {
@@ -279,7 +289,7 @@ const generateAssignmentsReportPDF = async (req, res) => {
     
     th {
       padding: 8px 6px;
-      text-align: right;
+      text-align: ${thAlign};
       font-weight: 600;
       white-space: nowrap;
     }
@@ -409,11 +419,11 @@ const generateAssignmentsReportPDF = async (req, res) => {
     <!-- Header -->
     <div class="header">
       <div class="header-right">
-        <h1>📋 تقرير تسليمات الأجهزة</h1>
-        <p>إدارة تقنية المعلومات - سجل تسليم واستلام الأجهزة</p>
+        <h1>📋 ${T.assign_title}</h1>
+        <p>${T.assign_subtitle}</p>
       </div>
       <div class="header-left">
-        <div>رقم التقرير: IT-ASN-${reportDate.replace(/-/g, '')}</div>
+        <div>${T.report_number}: IT-ASN-${reportDate.replace(/-/g, '')}</div>
         <div class="date">📅 ${today}</div>
       </div>
     </div>
@@ -422,23 +432,23 @@ const generateAssignmentsReportPDF = async (req, res) => {
     <div class="stats-grid">
       <div class="stat-card total">
         <span class="stat-number">${stats.total || 0}</span>
-        <span class="stat-label">إجمالي التسليمات</span>
+        <span class="stat-label">${T.assign_total}</span>
       </div>
       <div class="stat-card active">
         <span class="stat-number">${stats.active || 0}</span>
-        <span class="stat-label">تسليمات نشطة</span>
+        <span class="stat-label">${T.assign_active}</span>
       </div>
       <div class="stat-card returned">
         <span class="stat-number">${stats.returned || 0}</span>
-        <span class="stat-label">تم الإرجاع</span>
+        <span class="stat-label">${T.assign_returned}</span>
       </div>
       <div class="stat-card employees">
         <span class="stat-number">${stats.unique_employees || 0}</span>
-        <span class="stat-label">موظفين مستلمين</span>
+        <span class="stat-label">${T.assign_employees}</span>
       </div>
       <div class="stat-card devices">
         <span class="stat-number">${stats.unique_devices || 0}</span>
-        <span class="stat-label">أجهزة مسلمة</span>
+        <span class="stat-label">${T.assign_devices}</span>
       </div>
     </div>
     
@@ -447,15 +457,15 @@ const generateAssignmentsReportPDF = async (req, res) => {
       <!-- Sidebar - Departments -->
       <div class="sidebar">
         <div class="sidebar-header">
-          <span>🏢</span> التسليمات حسب القسم
+          <span>🏢</span> ${T.assign_by_dept}
         </div>
         <div class="dept-list">
           ${departments.length > 0 ? departments.map(dept => `
             <div class="dept-item">
-              <span class="dept-name">${dept.name || 'غير محدد'}</span>
+              <span class="dept-name">${dept.name || T.unspecified}</span>
               <span class="dept-count">${dept.count || 0}</span>
             </div>
-          `).join('') : '<div class="no-data">لا توجد بيانات</div>'}
+          `).join('') : `<div class="no-data">${T.assign_no_data}</div>`}
         </div>
       </div>
       
@@ -463,7 +473,7 @@ const generateAssignmentsReportPDF = async (req, res) => {
       <div class="main-content">
         <div class="section-header">
           <div class="icon">📝</div>
-          <span>سجل التسليمات (${assignments.length} تسليم)</span>
+          <span>${T.assign_list} (${assignments.length} ${T.assign_count_unit})</span>
         </div>
         <div class="table-container">
           ${assignments.length > 0 ? `
@@ -471,13 +481,13 @@ const generateAssignmentsReportPDF = async (req, res) => {
             <thead>
               <tr>
                 <th style="width: 20px">#</th>
-                <th>الموظف</th>
-                <th>الجهاز</th>
+                <th>${T.assign_col_employee}</th>
+                <th>${T.assign_col_device}</th>
                 <th>Asset Tag</th>
-                <th>تاريخ التسليم</th>
-                <th>تاريخ الإرجاع</th>
-                <th>المسلِّم</th>
-                <th>الحالة</th>
+                <th>${T.assign_col_date}</th>
+                <th>${T.assign_col_return}</th>
+                <th>${T.assign_col_by}</th>
+                <th>${T.assign_col_status}</th>
               </tr>
             </thead>
             <tbody>
@@ -497,22 +507,22 @@ const generateAssignmentsReportPDF = async (req, res) => {
                     </div>
                   </td>
                   <td><span class="asset-tag">${assignment.asset_tag || '—'}</span></td>
-                  <td class="date-cell">${assignment.assigned_date ? new Date(assignment.assigned_date).toLocaleDateString('ar-SA') : '—'}</td>
-                  <td class="date-cell">${assignment.returned_date ? new Date(assignment.returned_date).toLocaleDateString('ar-SA') : '—'}</td>
+                  <td class="date-cell">${assignment.assigned_date ? new Date(assignment.assigned_date).toLocaleDateString(dateLocale) : '—'}</td>
+                  <td class="date-cell">${assignment.returned_date ? new Date(assignment.returned_date).toLocaleDateString(dateLocale) : '—'}</td>
                   <td style="font-size: 8px">${assignment.assigned_by || '—'}</td>
                   <td>
                     <span class="status-badge ${assignment.returned_date ? 'status-returned' : 'status-active'}">
-                      ${assignment.returned_date ? '✓ مُرجع' : '● نشط'}
+                      ${assignment.returned_date ? T.assign_returned_badge : T.assign_active_badge}
                     </span>
                   </td>
                 </tr>
               `).join('')}
             </tbody>
           </table>
-          ${assignments.length > 25 ? `<div style="text-align: center; padding: 8px; color: #6b7280; font-size: 9px">... و ${assignments.length - 25} تسليم آخر</div>` : ''}
+          ${assignments.length > 25 ? `<div style="text-align: center; padding: 8px; color: #6b7280; font-size: 9px">... ${assignments.length - 25} ${T.assign_more}</div>` : ''}
           ` : `
           <div class="no-data">
-            <p>لا توجد تسليمات مسجلة</p>
+            <p>${T.assign_no_records}</p>
           </div>
           `}
         </div>
@@ -522,14 +532,14 @@ const generateAssignmentsReportPDF = async (req, res) => {
     <!-- Footer -->
     <div class="footer">
       <div class="footer-left">
-        تم إنشاء هذا التقرير بواسطة نظام إدارة تقنية المعلومات | ${today}
+        ${T.assign_footer} | ${today}
       </div>
       <div class="footer-right">
         <div class="footer-stat">
-          <span>✓</span> تم التحقق
+          <span>✓</span> ${T.verified}
         </div>
         <div class="footer-stat">
-          الصفحة <span>1</span> من <span>1</span>
+          ${T.page} <span>1</span> ${T.of} <span>1</span>
         </div>
       </div>
     </div>

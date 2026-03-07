@@ -200,7 +200,7 @@ export default function DeviceAssignments() {
   const exportToPDF = async () => {
     try {
       toast.loading(t('assignments.generating_report'), { id: 'export-pdf' });
-      const response = await fetch(`${API_URL}/assignments/export/pdf`, { credentials: 'include', headers: { 'Content-Type': 'application/json' } });
+      const response = await fetch(`${API_URL}/assignments/export/pdf?lang=${lang}`, { credentials: 'include', headers: { 'Content-Type': 'application/json' } });
       if (!response.ok) throw new Error('PDF export failed');
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);

@@ -44,10 +44,14 @@ const ar = {
     system_section: 'النظام',
     settings: 'الإعدادات',
     user_management: 'إدارة المستخدمين',
+    // Active Directory
+    ad_section: 'Active Directory',
     active_directory: 'Active Directory',
     ad_computers: 'أجهزة الكمبيوتر',
     attendance: 'الحضور والانصراف',
     voip: 'نظام الهاتف',
+    // Monitoring
+    monitor_section: 'المراقبة',
     proxmox: 'مراقبة Proxmox',
     onboarding: 'تهيئة الموظفين',
     submit_ticket: 'طلب دعم',

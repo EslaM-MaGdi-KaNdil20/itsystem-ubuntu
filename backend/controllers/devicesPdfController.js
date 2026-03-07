@@ -1,10 +1,20 @@
 const puppeteer = require('puppeteer');
 const pool = require('../config/database');
 const logger = require('../utils/logger');
+const pdfTranslations = require('../config/pdfTranslations');
 
 // Generate Devices Report PDF
 const generateDevicesReportPDF = async (req, res) => {
   try {
+    const lang = req.query.lang === 'en' ? 'en' : 'ar';
+    const T = pdfTranslations[lang];
+    const dir = lang === 'ar' ? 'rtl' : 'ltr';
+    const dateLocale = lang === 'ar' ? 'ar-SA' : 'en-GB';
+    const fontImport = lang === 'ar'
+      ? `@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;600;700;800&display=swap');`
+      : `@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');`;
+    const fontFamily = lang === 'ar' ? "'Tajawal', 'Segoe UI', Tahoma, sans-serif" : "'Inter', 'Segoe UI', system-ui, sans-serif";
+    const thAlign = dir === 'rtl' ? 'right' : 'left';
     const { status, device_type_id } = req.query;
     
     // Fetch devices with filters
@@ -64,7 +74,7 @@ const generateDevicesReportPDF = async (req, res) => {
     `);
     const deviceTypes = typesResult.rows;
     
-    const today = new Date().toLocaleDateString('ar-SA', {
+    const today = new Date().toLocaleDateString(dateLocale, {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
@@ -74,11 +84,11 @@ const generateDevicesReportPDF = async (req, res) => {
     const reportDate = new Date().toISOString().split('T')[0];
     
     // Status translation
-    const statusAr = {
-      'active': 'نشط',
-      'maintenance': 'صيانة',
-      'retired': 'متقاعد',
-      'in_stock': 'في المخزن'
+    const statusLabels = {
+      'active': T.status_active,
+      'maintenance': T.status_maintenance,
+      'retired': T.status_retired,
+      'in_stock': T.status_in_stock
     };
     
     const statusColors = {
@@ -90,12 +100,12 @@ const generateDevicesReportPDF = async (req, res) => {
 
     const htmlContent = `
 <!DOCTYPE html>
-<html dir="rtl" lang="ar">
+<html dir="${dir}" lang="${lang}">
 <head>
   <meta charset="UTF-8">
-  <title>تقرير جرد الأجهزة - ${reportDate}</title>
+  <title>${T.devices_title} - ${reportDate}</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;600;700;800&display=swap');
+    ${fontImport}
     
     * {
       margin: 0;
@@ -109,12 +119,12 @@ const generateDevicesReportPDF = async (req, res) => {
     }
     
     body {
-      font-family: 'Tajawal', 'Segoe UI', Tahoma, sans-serif;
+      font-family: ${fontFamily};
       background: #fff;
       color: #1f2937;
       font-size: 11px;
       line-height: 1.4;
-      direction: rtl;
+      direction: ${dir};
     }
     
     .page {
@@ -288,7 +298,7 @@ const generateDevicesReportPDF = async (req, res) => {
     
     th {
       padding: 10px 8px;
-      text-align: right;
+      text-align: ${thAlign};
       font-weight: 600;
       white-space: nowrap;
     }
@@ -421,11 +431,11 @@ const generateDevicesReportPDF = async (req, res) => {
     <!-- Header -->
     <div class="header">
       <div class="header-right">
-        <h1>📊 تقرير جرد الأجهزة</h1>
-        <p>إدارة تقنية المعلومات - جرد شامل للأصول التقنية</p>
+        <h1>📊 ${T.devices_title}</h1>
+        <p>${T.devices_subtitle}</p>
       </div>
       <div class="header-left">
-        <div>رقم التقرير: IT-INV-${reportDate.replace(/-/g, '')}</div>
+        <div>${T.report_number}: IT-INV-${reportDate.replace(/-/g, '')}</div>
         <div class="date">📅 ${today}</div>
       </div>
     </div>
@@ -434,23 +444,23 @@ const generateDevicesReportPDF = async (req, res) => {
     <div class="stats-grid">
       <div class="stat-card total">
         <span class="stat-number">${stats.total || 0}</span>
-        <span class="stat-label">إجمالي الأجهزة</span>
+        <span class="stat-label">${T.devices_total}</span>
       </div>
       <div class="stat-card active">
         <span class="stat-number">${stats.active || 0}</span>
-        <span class="stat-label">أجهزة نشطة</span>
+        <span class="stat-label">${T.devices_active}</span>
       </div>
       <div class="stat-card maintenance">
         <span class="stat-number">${stats.maintenance || 0}</span>
-        <span class="stat-label">في الصيانة</span>
+        <span class="stat-label">${T.devices_maintenance}</span>
       </div>
       <div class="stat-card retired">
         <span class="stat-number">${stats.retired || 0}</span>
-        <span class="stat-label">متقاعدة</span>
+        <span class="stat-label">${T.devices_retired}</span>
       </div>
       <div class="stat-card in_stock">
         <span class="stat-number">${stats.in_stock || 0}</span>
-        <span class="stat-label">في المخزن</span>
+        <span class="stat-label">${T.devices_in_stock}</span>
       </div>
     </div>
     
@@ -458,12 +468,12 @@ const generateDevicesReportPDF = async (req, res) => {
     <div class="section">
       <div class="section-header">
         <div class="icon">📱</div>
-        <span>ملخص أنواع الأجهزة</span>
+        <span>${T.devices_types_summary}</span>
       </div>
       <div class="types-grid">
         ${deviceTypes.map(type => `
           <div class="type-item">
-            <span class="type-name">${type.name || 'غير محدد'}</span>
+            <span class="type-name">${type.name || T.unspecified}</span>
             <span class="type-count">${type.count || 0}</span>
           </div>
         `).join('')}
@@ -474,7 +484,7 @@ const generateDevicesReportPDF = async (req, res) => {
     <div class="section">
       <div class="section-header">
         <div class="icon">💻</div>
-        <span>قائمة الأجهزة التفصيلية (${devices.length} جهاز)</span>
+        <span>${T.devices_detail_list} (${devices.length} ${T.devices_count_unit})</span>
       </div>
       <div class="table-container">
         ${devices.length > 0 ? `
@@ -483,12 +493,12 @@ const generateDevicesReportPDF = async (req, res) => {
             <tr>
               <th style="width: 25px">#</th>
               <th>Asset Tag</th>
-              <th>النوع</th>
-              <th>الشركة / الموديل</th>
-              <th>الرقم التسلسلي</th>
-              <th>المواصفات</th>
-              <th>المستلم</th>
-              <th>الحالة</th>
+              <th>${T.devices_col_type}</th>
+              <th>${T.devices_col_brand_model}</th>
+              <th>${T.devices_col_serial}</th>
+              <th>${T.devices_col_specs}</th>
+              <th>${T.devices_col_assignee}</th>
+              <th>${T.devices_col_status}</th>
             </tr>
           </thead>
           <tbody>
@@ -513,11 +523,11 @@ const generateDevicesReportPDF = async (req, res) => {
                       <span class="employee-name">${device.assigned_to_name}</span>
                       ${device.department_name ? `<span class="employee-dept">${device.department_name}</span>` : ''}
                     </div>
-                  ` : '<span style="color: #9ca3af">— غير مسلم —</span>'}
+                  ` : `<span style="color: #9ca3af">${T.devices_unassigned}</span>`}
                 </td>
                 <td>
                   <span class="status-badge status-${device.status || 'active'}">
-                    ${statusAr[device.status] || device.status || 'نشط'}
+                    ${statusLabels[device.status] || device.status || T.status_active}
                   </span>
                 </td>
               </tr>
@@ -526,7 +536,7 @@ const generateDevicesReportPDF = async (req, res) => {
         </table>
         ` : `
         <div class="no-data">
-          <p>لا توجد أجهزة مطابقة للبحث</p>
+          <p>${T.devices_no_data}</p>
         </div>
         `}
       </div>
@@ -535,14 +545,14 @@ const generateDevicesReportPDF = async (req, res) => {
     <!-- Footer -->
     <div class="footer">
       <div class="footer-left">
-        تم إنشاء هذا التقرير بواسطة نظام إدارة تقنية المعلومات | ${today}
+        ${T.devices_footer} | ${today}
       </div>
       <div class="footer-right">
         <div class="footer-stat">
-          <span>✓</span> تم التحقق
+          <span>✓</span> ${T.verified}
         </div>
         <div class="footer-stat">
-          الصفحة <span>1</span> من <span>1</span>
+          ${T.page} <span>1</span> ${T.of} <span>1</span>
         </div>
       </div>
     </div>

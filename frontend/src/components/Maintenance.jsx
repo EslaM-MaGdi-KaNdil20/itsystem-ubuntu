@@ -155,6 +155,7 @@ export default function Maintenance() {
       if (filterStatus) queryParams.append('status', filterStatus);
       if (dateFrom) queryParams.append('start_date', dateFrom);
       if (dateTo) queryParams.append('end_date', dateTo);
+      queryParams.append('lang', lang);
       
       const response = await fetch(`${API_URL}/maintenance/export/pdf?${queryParams.toString()}`, { credentials: 'include', headers: { 'Content-Type': 'application/json' } });
       

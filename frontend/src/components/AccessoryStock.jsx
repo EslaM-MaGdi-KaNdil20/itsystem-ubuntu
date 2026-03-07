@@ -457,7 +457,7 @@ export default function AccessoryStock() {
           {t('accessoryStock.exportExcel')}
         </button>
         <button
-          onClick={() => window.open(`${API_URL}/accessory-stock/export/pdf`, '_blank')}
+          onClick={() => window.open(`${API_URL}/accessory-stock/export/pdf?lang=${lang}`, '_blank')}
           className="px-5 py-2.5 bg-gradient-to-r from-red-500 to-rose-600 text-white rounded-xl font-medium hover:from-red-600 hover:to-rose-700 transition-all shadow-lg shadow-red-200 flex items-center gap-2"
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
