@@ -31,7 +31,7 @@ function Products() {
   const products = prodData?.data || [];
   const paginationData = prodData?.pagination || null;
 
-  const { data: catData } = useApiQuery('categories', '/categories');
+  const { data: catData, refetch: fetchCategories } = useApiQuery('categories', '/categories');
   const categories = catData?.data || [];
 
   const confirmDelete = (product) => {

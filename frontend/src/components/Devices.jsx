@@ -110,7 +110,7 @@ export default function Devices() {
   const { data: devices = [], isLoading: loading, refetch: fetchDevices } = useApiQuery(
     ['devices', filterType, filterStatus], devicesUrl
   );
-  const { data: deviceTypes = [] } = useApiQuery('deviceTypes', '/devices/types');
+  const { data: deviceTypes = [], refetch: fetchDeviceTypes } = useApiQuery('deviceTypes', '/devices/types');
   const { data: stats = null, refetch: fetchStats } = useApiQuery('deviceStats', '/devices/stats');
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);

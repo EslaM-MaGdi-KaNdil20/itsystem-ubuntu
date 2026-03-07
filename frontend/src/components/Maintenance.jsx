@@ -45,7 +45,7 @@ export default function Maintenance() {
   const paginationData = recordsData?.pagination || null;
 
   const { data: devices = [] } = useApiQuery('maintDevices', '/devices');
-  const { data: maintTypesData } = useApiQuery('maintTypes', '/maintenance/types');
+  const { data: maintTypesData, refetch: fetchMaintTypes } = useApiQuery('maintTypes', '/maintenance/types');
   const maintTypes = maintTypesData?.data || [];
   const { data: stats = null, refetch: fetchStats } = useApiQuery(
     ['maintStats', selectedMonth, selectedYear],
