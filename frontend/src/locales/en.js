@@ -4163,6 +4163,18 @@ const en = {
     title: 'Title',
     priority: 'Priority',
     date: 'Date',
+
+    // Sidebar descriptions
+    desc_dashboard: 'Overview of printing performance and key metrics',
+    desc_printers: 'Manage printers and connected devices',
+    desc_supplies: 'Monitor printing supplies and ink levels',
+    desc_live: 'Live monitoring of printer status via SNMP',
+    desc_analytics: 'Detailed printing analytics and statistics',
+    desc_costs: 'Manage printing costs and budgets',
+    desc_quotas: 'Printing quotas for departments and users',
+    desc_maintenance: 'Scheduled and preventive maintenance',
+    desc_policies: 'Printing policies and rules',
+    desc_incidents: 'Automatic fault tickets',
   },
 };
 

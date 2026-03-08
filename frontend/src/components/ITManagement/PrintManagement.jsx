@@ -4,7 +4,7 @@ import { toast, Toaster } from 'react-hot-toast';
 import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { API_URL, handleAuthError } from '../../utils/api';
 import { useLang } from '../../contexts/LanguageContext';
-import PageHeader from '../PageHeader';
+// PageHeader removed — using custom sidebar layout
 
 const PrintManagement = () => {
   const { t, lang } = useLang();
@@ -443,34 +443,36 @@ const PrintManagement = () => {
     {
       title: t('print.nav_overview'),
       items: [
-        { id: 'dashboard', label: t('print.tab_dashboard'), icon: '🏠' },
+        { id: 'dashboard', label: t('print.tab_dashboard'), icon: '🏠', desc: t('print.desc_dashboard') },
       ]
     },
     {
       title: t('print.nav_devices'),
       items: [
-        { id: 'printers', label: t('print.tab_printers'), icon: '🖨️' },
-        { id: 'supplies', label: t('print.tab_supplies'), icon: '🎨' },
-        { id: 'live', label: t('print.tab_live'), icon: '📡' },
+        { id: 'printers', label: t('print.tab_printers'), icon: '🖨️', desc: t('print.desc_printers') },
+        { id: 'supplies', label: t('print.tab_supplies'), icon: '🎨', desc: t('print.desc_supplies') },
+        { id: 'live', label: t('print.tab_live'), icon: '📡', desc: t('print.desc_live') },
       ]
     },
     {
       title: t('print.nav_analytics'),
       items: [
-        { id: 'analytics', label: t('print.tab_analytics'), icon: '📈' },
-        { id: 'costs', label: t('print.tab_costs'), icon: '💰' },
+        { id: 'analytics', label: t('print.tab_analytics'), icon: '📈', desc: t('print.desc_analytics') },
+        { id: 'costs', label: t('print.tab_costs'), icon: '💰', desc: t('print.desc_costs') },
       ]
     },
     {
       title: t('print.nav_admin'),
       items: [
-        { id: 'quotas', label: t('print.tab_quotas'), icon: '📊' },
-        { id: 'maintenance', label: t('print.tab_maintenance'), icon: '🔧', badge: dueMaintenances.length || null },
-        { id: 'policies', label: t('print.tab_policies'), icon: '📋' },
-        { id: 'incidents', label: t('print.tab_incidents'), icon: '🎫', badge: printerTickets.length || null },
+        { id: 'quotas', label: t('print.tab_quotas'), icon: '📊', desc: t('print.desc_quotas') },
+        { id: 'maintenance', label: t('print.tab_maintenance'), icon: '🔧', desc: t('print.desc_maintenance'), badge: dueMaintenances.length || null },
+        { id: 'policies', label: t('print.tab_policies'), icon: '📋', desc: t('print.desc_policies') },
+        { id: 'incidents', label: t('print.tab_incidents'), icon: '🎫', desc: t('print.desc_incidents'), badge: printerTickets.length || null },
       ]
     },
   ];
+
+  const activeNavItem = navSections.flatMap(s => s.items).find(i => i.id === activeTab);
 
   const colorMap = { teal: 'bg-teal-500', violet: 'bg-violet-500', purple: 'bg-purple-500', blue: 'bg-blue-500', gray: 'bg-gray-600', cyan: 'bg-cyan-400', pink: 'bg-fuchsia-500', yellow: 'bg-yellow-400' };
   const UsageBar = ({ value, max, color = 'teal' }) => {
@@ -484,58 +486,24 @@ const PrintManagement = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100/50">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-gray-50 to-slate-100">
       <Toaster position="top-center" toastOptions={{ duration: 3000 }} />
-      <PageHeader title={t('print.title')} subtitle={t('print.subtitle')} />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        {/* Stats Cards */}
-        {stats && (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-            <div className="bg-white/80 backdrop-blur-sm rounded-2xl border border-gray-100 p-5 shadow-sm hover:shadow-md transition-all relative overflow-hidden group">
-              <div className="absolute -right-4 -bottom-4 opacity-5 group-hover:opacity-10 transition-opacity"><span className="text-7xl">🖨️</span></div>
-              <div className="text-3xl font-black text-gray-800">{stats.total}</div>
-              <div className="text-xs text-gray-500 font-bold mt-1 uppercase tracking-wider">{t('print.total_printers')}</div>
-            </div>
-            <div className="bg-gradient-to-br from-emerald-50 to-emerald-100/50 rounded-2xl border border-emerald-100 p-5 shadow-sm hover:shadow-md transition-all">
-              <div className="text-3xl font-black text-emerald-600">{stats.active}</div>
-              <div className="text-xs text-emerald-600/80 font-bold mt-1 uppercase tracking-wider">{t('print.active_printers')}</div>
-            </div>
-            <div className="bg-gradient-to-br from-amber-50 to-amber-100/50 rounded-2xl border border-amber-100 p-5 shadow-sm hover:shadow-md transition-all">
-              <div className="text-3xl font-black text-amber-600">{stats.in_maintenance}</div>
-              <div className="text-xs text-amber-600/80 font-bold mt-1 uppercase tracking-wider">{t('print.in_maintenance')}</div>
-            </div>
-            <div className="bg-gradient-to-br from-blue-50 to-blue-100/50 rounded-2xl border border-blue-100 p-5 shadow-sm hover:shadow-md transition-all relative overflow-hidden group">
-              <div className="absolute -right-4 -bottom-4 opacity-10 group-hover:opacity-20 transition-opacity"><span className="text-7xl">📄</span></div>
-              <div className="text-3xl font-black text-blue-600">{Number(stats.total_pages).toLocaleString()}</div>
-              <div className="text-xs text-blue-600/80 font-bold mt-1 uppercase tracking-wider">{t('print.total_pages')}</div>
-            </div>
-            <div className="bg-gradient-to-br from-orange-50 to-orange-100/50 rounded-2xl border border-orange-100 p-5 shadow-sm hover:shadow-md transition-all relative overflow-hidden">
-              <div className="text-3xl font-black text-orange-600">{(stats.supplies?.low || 0) + (stats.supplies?.critical || 0)}</div>
-              <div className="text-xs text-orange-600/80 font-bold mt-1 uppercase tracking-wider">{t('print.low_supplies')}</div>
-            </div>
-            <div className="bg-gradient-to-br from-red-50 to-red-100/50 rounded-2xl border border-red-100 p-5 shadow-sm hover:shadow-md transition-all relative overflow-hidden">
-              <div className="absolute top-4 right-4 animate-pulse"><span className="text-red-500 text-sm">⚠️</span></div>
-              <div className="text-3xl font-black text-red-600">{stats.supplies?.empty || 0}</div>
-              <div className="text-xs text-red-600/80 font-bold mt-1 uppercase tracking-wider">{t('print.empty_supplies')}</div>
-            </div>
-          </div>
-        )}
-
+      <div className="max-w-[1600px] mx-auto">
         {/* Main Layout: Sidebar + Content */}
-        <div className="flex gap-0 bg-white rounded-2xl border border-gray-200/60 shadow-sm overflow-hidden min-h-[600px]">
+        <div className="flex min-h-screen">
           {/* Mobile sidebar toggle */}
           <button onClick={() => setSidebarOpen(!sidebarOpen)} className="lg:hidden fixed bottom-6 right-6 z-50 w-14 h-14 bg-violet-600 text-white rounded-2xl shadow-lg shadow-violet-300 flex items-center justify-center text-xl hover:bg-violet-700 transition-all">
             {sidebarOpen ? '✕' : '☰'}
           </button>
 
           {/* Sidebar Navigation */}
-          <div className={`${sidebarOpen ? 'translate-x-0' : (lang === 'ar' ? 'translate-x-full lg:translate-x-0' : '-translate-x-full lg:translate-x-0')} fixed lg:relative inset-y-0 ${lang === 'ar' ? 'right-0' : 'left-0'} z-40 lg:z-0 w-64 lg:w-56 xl:w-64 flex-shrink-0 transition-transform duration-300 ease-in-out lg:transition-none overflow-y-auto`}>
-            <div className="bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 h-full">
+          <div className={`${sidebarOpen ? 'translate-x-0' : (lang === 'ar' ? 'translate-x-full lg:translate-x-0' : '-translate-x-full lg:translate-x-0')} fixed lg:sticky lg:top-0 inset-y-0 ${lang === 'ar' ? 'right-0' : 'left-0'} z-40 lg:z-10 w-[260px] lg:w-[250px] xl:w-[270px] flex-shrink-0 transition-transform duration-300 ease-in-out lg:transition-none h-screen overflow-y-auto`}>
+            <div className="bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 h-full flex flex-col">
               {/* Sidebar header */}
               <div className="px-5 py-5 border-b border-white/10">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 bg-violet-500/20 rounded-xl flex items-center justify-center"><span className="text-lg">🖨️</span></div>
+                  <div className="w-10 h-10 bg-gradient-to-br from-violet-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg shadow-violet-500/20"><span className="text-lg">🖨️</span></div>
                   <div>
                     <div className="text-sm font-bold text-white">{t('print.sidebar_title')}</div>
                     <div className="text-[10px] text-slate-400 font-medium">{t('print.sidebar_subtitle')}</div>
@@ -544,7 +512,7 @@ const PrintManagement = () => {
               </div>
 
               {/* Navigation sections */}
-              <nav className="px-3 py-4 space-y-5">
+              <nav className="px-3 py-4 space-y-5 flex-1">
                 {navSections.map((section, si) => (
                   <div key={si}>
                     <div className="px-3 mb-2 text-[10px] font-bold text-slate-500 uppercase tracking-widest">{section.title}</div>
@@ -553,14 +521,14 @@ const PrintManagement = () => {
                         <button key={item.id} onClick={() => { setActiveTab(item.id); setSidebarOpen(false); }}
                           className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 group ${
                             activeTab === item.id
-                              ? 'bg-violet-500/20 text-white shadow-sm shadow-violet-500/10'
+                              ? 'bg-gradient-to-r from-violet-500/20 to-purple-500/10 text-white shadow-sm'
                               : 'text-slate-400 hover:text-white hover:bg-white/5'
                           }`}>
                           <span className={`text-base transition-transform duration-200 ${activeTab === item.id ? 'scale-110' : 'group-hover:scale-105'}`}>{item.icon}</span>
-                          <span className="flex-1 text-start">{item.label}</span>
-                          {activeTab === item.id && <div className={`w-1.5 h-5 bg-violet-500 rounded-full`} />}
+                          <span className="flex-1 text-start truncate">{item.label}</span>
+                          {activeTab === item.id && <div className="w-1.5 h-5 bg-gradient-to-b from-violet-400 to-purple-500 rounded-full" />}
                           {item.badge && activeTab !== item.id && (
-                            <span className="min-w-[20px] h-5 px-1.5 bg-red-500/90 text-white text-[10px] font-bold rounded-full flex items-center justify-center">{item.badge}</span>
+                            <span className="min-w-[20px] h-5 px-1.5 bg-red-500/90 text-white text-[10px] font-bold rounded-full flex items-center justify-center animate-pulse">{item.badge}</span>
                           )}
                         </button>
                       ))}
@@ -571,28 +539,123 @@ const PrintManagement = () => {
 
               {/* Sidebar footer — quick stats */}
               {stats && (
-                <div className="mx-3 mt-2 mb-4 p-3 bg-white/5 rounded-xl border border-white/10">
-                  <div className="grid grid-cols-2 gap-2">
+                <div className="mx-3 mb-4 p-4 bg-white/5 rounded-xl border border-white/10">
+                  <div className="grid grid-cols-3 gap-2">
                     <div className="text-center">
-                      <div className="text-lg font-black text-white">{stats.active}</div>
-                      <div className="text-[9px] text-slate-500 font-bold uppercase">{t('print.active_printers')}</div>
+                      <div className="text-lg font-black text-white">{stats.total}</div>
+                      <div className="text-[8px] text-slate-500 font-bold uppercase">{t('print.total_printers')}</div>
                     </div>
                     <div className="text-center">
-                      <div className="text-lg font-black text-emerald-400">{Number(stats.total_pages || 0).toLocaleString()}</div>
-                      <div className="text-[9px] text-slate-500 font-bold uppercase">{t('print.total_pages')}</div>
+                      <div className="text-lg font-black text-emerald-400">{stats.active}</div>
+                      <div className="text-[8px] text-slate-500 font-bold uppercase">{t('print.active_printers')}</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-lg font-black text-amber-400">{stats.in_maintenance}</div>
+                      <div className="text-[8px] text-slate-500 font-bold uppercase">{t('print.in_maintenance')}</div>
                     </div>
                   </div>
+                  <div className="mt-3 pt-3 border-t border-white/10 flex items-center justify-between">
+                    <span className="text-[9px] text-slate-500 font-bold uppercase">{t('print.total_pages')}</span>
+                    <span className="text-sm font-black text-blue-400">{Number(stats.total_pages || 0).toLocaleString()}</span>
+                  </div>
+                  {(stats.supplies?.low > 0 || stats.supplies?.critical > 0 || stats.supplies?.empty > 0) && (
+                    <div className="mt-2 pt-2 border-t border-white/10 flex items-center gap-2">
+                      <span className="animate-pulse text-xs">⚠️</span>
+                      <span className="text-[9px] text-orange-400 font-bold">{(stats.supplies?.low || 0) + (stats.supplies?.critical || 0) + (stats.supplies?.empty || 0)} {t('print.low_supplies')}</span>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
           </div>
 
           {/* Mobile overlay */}
-          {sidebarOpen && <div className="fixed inset-0 bg-black/40 z-30 lg:hidden" onClick={() => setSidebarOpen(false)} />}
+          {sidebarOpen && <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-30 lg:hidden" onClick={() => setSidebarOpen(false)} />}
 
           {/* Content area */}
-          <div className="flex-1 min-w-0">
-          <div className="p-6 bg-white">
+          <div className="flex-1 min-w-0 lg:border-s border-gray-200/60">
+            {/* Content Header */}
+            <div className="sticky top-0 z-20 bg-white/80 backdrop-blur-xl border-b border-gray-200/60 px-6 lg:px-8 py-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <div className="w-10 h-10 bg-gradient-to-br from-violet-100 to-purple-100 rounded-xl flex items-center justify-center text-xl shadow-sm">{activeNavItem?.icon}</div>
+                  <div>
+                    <h1 className="text-lg font-bold text-gray-900">{activeNavItem?.label}</h1>
+                    <p className="text-xs text-gray-400 mt-0.5">{activeNavItem?.desc}</p>
+                  </div>
+                </div>
+                {/* Dynamic action buttons per tab */}
+                <div className="flex items-center gap-2">
+                  {activeTab === 'printers' && (
+                    <button onClick={() => { setEditing(null); setForm(emptyPrinter); setShowModal(true); }}
+                      className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-violet-600 to-purple-600 text-white rounded-xl text-sm font-bold hover:shadow-lg hover:shadow-violet-200 hover:-translate-y-0.5 transition-all">
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
+                      {t('print.add_printer')}
+                    </button>
+                  )}
+                  {activeTab === 'supplies' && (
+                    <button onClick={() => { setSupplyForm(emptySupply); setShowSupplyModal(true); }}
+                      className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-violet-600 to-purple-600 text-white rounded-xl text-sm font-bold hover:shadow-lg hover:shadow-violet-200 hover:-translate-y-0.5 transition-all">
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
+                      {t('print.add_supply')}
+                    </button>
+                  )}
+                  {activeTab === 'quotas' && (
+                    <button onClick={() => { setQuotaForm(emptyQuota); setShowQuotaModal(true); }}
+                      className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-violet-600 to-purple-600 text-white rounded-xl text-sm font-bold hover:shadow-lg hover:shadow-violet-200 hover:-translate-y-0.5 transition-all">
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
+                      {t('print.add_quota')}
+                    </button>
+                  )}
+                  {activeTab === 'maintenance' && (
+                    <button onClick={() => { setScheduleForm({ printer_id: '', maintenance_type: 'routine', interval_days: 90, interval_pages: '', vendor_id: '', notes: '', is_active: true }); setShowScheduleModal(true); }}
+                      className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-violet-600 to-purple-600 text-white rounded-xl text-sm font-bold hover:shadow-lg hover:shadow-violet-200 hover:-translate-y-0.5 transition-all">
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
+                      {t('print.add_schedule')}
+                    </button>
+                  )}
+                  {activeTab === 'policies' && (
+                    <button onClick={() => { setPolicyForm({ name: '', department_id: '', user_pattern: '', color_allowed: true, duplex_required: false, daily_page_limit: '', monthly_page_limit: '', allowed_hours_start: '', allowed_hours_end: '', is_active: true }); setShowPolicyModal(true); }}
+                      className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-violet-600 to-purple-600 text-white rounded-xl text-sm font-bold hover:shadow-lg hover:shadow-violet-200 hover:-translate-y-0.5 transition-all">
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
+                      {t('print.add_policy')}
+                    </button>
+                  )}
+                  {activeTab === 'costs' && (
+                    <div className="flex items-center gap-2">
+                      <button onClick={() => { setCostForm({ printer_id: '', bw_cost_per_page: 0.05, color_cost_per_page: 0.25, currency: 'EGP' }); setShowCostModal(true); }}
+                        className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-xl text-sm font-bold hover:shadow-lg hover:-translate-y-0.5 transition-all">
+                        💲 {t('print.set_cost')}
+                      </button>
+                      <button onClick={() => { setBudgetForm({ department_id: '', monthly_budget: '', currency: 'EGP' }); setShowBudgetModal(true); }}
+                        className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-violet-600 to-purple-600 text-white rounded-xl text-sm font-bold hover:shadow-lg hover:-translate-y-0.5 transition-all">
+                        📋 {t('print.set_budget')}
+                      </button>
+                    </div>
+                  )}
+                  {activeTab === 'dashboard' && (
+                    <div className="flex items-center gap-2">
+                      <button onClick={() => handleExportReport('excel')} className="flex items-center gap-2 px-4 py-2.5 bg-emerald-500 text-white rounded-xl text-sm font-bold hover:bg-emerald-600 shadow-sm transition-all">
+                        📊 {t('print.export_excel')}
+                      </button>
+                      <button onClick={() => handleExportReport('pdf')} className="flex items-center gap-2 px-4 py-2.5 bg-red-500 text-white rounded-xl text-sm font-bold hover:bg-red-600 shadow-sm transition-all">
+                        📄 {t('print.export_pdf')}
+                      </button>
+                    </div>
+                  )}
+                  {(activeTab === 'live' || activeTab === 'analytics' || activeTab === 'incidents') && (
+                    <button onClick={() => activeTab === 'live' ? fetchLiveStatus() : activeTab === 'analytics' ? fetchAnalytics() : fetchPrinterTickets()}
+                      className="flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-bold text-gray-600 hover:bg-gray-50 shadow-sm transition-all">
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                      {t('print.refresh')}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Page Content */}
+            <div className="p-6 lg:p-8">
             <AnimatePresence mode="wait">
               {/* ── EXECUTIVE DASHBOARD TAB ── */}
               {activeTab === 'dashboard' && (
@@ -606,15 +669,6 @@ const PrintManagement = () => {
                     </div>
                   ) : (
                     <div className="space-y-6">
-                      {/* Export Buttons */}
-                      <div className="flex items-center justify-end gap-2">
-                        <button onClick={() => handleExportReport('excel')} className="flex items-center gap-2 px-4 py-2 bg-emerald-500 text-white rounded-xl text-sm font-bold hover:bg-emerald-600 shadow-sm transition-all">
-                          📊 {t('print.export_excel')}
-                        </button>
-                        <button onClick={() => handleExportReport('pdf')} className="flex items-center gap-2 px-4 py-2 bg-red-500 text-white rounded-xl text-sm font-bold hover:bg-red-600 shadow-sm transition-all">
-                          📄 {t('print.export_pdf')}
-                        </button>
-                      </div>
                       {/* KPI Hero Cards */}
                       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
                         {/* Total Pages This Month */}
@@ -833,41 +887,38 @@ const PrintManagement = () => {
               {/* ── PRINTERS TAB ── */}
               {activeTab === 'printers' && (
                 <motion.div key="printers" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                  <div className="flex flex-wrap items-center gap-3 mb-6 bg-gray-50 p-3 rounded-xl border border-gray-100">
-                    <div className="relative">
+                  <div className="flex flex-wrap items-center gap-3 mb-6">
+                    <div className="relative flex-1 min-w-[200px] max-w-xs">
                       <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder={t('print.search_placeholder')} dir="ltr"
-                        className="pl-10 pr-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-violet-400 w-64 shadow-sm" />
-                      <svg className="w-4 h-4 text-gray-400 absolute left-3 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-violet-400 shadow-sm" />
+                      <svg className="w-4 h-4 text-gray-400 absolute left-3 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                     </div>
-                    <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)} className="border border-gray-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400 shadow-sm bg-white">
+                    <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)} className="bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400 shadow-sm">
                       <option value="">{t('print.all_statuses')}</option>
                       <option value="active">{t('print.status_active')}</option>
                       <option value="inactive">{t('print.status_inactive')}</option>
                       <option value="maintenance">{t('print.status_maintenance')}</option>
                       <option value="retired">{t('print.status_retired')}</option>
                     </select>
-                    <select value={filterType} onChange={e => setFilterType(e.target.value)} className="border border-gray-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400 shadow-sm bg-white">
+                    <select value={filterType} onChange={e => setFilterType(e.target.value)} className="bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400 shadow-sm">
                       <option value="">{t('print.all_types')}</option>
                       <option value="laser">{t('print.type_laser')}</option>
                       <option value="inkjet">{t('print.type_inkjet')}</option>
                       <option value="thermal">{t('print.type_thermal')}</option>
                       <option value="multifunction">{t('print.type_multifunction')}</option>
                     </select>
-                    <button onClick={() => { setEditing(null); setForm(emptyPrinter); setShowModal(true); }}
-                      className="ms-auto px-5 py-2.5 bg-gradient-to-r from-violet-600 to-purple-600 text-white rounded-xl text-sm font-bold hover:shadow-lg hover:-translate-y-0.5 transition-all">
-                      + {t('print.add_printer')}
-                    </button>
                   </div>
 
                   {loading ? (
                     <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" /></div>
                   ) : printers.length === 0 ? (
-                    <div className="text-center py-16">
-                      <span className="text-5xl">🖨️</span>
-                      <p className="text-gray-500 text-sm mt-4 font-semibold">{t('print.no_printers')}</p>
+                    <div className="text-center py-20 bg-gradient-to-br from-gray-50 to-white rounded-2xl border-2 border-dashed border-gray-200">
+                      <div className="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-4"><span className="text-3xl opacity-50">🖨️</span></div>
+                      <p className="text-gray-500 text-sm font-semibold">{t('print.no_printers')}</p>
                     </div>
                   ) : (
-                    <div className="overflow-x-auto rounded-xl border border-gray-100">
+                    <div className="bg-white rounded-xl border border-gray-200/80 shadow-sm overflow-hidden">
+                      <div className="overflow-x-auto">
                       <table className="w-full text-sm">
                         <thead className="bg-gray-50/80">
                           <tr className="border-b border-gray-100">
@@ -922,6 +973,7 @@ const PrintManagement = () => {
                           ))}
                         </tbody>
                       </table>
+                      </div>
                     </div>
                   )}
                 </motion.div>
@@ -930,16 +982,6 @@ const PrintManagement = () => {
               {/* ── SUPPLIES TAB ── */}
               {activeTab === 'supplies' && (
                 <motion.div key="supplies" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                  <div className="flex items-center justify-between mb-6 bg-gray-50 p-3 rounded-xl border border-gray-100">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-white shadow-sm rounded-lg flex items-center justify-center text-xl">🎨</div>
-                      <h3 className="text-md font-extrabold text-gray-800">{t('print.tab_supplies')}</h3>
-                    </div>
-                    <button onClick={() => { setSupplyForm(emptySupply); setShowSupplyModal(true); }}
-                      className="px-5 py-2.5 bg-gradient-to-r from-violet-600 to-purple-600 text-white rounded-xl text-sm font-bold hover:shadow-lg hover:-translate-y-0.5 transition-all">
-                      + {t('print.add_supply')}
-                    </button>
-                  </div>
                   {supplies.length === 0 ? (
                     <div className="text-center py-20 bg-gray-50/50 rounded-2xl border-2 border-dashed border-gray-200">
                       <span className="text-6xl grayscale opacity-50">🎨</span>
@@ -988,16 +1030,6 @@ const PrintManagement = () => {
               {/* ── QUOTAS TAB ── */}
               {activeTab === 'quotas' && (
                 <motion.div key="quotas" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                  <div className="flex items-center justify-between mb-6 bg-gray-50 p-3 rounded-xl border border-gray-100">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-white shadow-sm rounded-lg flex items-center justify-center text-xl">📊</div>
-                      <h3 className="text-md font-extrabold text-gray-800">{t('print.tab_quotas')}</h3>
-                    </div>
-                    <button onClick={() => { setQuotaForm(emptyQuota); setShowQuotaModal(true); }}
-                      className="px-5 py-2.5 bg-gradient-to-r from-violet-600 to-purple-600 text-white rounded-xl text-sm font-bold hover:shadow-lg hover:-translate-y-0.5 transition-all">
-                      + {t('print.add_quota')}
-                    </button>
-                  </div>
                   {quotas.length === 0 ? (
                     <div className="text-center py-20 bg-gray-50/50 rounded-2xl border-2 border-dashed border-gray-200">
                       <span className="text-6xl grayscale opacity-50">📊</span>
@@ -1048,18 +1080,6 @@ const PrintManagement = () => {
               {/* ── LIVE MONITOR TAB ── */}
               {activeTab === 'live' && (
                 <motion.div key="live" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                  <div className="flex items-center justify-between mb-6 bg-gray-50 p-3 rounded-xl border border-gray-100">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-white shadow-sm rounded-lg flex items-center justify-center text-xl">📡</div>
-                      <div>
-                        <h3 className="text-md font-extrabold text-gray-800">{t('print.tab_live')}</h3>
-                        <p className="text-xs text-gray-400">{t('print.live_subtitle')}</p>
-                      </div>
-                    </div>
-                    <button onClick={fetchLiveStatus} className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm font-bold text-gray-600 hover:bg-gray-50 shadow-sm">
-                      🔄 {t('print.refresh')}
-                    </button>
-                  </div>
 
                   {liveLoading ? (
                     <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" /></div>
@@ -1180,15 +1200,6 @@ const PrintManagement = () => {
               {/* ── ANALYTICS TAB ── */}
               {activeTab === 'analytics' && (
                 <motion.div key="analytics" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                  <div className="flex items-center justify-between mb-6 bg-gray-50 p-3 rounded-xl border border-gray-100">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-white shadow-sm rounded-lg flex items-center justify-center text-xl">📈</div>
-                      <h3 className="text-md font-extrabold text-gray-800">{t('print.tab_analytics')}</h3>
-                    </div>
-                    <button onClick={fetchAnalytics} className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm font-bold text-gray-600 hover:bg-gray-50 shadow-sm">
-                      🔄 {t('print.refresh')}
-                    </button>
-                  </div>
 
                   {analyticsLoading ? (
                     <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" /></div>
@@ -1319,25 +1330,6 @@ const PrintManagement = () => {
               {/* ── COSTS TAB ── */}
               {activeTab === 'costs' && (
                 <motion.div key="costs" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                  <div className="flex items-center justify-between mb-6 bg-gray-50 p-3 rounded-xl border border-gray-100">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-white shadow-sm rounded-lg flex items-center justify-center text-xl">💰</div>
-                      <div>
-                        <h3 className="text-md font-extrabold text-gray-800">{t('print.tab_costs')}</h3>
-                        <p className="text-xs text-gray-400">{t('print.costs_subtitle')}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button onClick={() => { setCostForm({ printer_id: '', bw_cost_per_page: 0.05, color_cost_per_page: 0.25, currency: 'EGP' }); setShowCostModal(true); }}
-                        className="px-4 py-2 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-xl text-sm font-bold hover:shadow-lg hover:-translate-y-0.5 transition-all">
-                        💲 {t('print.set_cost')}
-                      </button>
-                      <button onClick={() => { setBudgetForm({ department_id: '', monthly_budget: '', currency: 'EGP' }); setShowBudgetModal(true); }}
-                        className="px-4 py-2 bg-gradient-to-r from-violet-600 to-purple-600 text-white rounded-xl text-sm font-bold hover:shadow-lg hover:-translate-y-0.5 transition-all">
-                        📋 {t('print.set_budget')}
-                      </button>
-                    </div>
-                  </div>
 
                   {costLoading ? (
                     <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" /></div>
@@ -1458,15 +1450,6 @@ const PrintManagement = () => {
               {/* ── MAINTENANCE SCHEDULE TAB (Phase 19.3) ── */}
               {activeTab === 'maintenance' && (
                 <motion.div key="maintenance" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                  <div className="flex items-center justify-between mb-6 bg-gray-50 p-3 rounded-xl border border-gray-100">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-white shadow-sm rounded-lg flex items-center justify-center text-xl">🔧</div>
-                      <h3 className="text-md font-extrabold text-gray-800">{t('print.tab_maintenance')}</h3>
-                    </div>
-                    <button onClick={() => { setScheduleForm({ printer_id: '', maintenance_type: 'routine', interval_days: 90, interval_pages: '', vendor_id: '', notes: '', is_active: true }); setShowScheduleModal(true); }} className="flex items-center gap-2 px-4 py-2 bg-violet-600 text-white rounded-xl text-sm font-bold hover:bg-violet-700 shadow-sm">
-                      ＋ {t('print.add_schedule')}
-                    </button>
-                  </div>
 
                   {scheduleLoading ? (
                     <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" /></div>
@@ -1534,15 +1517,6 @@ const PrintManagement = () => {
               {/* ── POLICIES TAB (Phase 19.6) ── */}
               {activeTab === 'policies' && (
                 <motion.div key="policies" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                  <div className="flex items-center justify-between mb-6 bg-gray-50 p-3 rounded-xl border border-gray-100">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-white shadow-sm rounded-lg flex items-center justify-center text-xl">📋</div>
-                      <h3 className="text-md font-extrabold text-gray-800">{t('print.tab_policies')}</h3>
-                    </div>
-                    <button onClick={() => { setPolicyForm({ name: '', department_id: '', user_pattern: '', color_allowed: true, duplex_required: false, daily_page_limit: '', monthly_page_limit: '', allowed_hours_start: '', allowed_hours_end: '', is_active: true }); setShowPolicyModal(true); }} className="flex items-center gap-2 px-4 py-2 bg-violet-600 text-white rounded-xl text-sm font-bold hover:bg-violet-700 shadow-sm">
-                      ＋ {t('print.add_policy')}
-                    </button>
-                  </div>
 
                   {policyLoading ? (
                     <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" /></div>
@@ -1613,15 +1587,6 @@ const PrintManagement = () => {
               {/* ── INCIDENTS TAB (Phase 19.4) ── */}
               {activeTab === 'incidents' && (
                 <motion.div key="incidents" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                  <div className="flex items-center justify-between mb-6 bg-gray-50 p-3 rounded-xl border border-gray-100">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-white shadow-sm rounded-lg flex items-center justify-center text-xl">🎫</div>
-                      <h3 className="text-md font-extrabold text-gray-800">{t('print.tab_incidents')}</h3>
-                    </div>
-                    <button onClick={fetchPrinterTickets} className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm font-bold text-gray-600 hover:bg-gray-50 shadow-sm">
-                      🔄 {t('print.refresh')}
-                    </button>
-                  </div>
 
                   {printerTickets.length === 0 ? (
                     <div className="text-center py-20 bg-gray-50/50 rounded-2xl border-2 border-dashed border-gray-200">
@@ -1666,7 +1631,7 @@ const PrintManagement = () => {
       {/* ── Add/Edit Printer Modal ── */}
       <AnimatePresence>
         {showModal && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => setShowModal(false)}>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowModal(false)}>
             <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
               <div className="p-6 border-b border-gray-100 flex items-center justify-between">
                 <h3 className="text-lg font-bold text-gray-800">{editing ? t('print.edit_printer') : t('print.add_printer')}</h3>
@@ -1734,7 +1699,7 @@ const PrintManagement = () => {
       {/* ── Supply Modal ── */}
       <AnimatePresence>
         {showSupplyModal && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => setShowSupplyModal(false)}>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowSupplyModal(false)}>
             <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} className="bg-white rounded-2xl shadow-2xl max-w-lg w-full" onClick={e => e.stopPropagation()}>
               <div className="p-6 border-b border-gray-100"><h3 className="text-lg font-bold text-gray-800">{supplyForm.id ? t('print.edit_supply') : t('print.add_supply')}</h3></div>
               <div className="p-6 space-y-4">
@@ -1788,7 +1753,7 @@ const PrintManagement = () => {
       {/* ── Quota Modal ── */}
       <AnimatePresence>
         {showQuotaModal && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => setShowQuotaModal(false)}>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowQuotaModal(false)}>
             <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} className="bg-white rounded-2xl shadow-2xl max-w-lg w-full" onClick={e => e.stopPropagation()}>
               <div className="p-6 border-b border-gray-100"><h3 className="text-lg font-bold text-gray-800">{quotaForm.id ? t('print.edit_quota') : t('print.add_quota')}</h3></div>
               <div className="p-6 space-y-4">
@@ -1819,7 +1784,7 @@ const PrintManagement = () => {
       {/* ── Printer Detail Modal ── */}
       <AnimatePresence>
         {showDetailModal && detailData && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => setShowDetailModal(false)}>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowDetailModal(false)}>
             <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} className="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
               <div className="p-6 border-b border-gray-100 flex items-center justify-between">
                 <h3 className="text-lg font-bold text-gray-800">🖨️ {detailData.name}</h3>
@@ -1896,7 +1861,7 @@ const PrintManagement = () => {
       {/* ── Maintenance Modal ── */}
       <AnimatePresence>
         {showMaintenanceModal && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => setShowMaintenanceModal(false)}>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowMaintenanceModal(false)}>
             <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} className="bg-white rounded-2xl shadow-2xl max-w-lg w-full" onClick={e => e.stopPropagation()}>
               <div className="p-6 border-b border-gray-100"><h3 className="text-lg font-bold text-gray-800">🔧 {t('print.add_maintenance')}</h3></div>
               <div className="p-6 space-y-4">
@@ -1928,7 +1893,7 @@ const PrintManagement = () => {
       {/* ── Cost Settings Modal ── */}
       <AnimatePresence>
         {showCostModal && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => setShowCostModal(false)}>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowCostModal(false)}>
             <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} className="bg-white rounded-2xl shadow-2xl max-w-lg w-full" onClick={e => e.stopPropagation()}>
               <div className="p-6 border-b border-gray-100"><h3 className="text-lg font-bold text-gray-800">💲 {t('print.set_cost')}</h3></div>
               <div className="p-6 space-y-4">
@@ -1969,7 +1934,7 @@ const PrintManagement = () => {
       {/* ── Budget Modal ── */}
       <AnimatePresence>
         {showBudgetModal && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => setShowBudgetModal(false)}>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowBudgetModal(false)}>
             <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} className="bg-white rounded-2xl shadow-2xl max-w-lg w-full" onClick={e => e.stopPropagation()}>
               <div className="p-6 border-b border-gray-100"><h3 className="text-lg font-bold text-gray-800">📋 {t('print.set_budget')}</h3></div>
               <div className="p-6 space-y-4">
@@ -2006,7 +1971,7 @@ const PrintManagement = () => {
       {/* ── SNMP Config Modal ── */}
       <AnimatePresence>
         {showSnmpModal && snmpModalPrinter && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => setShowSnmpModal(false)}>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowSnmpModal(false)}>
             <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} className="bg-white rounded-2xl shadow-2xl max-w-lg w-full" onClick={e => e.stopPropagation()}>
               <div className="p-6 border-b border-gray-100 flex items-center justify-between">
                 <div>
@@ -2092,7 +2057,7 @@ const PrintManagement = () => {
       {/* ── Maintenance Schedule Modal (Phase 19.3) ── */}
       <AnimatePresence>
         {showScheduleModal && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => setShowScheduleModal(false)}>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowScheduleModal(false)}>
             <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} className="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
               <div className="p-6 border-b border-gray-100 flex items-center justify-between">
                 <h3 className="text-lg font-bold text-gray-800">{scheduleForm.id ? t('print.edit_schedule') : t('print.add_schedule')}</h3>
@@ -2144,7 +2109,7 @@ const PrintManagement = () => {
       {/* ── Print Policy Modal (Phase 19.6) ── */}
       <AnimatePresence>
         {showPolicyModal && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => setShowPolicyModal(false)}>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowPolicyModal(false)}>
             <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} className="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
               <div className="p-6 border-b border-gray-100 flex items-center justify-between">
                 <h3 className="text-lg font-bold text-gray-800">{policyForm.id ? t('print.edit_policy') : t('print.add_policy')}</h3>
