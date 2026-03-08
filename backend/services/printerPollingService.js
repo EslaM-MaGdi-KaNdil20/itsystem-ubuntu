@@ -144,7 +144,7 @@ async function checkAndNotify(cfg, data) {
     if (!data.reachable || data.status === 'offline') {
       if (!alertedPrinters.has(offlineKey)) {
         alertedPrinters.add(offlineKey);
-        await createNotification('warning', `🖨️ طابعة غير متاحة`, `الطابعة "${name}" غير قابلة للوصول عبر الشبكة.`, 'print_management');
+        await createNotification('warning', `🖨️ طابعة غير متاحة`, `الطابعة "${name}" غير قابلة للوصول عبر الشبكة.`, '/it-management/print-management');
       }
     } else {
       alertedPrinters.delete(offlineKey);
@@ -156,7 +156,7 @@ async function checkAndNotify(cfg, data) {
       const errKey = `err_${pid}_${errMsg.replace(/\s+/g, '_')}`;
       if (!alertedPrinters.has(errKey)) {
         alertedPrinters.add(errKey);
-        await createNotification('error', `🖨️ خطأ في الطابعة`, `الطابعة "${name}": ${errMsg}`, 'print_management');
+        await createNotification('error', `🖨️ خطأ في الطابعة`, `الطابعة "${name}": ${errMsg}`, '/it-management/print-management');
       }
     }
     // Clear error alerts when no errors
@@ -173,10 +173,10 @@ async function checkAndNotify(cfg, data) {
       if (supply.level_pct <= 5 && !alertedPrinters.has(tonerKey + '_empty')) {
         alertedPrinters.add(tonerKey + '_empty');
         alertedPrinters.delete(tonerKey + '_low');
-        await createNotification('error', `🖨️ حبر فارغ`, `الطابعة "${name}": ${supply.color} ${supply.type} فارغ تقريباً (${supply.level_pct}%)`, 'print_management');
+        await createNotification('error', `🖨️ حبر فارغ`, `الطابعة "${name}": ${supply.color} ${supply.type} فارغ تقريباً (${supply.level_pct}%)`, '/it-management/print-management');
       } else if (supply.level_pct <= 15 && !alertedPrinters.has(tonerKey + '_low')) {
         alertedPrinters.add(tonerKey + '_low');
-        await createNotification('warning', `🖨️ حبر منخفض`, `الطابعة "${name}": ${supply.color} ${supply.type} منخفض (${supply.level_pct}%)`, 'print_management');
+        await createNotification('warning', `🖨️ حبر منخفض`, `الطابعة "${name}": ${supply.color} ${supply.type} منخفض (${supply.level_pct}%)`, '/it-management/print-management');
       } else if (supply.level_pct > 20) {
         alertedPrinters.delete(tonerKey + '_low');
         alertedPrinters.delete(tonerKey + '_empty');
@@ -187,12 +187,12 @@ async function checkAndNotify(cfg, data) {
   }
 }
 
-async function createNotification(type, title, message, module_ref) {
+async function createNotification(type, title, message, link) {
   try {
     await pool.query(`
-      INSERT INTO notifications (type, title, message, module_ref, created_at)
+      INSERT INTO notifications (type, title, message, link, created_at)
       VALUES ($1, $2, $3, $4, NOW())
-    `, [type, title, message, module_ref]);
+    `, [type, title, message, link]);
   } catch (err) {
     // notifications table schema might differ, log and skip
     logger.warn('Failed to create printer notification:', err.message);
