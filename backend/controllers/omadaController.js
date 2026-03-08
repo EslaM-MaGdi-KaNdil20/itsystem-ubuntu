@@ -5,7 +5,7 @@ const https = require('https');
 const http = require('http');
 
 // ─── Helper: make Omada API request ───────────────────────────────────────────
-async function omadaRequest({ baseUrl, path, method = 'GET', body = null, cookies = '', omadacId = '' }) {
+async function omadaRequest({ baseUrl, path, method = 'GET', body = null, cookies = '', token = '', extraHeaders = {} }) {
   const url = new URL(path, baseUrl);
   const isHttps = url.protocol === 'https:';
 
@@ -17,6 +17,9 @@ async function omadaRequest({ baseUrl, path, method = 'GET', body = null, cookie
     headers: {
       'Content-Type': 'application/json',
       ...(cookies ? { Cookie: cookies } : {}),
+      // Omada Controller v5 requires Csrf-Token header for all authenticated requests
+      ...(token ? { 'Csrf-Token': token } : {}),
+      ...extraHeaders,
     },
     ...(isHttps ? { rejectUnauthorized: false } : {}),
   };
@@ -40,7 +43,7 @@ async function omadaRequest({ baseUrl, path, method = 'GET', body = null, cookie
       });
     });
     req.on('error', reject);
-    req.setTimeout(10000, () => { req.destroy(); reject(new Error('timeout')); });
+    req.setTimeout(15000, () => { req.destroy(); reject(new Error('timeout')); });
     if (body) req.write(JSON.stringify(body));
     req.end();
   });
@@ -55,14 +58,6 @@ async function getOmadacId(baseUrl) {
 
 // ─── Login and get session cookie ─────────────────────────────────────────────
 async function omadaLogin(baseUrl, omadacId, username, password) {
-  const res = await omadaRequest({
-    baseUrl,
-    path: `/${omadacId}/api/v2/hotspot/login`,
-    method: 'POST',
-    body: { username, password },
-  });
-
-  // Try controller login endpoint
   const loginRes = await omadaRequest({
     baseUrl,
     path: `/${omadacId}/api/v2/login`,
@@ -71,15 +66,19 @@ async function omadaLogin(baseUrl, omadacId, username, password) {
   });
 
   if (loginRes.data?.errorCode !== 0) {
-    throw new Error(loginRes.data?.msg || 'Login failed');
+    throw new Error(loginRes.data?.msg || loginRes.data?.message || 'Login failed — check username/password');
   }
 
   const setCookie = loginRes.headers['set-cookie'];
   const token = loginRes.data?.result?.token;
   let cookies = setCookie ? setCookie.map(c => c.split(';')[0]).join('; ') : '';
-  if (token) cookies = `${cookies}; TPOMADA_SESSIONID=${token}`;
+  // Omada v5: token is the CSRF token AND session ID
+  if (token) {
+    const existing = cookies ? cookies + '; ' : '';
+    cookies = `${existing}TPOMADA_SESSIONID=${token}`;
+  }
 
-  return { cookies, token };
+  return { cookies, token: token || '' };
 }
 
 // ─── Get config from DB ────────────────────────────────────────────────────────
@@ -145,11 +144,12 @@ exports.testConnection = async (req, res) => {
     // Step 2: login
     const { cookies, token } = await omadaLogin(controller_url, omadacId, username, password);
 
-    // Step 3: get sites
+    // Step 3: get sites (pass Csrf-Token header for Omada v5)
     const sitesRes = await omadaRequest({
       baseUrl: controller_url,
       path: `/${omadacId}/api/v2/sites?pageSize=10&currentPage=1`,
       cookies,
+      token,
     });
 
     const sites = sitesRes.data?.result?.data || [];
@@ -181,7 +181,7 @@ exports.sync = async (req, res) => {
     if (!cfg) return res.status(400).json({ message: 'لا توجد إعدادات Omada — أضف الإعدادات أولاً' });
 
     const omadacId = cfg.omadac_id || (await getOmadacId(cfg.controller_url));
-    const { cookies } = await omadaLogin(cfg.controller_url, omadacId, cfg.username, cfg.password);
+    const { cookies, token } = await omadaLogin(cfg.controller_url, omadacId, cfg.username, cfg.password);
 
     // Get sites to find siteId
     let siteId = cfg.site_id;
@@ -190,22 +190,26 @@ exports.sync = async (req, res) => {
         baseUrl: cfg.controller_url,
         path: `/${omadacId}/api/v2/sites?pageSize=50&currentPage=1`,
         cookies,
+        token,
       });
       const sites = sitesRes.data?.result?.data || [];
       const target = sites.find(s => s.name === cfg.site_name) || sites[0];
       if (target) {
         siteId = target.id;
-        await pool.query('UPDATE omada_config SET site_id = $1, omadac_id = $2 WHERE id = $3', [siteId, omadacId, cfg.id]);
+      } else {
+        // Omada always has a "Default" site — use it as fallback
+        siteId = 'Default';
+        logger.warn(`omadaController.sync — no sites returned from API, falling back to siteId='Default'. sitesRes.errorCode=${sitesRes.data?.errorCode}`);
       }
+      await pool.query('UPDATE omada_config SET site_id = $1, omadac_id = $2 WHERE id = $3', [siteId, omadacId, cfg.id]);
     }
-
-    if (!siteId) throw new Error('لم يتم العثور على الـ Site');
 
     // ── Sync APs ──────────────────────────────────────────────────────────────
     const apRes = await omadaRequest({
       baseUrl: cfg.controller_url,
       path: `/${omadacId}/api/v2/sites/${siteId}/aps?pageSize=100&currentPage=1`,
       cookies,
+      token,
     });
     const aps = apRes.data?.result?.data || [];
 
@@ -230,6 +234,7 @@ exports.sync = async (req, res) => {
       baseUrl: cfg.controller_url,
       path: `/${omadacId}/api/v2/sites/${siteId}/clients?pageSize=200&currentPage=1&filters.active=true`,
       cookies,
+      token,
     });
     const clients = clientRes.data?.result?.data || [];
 

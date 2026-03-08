@@ -62,7 +62,7 @@ export default function WirelessManagement() {
     const res = await fetch(`${API_URL}${path}`, { credentials: 'include', headers: authHeaders(), ...opts });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || `HTTP ${res.status}`);
+      throw new Error(err.error || err.message || `HTTP ${res.status}`);
     }
     return res.json();
   }, []);
