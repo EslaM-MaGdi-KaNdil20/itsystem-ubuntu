@@ -480,13 +480,39 @@ const PrintManagement = () => {
     const barColor = pct >= 90 ? 'bg-red-500' : pct >= 70 ? 'bg-amber-500' : (colorMap[color] || 'bg-teal-500');
     return (
       <div className="w-full bg-gray-100 rounded-full h-2.5">
-        <div className={`h-2.5 rounded-full transition-all ${barColor}`} style={{ width: `${pct}%` }} />
+        <div className={`h-2.5 rounded-full transition-all duration-700 ${barColor}`} style={{ width: `${pct}%` }} />
       </div>
     );
   };
 
+  // ── Animated Counter ──
+  const AnimatedCounter = ({ value, prefix = '', suffix = '' }) => {
+    const [displayVal, setDisplayVal] = useState(0);
+    useEffect(() => {
+      const end = Number(value) || 0;
+      if (end === 0) { setDisplayVal(0); return; }
+      let frame;
+      const duration = 1500;
+      const startTime = performance.now();
+      const step = (now) => {
+        const progress = Math.min((now - startTime) / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 4);
+        setDisplayVal(Math.floor(eased * end));
+        if (progress < 1) frame = requestAnimationFrame(step);
+      };
+      frame = requestAnimationFrame(step);
+      return () => cancelAnimationFrame(frame);
+    }, [value]);
+    return <>{prefix}{displayVal.toLocaleString()}{suffix}</>;
+  };
+
+  // ── Animation Variants ──
+  const staggerContainer = { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { staggerChildren: 0.08, delayChildren: 0.1 } } };
+  const cardVariant = { hidden: { opacity: 0, y: 30, scale: 0.95 }, visible: { opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 250, damping: 22 } } };
+  const tabVariant = { hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] } }, exit: { opacity: 0, y: -12, transition: { duration: 0.2 } } };
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-gray-50 to-slate-100">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20">
       <Toaster position="top-center" toastOptions={{ duration: 3000 }} />
 
       <div className="max-w-[1600px] mx-auto">
@@ -499,11 +525,11 @@ const PrintManagement = () => {
 
           {/* Sidebar Navigation */}
           <div className={`${sidebarOpen ? 'translate-x-0' : (lang === 'ar' ? 'translate-x-full lg:translate-x-0' : '-translate-x-full lg:translate-x-0')} fixed lg:sticky lg:top-0 inset-y-0 ${lang === 'ar' ? 'right-0' : 'left-0'} z-40 lg:z-10 w-[260px] lg:w-[250px] xl:w-[270px] flex-shrink-0 transition-transform duration-300 ease-in-out lg:transition-none h-screen overflow-y-auto`}>
-            <div className="bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 h-full flex flex-col">
+            <div className="bg-gradient-to-b from-[#0f0527] via-[#1a0e3a] to-[#0d0424] h-full flex flex-col">
               {/* Sidebar header */}
               <div className="px-5 py-5 border-b border-white/10">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-gradient-to-br from-violet-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg shadow-violet-500/20"><span className="text-lg">🖨️</span></div>
+                  <div className="w-11 h-11 bg-gradient-to-br from-violet-500 to-purple-600 rounded-xl flex items-center justify-center shadow-xl shadow-violet-500/30 ring-2 ring-violet-400/20"><span className="text-lg">🖨️</span></div>
                   <div>
                     <div className="text-sm font-bold text-white">{t('print.sidebar_title')}</div>
                     <div className="text-[10px] text-slate-400 font-medium">{t('print.sidebar_subtitle')}</div>
@@ -521,12 +547,12 @@ const PrintManagement = () => {
                         <button key={item.id} onClick={() => { setActiveTab(item.id); setSidebarOpen(false); }}
                           className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 group ${
                             activeTab === item.id
-                              ? 'bg-gradient-to-r from-violet-500/20 to-purple-500/10 text-white shadow-sm'
-                              : 'text-slate-400 hover:text-white hover:bg-white/5'
+                              ? 'bg-gradient-to-r from-violet-500/25 to-purple-500/15 text-white shadow-lg shadow-violet-500/10 ring-1 ring-violet-400/20'
+                              : 'text-slate-400 hover:text-white hover:bg-white/[0.06]'
                           }`}>
                           <span className={`text-base transition-transform duration-200 ${activeTab === item.id ? 'scale-110' : 'group-hover:scale-105'}`}>{item.icon}</span>
                           <span className="flex-1 text-start truncate">{item.label}</span>
-                          {activeTab === item.id && <div className="w-1.5 h-5 bg-gradient-to-b from-violet-400 to-purple-500 rounded-full" />}
+                          {activeTab === item.id && <div className="w-1.5 h-6 bg-gradient-to-b from-violet-400 to-purple-500 rounded-full shadow-lg shadow-violet-400/50" />}
                           {item.badge && activeTab !== item.id && (
                             <span className="min-w-[20px] h-5 px-1.5 bg-red-500/90 text-white text-[10px] font-bold rounded-full flex items-center justify-center animate-pulse">{item.badge}</span>
                           )}
@@ -539,7 +565,7 @@ const PrintManagement = () => {
 
               {/* Sidebar footer — quick stats */}
               {stats && (
-                <div className="mx-3 mb-4 p-4 bg-white/5 rounded-xl border border-white/10">
+                <div className="mx-3 mb-4 p-4 bg-white/[0.06] backdrop-blur-sm rounded-xl border border-white/10 shadow-inner">
                   <div className="grid grid-cols-3 gap-2">
                     <div className="text-center">
                       <div className="text-lg font-black text-white">{stats.total}</div>
@@ -575,10 +601,10 @@ const PrintManagement = () => {
           {/* Content area */}
           <div className="flex-1 min-w-0 lg:border-s border-gray-200/60">
             {/* Content Header */}
-            <div className="sticky top-0 z-20 bg-white/80 backdrop-blur-xl border-b border-gray-200/60 px-6 lg:px-8 py-4">
+            <div className="sticky top-0 z-20 bg-white/90 backdrop-blur-2xl border-b border-gray-200/40 px-6 lg:px-8 py-4 shadow-sm shadow-gray-100/50">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 bg-gradient-to-br from-violet-100 to-purple-100 rounded-xl flex items-center justify-center text-xl shadow-sm">{activeNavItem?.icon}</div>
+                  <div className="w-12 h-12 bg-gradient-to-br from-violet-100 to-purple-50 rounded-2xl flex items-center justify-center text-2xl shadow-md shadow-violet-100/50 ring-1 ring-violet-100">{activeNavItem?.icon}</div>
                   <div>
                     <h1 className="text-lg font-bold text-gray-900">{activeNavItem?.label}</h1>
                     <p className="text-xs text-gray-400 mt-0.5">{activeNavItem?.desc}</p>
@@ -659,78 +685,115 @@ const PrintManagement = () => {
             <AnimatePresence mode="wait">
               {/* ── EXECUTIVE DASHBOARD TAB ── */}
               {activeTab === 'dashboard' && (
-                <motion.div key="dashboard" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <motion.div key="dashboard" variants={tabVariant} initial="hidden" animate="visible" exit="exit">
                   {execLoading ? (
-                    <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" /></div>
-                  ) : !execSummary ? (
-                    <div className="text-center py-20 bg-gray-50/50 rounded-2xl border-2 border-dashed border-gray-200">
-                      <span className="text-6xl">🏠</span>
-                      <p className="text-gray-500 text-md mt-4 font-semibold">{t('print.no_dashboard_data')}</p>
+                    <div className="flex flex-col items-center justify-center py-24 gap-4">
+                      <div className="relative">
+                        <div className="w-16 h-16 border-4 border-violet-100 rounded-full" />
+                        <div className="absolute inset-0 w-16 h-16 border-4 border-violet-600 border-t-transparent rounded-full animate-spin" />
+                      </div>
+                      <p className="text-sm text-gray-400 font-medium animate-pulse">{t('print.loading') || 'Loading'}...</p>
                     </div>
+                  ) : !execSummary ? (
+                    <motion.div variants={cardVariant} initial="hidden" animate="visible" className="text-center py-24 bg-gradient-to-br from-gray-50 to-white rounded-3xl border-2 border-dashed border-gray-200/80">
+                      <div className="w-20 h-20 bg-gradient-to-br from-violet-100 to-purple-50 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-lg shadow-violet-100/50">
+                        <span className="text-4xl">📊</span>
+                      </div>
+                      <p className="text-gray-500 text-lg font-bold">{t('print.no_dashboard_data')}</p>
+                      <p className="text-gray-400 text-sm mt-2">{t('print.desc_dashboard')}</p>
+                    </motion.div>
                   ) : (
-                    <div className="space-y-6">
-                      {/* KPI Hero Cards */}
-                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                    <motion.div className="space-y-8" variants={staggerContainer} initial="hidden" animate="visible">
+                      {/* ════ KPI Hero Cards ════ */}
+                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-5">
                         {/* Total Pages This Month */}
-                        <div className="relative bg-gradient-to-br from-violet-500 to-purple-600 rounded-2xl p-5 text-white shadow-lg shadow-violet-200 overflow-hidden group">
-                          <div className="absolute -right-3 -bottom-3 opacity-10 group-hover:opacity-20 transition-opacity text-7xl">📄</div>
-                          <div className="text-xs font-bold uppercase tracking-wider opacity-80">{t('print.dash_pages_month')}</div>
-                          <div className="text-3xl font-black mt-2">{Number(execSummary.this_month?.total_pages || 0).toLocaleString()}</div>
-                          {execSummary.change?.pages_pct != null && (
-                            <div className={`flex items-center gap-1 mt-2 text-xs font-bold ${execSummary.change.pages_pct >= 0 ? 'text-emerald-200' : 'text-red-200'}`}>
-                              <span>{execSummary.change.pages_pct >= 0 ? '▲' : '▼'}</span>
-                              <span>{Math.abs(execSummary.change.pages_pct)}% {t('print.dash_vs_last')}</span>
+                        <motion.div variants={cardVariant} className="group">
+                          <div className="relative bg-gradient-to-br from-violet-600 via-purple-600 to-indigo-700 rounded-2xl p-6 text-white shadow-xl shadow-violet-200/50 overflow-hidden hover:shadow-2xl hover:shadow-violet-300/60 hover:-translate-y-1 transition-all duration-300">
+                            <div className="absolute -right-4 -bottom-4 opacity-[0.07] group-hover:opacity-[0.15] transition-opacity duration-500 text-8xl select-none">📄</div>
+                            <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-16 translate-x-16" />
+                            <div className="relative">
+                              <div className="text-[10px] font-bold uppercase tracking-[0.15em] opacity-80">{t('print.dash_pages_month')}</div>
+                              <div className="text-3xl font-black mt-3 tracking-tight"><AnimatedCounter value={execSummary.this_month?.total_pages || 0} /></div>
+                              {execSummary.change?.pages_pct != null && (
+                                <div className={`inline-flex items-center gap-1.5 mt-3 px-2.5 py-1 rounded-full text-[10px] font-bold backdrop-blur-sm ${execSummary.change.pages_pct >= 0 ? 'bg-white/10 text-emerald-200' : 'bg-white/10 text-red-200'}`}>
+                                  <span>{execSummary.change.pages_pct >= 0 ? '↑' : '↓'}</span>
+                                  <span>{Math.abs(execSummary.change.pages_pct)}% {t('print.dash_vs_last')}</span>
+                                </div>
+                              )}
                             </div>
-                          )}
-                        </div>
+                          </div>
+                        </motion.div>
 
                         {/* Total Cost This Month */}
-                        <div className="relative bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl p-5 text-white shadow-lg shadow-emerald-200 overflow-hidden group">
-                          <div className="absolute -right-3 -bottom-3 opacity-10 group-hover:opacity-20 transition-opacity text-7xl">💰</div>
-                          <div className="text-xs font-bold uppercase tracking-wider opacity-80">{t('print.dash_cost_month')}</div>
-                          <div className="text-3xl font-black mt-2">{Number(execSummary.this_month?.total_cost || 0).toLocaleString()} <span className="text-base font-bold opacity-70">EGP</span></div>
-                          {execSummary.change?.cost_pct != null && (
-                            <div className={`flex items-center gap-1 mt-2 text-xs font-bold ${execSummary.change.cost_pct <= 0 ? 'text-emerald-200' : 'text-red-200'}`}>
-                              <span>{execSummary.change.cost_pct >= 0 ? '▲' : '▼'}</span>
-                              <span>{Math.abs(execSummary.change.cost_pct)}% {t('print.dash_vs_last')}</span>
+                        <motion.div variants={cardVariant} className="group">
+                          <div className="relative bg-gradient-to-br from-emerald-500 via-teal-500 to-emerald-600 rounded-2xl p-6 text-white shadow-xl shadow-emerald-200/50 overflow-hidden hover:shadow-2xl hover:shadow-emerald-300/60 hover:-translate-y-1 transition-all duration-300">
+                            <div className="absolute -right-4 -bottom-4 opacity-[0.07] group-hover:opacity-[0.15] transition-opacity duration-500 text-8xl select-none">💰</div>
+                            <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-16 translate-x-16" />
+                            <div className="relative">
+                              <div className="text-[10px] font-bold uppercase tracking-[0.15em] opacity-80">{t('print.dash_cost_month')}</div>
+                              <div className="text-3xl font-black mt-3 tracking-tight"><AnimatedCounter value={execSummary.this_month?.total_cost || 0} /> <span className="text-sm font-bold opacity-60">EGP</span></div>
+                              {execSummary.change?.cost_pct != null && (
+                                <div className={`inline-flex items-center gap-1.5 mt-3 px-2.5 py-1 rounded-full text-[10px] font-bold backdrop-blur-sm ${execSummary.change.cost_pct <= 0 ? 'bg-white/10 text-emerald-200' : 'bg-white/10 text-red-200'}`}>
+                                  <span>{execSummary.change.cost_pct >= 0 ? '↑' : '↓'}</span>
+                                  <span>{Math.abs(execSummary.change.cost_pct)}% {t('print.dash_vs_last')}</span>
+                                </div>
+                              )}
                             </div>
-                          )}
-                        </div>
+                          </div>
+                        </motion.div>
 
                         {/* Total Jobs */}
-                        <div className="relative bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl p-5 text-white shadow-lg shadow-blue-200 overflow-hidden group">
-                          <div className="absolute -right-3 -bottom-3 opacity-10 group-hover:opacity-20 transition-opacity text-7xl">🗂️</div>
-                          <div className="text-xs font-bold uppercase tracking-wider opacity-80">{t('print.dash_jobs_month')}</div>
-                          <div className="text-3xl font-black mt-2">{Number(execSummary.this_month?.total_jobs || 0).toLocaleString()}</div>
-                          {execSummary.change?.jobs_pct != null && (
-                            <div className={`flex items-center gap-1 mt-2 text-xs font-bold ${execSummary.change.jobs_pct >= 0 ? 'text-emerald-200' : 'text-red-200'}`}>
-                              <span>{execSummary.change.jobs_pct >= 0 ? '▲' : '▼'}</span>
-                              <span>{Math.abs(execSummary.change.jobs_pct)}% {t('print.dash_vs_last')}</span>
+                        <motion.div variants={cardVariant} className="group">
+                          <div className="relative bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-700 rounded-2xl p-6 text-white shadow-xl shadow-blue-200/50 overflow-hidden hover:shadow-2xl hover:shadow-blue-300/60 hover:-translate-y-1 transition-all duration-300">
+                            <div className="absolute -right-4 -bottom-4 opacity-[0.07] group-hover:opacity-[0.15] transition-opacity duration-500 text-8xl select-none">🗂️</div>
+                            <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-16 translate-x-16" />
+                            <div className="relative">
+                              <div className="text-[10px] font-bold uppercase tracking-[0.15em] opacity-80">{t('print.dash_jobs_month')}</div>
+                              <div className="text-3xl font-black mt-3 tracking-tight"><AnimatedCounter value={execSummary.this_month?.total_jobs || 0} /></div>
+                              {execSummary.change?.jobs_pct != null && (
+                                <div className={`inline-flex items-center gap-1.5 mt-3 px-2.5 py-1 rounded-full text-[10px] font-bold backdrop-blur-sm ${execSummary.change.jobs_pct >= 0 ? 'bg-white/10 text-emerald-200' : 'bg-white/10 text-red-200'}`}>
+                                  <span>{execSummary.change.jobs_pct >= 0 ? '↑' : '↓'}</span>
+                                  <span>{Math.abs(execSummary.change.jobs_pct)}% {t('print.dash_vs_last')}</span>
+                                </div>
+                              )}
                             </div>
-                          )}
-                        </div>
+                          </div>
+                        </motion.div>
 
                         {/* Active Users */}
-                        <div className="relative bg-gradient-to-br from-amber-500 to-orange-600 rounded-2xl p-5 text-white shadow-lg shadow-amber-200 overflow-hidden group">
-                          <div className="absolute -right-3 -bottom-3 opacity-10 group-hover:opacity-20 transition-opacity text-7xl">👥</div>
-                          <div className="text-xs font-bold uppercase tracking-wider opacity-80">{t('print.dash_active_users')}</div>
-                          <div className="text-3xl font-black mt-2">{execSummary.this_month?.unique_users || 0}</div>
-                          <div className="text-xs opacity-70 mt-2 font-medium">{execSummary.this_month?.active_printers || 0} {t('print.dash_printers_used')}</div>
-                        </div>
+                        <motion.div variants={cardVariant} className="group">
+                          <div className="relative bg-gradient-to-br from-amber-500 via-orange-500 to-amber-600 rounded-2xl p-6 text-white shadow-xl shadow-amber-200/50 overflow-hidden hover:shadow-2xl hover:shadow-amber-300/60 hover:-translate-y-1 transition-all duration-300">
+                            <div className="absolute -right-4 -bottom-4 opacity-[0.07] group-hover:opacity-[0.15] transition-opacity duration-500 text-8xl select-none">👥</div>
+                            <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-16 translate-x-16" />
+                            <div className="relative">
+                              <div className="text-[10px] font-bold uppercase tracking-[0.15em] opacity-80">{t('print.dash_active_users')}</div>
+                              <div className="text-3xl font-black mt-3 tracking-tight"><AnimatedCounter value={execSummary.this_month?.unique_users || 0} /></div>
+                              <div className="text-[10px] opacity-60 mt-3 font-medium">{execSummary.this_month?.active_printers || 0} {t('print.dash_printers_used')}</div>
+                            </div>
+                          </div>
+                        </motion.div>
 
                         {/* Alerts */}
-                        <div className="relative bg-gradient-to-br from-red-500 to-rose-600 rounded-2xl p-5 text-white shadow-lg shadow-red-200 overflow-hidden group">
-                          <div className="absolute -right-3 -bottom-3 opacity-10 group-hover:opacity-20 transition-opacity text-7xl">🔔</div>
-                          <div className="text-xs font-bold uppercase tracking-wider opacity-80">{t('print.dash_alerts')}</div>
-                          <div className="text-3xl font-black mt-2">{(execSummary.alerts?.errors || 0) + (execSummary.alerts?.warnings || 0)}</div>
-                          <div className="text-xs opacity-70 mt-2 font-medium">{execSummary.alerts?.errors || 0} {t('print.dash_errors')} · {execSummary.alerts?.warnings || 0} {t('print.dash_warnings')}</div>
-                        </div>
+                        <motion.div variants={cardVariant} className="group">
+                          <div className="relative bg-gradient-to-br from-red-500 via-rose-500 to-red-600 rounded-2xl p-6 text-white shadow-xl shadow-red-200/50 overflow-hidden hover:shadow-2xl hover:shadow-red-300/60 hover:-translate-y-1 transition-all duration-300">
+                            <div className="absolute -right-4 -bottom-4 opacity-[0.07] group-hover:opacity-[0.15] transition-opacity duration-500 text-8xl select-none">🔔</div>
+                            <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-16 translate-x-16" />
+                            <div className="relative">
+                              <div className="text-[10px] font-bold uppercase tracking-[0.15em] opacity-80">{t('print.dash_alerts')}</div>
+                              <div className="text-3xl font-black mt-3 tracking-tight"><AnimatedCounter value={(execSummary.alerts?.errors || 0) + (execSummary.alerts?.warnings || 0)} /></div>
+                              <div className="text-[10px] opacity-60 mt-3 font-medium">{execSummary.alerts?.errors || 0} {t('print.dash_errors')} · {execSummary.alerts?.warnings || 0} {t('print.dash_warnings')}</div>
+                            </div>
+                          </div>
+                        </motion.div>
                       </div>
 
-                      {/* Printer Fleet Health */}
-                      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                        <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
-                          <h4 className="text-sm font-extrabold text-gray-700 mb-4 flex items-center gap-2">🖨️ {t('print.dash_fleet_health')}</h4>
+                      {/* ════ Printer Fleet Health ════ */}
+                      <motion.div variants={cardVariant} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div className="bg-white/80 backdrop-blur-sm border border-white/60 rounded-2xl p-6 shadow-lg shadow-gray-100/50 hover:shadow-xl transition-shadow duration-300">
+                          <h4 className="text-sm font-extrabold text-gray-700 mb-4 flex items-center gap-2">
+                            <span className="w-7 h-7 bg-gradient-to-br from-violet-100 to-purple-50 rounded-lg flex items-center justify-center text-sm">🖨️</span>
+                            {t('print.dash_fleet_health')}
+                          </h4>
                           <div className="flex items-center justify-center">
                             <ResponsiveContainer width="100%" height={180}>
                               <PieChart>
@@ -738,68 +801,78 @@ const PrintManagement = () => {
                                   { name: t('print.status_active'), value: execSummary.printers?.active || 0 },
                                   { name: t('print.status_maintenance'), value: execSummary.printers?.maintenance || 0 },
                                   { name: t('print.status_retired'), value: execSummary.printers?.retired || 0 },
-                                ].filter(d => d.value > 0)} dataKey="value" cx="50%" cy="50%" innerRadius={45} outerRadius={70} paddingAngle={3}
+                                ].filter(d => d.value > 0)} dataKey="value" cx="50%" cy="50%" innerRadius={50} outerRadius={75} paddingAngle={4}
                                   label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`} labelLine={false}>
                                   <Cell fill="#10b981" />
                                   <Cell fill="#f59e0b" />
                                   <Cell fill="#ef4444" />
                                 </Pie>
-                                <Tooltip />
+                                <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 40px rgba(0,0,0,0.1)' }} />
                               </PieChart>
                             </ResponsiveContainer>
                           </div>
                           <div className="flex justify-center gap-4 mt-2 text-xs">
-                            <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> {t('print.status_active')} ({execSummary.printers?.active || 0})</span>
-                            <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> {t('print.status_maintenance')} ({execSummary.printers?.maintenance || 0})</span>
-                            <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-red-500" /> {t('print.status_retired')} ({execSummary.printers?.retired || 0})</span>
+                            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-emerald-500 shadow-sm shadow-emerald-200" /> {t('print.status_active')} ({execSummary.printers?.active || 0})</span>
+                            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-amber-500 shadow-sm shadow-amber-200" /> {t('print.status_maintenance')} ({execSummary.printers?.maintenance || 0})</span>
+                            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-red-500 shadow-sm shadow-red-200" /> {t('print.status_retired')} ({execSummary.printers?.retired || 0})</span>
                           </div>
                         </div>
 
                         {/* Top Departments */}
-                        <div className="lg:col-span-2 bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
-                          <h4 className="text-sm font-extrabold text-gray-700 mb-4 flex items-center gap-2">🏢 {t('print.dash_top_depts')}</h4>
+                        <div className="lg:col-span-2 bg-white/80 backdrop-blur-sm border border-white/60 rounded-2xl p-6 shadow-lg shadow-gray-100/50 hover:shadow-xl transition-shadow duration-300">
+                          <h4 className="text-sm font-extrabold text-gray-700 mb-4 flex items-center gap-2">
+                            <span className="w-7 h-7 bg-gradient-to-br from-blue-100 to-indigo-50 rounded-lg flex items-center justify-center text-sm">🏢</span>
+                            {t('print.dash_top_depts')}
+                          </h4>
                           {execSummary.top_departments?.length > 0 ? (
                             <ResponsiveContainer width="100%" height={200}>
                               <BarChart data={execSummary.top_departments} layout="vertical" margin={{ left: 10, right: 20 }}>
-                                <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                                <XAxis type="number" tick={{ fontSize: 10 }} />
-                                <YAxis dataKey="department_name" type="category" width={100} tick={{ fontSize: 11 }} />
-                                <Tooltip formatter={(v, n) => [n === 'total_cost' ? `${v} EGP` : v, n === 'total_cost' ? t('print.cost') : t('print.pages')]} />
-                                <Bar dataKey="total_pages" fill="#7c3aed" radius={[0,4,4,0]} name={t('print.pages')} />
-                                <Bar dataKey="total_cost" fill="#10b981" radius={[0,4,4,0]} name={t('print.cost')} />
+                                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
+                                <XAxis type="number" tick={{ fontSize: 10, fill: '#94a3b8' }} />
+                                <YAxis dataKey="department_name" type="category" width={100} tick={{ fontSize: 11, fill: '#64748b' }} />
+                                <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 40px rgba(0,0,0,0.1)' }} formatter={(v, n) => [n === 'total_cost' ? `${v} EGP` : v, n === 'total_cost' ? t('print.cost') : t('print.pages')]} />
+                                <Bar dataKey="total_pages" fill="url(#gradViolet)" radius={[0,6,6,0]} name={t('print.pages')} />
+                                <Bar dataKey="total_cost" fill="url(#gradEmerald)" radius={[0,6,6,0]} name={t('print.cost')} />
+                                <defs>
+                                  <linearGradient id="gradViolet" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stopColor="#7c3aed" /><stop offset="100%" stopColor="#a78bfa" /></linearGradient>
+                                  <linearGradient id="gradEmerald" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stopColor="#10b981" /><stop offset="100%" stopColor="#6ee7b7" /></linearGradient>
+                                </defs>
                               </BarChart>
                             </ResponsiveContainer>
                           ) : (
                             <div className="text-center py-10 text-gray-400 text-sm">{t('print.no_data_yet')}</div>
                           )}
                         </div>
-                      </div>
+                      </motion.div>
 
-                      {/* Color vs BW + Avg Cost */}
-                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                      {/* ════ Color vs BW + Month Summary ════ */}
+                      <motion.div variants={cardVariant} className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                         {/* Color vs BW Breakdown */}
-                        <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
-                          <h4 className="text-sm font-extrabold text-gray-700 mb-4 flex items-center gap-2">🎨 {t('print.color_vs_bw')}</h4>
+                        <div className="bg-white/80 backdrop-blur-sm border border-white/60 rounded-2xl p-6 shadow-lg shadow-gray-100/50 hover:shadow-xl transition-shadow duration-300">
+                          <h4 className="text-sm font-extrabold text-gray-700 mb-5 flex items-center gap-2">
+                            <span className="w-7 h-7 bg-gradient-to-br from-cyan-100 to-blue-50 rounded-lg flex items-center justify-center text-sm">🎨</span>
+                            {t('print.color_vs_bw')}
+                          </h4>
                           {(execSummary.this_month?.color_pages > 0 || execSummary.this_month?.bw_pages > 0) ? (
                             <>
-                              <div className="flex items-center gap-6 mb-4">
-                                <div className="flex-1">
-                                  <div className="text-2xl font-black text-gray-700">{Number(execSummary.this_month?.bw_pages || 0).toLocaleString()}</div>
-                                  <div className="text-xs text-gray-400 font-bold uppercase">{t('print.bw_pages')}</div>
+                              <div className="flex items-center gap-6 mb-5">
+                                <div className="flex-1 bg-gray-50/80 rounded-xl p-3 text-center">
+                                  <div className="text-2xl font-black text-gray-700"><AnimatedCounter value={execSummary.this_month?.bw_pages || 0} /></div>
+                                  <div className="text-[10px] text-gray-400 font-bold uppercase mt-1">{t('print.bw_pages')}</div>
                                 </div>
-                                <div className="flex-1">
-                                  <div className="text-2xl font-black text-cyan-600">{Number(execSummary.this_month?.color_pages || 0).toLocaleString()}</div>
-                                  <div className="text-xs text-cyan-500 font-bold uppercase">{t('print.color_pages')}</div>
+                                <div className="flex-1 bg-cyan-50/50 rounded-xl p-3 text-center">
+                                  <div className="text-2xl font-black text-cyan-600"><AnimatedCounter value={execSummary.this_month?.color_pages || 0} /></div>
+                                  <div className="text-[10px] text-cyan-500 font-bold uppercase mt-1">{t('print.color_pages')}</div>
                                 </div>
                               </div>
                               <div className="w-full bg-gray-100 rounded-full h-4 overflow-hidden">
                                 {(() => {
                                   const total = (execSummary.this_month?.bw_pages || 0) + (execSummary.this_month?.color_pages || 0);
                                   const bwPct = total > 0 ? ((execSummary.this_month?.bw_pages || 0) / total * 100) : 0;
-                                  return <div className="h-4 bg-gradient-to-r from-gray-500 to-gray-600 rounded-full" style={{ width: `${bwPct}%` }} />;
+                                  return <motion.div className="h-4 bg-gradient-to-r from-gray-500 to-gray-600 rounded-full" initial={{ width: 0 }} animate={{ width: `${bwPct}%` }} transition={{ duration: 1.2, ease: 'easeOut', delay: 0.3 }} />;
                                 })()}
                               </div>
-                              <div className="flex justify-between text-[10px] text-gray-400 mt-1">
+                              <div className="flex justify-between text-[10px] text-gray-400 mt-1.5 font-medium">
                                 <span>{t('print.bw_pages')}</span>
                                 <span>{t('print.color_pages')}</span>
                               </div>
@@ -810,44 +883,47 @@ const PrintManagement = () => {
                         </div>
 
                         {/* Month Summary Box */}
-                        <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
-                          <h4 className="text-sm font-extrabold text-gray-700 mb-4 flex items-center gap-2">📊 {t('print.dash_month_summary')}</h4>
+                        <div className="bg-white/80 backdrop-blur-sm border border-white/60 rounded-2xl p-6 shadow-lg shadow-gray-100/50 hover:shadow-xl transition-shadow duration-300">
+                          <h4 className="text-sm font-extrabold text-gray-700 mb-5 flex items-center gap-2">
+                            <span className="w-7 h-7 bg-gradient-to-br from-emerald-100 to-teal-50 rounded-lg flex items-center justify-center text-sm">📊</span>
+                            {t('print.dash_month_summary')}
+                          </h4>
                           <div className="space-y-3">
-                            <div className="flex items-center justify-between bg-gray-50 px-4 py-3 rounded-xl">
+                            <div className="flex items-center justify-between bg-gradient-to-r from-gray-50 to-gray-50/50 px-4 py-3.5 rounded-xl border border-gray-100/50">
                               <span className="text-sm font-bold text-gray-600">{t('print.dash_avg_cost_job')}</span>
                               <span className="text-lg font-black text-gray-800">{Number(execSummary.this_month?.avg_cost_per_job || 0).toFixed(2)} <span className="text-xs text-gray-400">EGP</span></span>
                             </div>
-                            <div className="flex items-center justify-between bg-gray-50 px-4 py-3 rounded-xl">
+                            <div className="flex items-center justify-between bg-gradient-to-r from-violet-50/50 to-purple-50/30 px-4 py-3.5 rounded-xl border border-violet-100/50">
                               <span className="text-sm font-bold text-gray-600">{t('print.dash_lifetime_pages')}</span>
-                              <span className="text-lg font-black text-gray-800">{Number(execSummary.printers?.lifetime_pages || 0).toLocaleString()}</span>
+                              <span className="text-lg font-black text-violet-700"><AnimatedCounter value={execSummary.printers?.lifetime_pages || 0} /></span>
                             </div>
-                            <div className="flex items-center justify-between bg-gray-50 px-4 py-3 rounded-xl">
+                            <div className="flex items-center justify-between bg-gradient-to-r from-gray-50 to-gray-50/50 px-4 py-3.5 rounded-xl border border-gray-100/50">
                               <span className="text-sm font-bold text-gray-600">{t('print.dash_prev_month_cost')}</span>
-                              <span className="text-lg font-black text-gray-800">{Number(execSummary.prev_month?.total_cost || 0).toLocaleString()} <span className="text-xs text-gray-400">EGP</span></span>
+                              <span className="text-lg font-black text-gray-800"><AnimatedCounter value={execSummary.prev_month?.total_cost || 0} /> <span className="text-xs text-gray-400">EGP</span></span>
                             </div>
                           </div>
                         </div>
-                      </div>
+                      </motion.div>
 
-                      {/* Low Supplies + Unused Printers */}
-                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                      {/* ════ Low Supplies + Unused Printers ════ */}
+                      <motion.div variants={cardVariant} className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                         {/* Low Supplies */}
-                        <div className="bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-sm">
-                          <div className="px-5 py-3 border-b border-gray-100 bg-orange-50/50 flex items-center gap-2">
-                            <span className="animate-pulse">⚠️</span>
+                        <div className="bg-white/80 backdrop-blur-sm border border-white/60 rounded-2xl overflow-hidden shadow-lg shadow-gray-100/50 hover:shadow-xl transition-shadow duration-300">
+                          <div className="px-5 py-3.5 border-b border-orange-100/50 bg-gradient-to-r from-orange-50/80 to-amber-50/50 flex items-center gap-2">
+                            <span className="w-6 h-6 bg-orange-100 rounded-lg flex items-center justify-center text-sm animate-pulse">⚠️</span>
                             <h4 className="text-sm font-extrabold text-orange-700">{t('print.dash_low_supplies')} ({execSummary.low_supplies?.length || 0})</h4>
                           </div>
                           {execSummary.low_supplies?.length > 0 ? (
-                            <div className="divide-y divide-gray-50">
+                            <div className="divide-y divide-gray-50/80">
                               {execSummary.low_supplies.map((s, i) => (
-                                <div key={i} className="flex items-center gap-3 px-5 py-3 hover:bg-orange-50/30 transition-colors">
-                                  <div className={`w-3 h-3 rounded-full flex-shrink-0 ${s.level <= 5 ? 'bg-red-500' : s.level <= 15 ? 'bg-orange-400' : 'bg-amber-400'}`} />
+                                <motion.div key={i} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }} className="flex items-center gap-3 px-5 py-3 hover:bg-orange-50/30 transition-colors">
+                                  <div className={`w-3.5 h-3.5 rounded-full flex-shrink-0 shadow-sm ${s.level <= 5 ? 'bg-red-500 shadow-red-200 animate-pulse' : s.level <= 15 ? 'bg-orange-400 shadow-orange-200' : 'bg-amber-400 shadow-amber-200'}`} />
                                   <div className="flex-1 min-w-0">
                                     <div className="text-sm font-bold text-gray-700 truncate">{s.printer_name}</div>
                                     <div className="text-xs text-gray-400">{s.color} {s.type}</div>
                                   </div>
-                                  <div className={`text-sm font-black ${s.level <= 5 ? 'text-red-600' : s.level <= 15 ? 'text-orange-500' : 'text-amber-500'}`}>{s.level}%</div>
-                                </div>
+                                  <div className={`text-sm font-black px-2 py-0.5 rounded-lg ${s.level <= 5 ? 'text-red-600 bg-red-50' : s.level <= 15 ? 'text-orange-500 bg-orange-50' : 'text-amber-500 bg-amber-50'}`}>{s.level}%</div>
+                                </motion.div>
                               ))}
                             </div>
                           ) : (
@@ -856,37 +932,37 @@ const PrintManagement = () => {
                         </div>
 
                         {/* Unused Printers */}
-                        <div className="bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-sm">
-                          <div className="px-5 py-3 border-b border-gray-100 bg-gray-50/50 flex items-center gap-2">
-                            <span>💤</span>
+                        <div className="bg-white/80 backdrop-blur-sm border border-white/60 rounded-2xl overflow-hidden shadow-lg shadow-gray-100/50 hover:shadow-xl transition-shadow duration-300">
+                          <div className="px-5 py-3.5 border-b border-gray-100/50 bg-gradient-to-r from-gray-50/80 to-slate-50/50 flex items-center gap-2">
+                            <span className="w-6 h-6 bg-gray-100 rounded-lg flex items-center justify-center text-sm">💤</span>
                             <h4 className="text-sm font-extrabold text-gray-700">{t('print.dash_unused_printers')} ({execSummary.unused_printers?.length || 0})</h4>
                           </div>
                           {execSummary.unused_printers?.length > 0 ? (
-                            <div className="divide-y divide-gray-50">
+                            <div className="divide-y divide-gray-50/80">
                               {execSummary.unused_printers.map((p, i) => (
-                                <div key={i} className="flex items-center gap-3 px-5 py-3 hover:bg-gray-50/50 transition-colors">
-                                  <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400">🖨️</div>
+                                <motion.div key={i} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }} className="flex items-center gap-3 px-5 py-3 hover:bg-gray-50/50 transition-colors">
+                                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-gray-50 to-gray-100 border border-gray-200/50 flex items-center justify-center text-gray-400 shadow-sm">🖨️</div>
                                   <div className="flex-1 min-w-0">
                                     <div className="text-sm font-bold text-gray-700 truncate">{p.name}</div>
                                     <div className="text-xs text-gray-400">{p.model} · {p.location || p.department_name || '—'}</div>
                                   </div>
-                                  <span className="px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 text-[10px] font-bold">{t('print.dash_no_jobs')}</span>
-                                </div>
+                                  <span className="px-2.5 py-1 rounded-lg bg-gray-100/80 text-gray-500 text-[10px] font-bold border border-gray-200/50">{t('print.dash_no_jobs')}</span>
+                                </motion.div>
                               ))}
                             </div>
                           ) : (
                             <div className="text-center py-8 text-gray-400 text-sm">🎉 {t('print.dash_all_used')}</div>
                           )}
                         </div>
-                      </div>
-                    </div>
+                      </motion.div>
+                    </motion.div>
                   )}
                 </motion.div>
               )}
 
               {/* ── PRINTERS TAB ── */}
               {activeTab === 'printers' && (
-                <motion.div key="printers" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <motion.div key="printers" variants={tabVariant} initial="hidden" animate="visible" exit="exit">
                   <div className="flex flex-wrap items-center gap-3 mb-6">
                     <div className="relative flex-1 min-w-[200px] max-w-xs">
                       <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder={t('print.search_placeholder')} dir="ltr"
@@ -981,7 +1057,7 @@ const PrintManagement = () => {
 
               {/* ── SUPPLIES TAB ── */}
               {activeTab === 'supplies' && (
-                <motion.div key="supplies" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <motion.div key="supplies" variants={tabVariant} initial="hidden" animate="visible" exit="exit">
                   {supplies.length === 0 ? (
                     <div className="text-center py-20 bg-gray-50/50 rounded-2xl border-2 border-dashed border-gray-200">
                       <span className="text-6xl grayscale opacity-50">🎨</span>
@@ -1029,7 +1105,7 @@ const PrintManagement = () => {
 
               {/* ── QUOTAS TAB ── */}
               {activeTab === 'quotas' && (
-                <motion.div key="quotas" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <motion.div key="quotas" variants={tabVariant} initial="hidden" animate="visible" exit="exit">
                   {quotas.length === 0 ? (
                     <div className="text-center py-20 bg-gray-50/50 rounded-2xl border-2 border-dashed border-gray-200">
                       <span className="text-6xl grayscale opacity-50">📊</span>
@@ -1079,7 +1155,7 @@ const PrintManagement = () => {
 
               {/* ── LIVE MONITOR TAB ── */}
               {activeTab === 'live' && (
-                <motion.div key="live" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <motion.div key="live" variants={tabVariant} initial="hidden" animate="visible" exit="exit">
 
                   {liveLoading ? (
                     <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" /></div>
@@ -1199,7 +1275,7 @@ const PrintManagement = () => {
 
               {/* ── ANALYTICS TAB ── */}
               {activeTab === 'analytics' && (
-                <motion.div key="analytics" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <motion.div key="analytics" variants={tabVariant} initial="hidden" animate="visible" exit="exit">
 
                   {analyticsLoading ? (
                     <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" /></div>
@@ -1211,30 +1287,30 @@ const PrintManagement = () => {
                   ) : (
                     <div className="space-y-6">
                       {/* Summary cards */}
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        <div className="bg-gradient-to-br from-violet-50 to-violet-100/50 rounded-2xl border border-violet-100 p-4 shadow-sm">
-                          <div className="text-2xl font-black text-violet-700">{Number(jobStats.color_bw?.total_pages || 0).toLocaleString()}</div>
+                      <motion.div className="grid grid-cols-2 md:grid-cols-4 gap-4" variants={staggerContainer} initial="hidden" animate="visible">
+                        <motion.div variants={cardVariant} className="bg-gradient-to-br from-violet-50 to-violet-100/50 rounded-2xl border border-violet-100 p-5 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300">
+                          <div className="text-2xl font-black text-violet-700"><AnimatedCounter value={jobStats.color_bw?.total_pages || 0} /></div>
                           <div className="text-xs text-violet-600/80 font-bold mt-1 uppercase tracking-wider">{t('print.total_pages')}</div>
-                        </div>
-                        <div className="bg-gradient-to-br from-cyan-50 to-cyan-100/50 rounded-2xl border border-cyan-100 p-4 shadow-sm">
-                          <div className="text-2xl font-black text-cyan-700">{Number(jobStats.color_bw?.color_pages || 0).toLocaleString()}</div>
+                        </motion.div>
+                        <motion.div variants={cardVariant} className="bg-gradient-to-br from-cyan-50 to-cyan-100/50 rounded-2xl border border-cyan-100 p-5 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300">
+                          <div className="text-2xl font-black text-cyan-700"><AnimatedCounter value={jobStats.color_bw?.color_pages || 0} /></div>
                           <div className="text-xs text-cyan-600/80 font-bold mt-1 uppercase tracking-wider">{t('print.color_pages')}</div>
-                        </div>
-                        <div className="bg-gradient-to-br from-gray-50 to-gray-100/50 rounded-2xl border border-gray-200 p-4 shadow-sm">
-                          <div className="text-2xl font-black text-gray-700">{Number(jobStats.color_bw?.bw_pages || 0).toLocaleString()}</div>
+                        </motion.div>
+                        <motion.div variants={cardVariant} className="bg-gradient-to-br from-gray-50 to-gray-100/50 rounded-2xl border border-gray-200 p-5 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300">
+                          <div className="text-2xl font-black text-gray-700"><AnimatedCounter value={jobStats.color_bw?.bw_pages || 0} /></div>
                           <div className="text-xs text-gray-600/80 font-bold mt-1 uppercase tracking-wider">{t('print.bw_pages')}</div>
-                        </div>
-                        <div className="bg-gradient-to-br from-emerald-50 to-emerald-100/50 rounded-2xl border border-emerald-100 p-4 shadow-sm">
-                          <div className="text-2xl font-black text-emerald-700">{jobStats.top_users?.length || 0}</div>
+                        </motion.div>
+                        <motion.div variants={cardVariant} className="bg-gradient-to-br from-emerald-50 to-emerald-100/50 rounded-2xl border border-emerald-100 p-5 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300">
+                          <div className="text-2xl font-black text-emerald-700"><AnimatedCounter value={jobStats.top_users?.length || 0} /></div>
                           <div className="text-xs text-emerald-600/80 font-bold mt-1 uppercase tracking-wider">{t('print.active_users')}</div>
-                        </div>
-                      </div>
+                        </motion.div>
+                      </motion.div>
 
                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                         {/* Top Users */}
                         {jobStats.top_users?.length > 0 && (
-                          <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
-                            <h4 className="text-sm font-extrabold text-gray-700 mb-4">👤 {t('print.top_users')}</h4>
+                          <div className="bg-white/80 backdrop-blur-sm border border-white/60 rounded-2xl p-6 shadow-lg shadow-gray-100/50 hover:shadow-xl transition-shadow duration-300">
+                            <h4 className="text-sm font-extrabold text-gray-700 mb-4 flex items-center gap-2"><span className="w-7 h-7 bg-gradient-to-br from-violet-100 to-purple-50 rounded-lg flex items-center justify-center text-sm">👤</span> {t('print.top_users')}</h4>
                             <ResponsiveContainer width="100%" height={220}>
                               <BarChart data={jobStats.top_users.slice(0,8)} layout="vertical" margin={{ left: 10, right: 20 }}>
                                 <CartesianGrid strokeDasharray="3 3" horizontal={false} />
@@ -1250,8 +1326,8 @@ const PrintManagement = () => {
 
                         {/* Color vs BW pie */}
                         {(jobStats.color_bw?.color_pages > 0 || jobStats.color_bw?.bw_pages > 0) && (
-                          <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
-                            <h4 className="text-sm font-extrabold text-gray-700 mb-4">🎨 {t('print.color_vs_bw')}</h4>
+                          <div className="bg-white/80 backdrop-blur-sm border border-white/60 rounded-2xl p-6 shadow-lg shadow-gray-100/50 hover:shadow-xl transition-shadow duration-300">
+                            <h4 className="text-sm font-extrabold text-gray-700 mb-4 flex items-center gap-2"><span className="w-7 h-7 bg-gradient-to-br from-cyan-100 to-blue-50 rounded-lg flex items-center justify-center text-sm">🎨</span> {t('print.color_vs_bw')}</h4>
                             <ResponsiveContainer width="100%" height={220}>
                               <PieChart>
                                 <Pie data={[
@@ -1271,8 +1347,8 @@ const PrintManagement = () => {
 
                       {/* Daily trend */}
                       {jobStats.daily_trend?.length > 0 && (
-                        <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
-                          <h4 className="text-sm font-extrabold text-gray-700 mb-4">📅 {t('print.daily_trend')}</h4>
+                        <div className="bg-white/80 backdrop-blur-sm border border-white/60 rounded-2xl p-6 shadow-lg shadow-gray-100/50 hover:shadow-xl transition-shadow duration-300">
+                          <h4 className="text-sm font-extrabold text-gray-700 mb-4 flex items-center gap-2"><span className="w-7 h-7 bg-gradient-to-br from-indigo-100 to-violet-50 rounded-lg flex items-center justify-center text-sm">📅</span> {t('print.daily_trend')}</h4>
                           <ResponsiveContainer width="100%" height={200}>
                             <LineChart data={[...jobStats.daily_trend].reverse()}>
                               <CartesianGrid strokeDasharray="3 3" />
@@ -1329,7 +1405,7 @@ const PrintManagement = () => {
 
               {/* ── COSTS TAB ── */}
               {activeTab === 'costs' && (
-                <motion.div key="costs" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <motion.div key="costs" variants={tabVariant} initial="hidden" animate="visible" exit="exit">
 
                   {costLoading ? (
                     <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" /></div>
@@ -1401,8 +1477,8 @@ const PrintManagement = () => {
                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                         {/* Cost by Department */}
                         {costByDept.length > 0 && (
-                          <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
-                            <h4 className="text-sm font-extrabold text-gray-700 mb-4">🏢 {t('print.cost_by_dept')}</h4>
+                          <div className="bg-white/80 backdrop-blur-sm border border-white/60 rounded-2xl p-6 shadow-lg shadow-gray-100/50 hover:shadow-xl transition-shadow duration-300">
+                            <h4 className="text-sm font-extrabold text-gray-700 mb-4 flex items-center gap-2"><span className="w-7 h-7 bg-gradient-to-br from-blue-100 to-indigo-50 rounded-lg flex items-center justify-center text-sm">🏢</span> {t('print.cost_by_dept')}</h4>
                             <ResponsiveContainer width="100%" height={250}>
                               <BarChart data={costByDept.slice(0, 8)}>
                                 <CartesianGrid strokeDasharray="3 3" />
@@ -1419,8 +1495,8 @@ const PrintManagement = () => {
 
                         {/* Cost by User */}
                         {costByUser.length > 0 && (
-                          <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
-                            <h4 className="text-sm font-extrabold text-gray-700 mb-4">👤 {t('print.cost_by_user')}</h4>
+                          <div className="bg-white/80 backdrop-blur-sm border border-white/60 rounded-2xl p-6 shadow-lg shadow-gray-100/50 hover:shadow-xl transition-shadow duration-300">
+                            <h4 className="text-sm font-extrabold text-gray-700 mb-4 flex items-center gap-2"><span className="w-7 h-7 bg-gradient-to-br from-violet-100 to-purple-50 rounded-lg flex items-center justify-center text-sm">👤</span> {t('print.cost_by_user')}</h4>
                             <ResponsiveContainer width="100%" height={250}>
                               <BarChart data={costByUser.slice(0, 8)} layout="vertical" margin={{ left: 10, right: 20 }}>
                                 <CartesianGrid strokeDasharray="3 3" horizontal={false} />
@@ -1449,7 +1525,7 @@ const PrintManagement = () => {
 
               {/* ── MAINTENANCE SCHEDULE TAB (Phase 19.3) ── */}
               {activeTab === 'maintenance' && (
-                <motion.div key="maintenance" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <motion.div key="maintenance" variants={tabVariant} initial="hidden" animate="visible" exit="exit">
 
                   {scheduleLoading ? (
                     <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" /></div>
@@ -1516,7 +1592,7 @@ const PrintManagement = () => {
 
               {/* ── POLICIES TAB (Phase 19.6) ── */}
               {activeTab === 'policies' && (
-                <motion.div key="policies" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <motion.div key="policies" variants={tabVariant} initial="hidden" animate="visible" exit="exit">
 
                   {policyLoading ? (
                     <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" /></div>
@@ -1586,7 +1662,7 @@ const PrintManagement = () => {
 
               {/* ── INCIDENTS TAB (Phase 19.4) ── */}
               {activeTab === 'incidents' && (
-                <motion.div key="incidents" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <motion.div key="incidents" variants={tabVariant} initial="hidden" animate="visible" exit="exit">
 
                   {printerTickets.length === 0 ? (
                     <div className="text-center py-20 bg-gray-50/50 rounded-2xl border-2 border-dashed border-gray-200">
