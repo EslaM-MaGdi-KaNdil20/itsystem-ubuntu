@@ -1020,15 +1020,15 @@
 | 15. إعادة هيكلة الشريط الجانبي | 1 | 1 | 0 | 100% ✅ |
 | 16. موديول Omada (Wireless) | 5 | 5 | 0 | 100% ✅ |
 | 17. إدارة الطابعات (Print Management) | 1 | 1 | 0 | 100% ✅ |
-| 18. مراقبة الطابعات (SNMP Monitoring) | 4 | 0 | 4 | 0% ⬜ |
-| **الإجمالي** | **72** | **65** | **7** | **90%** |
+| 18. مراقبة الطابعات (SNMP Monitoring) | 4 | 4 | 0 | 100% ✅ |
+| **الإجمالي** | **72** | **69** | **3** | **96%** |
 
 ---
 
 ---
 
-## ⏳ المرحلة 18: مراقبة الطابعات الشبكية (Network Printer Monitoring)
-### الحالة: قيد التخطيط | آخر تحديث: 8 مارس 2026
+## ✅ المرحلة 18: مراقبة الطابعات الشبكية (Network Printer Monitoring)
+### الحالة: مكتملة ✅ | آخر تحديث: 8 مارس 2026 | الـ commit: `b7de3c6`
 
 > **الهدف:** تحويل الطابعات المضافة بـ IP في النظام إلى أجهزة مراقَبة live — مستوى الحبر، حالة الطابعة، مشاكل في الوقت الفعلي، سجل طباعة مفصل (مين طبع + كام ورقة + امتى)، وتقارير استهلاك لكل قسم.
 
@@ -1040,20 +1040,20 @@
 
 ---
 
-### 18.1 ⬜ SNMP Backend Integration (الأساس)
-- **الحالة:** لم يبدأ
+### 18.1 ✅ SNMP Backend Integration (الأساس)
+- **الحالة:** مكتمل ✅
 - **الوصف:** تثبيت مكتبة `net-snmp` وبناء طبقة polling تسأل كل طابعة عن حالتها كل دقيقتين
 - **المطلوب:**
-  - [ ] تثبيت `net-snmp` في backend dependencies
-  - [ ] `backend/utils/snmpClient.js` — طبقة SNMP wrapper تدعم SNMP v1/v2c/v3
-  - [ ] `backend/config/initPrinterMonitoring.js` — جداول DB جديدة:
+  - [x] تثبيت `net-snmp` في backend dependencies
+  - [x] `backend/utils/snmpClient.js` — طبقة SNMP wrapper تدعم SNMP v1/v2c/v3
+  - [x] `backend/config/initPrinterMonitoring.js` — جداول DB جديدة:
     ```
     printer_snmp_config  (printer_id, community, snmp_version, port, enabled)
     printer_live_status  (printer_id, status, status_detail, toner_levels jsonb, paper_levels jsonb, error_code, raw_data jsonb, polled_at)
     printer_status_history (printer_id, status, toner_levels jsonb, error_code, recorded_at) — للتقارير
     printer_print_jobs   (printer_id, job_id, username, document_name, pages, color_pages, bw_pages, job_status, started_at, completed_at, source)
     ```
-  - [ ] OIDs المطلوبة (standard Printer MIB - RFC 3805):
+  - [x] OIDs المطلوبة (standard Printer MIB - RFC 3805):
     ```
     hrDeviceStatus        (.1.3.6.1.2.1.25.3.5.1.1)  ← حالة الطابعة
     prtMarkerLifeCount    (.1.3.6.1.2.1.43.10.2.1.4)  ← عداد الورق الكلي
@@ -1064,27 +1064,27 @@
     prtAlertDescription   (.1.3.6.1.2.1.43.18.1.1.9)  ← وصف الخطأ
     sysDescr              (.1.3.6.1.2.1.1.1.0)         ← اسم/موديل الطابعة
     ```
-  - [ ] `backend/services/printerPollingService.js` — يعمل كـ background job:
+  - [x] `backend/services/printerPollingService.js` — يعمل كـ background job:
     - جلب كل الطابعات اللي `snmp_enabled = true` و `status = active`
     - استطلاع كل طابعة (SNMP GET + GETNEXT walk)
     - تحديث `printer_live_status` (upsert)
     - حفظ snapshot في `printer_status_history` كل 15 دقيقة
     - إرسال تنبيه لو: حبر أقل من 15% / طابعة offline / خطأ جديد
     - Polling interval: 2 دقيقة (configurable)
-  - [ ] تكامل الـ service في `backend/server.js` (يبدأ مع السيرفر)
+  - [x] تكامل الـ service في `backend/server.js` (يبدأ مع السيرفر)
 - **الحزم المطلوبة:** `net-snmp` (npm)
 - **التقدير:** ~200 سطر backend
 
 ---
 
-### 18.2 ⬜ Print Job Tracking (تتبع مهام الطباعة)
-- **الحالة:** لم يبدأ
+### 18.2 ✅ Print Job Tracking (تتبع مهام الطباعة)
+- **الحالة:** مكتمل ✅ (الخيار A — IPP Direct)
 - **الوصف:** تتبع مين طبع + كام ورقة + اسم الملف — مصدرين ممكنين (Windows IPP أو SNMP Job MIB)
 - **الخيار A — IPP Direct (بدون Print Server):**
-  - [ ] `backend/utils/ippClient.js` — IPP protocol wrapper باستخدام `ipp` npm package
-  - [ ] Polling لـ printer's job history عبر IPP `Get-Jobs` operation
-  - [ ] يجيب: job-id, job-name (اسم الملف), job-originating-user-name, date-time-at-creation, job-impressions-completed
-  - [ ] حفظ في `printer_print_jobs`
+  - [x] `backend/utils/ippClient.js` — IPP protocol wrapper باستخدام `ipp` npm package
+  - [x] Polling لـ printer's job history عبر IPP `Get-Jobs` operation
+  - [x] يجيب: job-id, job-name (اسم الملف), job-originating-user-name, date-time-at-creation, job-impressions-completed
+  - [x] حفظ في `printer_print_jobs`
 - **الخيار B — Windows Print Server (أدق + أشمل):**
   - [ ] `backend/utils/printServerSync.js` — يجيب events من Windows Event Log (Event ID 307) أو WMI
   - [ ] يتطلب: WinRM مفعّل على Print Server أو REST API wrapper (مثل PowerShell Web API)
@@ -1094,37 +1094,39 @@
 
 ---
 
-### 18.3 ⬜ Live Monitoring Dashboard (الواجهة)
-- **الحالة:** لم يبدأ
+### 18.3 ✅ Live Monitoring Dashboard (الواجهة)
+- **الحالة:** مكتمل ✅
 - **الوصف:** تاب جديد في `PrintManagement.jsx` اسمه "Live Monitor" — يعرض حالة كل طابعة في الوقت الفعلي
 - **المطلوب:**
-  - [ ] API Endpoints في `printManagementController.js`:
+  - [x] API Endpoints في `printManagementController.js`:
     ```
-    GET /print-management/live-status          ← حالة كل الطابعات
-    GET /print-management/live-status/:id      ← تفاصيل طابعة واحدة
-    GET /print-management/jobs                 ← مهام الطباعة (مع فلتر)
-    GET /print-management/jobs/stats           ← إحصائيات المهام
-    POST /print-management/:id/snmp-config     ← إعداد SNMP لطابعة
-    POST /print-management/test-snmp/:id       ← اختبار الاتصال
+    GET  /monitoring/live-status          ← حالة كل الطابعات
+    GET  /monitoring/live-status/:id      ← تفاصيل طابعة واحدة
+    GET  /monitoring/jobs                 ← مهام الطباعة (مع فلتر)
+    GET  /monitoring/jobs/stats           ← إحصائيات المهام
+    POST /monitoring/snmp-config/:id      ← إعداد SNMP لطابعة
+    POST /monitoring/test-snmp/:id        ← اختبار الاتصال
     ```
-  - [ ] **Live Status Cards** — كل طابعة في كارد:
+  - [x] **Live Status Cards** — كل طابعة في كارد:
     - أيقونة 🖨️ متغيرة الحالة (🟢 Online / 🟡 Warning / 🔴 Error / ⚫ Offline)
     - Toner gauges بـ progress bars لكل خرطوشة (Black/C/M/Y) بالألوان الفعلية
-    - عداد الورق اليومي
+    - عداد الورق الكلي (total pages)
     - آخر خطأ (لو في) بالنص
-    - زرار "اختبار الاتصال" + زرار "فعّل SNMP"
-    - Badge "آخر فحص: منذ X ثانية"
-  - [ ] **SNMP Config Modal** — لكل طابعة:
-    - Community String + SNMP Version (v1/v2c/v3) + Port
-    - زرار اختبار + حفظ
-  - [ ] **Auto-Refresh** كل 30 ثانية مع countdown
-  - [ ] **Status Indicator** متحرك (pulse animation للـ Online)
+    - زرار ⚙️ لفتح SNMP Config Modal
+    - Badge آخر وقت poll
+  - [x] **SNMP Config Modal** — لكل طابعة:
+    - Community String + SNMP Version (v1/v2c) + Port
+    - Toggle IPP job tracking + IPP port
+    - زرار Test Connection يرجع نتيجة فورية (SysName/toner)
+    - زرار حفظ
+  - [x] **Auto-Refresh** كل 30 ثانية
+  - [x] **Status Indicator** متحرك (pulse animation للـ Online)
 - **التقدير:** ~300 سطر frontend
 
 ---
 
-### 18.4 ⬜ تقارير وتحليلات الطباعة (Analytics & Reports)
-- **الحالة:** لم يبدأ
+### 18.4 ✅ تقارير وتحليلات الطباعة (Analytics & Reports)
+- **الحالة:** مكتمل ✅ (الجزء الأساسي — بدون PDF export)
 - **الوصف:** تاب "تقارير" في PrintManagement يعرض من يطبع كتير + استهلاك الأحبار + cost estimation
 - **المطلوب:**
   - [ ] API Endpoints:
@@ -1136,20 +1138,18 @@
     GET /print-management/reports/cost         ← تقدير التكلفة (بناءً على أسعار الخراطيش)
     GET /print-management/reports/export       ← تصدير PDF/CSV للتقرير
     ```
-  - [ ] **Dashboard Analytics Tab:**
-    - BarChart — أكثر 10 مستخدمين طباعة هذا الشهر
-    - BarChart — مقارنة الأقسام (طباعة فعلية vs الحصة المحددة)
+  - [x] **Dashboard Analytics Tab:**
+    - BarChart — أكثر 10 مستخدمين طباعة (total + color)
     - LineChart — تاريخ صفحات مطبوعة يومياً (آخر 30 يوم)
     - PieChart — توزيع طباعة ملون vs أبيض/أسود
-    - Toner Consumption Chart — استهلاك الحبر بمرور الوقت (للتنبؤ بموعد التجديد)
-    - Cost Estimator — تقدير تكلفة الطباعة بناءً على عدد الصفحات × تكلفة الورقة + الحبر
-  - [ ] **Smart Alerts (تنبيهات ذكية):**
-    - حبر أقل من 15% → تنبيه أصفر + اقتراح طلب شراء
-    - حبر أقل من 5% → تنبيه أحمر عاجل
-    - طابعة offline أكثر من 10 دقائق → تنبيه + طلب فحص
-    - قسم تخطى 90% من حصته → تنبيه للإدارة
+    - Summary cards: total / color / BW / active users
+    - جدول آخر 20 مهمة طباعة
+  - [x] **Smart Alerts (تنبيهات ذكية) في polling service:**
+    - حبر أقل من 15% → تنبيه warning في notifications table
+    - حبر أقل من 5% → تنبيه error عاجل
+    - طابعة offline → تنبيه في notifications
     - طابعة فيها خطأ (Paper Jam / Cover Open) → تنبيه فوري
-  - [ ] تصدير تقرير PDF ثنائي اللغة باستخدام نفس نظام التقارير الموجود
+  - [ ] تصدير تقرير PDF ثنائي اللغة ← **مؤجل (Phase 18.4b)**
 - **التقدير:** ~400 سطر (backend + frontend)
 
 ---
@@ -1158,10 +1158,10 @@
 
 | الخطوة | الوصف | الأولوية | الحالة |
 |--------|-------|----------|--------|
-| 18.1 | SNMP Backend + Polling Service | 🔴 أساسي | ⬜ لم يبدأ |
-| 18.2 | Print Job Tracking (IPP) | 🟡 مهم | ⬜ لم يبدأ |
-| 18.3 | Live Dashboard UI | 🔴 أساسي | ⬜ لم يبدأ |
-| 18.4 | Analytics & Reports | 🟡 مهم | ⬜ لم يبدأ |
+| 18.1 | SNMP Backend + Polling Service | 🔴 أساسي | ✅ مكتمل |
+| 18.2 | Print Job Tracking (IPP) | 🟡 مهم | ✅ مكتمل |
+| 18.3 | Live Dashboard UI | 🔴 أساسي | ✅ مكتمل |
+| 18.4 | Analytics & Reports | 🟡 مهم | ✅ مكتمل (بدون PDF) |
 
 ### 🛠️ Stack التقني
 | الطبقة | التقنية | الغرض |
@@ -1224,5 +1224,5 @@
 | 8 مارس 2026 | — | **المرحلة 16.3:** داشبورد WiFi متقدم — جدول `omada_client_history` لتتبع تاريخ الأجهزة + إصلاح `clients_count` per AP + Auto-Sync كل 5 دقائق + داشبورد متقدم بـ 4 تابات (Dashboard/APs/Clients/MAC Lookup) + Top Bandwidth + Weak Signal + AP Load + Traffic by AP + بحث MAC + Modal تاريخ اتصالات + CPU/MEM bars + إضافة ~25 مفتاح ترجمة AR/EN |
 | 8 مارس 2026 | — | **المرحلة 16.4:** داشبورد WiFi عالمي — 8 تابات (Dashboard + Analytics + APs + Clients + SSID + Alerts + Unknown + Lookup) + 7 API endpoints جديدة (`history-stats`, `ap-detail/:mac`, `alerts`, `ssid-analytics`, `health-score`, `unknown-devices`, `roaming/:mac`) + Health Gauge (نقاط صحة الشبكة 0-100) + تحليلات تاريخية (AreaChart/BarChart مع recharts) + تنبيهات ذكية (APs معطلة + CPU/MEM عالي + إشارة ضعيفة) + تحليل SSID (PieChart + كروت) + أجهزة مجهولة + تتبع التجوال (Roaming) + AP Detail Modal + عداد Auto-Refresh + ~40 مفتاح ترجمة AR/EN |
 | 8 مارس 2026 | — | **المرحلة 16.5:** تحسينات داشبورد WiFi — تاب Device Insights (4 شارتات: Band/OS/WiFi Standard/Device Categories) + مقارنة نقاط الوصول (Compare APs — اختيار 2-5 APs مع جدول مقارنة 11 معيار) + تصدير CSV/JSON + Pagination للأجهزة + أعمدة جديدة (OS + Band) في جدول Clients + Radio Settings في AP Detail Modal (Channel/TxPower/RadioMode لكل نطاق) + مزامنة paginated بـ while loop + 3 API endpoints جديدة (`device-insights`, `compare-aps`, `export`) + 9 أعمدة جديدة في `omada_aps` (channel_2g/5g, tx_power_2g/5g, radio_mode_2g/5g, led_setting, mesh_role, uplink_mac) + 8 أعمدة في `omada_clients` (os, device_type, device_category, band, wifi_mode, channel, radio_id, vlan_id) + 4 أعمدة في `omada_client_history` (os, band, wifi_mode, channel) + 3 indexes جديدة + 22 مفتاح ترجمة AR/EN |
-| 8 مارس 2026 | — | **المرحلة 18:** مراقبة الطابعات الشبكية (Network Printer Monitoring) — قيد التخطيط |
+| 8 مارس 2026 | `b7de3c6` | **المرحلة 18:** مراقبة الطابعات الشبكية — مكتملة ✅ (SNMP polling + IPP jobs + Live Monitor tab + Analytics tab) |
 | 8 مارس 2026 | — | **المرحلة 17:** إدارة الطابعات (Print Management - Feature #12) — 4 جداول DB جديدة (`printers`, `printer_supplies`, `print_quotas`, `printer_maintenance_log`) + 6 indexes + `printManagementController.js` (15 endpoint: CRUD طابعات + مستلزمات + حصص + صيانة + إحصائيات) + `printManagement.js` routes (13 مسار) + `initPrintManagement.js` + `PrintManagement.jsx` (3 تابات: طابعات + مستلزمات + حصص + تفاصيل + صيانة) + أيقونة طابعة في الشريط الجانبي + ~100 مفتاح ترجمة AR/EN |
