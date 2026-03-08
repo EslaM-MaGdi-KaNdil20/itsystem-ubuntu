@@ -4873,10 +4873,213 @@ CREATE INDEX IF NOT EXISTS idx_printer_supplies_status ON public.printer_supplie
 CREATE INDEX IF NOT EXISTS idx_print_quotas_department ON public.print_quotas(department_id);
 CREATE INDEX IF NOT EXISTS idx_printer_maintenance_printer ON public.printer_maintenance_log(printer_id);
 
+-- ══════════════════════════════════════════════════════════════
+-- Vendor Management (Phase 12)
+-- ══════════════════════════════════════════════════════════════
+
+-- Name: vendors; Type: TABLE; Schema: public; Owner: -
+CREATE TABLE IF NOT EXISTS public.vendors (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    contact_person VARCHAR(255),
+    email VARCHAR(255),
+    phone VARCHAR(100),
+    address TEXT,
+    website VARCHAR(500),
+    category VARCHAR(50) NOT NULL DEFAULT 'other',
+    contract_start DATE,
+    contract_end DATE,
+    contract_value NUMERIC(12,2),
+    payment_terms VARCHAR(100),
+    status VARCHAR(20) NOT NULL DEFAULT 'active',
+    notes TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT vendor_category_check CHECK (category IN ('hardware','software','services','networking','cloud','telecom','other')),
+    CONSTRAINT vendor_status_check CHECK (status IN ('active','inactive','suspended'))
+);
+
+-- ══════════════════════════════════════════════════════════════
+-- System Settings (Phase 13)
+-- ══════════════════════════════════════════════════════════════
+
+-- Name: notification_preferences; Type: TABLE; Schema: public; Owner: -
+CREATE TABLE IF NOT EXISTS public.notification_preferences (
+    id SERIAL PRIMARY KEY,
+    license_expiry BOOLEAN DEFAULT true,
+    warranty_expiry BOOLEAN DEFAULT true,
+    contract_expiry BOOLEAN DEFAULT true,
+    sla_breach BOOLEAN DEFAULT true,
+    server_health BOOLEAN DEFAULT true,
+    email_quota BOOLEAN DEFAULT true,
+    expiry_days_before INTEGER DEFAULT 30,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Name: security_settings; Type: TABLE; Schema: public; Owner: -
+CREATE TABLE IF NOT EXISTS public.security_settings (
+    id SERIAL PRIMARY KEY,
+    min_password_length INTEGER DEFAULT 8,
+    require_uppercase BOOLEAN DEFAULT true,
+    require_numbers BOOLEAN DEFAULT true,
+    require_special_chars BOOLEAN DEFAULT false,
+    session_timeout_minutes INTEGER DEFAULT 480,
+    max_login_attempts INTEGER DEFAULT 5,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ══════════════════════════════════════════════════════════════
+-- Printer SNMP Monitoring (Phase 18)
+-- ══════════════════════════════════════════════════════════════
+
+-- Name: printer_snmp_config; Type: TABLE; Schema: public; Owner: -
+CREATE TABLE IF NOT EXISTS public.printer_snmp_config (
+    id SERIAL PRIMARY KEY,
+    printer_id INTEGER REFERENCES public.printers(id) ON DELETE CASCADE UNIQUE,
+    community VARCHAR(100) NOT NULL DEFAULT 'public',
+    snmp_version VARCHAR(10) NOT NULL DEFAULT 'v2c',
+    port INTEGER DEFAULT 161,
+    ipp_enabled BOOLEAN DEFAULT true,
+    ipp_port INTEGER DEFAULT 631,
+    enabled BOOLEAN DEFAULT true,
+    last_error TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT snmp_version_check CHECK (snmp_version IN ('v1','v2c'))
+);
+
+-- Name: printer_live_status; Type: TABLE; Schema: public; Owner: -
+CREATE TABLE IF NOT EXISTS public.printer_live_status (
+    id SERIAL PRIMARY KEY,
+    printer_id INTEGER REFERENCES public.printers(id) ON DELETE CASCADE UNIQUE,
+    reachable BOOLEAN DEFAULT false,
+    status VARCHAR(30) DEFAULT 'unknown',
+    status_detail TEXT,
+    printer_status VARCHAR(30),
+    error_states JSONB DEFAULT '[]',
+    toner_levels JSONB DEFAULT '[]',
+    page_count INTEGER,
+    sys_descr TEXT,
+    sys_name VARCHAR(255),
+    raw_data JSONB,
+    polled_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Name: printer_status_history; Type: TABLE; Schema: public; Owner: -
+CREATE TABLE IF NOT EXISTS public.printer_status_history (
+    id SERIAL PRIMARY KEY,
+    printer_id INTEGER REFERENCES public.printers(id) ON DELETE CASCADE,
+    status VARCHAR(30),
+    reachable BOOLEAN,
+    toner_levels JSONB DEFAULT '[]',
+    page_count INTEGER,
+    error_code TEXT,
+    recorded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Name: printer_print_jobs; Type: TABLE; Schema: public; Owner: -
+CREATE TABLE IF NOT EXISTS public.printer_print_jobs (
+    id SERIAL PRIMARY KEY,
+    printer_id INTEGER REFERENCES public.printers(id) ON DELETE CASCADE,
+    job_id VARCHAR(100),
+    username VARCHAR(255),
+    document_name TEXT,
+    pages INTEGER DEFAULT 0,
+    color_pages INTEGER DEFAULT 0,
+    bw_pages INTEGER DEFAULT 0,
+    job_status VARCHAR(50) DEFAULT 'completed',
+    started_at TIMESTAMP,
+    completed_at TIMESTAMP,
+    source VARCHAR(30) DEFAULT 'ipp',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT job_source_check CHECK (source IN ('ipp','print_server','manual'))
+);
+
+-- Printer Monitoring Indexes
+CREATE INDEX IF NOT EXISTS idx_snmp_config_printer ON public.printer_snmp_config(printer_id);
+CREATE INDEX IF NOT EXISTS idx_live_status_printer ON public.printer_live_status(printer_id);
+CREATE INDEX IF NOT EXISTS idx_status_history_printer ON public.printer_status_history(printer_id);
+CREATE INDEX IF NOT EXISTS idx_status_history_recorded ON public.printer_status_history(recorded_at);
+CREATE INDEX IF NOT EXISTS idx_print_jobs_printer ON public.printer_print_jobs(printer_id);
+CREATE INDEX IF NOT EXISTS idx_print_jobs_username ON public.printer_print_jobs(username);
+CREATE INDEX IF NOT EXISTS idx_print_jobs_completed ON public.printer_print_jobs(completed_at);
+
+-- ══════════════════════════════════════════════════════════════
+-- Advanced Print Management (Phase 19)
+-- ══════════════════════════════════════════════════════════════
+
+-- Name: printer_cost_settings; Type: TABLE; Schema: public; Owner: -
+CREATE TABLE IF NOT EXISTS public.printer_cost_settings (
+    id SERIAL PRIMARY KEY,
+    printer_id INTEGER REFERENCES public.printers(id) ON DELETE CASCADE UNIQUE,
+    bw_cost_per_page DECIMAL(10,4) NOT NULL DEFAULT 0.05,
+    color_cost_per_page DECIMAL(10,4) NOT NULL DEFAULT 0.25,
+    currency VARCHAR(10) DEFAULT 'EGP',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Name: dept_print_budgets; Type: TABLE; Schema: public; Owner: -
+CREATE TABLE IF NOT EXISTS public.dept_print_budgets (
+    id SERIAL PRIMARY KEY,
+    department_id INTEGER REFERENCES public.departments(id) ON DELETE CASCADE,
+    monthly_budget DECIMAL(12,2) NOT NULL DEFAULT 0,
+    period_month DATE NOT NULL DEFAULT date_trunc('month', CURRENT_DATE),
+    spent DECIMAL(12,2) DEFAULT 0,
+    currency VARCHAR(10) DEFAULT 'EGP',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(department_id, period_month)
+);
+
+-- Name: printer_maintenance_schedule; Type: TABLE; Schema: public; Owner: -
+CREATE TABLE IF NOT EXISTS public.printer_maintenance_schedule (
+    id SERIAL PRIMARY KEY,
+    printer_id INTEGER NOT NULL REFERENCES public.printers(id) ON DELETE CASCADE,
+    maintenance_type VARCHAR(100) NOT NULL,
+    interval_days INTEGER,
+    interval_pages INTEGER,
+    last_performed TIMESTAMP,
+    next_due TIMESTAMP,
+    vendor_id INTEGER REFERENCES public.vendors(id) ON DELETE SET NULL,
+    notes TEXT,
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Name: print_policies; Type: TABLE; Schema: public; Owner: -
+CREATE TABLE IF NOT EXISTS public.print_policies (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(200) NOT NULL,
+    department_id INTEGER REFERENCES public.departments(id) ON DELETE SET NULL,
+    user_pattern VARCHAR(200),
+    color_allowed BOOLEAN DEFAULT true,
+    duplex_required BOOLEAN DEFAULT false,
+    daily_page_limit INTEGER,
+    monthly_page_limit INTEGER,
+    allowed_hours_start TIME,
+    allowed_hours_end TIME,
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Advanced Print Management Indexes
+CREATE INDEX IF NOT EXISTS idx_printer_cost_printer ON public.printer_cost_settings(printer_id);
+CREATE INDEX IF NOT EXISTS idx_dept_budgets_dept ON public.dept_print_budgets(department_id);
+CREATE INDEX IF NOT EXISTS idx_dept_budgets_month ON public.dept_print_budgets(period_month);
+CREATE INDEX IF NOT EXISTS idx_maint_schedule_printer ON public.printer_maintenance_schedule(printer_id);
+CREATE INDEX IF NOT EXISTS idx_maint_schedule_due ON public.printer_maintenance_schedule(next_due);
+CREATE INDEX IF NOT EXISTS idx_print_policies_dept ON public.print_policies(department_id);
+CREATE INDEX IF NOT EXISTS idx_print_policies_active ON public.print_policies(is_active);
+
 
 --
 -- PostgreSQL database dump complete
 --
-
-\unrestrict QnboedD7pi4ZTYs4KrPgIFRiBs1kKfGY0rHcgeGtalIP2ekEyUqCGw9k6k9l9FP
 
