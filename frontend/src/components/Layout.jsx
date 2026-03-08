@@ -20,6 +20,7 @@ const HEADER_SECTIONS = {
   '/it/network-ips':'it', '/it/email-accounts':'it', '/it/user-guides':'support',
   '/it/proxmox':'monitoring', '/wireless':'monitoring', '/email-broadcast':'support', '/licenses':'it',
   '/voip':'it',
+  '/print-management':'it',
   '/active-directory':'ad', '/ad-computers':'ad',
   '/tickets':'support', '/tasks':'support', '/activity-logs':'support',
   '/settings':'system', '/users':'system', '/profile':'system',
@@ -238,7 +239,7 @@ export default function Layout({ children }) {
           )}
 
           {/* ═══ IT Management ═══ */}
-          {canAny('it_subscriptions_view','it_servers_view','it_password_vault_view','it_network_ips_view','it_email_accounts_view','licenses_view','voip_view') && (
+          {canAny('it_subscriptions_view','it_servers_view','it_password_vault_view','it_network_ips_view','it_email_accounts_view','licenses_view','voip_view','print_management_view') && (
             <SectionGroup icon={SectionITIcon} label={t('nav.it_section')} isOpen={itOpen} onToggle={() => setItOpen(!itOpen)} color="violet" isActiveSection={HEADER_SECTIONS[location.pathname] === 'it'} sidebarOpen={sidebarOpen} darkMode={darkMode} onCollapsedClick={() => navigate('/it/subscriptions')}>
               {can('it_subscriptions_view') && <NavItem icon={ITManagementIcon} label={t('nav.subscriptions')} active={isActive('/it/subscriptions')} onClick={() => navigate('/it/subscriptions')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               {can('it_servers_view') && <NavItem icon={ServerIcon} label={t('nav.servers')} active={isActive('/it/servers')} onClick={() => navigate('/it/servers')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
@@ -247,6 +248,7 @@ export default function Layout({ children }) {
               {can('it_email_accounts_view') && <NavItem icon={EmailIcon} label={t('nav.email_accounts')} active={isActive('/it/email-accounts')} onClick={() => navigate('/it/email-accounts')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               {can('licenses_view') && <NavItem icon={LicenseIcon} label={t('nav.licenses')} active={isActive('/licenses')} onClick={() => navigate('/licenses')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               {can('voip_view') && <NavItem icon={PhoneIcon} label={t('nav.voip')} active={isActive('/voip')} onClick={() => navigate('/voip')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+              {can('print_management_view') && <NavItem icon={PrinterNavIcon} label={t('nav.print_management')} active={isActive('/print-management')} onClick={() => navigate('/print-management')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
             </SectionGroup>
           )}
 
@@ -700,6 +702,8 @@ const SectionSystemIcon = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" str
 const SectionMonitoringIcon = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/><circle cx="22" cy="12" r="1.5" fill="currentColor" opacity="0.6"/></svg>;
 // Phone / VoIP - headset
 const PhoneIcon = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M3 18v-6a9 9 0 0118 0v6" /><path d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3z" /><path d="M3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z" /></svg>;
+// Printer
+const PrinterNavIcon = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 6 2 18 2 18 9" /><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2" /><rect x="6" y="14" width="12" height="8" /></svg>;
 // Proxmox - server cluster
 const ProxmoxIcon = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" /><rect x="2" y="14" width="20" height="8" rx="2" /><circle cx="6" cy="6" r="1.5" fill="currentColor" /><circle cx="6" cy="18" r="1.5" fill="currentColor" /><path d="M14 6h4" /><path d="M14 18h4" /></svg>;
 // Wireless / WiFi
@@ -725,4 +729,5 @@ const ROUTE_ICONS = {
   '/settings': SettingsIcon, '/users': UsersIcon,
   '/active-directory': ServerIcon, '/ad-computers': ADComputerIcon,
   '/attendance': AttendanceIcon, '/voip': PhoneIcon, '/onboarding': OnboardingIcon,
+  '/print-management': PrinterNavIcon,
 };

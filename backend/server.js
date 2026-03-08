@@ -60,6 +60,7 @@ const onboardingRoutes  = require('./routes/onboarding');
 const vendorsRoutes = require('./routes/vendors');
 const settingsRoutes = require('./routes/settings');
 const omadaRoutes = require('./routes/omada');
+const printManagementRoutes = require('./routes/printManagement');
 const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 const { startHostingAutoSync } = require('./services/hostingSyncService');
 const { authLimiter, apiLimiter } = require('./middleware/rateLimiter');
@@ -185,6 +186,7 @@ v1.use('/onboarding',  onboardingRoutes);
 v1.use('/vendors', vendorsRoutes);
 v1.use('/settings', settingsRoutes);
 v1.use('/omada', omadaRoutes);
+v1.use('/print-management', printManagementRoutes);
 
 // Mount v1 under /api/v1 and /api (backward compatible)
 app.use('/api/v1', v1);
@@ -243,6 +245,8 @@ async function startServer() {
     await initSettings();
     const initOmada = require('./config/initOmada');
     await initOmada();
+    const initPrintManagement = require('./config/initPrintManagement');
+    await initPrintManagement();
     const { startAlertChecker } = require('./services/proxmoxAlertChecker');
     startAlertChecker(5);
     const { checkAndCreateTasks } = require('./controllers/maintenanceSchedulesController');

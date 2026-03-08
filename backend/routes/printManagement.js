@@ -1,0 +1,34 @@
+const express = require('express');
+const router = express.Router();
+const ctrl = require('../controllers/printManagementController');
+const { requireAuth, requirePermission } = require('../middleware/auth');
+const { validateId } = require('../middleware/validate');
+
+router.use(requireAuth);
+
+// Stats
+router.get('/stats', ctrl.getStats);
+
+// Printers CRUD
+router.get('/', ctrl.getAll);
+router.get('/:id', validateId, ctrl.getById);
+router.post('/', requirePermission('print_management_manage'), ctrl.create);
+router.put('/:id', requirePermission('print_management_manage'), validateId, ctrl.update);
+router.delete('/:id', requirePermission('print_management_manage'), validateId, ctrl.remove);
+
+// Supplies
+router.get('/supplies/all', ctrl.getSupplies);
+router.post('/supplies', requirePermission('print_management_manage'), ctrl.createSupply);
+router.put('/supplies/:id', requirePermission('print_management_manage'), validateId, ctrl.updateSupply);
+router.delete('/supplies/:id', requirePermission('print_management_manage'), validateId, ctrl.deleteSupply);
+
+// Quotas
+router.get('/quotas/all', ctrl.getQuotas);
+router.post('/quotas', requirePermission('print_management_manage'), ctrl.createQuota);
+router.put('/quotas/:id', requirePermission('print_management_manage'), validateId, ctrl.updateQuota);
+router.delete('/quotas/:id', requirePermission('print_management_manage'), validateId, ctrl.deleteQuota);
+
+// Maintenance
+router.post('/maintenance', requirePermission('print_management_manage'), ctrl.addMaintenance);
+
+module.exports = router;

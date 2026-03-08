@@ -41,6 +41,7 @@ import ActiveDirectory from './components/ActiveDirectory';
 import ADComputers from './components/ADComputers';
 import Attendance from './components/Attendance';
 import VoIP from './components/ITManagement/VoIP';
+import PrintManagement from './components/ITManagement/PrintManagement';
 import Onboarding from './components/Onboarding/Onboarding';
 import ForceChangePassword from './components/ForceChangePassword';
 import InitialSetup from './components/InitialSetup';
@@ -99,6 +100,7 @@ function App() {
         <Route path="/ad-computers" element={<PrivateRoute><Layout><ADComputers /></Layout></PrivateRoute>} />
         <Route path="/attendance" element={<PrivateRoute><Layout><Attendance /></Layout></PrivateRoute>} />
         <Route path="/voip" element={<PrivateRoute><Layout><VoIP /></Layout></PrivateRoute>} />
+        <Route path="/print-management" element={<PrivateRoute><Layout><PrintManagement /></Layout></PrivateRoute>} />
         <Route path="/onboarding" element={<PrivateRoute><Layout><Onboarding /></Layout></PrivateRoute>} />
 
         {/* Public User Portal - No Layout */}

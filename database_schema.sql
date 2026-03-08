@@ -4791,6 +4791,90 @@ CREATE INDEX IF NOT EXISTS idx_omada_clients_wifi ON public.omada_clients(wifi_m
 
 
 --
+-- Print Management tables (Feature #12)
+--
+
+-- Name: printers; Type: TABLE; Schema: public; Owner: -
+CREATE TABLE IF NOT EXISTS public.printers (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    model VARCHAR(255),
+    brand VARCHAR(255),
+    serial_number VARCHAR(255),
+    ip_address VARCHAR(45),
+    location VARCHAR(255),
+    department_id INTEGER REFERENCES public.departments(id) ON DELETE SET NULL,
+    type VARCHAR(50) DEFAULT 'laser' CHECK (type IN ('laser','inkjet','thermal','dot_matrix','multifunction')),
+    color_support BOOLEAN DEFAULT false,
+    connection_type VARCHAR(50) DEFAULT 'network' CHECK (connection_type IN ('network','usb','wireless','bluetooth')),
+    status VARCHAR(50) DEFAULT 'active' CHECK (status IN ('active','inactive','maintenance','retired')),
+    purchase_date DATE,
+    warranty_end DATE,
+    total_pages_printed INTEGER DEFAULT 0,
+    monthly_duty_cycle INTEGER,
+    notes TEXT,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Name: printer_supplies; Type: TABLE; Schema: public; Owner: -
+CREATE TABLE IF NOT EXISTS public.printer_supplies (
+    id SERIAL PRIMARY KEY,
+    printer_id INTEGER NOT NULL REFERENCES public.printers(id) ON DELETE CASCADE,
+    supply_type VARCHAR(50) NOT NULL CHECK (supply_type IN ('toner','ink','drum','fuser','maintenance_kit')),
+    color VARCHAR(50) DEFAULT 'black',
+    model_number VARCHAR(255),
+    current_level INTEGER DEFAULT 100,
+    status VARCHAR(50) DEFAULT 'ok' CHECK (status IN ('ok','low','critical','empty','replaced')),
+    installed_at TIMESTAMP,
+    expected_yield INTEGER,
+    pages_printed_since INTEGER DEFAULT 0,
+    cost DECIMAL(10,2),
+    notes TEXT,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Name: print_quotas; Type: TABLE; Schema: public; Owner: -
+CREATE TABLE IF NOT EXISTS public.print_quotas (
+    id SERIAL PRIMARY KEY,
+    department_id INTEGER NOT NULL REFERENCES public.departments(id) ON DELETE CASCADE,
+    monthly_limit INTEGER DEFAULT 1000,
+    current_usage INTEGER DEFAULT 0,
+    color_limit INTEGER DEFAULT 200,
+    color_usage INTEGER DEFAULT 0,
+    period_start DATE,
+    period_end DATE,
+    status VARCHAR(50) DEFAULT 'active' CHECK (status IN ('active','exceeded','disabled')),
+    alert_threshold INTEGER DEFAULT 80,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Name: printer_maintenance_log; Type: TABLE; Schema: public; Owner: -
+CREATE TABLE IF NOT EXISTS public.printer_maintenance_log (
+    id SERIAL PRIMARY KEY,
+    printer_id INTEGER NOT NULL REFERENCES public.printers(id) ON DELETE CASCADE,
+    maintenance_type VARCHAR(100) NOT NULL,
+    description TEXT,
+    performed_by VARCHAR(255),
+    cost DECIMAL(10,2),
+    performed_at TIMESTAMP DEFAULT NOW(),
+    next_maintenance DATE,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Print Management Indexes
+CREATE INDEX IF NOT EXISTS idx_printers_status ON public.printers(status);
+CREATE INDEX IF NOT EXISTS idx_printers_department ON public.printers(department_id);
+CREATE INDEX IF NOT EXISTS idx_printer_supplies_printer ON public.printer_supplies(printer_id);
+CREATE INDEX IF NOT EXISTS idx_printer_supplies_status ON public.printer_supplies(status);
+CREATE INDEX IF NOT EXISTS idx_print_quotas_department ON public.print_quotas(department_id);
+CREATE INDEX IF NOT EXISTS idx_printer_maintenance_printer ON public.printer_maintenance_log(printer_id);
+
+
+--
 -- PostgreSQL database dump complete
 --
 

@@ -35,6 +35,7 @@ const SECTIONS = {
   '/ad-computers':           'it',
   '/attendance':             'assets',
   '/voip':                   'it',
+  '/print-management':       'it',
   '/onboarding':             'assets',
 };
 
