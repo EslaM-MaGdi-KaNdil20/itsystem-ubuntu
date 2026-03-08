@@ -534,3 +534,277 @@ exports.autoSync = async () => {
     await pool.query(`UPDATE omada_config SET last_sync_at=NOW(), last_sync_status='failed' WHERE is_active=true`).catch(() => {});
   }
 };
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// GET /omada/history-stats — time-series data for charts
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+exports.getHistoryStats = async (req, res) => {
+  try {
+    const range = req.query.range || '24h';
+    let interval, trunc, limit;
+    if (range === '7d')  { interval = '7 days';  trunc = 'hour'; limit = 168; }
+    else if (range === '30d') { interval = '30 days'; trunc = 'day';  limit = 30; }
+    else                 { interval = '24 hours'; trunc = 'hour'; limit = 24; }
+
+    // Client count over time
+    const clientsOverTime = await pool.query(`
+      SELECT date_trunc($1, seen_at) AS time_bucket,
+             COUNT(DISTINCT mac) AS unique_clients,
+             AVG(signal_level) AS avg_signal,
+             SUM(traffic_down) AS total_down,
+             SUM(traffic_up) AS total_up
+      FROM omada_client_history
+      WHERE seen_at > NOW() - $2::interval
+      GROUP BY time_bucket ORDER BY time_bucket
+      LIMIT $3
+    `, [trunc, interval, limit]);
+
+    // AP status snapshots (from current data)
+    const apTimeline = await pool.query(`
+      SELECT date_trunc($1, h.seen_at) AS time_bucket,
+             COUNT(DISTINCT h.ap_mac) AS active_aps
+      FROM omada_client_history h
+      WHERE h.seen_at > NOW() - $2::interval AND h.ap_mac IS NOT NULL AND h.ap_mac != ''
+      GROUP BY time_bucket ORDER BY time_bucket
+      LIMIT $3
+    `, [trunc, interval, limit]);
+
+    // Peak hours (group by hour of day)
+    const peakHours = await pool.query(`
+      SELECT EXTRACT(HOUR FROM seen_at)::int AS hour,
+             COUNT(DISTINCT mac) AS avg_clients,
+             SUM(traffic_down + traffic_up) AS total_traffic
+      FROM omada_client_history
+      WHERE seen_at > NOW() - INTERVAL '7 days'
+      GROUP BY hour ORDER BY hour
+    `);
+
+    res.json({
+      clients_over_time: clientsOverTime.rows,
+      ap_timeline: apTimeline.rows,
+      peak_hours: peakHours.rows,
+    });
+  } catch (err) {
+    logger.error('omadaController.getHistoryStats', err);
+    res.status(500).json({ message: 'حدث خطأ' });
+  }
+};
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// GET /omada/ap-detail/:mac — full details of one AP
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+exports.getAPDetail = async (req, res) => {
+  try {
+    const { mac } = req.params;
+    if (!mac) return res.status(400).json({ message: 'MAC required' });
+
+    const { rows: [ap] } = await pool.query('SELECT * FROM omada_aps WHERE mac=$1', [mac]);
+    if (!ap) return res.status(404).json({ message: 'AP not found' });
+
+    // Connected clients
+    const { rows: connectedClients } = await pool.query(
+      'SELECT mac, hostname, ip_address, ssid, signal_level, traffic_down, traffic_up, active, last_seen_at FROM omada_clients WHERE ap_mac=$1 ORDER BY active DESC, signal_level DESC',
+      [mac]
+    );
+
+    // Client count history for this AP (last 24h)
+    const { rows: clientHistory } = await pool.query(`
+      SELECT date_trunc('hour', seen_at) AS time_bucket, COUNT(DISTINCT mac) AS client_count
+      FROM omada_client_history WHERE ap_mac=$1 AND seen_at > NOW() - INTERVAL '24 hours'
+      GROUP BY time_bucket ORDER BY time_bucket
+    `, [mac]);
+
+    // SSIDs served
+    const { rows: ssids } = await pool.query(
+      'SELECT ssid, COUNT(*) AS client_count FROM omada_clients WHERE ap_mac=$1 AND active=true AND ssid IS NOT NULL GROUP BY ssid ORDER BY client_count DESC',
+      [mac]
+    );
+
+    res.json({ ap, connected_clients: connectedClients, client_history: clientHistory, ssids });
+  } catch (err) {
+    logger.error('omadaController.getAPDetail', err);
+    res.status(500).json({ message: 'حدث خطأ' });
+  }
+};
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// GET /omada/alerts — real-time alerts
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+exports.getAlerts = async (req, res) => {
+  try {
+    const alerts = [];
+
+    // Offline APs
+    const { rows: offlineAps } = await pool.query(
+      "SELECT name, mac, ip_address, last_seen_at FROM omada_aps WHERE status=0 OR status IS NULL"
+    );
+    for (const ap of offlineAps) {
+      alerts.push({ type: 'ap_offline', severity: 'critical', title: `AP Offline: ${ap.name || ap.mac}`, detail: `IP: ${ap.ip_address || '—'}`, mac: ap.mac, time: ap.last_seen_at });
+    }
+
+    // High CPU/MEM APs
+    const { rows: highResource } = await pool.query(
+      "SELECT name, mac, cpu_used, mem_used FROM omada_aps WHERE status=1 AND (cpu_used > 80 OR mem_used > 80)"
+    );
+    for (const ap of highResource) {
+      if (ap.cpu_used > 80) alerts.push({ type: 'high_cpu', severity: 'warning', title: `High CPU: ${ap.name}`, detail: `CPU: ${ap.cpu_used}%`, mac: ap.mac });
+      if (ap.mem_used > 80) alerts.push({ type: 'high_mem', severity: 'warning', title: `High Memory: ${ap.name}`, detail: `MEM: ${ap.mem_used}%`, mac: ap.mac });
+    }
+
+    // Weak signal clients
+    const { rows: weakClients } = await pool.query(
+      "SELECT mac, hostname, signal_level, ap_name FROM omada_clients WHERE active=true AND signal_level > 0 AND signal_level < 15"
+    );
+    for (const c of weakClients) {
+      alerts.push({ type: 'weak_signal', severity: 'warning', title: `Weak Signal: ${c.hostname || c.mac}`, detail: `Signal: ${c.signal_level}% on ${c.ap_name || '—'}`, mac: c.mac });
+    }
+
+    // Sync failures
+    const { rows: [syncCfg] } = await pool.query("SELECT last_sync_at, last_sync_status FROM omada_config WHERE is_active=true LIMIT 1");
+    if (syncCfg?.last_sync_status === 'failed') {
+      alerts.push({ type: 'sync_failed', severity: 'critical', title: 'Last Sync Failed', detail: `At: ${syncCfg.last_sync_at ? new Date(syncCfg.last_sync_at).toLocaleString() : '—'}` });
+    }
+    // Stale data (no sync in 30 min)
+    if (syncCfg?.last_sync_at && (Date.now() - new Date(syncCfg.last_sync_at).getTime()) > 30 * 60 * 1000) {
+      alerts.push({ type: 'stale_data', severity: 'info', title: 'Data May Be Stale', detail: `Last sync: ${new Date(syncCfg.last_sync_at).toLocaleString()}` });
+    }
+
+    // Sort: critical first, then warning, then info
+    const order = { critical: 0, warning: 1, info: 2 };
+    alerts.sort((a, b) => (order[a.severity] ?? 9) - (order[b.severity] ?? 9));
+
+    res.json({ alerts, total: alerts.length });
+  } catch (err) {
+    logger.error('omadaController.getAlerts', err);
+    res.status(500).json({ message: 'حدث خطأ' });
+  }
+};
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// GET /omada/ssid-analytics — per-SSID breakdown
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+exports.getSSIDAnalytics = async (req, res) => {
+  try {
+    const { rows } = await pool.query(`
+      SELECT ssid,
+             COUNT(*) AS total_clients,
+             SUM(CASE WHEN active=true THEN 1 ELSE 0 END) AS active_clients,
+             AVG(signal_level) AS avg_signal,
+             SUM(traffic_down) AS total_down,
+             SUM(traffic_up) AS total_up,
+             SUM(traffic_down + traffic_up) AS total_traffic
+      FROM omada_clients
+      WHERE ssid IS NOT NULL AND ssid != ''
+      GROUP BY ssid
+      ORDER BY total_traffic DESC
+    `);
+    res.json({ ssids: rows });
+  } catch (err) {
+    logger.error('omadaController.getSSIDAnalytics', err);
+    res.status(500).json({ message: 'حدث خطأ' });
+  }
+};
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// GET /omada/health-score — network health 0-100
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+exports.getHealthScore = async (req, res) => {
+  try {
+    const [apsR, clientsR, cfgR] = await Promise.all([
+      pool.query('SELECT COUNT(*) total, SUM(CASE WHEN status=1 THEN 1 ELSE 0 END) online, AVG(cpu_used) avg_cpu, AVG(mem_used) avg_mem FROM omada_aps'),
+      pool.query('SELECT COUNT(*) total, AVG(CASE WHEN active=true AND signal_level>0 THEN signal_level ELSE NULL END) avg_signal FROM omada_clients'),
+      pool.query('SELECT last_sync_status FROM omada_config WHERE is_active=true LIMIT 1'),
+    ]);
+
+    const totalAps = +(apsR.rows[0].total || 0);
+    const onlineAps = +(apsR.rows[0].online || 0);
+    const avgCpu = +(apsR.rows[0].avg_cpu || 0);
+    const avgMem = +(apsR.rows[0].avg_mem || 0);
+    const avgSignal = +(clientsR.rows[0].avg_signal || 0);
+    const syncOk = cfgR.rows[0]?.last_sync_status === 'success';
+
+    // Score components (each 0-100, weighted)
+    const apScore =     totalAps > 0 ? (onlineAps / totalAps) * 100 : 0;       // 30%
+    const signalScore = Math.min(100, avgSignal * 1.5);                          // 25%
+    const cpuScore =    Math.max(0, 100 - avgCpu);                               // 15%
+    const memScore =    Math.max(0, 100 - avgMem);                               // 15%
+    const syncScore =   syncOk ? 100 : 0;                                        // 15%
+
+    const overall = Math.round(apScore * 0.30 + signalScore * 0.25 + cpuScore * 0.15 + memScore * 0.15 + syncScore * 0.15);
+
+    res.json({
+      score: overall,
+      breakdown: {
+        ap_availability: { score: Math.round(apScore), weight: 30, detail: `${onlineAps}/${totalAps} online` },
+        signal_quality:  { score: Math.round(signalScore), weight: 25, detail: `Avg: ${Math.round(avgSignal)}%` },
+        cpu_health:      { score: Math.round(cpuScore), weight: 15, detail: `Avg CPU: ${Math.round(avgCpu)}%` },
+        memory_health:   { score: Math.round(memScore), weight: 15, detail: `Avg MEM: ${Math.round(avgMem)}%` },
+        sync_status:     { score: syncScore, weight: 15, detail: syncOk ? 'OK' : 'Failed' },
+      }
+    });
+  } catch (err) {
+    logger.error('omadaController.getHealthScore', err);
+    res.status(500).json({ message: 'حدث خطأ' });
+  }
+};
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// GET /omada/unknown-devices — WiFi clients not in devices table
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+exports.getUnknownDevices = async (req, res) => {
+  try {
+    const { rows } = await pool.query(`
+      SELECT c.mac, c.hostname, c.ip_address, c.ssid, c.ap_name, c.signal_level,
+             c.traffic_down, c.traffic_up, c.active, c.last_seen_at
+      FROM omada_clients c
+      LEFT JOIN devices d ON LOWER(REPLACE(c.mac, '-', ':')) = LOWER(d.mac_address)
+                          OR LOWER(c.mac) = LOWER(d.mac_address)
+      WHERE d.id IS NULL
+      ORDER BY c.active DESC, c.last_seen_at DESC
+    `);
+    res.json({ unknown: rows, total: rows.length });
+  } catch (err) {
+    logger.error('omadaController.getUnknownDevices', err);
+    res.status(500).json({ message: 'حدث خطأ' });
+  }
+};
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// GET /omada/roaming/:mac — AP transitions for a client
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+exports.getRoaming = async (req, res) => {
+  try {
+    const { mac } = req.params;
+    if (!mac) return res.status(400).json({ message: 'MAC required' });
+
+    // Get AP transitions (when AP changes)
+    const { rows } = await pool.query(`
+      SELECT ap_mac, ap_name, ssid, signal_level, seen_at,
+             LAG(ap_mac) OVER (ORDER BY seen_at) AS prev_ap_mac
+      FROM omada_client_history
+      WHERE mac = $1
+      ORDER BY seen_at DESC
+      LIMIT 500
+    `, [mac]);
+
+    // Filter to only show transitions (when AP changed)
+    const transitions = [];
+    for (let i = 0; i < rows.length; i++) {
+      if (i === 0 || rows[i].ap_mac !== rows[i].prev_ap_mac) {
+        transitions.push({
+          ap_mac: rows[i].ap_mac,
+          ap_name: rows[i].ap_name,
+          ssid: rows[i].ssid,
+          signal_level: rows[i].signal_level,
+          seen_at: rows[i].seen_at,
+          from_ap: rows[i].prev_ap_mac || null,
+        });
+      }
+    }
+
+    res.json({ transitions, total_records: rows.length });
+  } catch (err) {
+    logger.error('omadaController.getRoaming', err);
+    res.status(500).json({ message: 'حدث خطأ' });
+  }
+};

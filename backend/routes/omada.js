@@ -43,5 +43,12 @@ router.get('/clients', ctrl.getClients);
 // Advanced dashboard & history
 router.get('/dashboard', ctrl.getDashboard);
 router.get('/client-history/:mac', ctrl.getClientHistory);
+router.get('/history-stats', ctrl.getHistoryStats);
+router.get('/ap-detail/:mac', ctrl.getAPDetail);
+router.get('/alerts', ctrl.getAlerts);
+router.get('/ssid-analytics', ctrl.getSSIDAnalytics);
+router.get('/health-score', ctrl.getHealthScore);
+router.get('/unknown-devices', ctrl.getUnknownDevices);
+router.get('/roaming/:mac', ctrl.getRoaming);
 
 module.exports = router;
