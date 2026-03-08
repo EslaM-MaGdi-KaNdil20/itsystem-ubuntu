@@ -43,10 +43,8 @@ async function fetchPrintJobs(ip, port = 631) {
 
   return new Promise((resolve) => {
     try {
-      ipp.execute(url, {
-        operation: 'Get-Jobs',
-        ...request,
-      }, (err, response) => {
+      const printer = new ipp.Printer(url);
+      printer.execute('Get-Jobs', request, (err, response) => {
         if (err) {
           logger.warn(`IPP job fetch failed for ${ip}: ${err.message}`);
           return resolve([]);
@@ -103,8 +101,8 @@ async function testIppConnection(ip, port = 631) {
   const url = `http://${ip}:${port}/ipp/print`;
   return new Promise((resolve) => {
     try {
-      ipp.execute(url, {
-        operation: 'Get-Printer-Attributes',
+      const printer = new ipp.Printer(url);
+      printer.execute('Get-Printer-Attributes', {
         'operation-attributes-tag': {
           'attributes-charset': 'utf-8',
           'attributes-natural-language': 'en',
