@@ -64,6 +64,7 @@ const en = {
 
   // ── Page Titles ──
   pages: {
+    '/print-management': 'Print Management',
     '/dashboard': 'Dashboard',
     '/devices': 'Device Management',
     '/assignments': 'Assignments',

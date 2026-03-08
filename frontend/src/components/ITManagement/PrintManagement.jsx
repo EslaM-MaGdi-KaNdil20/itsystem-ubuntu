@@ -184,7 +184,7 @@ const PrintManagement = () => {
     { id: 'quotas', label: t('print.tab_quotas'), icon: '📊' },
   ];
 
-  const colorMap = { teal: 'bg-teal-500', violet: 'bg-violet-500', purple: 'bg-purple-500', blue: 'bg-blue-500' };
+  const colorMap = { teal: 'bg-teal-500', violet: 'bg-violet-500', purple: 'bg-purple-500', blue: 'bg-blue-500', gray: 'bg-gray-600', cyan: 'bg-cyan-400', pink: 'bg-fuchsia-500', yellow: 'bg-yellow-400' };
   const UsageBar = ({ value, max, color = 'teal' }) => {
     const pct = max > 0 ? Math.min((value / max) * 100, 100) : 0;
     const barColor = pct >= 90 ? 'bg-red-500' : pct >= 70 ? 'bg-amber-500' : (colorMap[color] || 'bg-teal-500');
@@ -203,61 +203,67 @@ const PrintManagement = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         {/* Stats Cards */}
         {stats && (
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-            <div className="bg-white rounded-2xl border border-gray-100 p-4 shadow-sm">
-              <div className="text-2xl font-black text-gray-800">{stats.total}</div>
-              <div className="text-xs text-gray-500 font-semibold mt-1">{t('print.total_printers')}</div>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+            <div className="bg-white/80 backdrop-blur-sm rounded-2xl border border-gray-100 p-5 shadow-sm hover:shadow-md transition-all relative overflow-hidden group">
+              <div className="absolute -right-4 -bottom-4 opacity-5 group-hover:opacity-10 transition-opacity"><span className="text-7xl">🖨️</span></div>
+              <div className="text-3xl font-black text-gray-800">{stats.total}</div>
+              <div className="text-xs text-gray-500 font-bold mt-1 uppercase tracking-wider">{t('print.total_printers')}</div>
             </div>
-            <div className="bg-white rounded-2xl border border-emerald-100 p-4 shadow-sm">
-              <div className="text-2xl font-black text-emerald-600">{stats.active}</div>
-              <div className="text-xs text-gray-500 font-semibold mt-1">{t('print.active_printers')}</div>
+            <div className="bg-gradient-to-br from-emerald-50 to-emerald-100/50 rounded-2xl border border-emerald-100 p-5 shadow-sm hover:shadow-md transition-all">
+              <div className="text-3xl font-black text-emerald-600">{stats.active}</div>
+              <div className="text-xs text-emerald-600/80 font-bold mt-1 uppercase tracking-wider">{t('print.active_printers')}</div>
             </div>
-            <div className="bg-white rounded-2xl border border-amber-100 p-4 shadow-sm">
-              <div className="text-2xl font-black text-amber-600">{stats.in_maintenance}</div>
-              <div className="text-xs text-gray-500 font-semibold mt-1">{t('print.in_maintenance')}</div>
+            <div className="bg-gradient-to-br from-amber-50 to-amber-100/50 rounded-2xl border border-amber-100 p-5 shadow-sm hover:shadow-md transition-all">
+              <div className="text-3xl font-black text-amber-600">{stats.in_maintenance}</div>
+              <div className="text-xs text-amber-600/80 font-bold mt-1 uppercase tracking-wider">{t('print.in_maintenance')}</div>
             </div>
-            <div className="bg-white rounded-2xl border border-blue-100 p-4 shadow-sm">
-              <div className="text-2xl font-black text-blue-600">{Number(stats.total_pages).toLocaleString()}</div>
-              <div className="text-xs text-gray-500 font-semibold mt-1">{t('print.total_pages')}</div>
+            <div className="bg-gradient-to-br from-blue-50 to-blue-100/50 rounded-2xl border border-blue-100 p-5 shadow-sm hover:shadow-md transition-all relative overflow-hidden group">
+              <div className="absolute -right-4 -bottom-4 opacity-10 group-hover:opacity-20 transition-opacity"><span className="text-7xl">📄</span></div>
+              <div className="text-3xl font-black text-blue-600">{Number(stats.total_pages).toLocaleString()}</div>
+              <div className="text-xs text-blue-600/80 font-bold mt-1 uppercase tracking-wider">{t('print.total_pages')}</div>
             </div>
-            <div className="bg-white rounded-2xl border border-orange-100 p-4 shadow-sm">
-              <div className="text-2xl font-black text-orange-600">{(stats.supplies?.low || 0) + (stats.supplies?.critical || 0)}</div>
-              <div className="text-xs text-gray-500 font-semibold mt-1">{t('print.low_supplies')}</div>
+            <div className="bg-gradient-to-br from-orange-50 to-orange-100/50 rounded-2xl border border-orange-100 p-5 shadow-sm hover:shadow-md transition-all relative overflow-hidden">
+              <div className="text-3xl font-black text-orange-600">{(stats.supplies?.low || 0) + (stats.supplies?.critical || 0)}</div>
+              <div className="text-xs text-orange-600/80 font-bold mt-1 uppercase tracking-wider">{t('print.low_supplies')}</div>
             </div>
-            <div className="bg-white rounded-2xl border border-red-100 p-4 shadow-sm">
-              <div className="text-2xl font-black text-red-600">{stats.supplies?.empty || 0}</div>
-              <div className="text-xs text-gray-500 font-semibold mt-1">{t('print.empty_supplies')}</div>
+            <div className="bg-gradient-to-br from-red-50 to-red-100/50 rounded-2xl border border-red-100 p-5 shadow-sm hover:shadow-md transition-all relative overflow-hidden">
+              <div className="absolute top-4 right-4 animate-pulse"><span className="text-red-500 text-sm">⚠️</span></div>
+              <div className="text-3xl font-black text-red-600">{stats.supplies?.empty || 0}</div>
+              <div className="text-xs text-red-600/80 font-bold mt-1 uppercase tracking-wider">{t('print.empty_supplies')}</div>
             </div>
           </div>
         )}
 
-        {/* Tabs */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm">
-          <div className="flex border-b border-gray-100 px-4 pt-3">
+        {/* Tabs container */}
+        <div className="bg-white rounded-2xl border border-gray-200/60 shadow-sm overflow-hidden">
+          <div className="flex gap-2 border-b border-gray-100 px-4 pt-3 bg-gray-50/50">
             {tabs.map(tab => (
               <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-5 py-3 text-sm font-bold border-b-2 transition-colors ${activeTab === tab.id ? 'border-violet-500 text-violet-700' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
-                <span>{tab.icon}</span> {tab.label}
+                className={`flex items-center gap-2 px-5 py-3 text-sm font-bold border-b-2 transition-all rounded-t-lg ${activeTab === tab.id ? 'border-violet-500 text-violet-700 bg-white shadow-[0_-4px_6px_-2px_rgba(0,0,0,0.02)]' : 'border-transparent text-gray-500 hover:bg-gray-100'}`}>
+                <span className={activeTab === tab.id ? 'scale-110 transition-transform' : ''}>{tab.icon}</span> {tab.label}
               </button>
             ))}
           </div>
 
-          <div className="p-5">
+          <div className="p-6 bg-white">
             <AnimatePresence mode="wait">
               {/* ── PRINTERS TAB ── */}
               {activeTab === 'printers' && (
                 <motion.div key="printers" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                  <div className="flex flex-wrap items-center gap-3 mb-4">
-                    <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder={t('print.search_placeholder')} dir="ltr"
-                      className="border border-gray-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400 w-64" />
-                    <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)} className="border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400">
+                  <div className="flex flex-wrap items-center gap-3 mb-6 bg-gray-50 p-3 rounded-xl border border-gray-100">
+                    <div className="relative">
+                      <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder={t('print.search_placeholder')} dir="ltr"
+                        className="pl-10 pr-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-violet-400 w-64 shadow-sm" />
+                      <svg className="w-4 h-4 text-gray-400 absolute left-3 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    </div>
+                    <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)} className="border border-gray-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400 shadow-sm bg-white">
                       <option value="">{t('print.all_statuses')}</option>
                       <option value="active">{t('print.status_active')}</option>
                       <option value="inactive">{t('print.status_inactive')}</option>
                       <option value="maintenance">{t('print.status_maintenance')}</option>
                       <option value="retired">{t('print.status_retired')}</option>
                     </select>
-                    <select value={filterType} onChange={e => setFilterType(e.target.value)} className="border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400">
+                    <select value={filterType} onChange={e => setFilterType(e.target.value)} className="border border-gray-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400 shadow-sm bg-white">
                       <option value="">{t('print.all_types')}</option>
                       <option value="laser">{t('print.type_laser')}</option>
                       <option value="inkjet">{t('print.type_inkjet')}</option>
@@ -265,7 +271,7 @@ const PrintManagement = () => {
                       <option value="multifunction">{t('print.type_multifunction')}</option>
                     </select>
                     <button onClick={() => { setEditing(null); setForm(emptyPrinter); setShowModal(true); }}
-                      className="ms-auto px-4 py-2 bg-gradient-to-r from-violet-500 to-purple-600 text-white rounded-xl text-sm font-bold hover:opacity-90 transition-all">
+                      className="ms-auto px-5 py-2.5 bg-gradient-to-r from-violet-600 to-purple-600 text-white rounded-xl text-sm font-bold hover:shadow-lg hover:-translate-y-0.5 transition-all">
                       + {t('print.add_printer')}
                     </button>
                   </div>
@@ -278,41 +284,46 @@ const PrintManagement = () => {
                       <p className="text-gray-500 text-sm mt-4 font-semibold">{t('print.no_printers')}</p>
                     </div>
                   ) : (
-                    <div className="overflow-x-auto">
+                    <div className="overflow-x-auto rounded-xl border border-gray-100">
                       <table className="w-full text-sm">
-                        <thead>
+                        <thead className="bg-gray-50/80">
                           <tr className="border-b border-gray-100">
-                            <th className="text-start py-3 px-3 text-xs font-bold text-gray-400 uppercase">{t('print.name')}</th>
-                            <th className="text-start py-3 px-3 text-xs font-bold text-gray-400 uppercase">{t('print.model')}</th>
-                            <th className="text-start py-3 px-3 text-xs font-bold text-gray-400 uppercase">{t('print.type')}</th>
-                            <th className="text-start py-3 px-3 text-xs font-bold text-gray-400 uppercase">IP</th>
-                            <th className="text-start py-3 px-3 text-xs font-bold text-gray-400 uppercase">{t('print.department')}</th>
-                            <th className="text-start py-3 px-3 text-xs font-bold text-gray-400 uppercase">{t('print.status')}</th>
-                            <th className="text-start py-3 px-3 text-xs font-bold text-gray-400 uppercase">{t('print.supplies_status')}</th>
-                            <th className="text-start py-3 px-3 text-xs font-bold text-gray-400 uppercase">{t('print.actions')}</th>
+                            <th className="text-start py-3.5 px-4 text-xs font-extrabold text-gray-500 uppercase tracking-widest">{t('print.name')}</th>
+                            <th className="text-start py-3.5 px-4 text-xs font-extrabold text-gray-500 uppercase tracking-widest">{t('print.model')}</th>
+                            <th className="text-start py-3.5 px-4 text-xs font-extrabold text-gray-500 uppercase tracking-widest">{t('print.type')}</th>
+                            <th className="text-start py-3.5 px-4 text-xs font-extrabold text-gray-500 uppercase tracking-widest">IP</th>
+                            <th className="text-start py-3.5 px-4 text-xs font-extrabold text-gray-500 uppercase tracking-widest">{t('print.department')}</th>
+                            <th className="text-start py-3.5 px-4 text-xs font-extrabold text-gray-500 uppercase tracking-widest">{t('print.status')}</th>
+                            <th className="text-start py-3.5 px-4 text-xs font-extrabold text-gray-500 uppercase tracking-widest">{t('print.supplies_status')}</th>
+                            <th className="text-start py-3.5 px-4 text-xs font-extrabold text-gray-500 uppercase tracking-widest">{t('print.actions')}</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-50">
+                        <tbody className="divide-y divide-gray-100">
                           {printers.map((p, i) => (
-                            <tr key={p.id} className="hover:bg-gray-50/50 transition-colors">
-                              <td className="py-3 px-3">
-                                <div className="font-semibold text-gray-800 cursor-pointer hover:text-violet-600" onClick={() => handleViewDetail(p.id)}>{p.name}</div>
-                                <div className="text-xs text-gray-400">{p.serial_number || '—'}</div>
+                            <tr key={p.id} className="hover:bg-violet-50/50 transition-colors group">
+                              <td className="py-4 px-4">
+                                <div className="flex items-center gap-3">
+                                  <div className="w-8 h-8 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-lg shadow-sm">{p.type === 'multifunction' ? '📠' : '🖨️'}</div>
+                                  <div>
+                                    <div className="font-bold text-gray-800 cursor-pointer group-hover:text-violet-600 transition-colors" onClick={() => handleViewDetail(p.id)}>{p.name}</div>
+                                    <div className="text-xs text-gray-400 font-mono tracking-tight">{p.serial_number || '—'}</div>
+                                  </div>
+                                </div>
                               </td>
-                              <td className="py-3 px-3 text-gray-600 text-xs">{p.brand ? `${p.brand} ${p.model || ''}` : p.model || '—'}</td>
-                              <td className="py-3 px-3 text-xs">{typeLabels[p.type] || p.type}</td>
-                              <td className="py-3 px-3 font-mono text-xs text-gray-500">{p.ip_address || '—'}</td>
-                              <td className="py-3 px-3 text-xs text-gray-600">{p.department_name || '—'}</td>
-                              <td className="py-3 px-3"><span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${statusColors[p.status]}`}>{t(`print.status_${p.status}`)}</span></td>
-                              <td className="py-3 px-3">
+                              <td className="py-4 px-4 text-gray-600 text-sm">{p.brand ? <span className="font-semibold">{p.brand}</span> : ''} {p.model ? <span className="text-xs">{p.model}</span> : '—'}</td>
+                              <td className="py-4 px-4 text-sm"><span className="bg-gray-100 text-gray-600 px-2 py-1 rounded-md text-xs font-medium border border-gray-200 shadow-sm">{typeLabels[p.type] || p.type}</span></td>
+                              <td className="py-4 px-4 font-mono text-xs text-blue-600 bg-blue-50/50 rounded px-2">{p.ip_address || '—'}</td>
+                              <td className="py-4 px-4 text-sm text-gray-600 font-medium">{p.department_name || '—'}</td>
+                              <td className="py-4 px-4"><span className={`px-3 py-1 rounded-full text-xs font-bold border ${statusColors[p.status].replace('bg-','border-').replace('100','200')} ${statusColors[p.status]}`}>{t(`print.status_${p.status}`)}</span></td>
+                              <td className="py-4 px-4">
                                 {p.supply_alerts > 0 ? (
-                                  <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-orange-100 text-orange-700">⚠ {p.supply_alerts}</span>
+                                  <span className="flex items-center gap-1 w-max px-2.5 py-1 rounded-full text-xs font-bold bg-orange-50 border border-orange-200 text-orange-700 shadow-sm"><span className="animate-pulse">⚠️</span> {p.supply_alerts}</span>
                                 ) : (
-                                  <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">✓</span>
+                                  <span className="flex items-center gap-1 w-max px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 border border-emerald-200 text-emerald-700 shadow-sm">✓ OK</span>
                                 )}
                               </td>
-                              <td className="py-3 px-3">
-                                <div className="flex items-center gap-1">
+                              <td className="py-4 px-4">
+                                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                                   <button onClick={() => handleViewDetail(p.id)} className="p-1.5 rounded-lg hover:bg-violet-50 text-violet-600 transition-colors" title={t('print.details')}>
                                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
                                   </button>
@@ -336,34 +347,53 @@ const PrintManagement = () => {
               {/* ── SUPPLIES TAB ── */}
               {activeTab === 'supplies' && (
                 <motion.div key="supplies" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-sm font-bold text-gray-700">🎨 {t('print.tab_supplies')}</h3>
+                  <div className="flex items-center justify-between mb-6 bg-gray-50 p-3 rounded-xl border border-gray-100">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-white shadow-sm rounded-lg flex items-center justify-center text-xl">🎨</div>
+                      <h3 className="text-md font-extrabold text-gray-800">{t('print.tab_supplies')}</h3>
+                    </div>
                     <button onClick={() => { setSupplyForm(emptySupply); setShowSupplyModal(true); }}
-                      className="px-4 py-2 bg-gradient-to-r from-violet-500 to-purple-600 text-white rounded-xl text-sm font-bold hover:opacity-90">
+                      className="px-5 py-2.5 bg-gradient-to-r from-violet-600 to-purple-600 text-white rounded-xl text-sm font-bold hover:shadow-lg hover:-translate-y-0.5 transition-all">
                       + {t('print.add_supply')}
                     </button>
                   </div>
                   {supplies.length === 0 ? (
-                    <div className="text-center py-16"><span className="text-5xl">🎨</span><p className="text-gray-500 text-sm mt-4">{t('print.no_supplies')}</p></div>
+                    <div className="text-center py-20 bg-gray-50/50 rounded-2xl border-2 border-dashed border-gray-200">
+                      <span className="text-6xl grayscale opacity-50">🎨</span>
+                      <p className="text-gray-500 text-md mt-4 font-semibold">{t('print.no_supplies')}</p>
+                    </div>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
                       {supplies.map(s => (
-                        <div key={s.id} className="bg-white border border-gray-100 rounded-xl p-4 hover:shadow-md transition-shadow">
-                          <div className="flex items-start justify-between mb-3">
-                            <div>
-                              <div className="font-bold text-gray-800 text-sm">{s.printer_name}</div>
-                              <div className="text-xs text-gray-400 mt-0.5">{s.supply_type} — {s.color}</div>
+                        <div key={s.id} className="bg-white border border-gray-100 rounded-2xl p-5 hover:shadow-xl hover:border-violet-200 transition-all group relative overflow-hidden">
+                          <div className={`absolute top-0 left-0 w-full h-1 ${supplyColors[s.status].includes('emerald') ? 'bg-emerald-400' : supplyColors[s.status].includes('red') ? 'bg-red-500' : supplyColors[s.status].includes('orange') ? 'bg-orange-400' : 'bg-amber-400'}`} />
+                          <div className="flex items-start justify-between mb-4 mt-1">
+                            <div className="flex gap-3 items-center">
+                              <div className="w-10 h-10 rounded-full bg-gray-50 border border-gray-100 flex items-center justify-center shadow-inner">
+                                <div className={`w-6 h-6 rounded-full ${s.color === 'black' ? 'bg-gray-800' : s.color === 'cyan' ? 'bg-cyan-400' : s.color === 'magenta' ? 'bg-fuchsia-500' : s.color === 'yellow' ? 'bg-yellow-400' : 'bg-gray-300'}`} />
+                              </div>
+                              <div>
+                                <div className="font-bold text-gray-800 text-sm line-clamp-1" title={s.printer_name}>{s.printer_name}</div>
+                                <div className="text-xs text-gray-500 font-medium capitalize tracking-wide">{s.supply_type}</div>
+                              </div>
                             </div>
-                            <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${supplyColors[s.status]}`}>{t(`print.supply_${s.status}`)}</span>
                           </div>
-                          <div className="mb-2">
-                            <div className="flex justify-between text-xs text-gray-500 mb-1"><span>{t('print.level')}</span><span className="font-bold">{s.current_level}%</span></div>
-                            <UsageBar value={s.current_level} max={100} color="violet" />
+                          
+                          <div className="bg-gray-50 rounded-xl p-3 mb-4 border border-gray-100">
+                            <div className="flex justify-between items-end mb-2">
+                              <span className="text-[10px] uppercase font-bold text-gray-400">{t('print.level')}</span>
+                              <span className={`text-xl font-black ${s.current_level < 10 ? 'text-red-600' : s.current_level < 30 ? 'text-amber-500' : 'text-emerald-600'}`}>{s.current_level}%</span>
+                            </div>
+                            <UsageBar value={s.current_level} max={100} color={s.color === 'black' ? 'gray' : s.color === 'cyan' ? 'cyan' : s.color === 'magenta' ? 'pink' : s.color === 'yellow' ? 'yellow' : 'violet'} />
+                            <div className="flex justify-between items-center mt-3">
+                              <span className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border ${supplyColors[s.status].replace('bg-','border-').replace('100','200')} ${supplyColors[s.status]}`}>{t(`print.supply_${s.status}`)}</span>
+                              {s.model_number && <span className="text-xs font-mono text-gray-400 bg-white px-2 py-0.5 rounded border border-gray-100 shadow-sm">{s.model_number}</span>}
+                            </div>
                           </div>
-                          {s.model_number && <div className="text-xs text-gray-400 mt-2">{t('print.model')}: {s.model_number}</div>}
-                          <div className="flex justify-end gap-1 mt-3">
-                            <button onClick={() => { setSupplyForm(s); setShowSupplyModal(true); }} className="p-1.5 rounded-lg hover:bg-blue-50 text-blue-600 text-xs">{t('print.edit')}</button>
-                            <button onClick={() => handleDeleteSupply(s.id)} className="p-1.5 rounded-lg hover:bg-red-50 text-red-500 text-xs">{t('print.delete')}</button>
+
+                          <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button onClick={() => { setSupplyForm(s); setShowSupplyModal(true); }} className="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-600 text-xs font-bold hover:bg-blue-100">{t('print.edit')}</button>
+                            <button onClick={() => handleDeleteSupply(s.id)} className="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-bold hover:bg-red-100">{t('print.delete')}</button>
                           </div>
                         </div>
                       ))}
@@ -375,44 +405,55 @@ const PrintManagement = () => {
               {/* ── QUOTAS TAB ── */}
               {activeTab === 'quotas' && (
                 <motion.div key="quotas" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-sm font-bold text-gray-700">📊 {t('print.tab_quotas')}</h3>
+                  <div className="flex items-center justify-between mb-6 bg-gray-50 p-3 rounded-xl border border-gray-100">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-white shadow-sm rounded-lg flex items-center justify-center text-xl">📊</div>
+                      <h3 className="text-md font-extrabold text-gray-800">{t('print.tab_quotas')}</h3>
+                    </div>
                     <button onClick={() => { setQuotaForm(emptyQuota); setShowQuotaModal(true); }}
-                      className="px-4 py-2 bg-gradient-to-r from-violet-500 to-purple-600 text-white rounded-xl text-sm font-bold hover:opacity-90">
+                      className="px-5 py-2.5 bg-gradient-to-r from-violet-600 to-purple-600 text-white rounded-xl text-sm font-bold hover:shadow-lg hover:-translate-y-0.5 transition-all">
                       + {t('print.add_quota')}
                     </button>
                   </div>
                   {quotas.length === 0 ? (
-                    <div className="text-center py-16"><span className="text-5xl">📊</span><p className="text-gray-500 text-sm mt-4">{t('print.no_quotas')}</p></div>
+                    <div className="text-center py-20 bg-gray-50/50 rounded-2xl border-2 border-dashed border-gray-200">
+                      <span className="text-6xl grayscale opacity-50">📊</span>
+                      <p className="text-gray-500 text-md mt-4 font-semibold">{t('print.no_quotas')}</p>
+                    </div>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                       {quotas.map(q => (
-                        <div key={q.id} className="bg-white border border-gray-100 rounded-xl p-5 hover:shadow-md transition-shadow">
-                          <div className="flex items-start justify-between mb-4">
-                            <div className="font-bold text-gray-800">{q.department_name}</div>
-                            <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${q.status === 'exceeded' ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                        <div key={q.id} className="bg-white border border-gray-100 rounded-2xl p-6 hover:shadow-xl hover:border-violet-200 transition-all group relative overflow-hidden">
+                          <div className={`absolute top-0 left-0 w-full h-1 ${q.status === 'exceeded' ? 'bg-red-500' : 'bg-emerald-400'}`} />
+                          <div className="flex items-start justify-between mb-6 mt-1">
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 rounded-full bg-violet-50 text-violet-600 flex items-center justify-center text-lg font-bold">🏢</div>
+                              <div className="font-extrabold text-gray-800 text-lg">{q.department_name}</div>
+                            </div>
+                            <span className={`px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border ${q.status === 'exceeded' ? 'bg-red-50 text-red-600 border-red-200 shadow-sm' : 'bg-emerald-50 text-emerald-600 border-emerald-200 shadow-sm'}`}>
                               {q.status === 'exceeded' ? t('print.quota_exceeded') : t('print.quota_active')}
                             </span>
                           </div>
-                          <div className="space-y-3">
+                          
+                          <div className="space-y-5 bg-gray-50/80 p-4 rounded-xl border border-gray-100">
                             <div>
-                              <div className="flex justify-between text-xs text-gray-500 mb-1">
-                                <span>{t('print.bw_usage')}</span>
-                                <span className="font-bold">{q.current_usage} / {q.monthly_limit}</span>
+                              <div className="flex justify-between items-end mb-2">
+                                <span className="text-[10px] font-bold uppercase text-gray-500 tracking-wider bg-white px-2 py-0.5 rounded border border-gray-100 shadow-sm">{t('print.bw_usage')}</span>
+                                <span className="font-mono text-sm font-bold text-gray-700">{q.current_usage} <span className="text-gray-400 text-xs font-normal">/ {q.monthly_limit}</span></span>
                               </div>
-                              <UsageBar value={q.current_usage} max={q.monthly_limit} />
+                              <UsageBar value={q.current_usage} max={q.monthly_limit} color="gray" />
                             </div>
                             <div>
-                              <div className="flex justify-between text-xs text-gray-500 mb-1">
-                                <span>{t('print.color_usage')}</span>
-                                <span className="font-bold">{q.color_usage} / {q.color_limit}</span>
+                              <div className="flex justify-between items-end mb-2">
+                                <span className="text-[10px] font-bold uppercase tracking-wider bg-gradient-to-r from-cyan-100 via-purple-100 to-yellow-100 text-gray-700 px-2 py-0.5 rounded border border-gray-200 shadow-sm">{t('print.color_usage')}</span>
+                                <span className="font-mono text-sm font-bold text-gray-700">{q.color_usage} <span className="text-gray-400 text-xs font-normal">/ {q.color_limit}</span></span>
                               </div>
                               <UsageBar value={q.color_usage} max={q.color_limit} color="purple" />
                             </div>
                           </div>
-                          <div className="flex justify-end gap-1 mt-4">
-                            <button onClick={() => { setQuotaForm(q); setShowQuotaModal(true); }} className="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-600 text-xs font-semibold hover:bg-blue-100">{t('print.edit')}</button>
-                            <button onClick={() => handleDeleteQuota(q.id)} className="px-3 py-1.5 rounded-lg bg-red-50 text-red-500 text-xs font-semibold hover:bg-red-100">{t('print.delete')}</button>
+                          <div className="flex justify-end gap-2 mt-5 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button onClick={() => { setQuotaForm(q); setShowQuotaModal(true); }} className="px-4 py-2 rounded-xl bg-blue-50 text-blue-600 text-xs font-bold hover:bg-blue-100">{t('print.edit')}</button>
+                            <button onClick={() => handleDeleteQuota(q.id)} className="px-4 py-2 rounded-xl bg-red-50 text-red-600 text-xs font-bold hover:bg-red-100">{t('print.delete')}</button>
                           </div>
                         </div>
                       ))}

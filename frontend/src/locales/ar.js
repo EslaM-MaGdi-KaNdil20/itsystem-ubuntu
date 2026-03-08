@@ -64,6 +64,7 @@ const ar = {
 
   // ── Page Titles ──
   pages: {
+    '/print-management': 'إدارة الطابعات',
     '/dashboard': 'لوحة التحكم',
     '/devices': 'إدارة الأجهزة',
     '/assignments': 'التسليمات',
