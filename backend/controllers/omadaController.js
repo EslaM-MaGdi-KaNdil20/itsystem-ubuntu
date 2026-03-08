@@ -205,103 +205,148 @@ exports.sync = async (req, res) => {
       const siteId = site.siteId || site.id;
       const siteName = site.name;
 
-      // ── Sync Devices (Access Points) ──────────────────────────────────────
-      const eapRes = await omadaRequest({
-        baseUrl: cfg.controller_url,
-        path: `/openapi/v1/${omadacId}/sites/${siteId}/devices?page=1&pageSize=100`,
-        accessToken,
-      });
-      logger.info(`omada sync devices for site ${siteName}: errorCode=${eapRes.data?.errorCode}, count=${eapRes.data?.result?.totalRows || eapRes.data?.result?.data?.length || 0}`);
-      const aps = eapRes.data?.result?.data || [];
-      totalAps += aps.length;
+      // ── Sync Devices (Access Points) — paginated ─────────────────────────
+      let apPage = 1;
+      let apHasMore = true;
+      while (apHasMore) {
+        const eapRes = await omadaRequest({
+          baseUrl: cfg.controller_url,
+          path: `/openapi/v1/${omadacId}/sites/${siteId}/devices?page=${apPage}&pageSize=100`,
+          accessToken,
+        });
+        logger.info(`omada sync devices for site ${siteName} page ${apPage}: errorCode=${eapRes.data?.errorCode}, count=${eapRes.data?.result?.totalRows || eapRes.data?.result?.data?.length || 0}`);
+        const aps = eapRes.data?.result?.data || [];
+        totalAps += aps.length;
 
-      for (const ap of aps) {
-        await pool.query(`
-          INSERT INTO omada_aps (mac, name, ip_address, model, firmware, status, clients_count, uptime, tx_bytes, rx_bytes, cpu_used, mem_used, site_id, site_name, last_seen_at, synced_at)
-          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,NOW(),NOW())
-          ON CONFLICT (mac) DO UPDATE SET
-            name=EXCLUDED.name, ip_address=EXCLUDED.ip_address, model=EXCLUDED.model,
-            firmware=EXCLUDED.firmware, status=EXCLUDED.status, clients_count=EXCLUDED.clients_count,
-            uptime=EXCLUDED.uptime, tx_bytes=EXCLUDED.tx_bytes, rx_bytes=EXCLUDED.rx_bytes,
-            cpu_used=EXCLUDED.cpu_used, mem_used=EXCLUDED.mem_used,
-            site_id=EXCLUDED.site_id, site_name=EXCLUDED.site_name,
-            last_seen_at=NOW(), synced_at=NOW()
-        `, [
-          ap.mac,
-          ap.name,
-          ap.ip || ap.lanIp || ap.wanIp || '',
-          ap.modelName || ap.model || '',
-          ap.firmwareVersion || ap.version || '',
-          ap.status ?? ap.devStatus ?? 0,
-          0,          // clients_count: not returned by devices endpoint
-          0,          // uptime: returned as string ("8day(s) …"), store 0
-          0,          // tx_bytes
-          0,          // rx_bytes
-          ap.cpuUtil ?? ap.cpuUsage ?? 0,
-          ap.memUtil ?? ap.memUsage ?? 0,
-          siteId,
-          siteName,
-        ]);
+        for (const ap of aps) {
+          await pool.query(`
+            INSERT INTO omada_aps (mac, name, ip_address, model, firmware, status, clients_count, uptime, tx_bytes, rx_bytes, cpu_used, mem_used, site_id, site_name, channel_2g, channel_5g, tx_power_2g, tx_power_5g, radio_mode_2g, radio_mode_5g, led_setting, mesh_role, uplink_mac, last_seen_at, synced_at)
+            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,NOW(),NOW())
+            ON CONFLICT (mac) DO UPDATE SET
+              name=EXCLUDED.name, ip_address=EXCLUDED.ip_address, model=EXCLUDED.model,
+              firmware=EXCLUDED.firmware, status=EXCLUDED.status, clients_count=EXCLUDED.clients_count,
+              uptime=EXCLUDED.uptime, tx_bytes=EXCLUDED.tx_bytes, rx_bytes=EXCLUDED.rx_bytes,
+              cpu_used=EXCLUDED.cpu_used, mem_used=EXCLUDED.mem_used,
+              site_id=EXCLUDED.site_id, site_name=EXCLUDED.site_name,
+              channel_2g=EXCLUDED.channel_2g, channel_5g=EXCLUDED.channel_5g,
+              tx_power_2g=EXCLUDED.tx_power_2g, tx_power_5g=EXCLUDED.tx_power_5g,
+              radio_mode_2g=EXCLUDED.radio_mode_2g, radio_mode_5g=EXCLUDED.radio_mode_5g,
+              led_setting=EXCLUDED.led_setting, mesh_role=EXCLUDED.mesh_role, uplink_mac=EXCLUDED.uplink_mac,
+              last_seen_at=NOW(), synced_at=NOW()
+          `, [
+            ap.mac,
+            ap.name,
+            ap.ip || ap.lanIp || ap.wanIp || '',
+            ap.modelName || ap.model || '',
+            ap.firmwareVersion || ap.version || '',
+            ap.status ?? ap.devStatus ?? 0,
+            0,
+            0,
+            0,
+            0,
+            ap.cpuUtil ?? ap.cpuUsage ?? 0,
+            ap.memUtil ?? ap.memUsage ?? 0,
+            siteId,
+            siteName,
+            ap.channel2g ?? ap.radioConfig2g?.channel ?? 0,
+            ap.channel5g ?? ap.radioConfig5g?.channel ?? 0,
+            ap.txPower2g ?? ap.radioConfig2g?.txPower ?? 0,
+            ap.txPower5g ?? ap.radioConfig5g?.txPower ?? 0,
+            ap.radioMode2g ?? ap.radioConfig2g?.radioMode ?? null,
+            ap.radioMode5g ?? ap.radioConfig5g?.radioMode ?? null,
+            ap.ledSetting ?? 0,
+            ap.meshRole ?? null,
+            ap.uplinkMac ?? null,
+          ]);
+        }
+
+        // Check if more pages exist
+        const totalRows = eapRes.data?.result?.totalRows || 0;
+        apHasMore = apPage * 100 < totalRows;
+        apPage++;
       }
 
-      // ── Sync Clients ───────────────────────────────────────────────────────
-      const clientRes = await omadaRequest({
-        baseUrl: cfg.controller_url,
-        path: `/openapi/v1/${omadacId}/sites/${siteId}/clients?page=1&pageSize=200`,
-        accessToken,
-      });
-      logger.info(`omada sync Clients for site ${siteName}: errorCode=${clientRes.data?.errorCode}, count=${clientRes.data?.result?.totalRows || clientRes.data?.result?.data?.length || 0}`);
-      const clients = clientRes.data?.result?.data || [];
-      totalClients += clients.length;
+      // ── Sync Clients — paginated ──────────────────────────────────────────
+      let clPage = 1;
+      let clHasMore = true;
+      while (clHasMore) {
+        const clientRes = await omadaRequest({
+          baseUrl: cfg.controller_url,
+          path: `/openapi/v1/${omadacId}/sites/${siteId}/clients?page=${clPage}&pageSize=200`,
+          accessToken,
+        });
+        logger.info(`omada sync Clients for site ${siteName} page ${clPage}: errorCode=${clientRes.data?.errorCode}, count=${clientRes.data?.result?.totalRows || clientRes.data?.result?.data?.length || 0}`);
+        const clients = clientRes.data?.result?.data || [];
+        totalClients += clients.length;
 
-      for (const cl of clients) {
-        await pool.query(`
-          INSERT INTO omada_clients (mac, hostname, ip_address, ssid, ap_mac, ap_name, signal_level, signal_rank, rx_rate, tx_rate, traffic_down, traffic_up, uptime, active, site_id, site_name, last_seen_at, synced_at)
-          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,true,$14,$15,NOW(),NOW())
-          ON CONFLICT (mac) DO UPDATE SET
-            hostname=EXCLUDED.hostname, ip_address=EXCLUDED.ip_address, ssid=EXCLUDED.ssid,
-            ap_mac=EXCLUDED.ap_mac, ap_name=EXCLUDED.ap_name, signal_level=EXCLUDED.signal_level,
-            signal_rank=EXCLUDED.signal_rank, rx_rate=EXCLUDED.rx_rate, tx_rate=EXCLUDED.tx_rate,
-            traffic_down=EXCLUDED.traffic_down, traffic_up=EXCLUDED.traffic_up, uptime=EXCLUDED.uptime,
-            active=true, site_id=EXCLUDED.site_id, site_name=EXCLUDED.site_name,
-            last_seen_at=NOW(), synced_at=NOW()
-        `, [
-          cl.mac,
-          cl.name || cl.hostName || '',
-          cl.ip || '',
-          cl.ssid || '',
-          cl.apMac || '',
-          cl.apName || '',
-          cl.signalLevel ?? cl.signal ?? 0,
-          cl.signalRank ?? 0,
-          cl.rxRate || 0,
-          cl.txRate || 0,
-          cl.trafficDown || cl.download || 0,
-          cl.trafficUp   || cl.upload   || 0,
-          cl.uptime || 0,
-          siteId,
-          siteName,
-        ]);
+        for (const cl of clients) {
+          await pool.query(`
+            INSERT INTO omada_clients (mac, hostname, ip_address, ssid, ap_mac, ap_name, signal_level, signal_rank, rx_rate, tx_rate, traffic_down, traffic_up, uptime, active, site_id, site_name, os, device_type, device_category, band, wifi_mode, channel, radio_id, vlan_id, last_seen_at, synced_at)
+            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,true,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,NOW(),NOW())
+            ON CONFLICT (mac) DO UPDATE SET
+              hostname=EXCLUDED.hostname, ip_address=EXCLUDED.ip_address, ssid=EXCLUDED.ssid,
+              ap_mac=EXCLUDED.ap_mac, ap_name=EXCLUDED.ap_name, signal_level=EXCLUDED.signal_level,
+              signal_rank=EXCLUDED.signal_rank, rx_rate=EXCLUDED.rx_rate, tx_rate=EXCLUDED.tx_rate,
+              traffic_down=EXCLUDED.traffic_down, traffic_up=EXCLUDED.traffic_up, uptime=EXCLUDED.uptime,
+              active=true, site_id=EXCLUDED.site_id, site_name=EXCLUDED.site_name,
+              os=EXCLUDED.os, device_type=EXCLUDED.device_type, device_category=EXCLUDED.device_category,
+              band=EXCLUDED.band, wifi_mode=EXCLUDED.wifi_mode, channel=EXCLUDED.channel,
+              radio_id=EXCLUDED.radio_id, vlan_id=EXCLUDED.vlan_id,
+              last_seen_at=NOW(), synced_at=NOW()
+          `, [
+            cl.mac,
+            cl.name || cl.hostName || '',
+            cl.ip || '',
+            cl.ssid || '',
+            cl.apMac || '',
+            cl.apName || '',
+            cl.signalLevel ?? cl.signal ?? 0,
+            cl.signalRank ?? 0,
+            cl.rxRate || 0,
+            cl.txRate || 0,
+            cl.trafficDown || cl.download || 0,
+            cl.trafficUp   || cl.upload   || 0,
+            cl.uptime || 0,
+            siteId,
+            siteName,
+            cl.os || cl.deviceType || '',
+            cl.deviceType || '',
+            cl.deviceCategory || '',
+            cl.band || (cl.radioId === 0 ? '2.4 GHz' : cl.radioId === 1 ? '5 GHz' : ''),
+            cl.dot11Protocol || cl.wifiMode || '',
+            cl.channel || 0,
+            cl.radioId ?? 0,
+            cl.vlanId || 0,
+          ]);
 
-        // Save to history
-        await pool.query(`
-          INSERT INTO omada_client_history (mac, hostname, ip_address, ssid, ap_mac, ap_name, signal_level, rx_rate, tx_rate, traffic_down, traffic_up, site_id, site_name)
-          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
-        `, [
-          cl.mac,
-          cl.name || cl.hostName || '',
-          cl.ip || '',
-          cl.ssid || '',
-          cl.apMac || '',
-          cl.apName || '',
-          cl.signalLevel ?? cl.signal ?? 0,
-          cl.rxRate || 0,
-          cl.txRate || 0,
-          cl.trafficDown || cl.download || 0,
-          cl.trafficUp   || cl.upload   || 0,
-          siteId,
-          siteName,
-        ]);
+          // Save to history
+          await pool.query(`
+            INSERT INTO omada_client_history (mac, hostname, ip_address, ssid, ap_mac, ap_name, signal_level, rx_rate, tx_rate, traffic_down, traffic_up, site_id, site_name, os, band, wifi_mode, channel)
+            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+          `, [
+            cl.mac,
+            cl.name || cl.hostName || '',
+            cl.ip || '',
+            cl.ssid || '',
+            cl.apMac || '',
+            cl.apName || '',
+            cl.signalLevel ?? cl.signal ?? 0,
+            cl.rxRate || 0,
+            cl.txRate || 0,
+            cl.trafficDown || cl.download || 0,
+            cl.trafficUp   || cl.upload   || 0,
+            siteId,
+            siteName,
+            cl.os || cl.deviceType || '',
+            cl.band || (cl.radioId === 0 ? '2.4 GHz' : cl.radioId === 1 ? '5 GHz' : ''),
+            cl.dot11Protocol || cl.wifiMode || '',
+            cl.channel || 0,
+          ]);
+        }
+
+        const totalRows = clientRes.data?.result?.totalRows || 0;
+        clHasMore = clPage * 200 < totalRows;
+        clPage++;
       }
     }
 
@@ -354,21 +399,30 @@ exports.getAPs = async (req, res) => {
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 exports.getClients = async (req, res) => {
   try {
-    const { active, ap_mac, search, site_id } = req.query;
+    const { active, ap_mac, search, site_id, page = 1, pageSize = 50 } = req.query;
     let query = 'SELECT * FROM omada_clients WHERE 1=1';
+    let countQuery = 'SELECT COUNT(*) FROM omada_clients WHERE 1=1';
     const params = [];
+    const countParams = [];
 
-    if (active !== undefined) { params.push(active === 'true'); query += ` AND active=$${params.length}`; }
-    if (site_id)  { params.push(site_id);         query += ` AND site_id=$${params.length}`; }
-    if (ap_mac)   { params.push(ap_mac);           query += ` AND ap_mac=$${params.length}`; }
+    if (active !== undefined) { params.push(active === 'true'); countParams.push(active === 'true'); const idx = params.length; query += ` AND active=$${idx}`; countQuery += ` AND active=$${idx}`; }
+    if (site_id)  { params.push(site_id); countParams.push(site_id); const idx = params.length; query += ` AND site_id=$${idx}`; countQuery += ` AND site_id=$${idx}`; }
+    if (ap_mac)   { params.push(ap_mac); countParams.push(ap_mac); const idx = params.length; query += ` AND ap_mac=$${idx}`; countQuery += ` AND ap_mac=$${idx}`; }
     if (search) {
-      params.push(`%${search}%`);
-      query += ` AND (hostname ILIKE $${params.length} OR ip_address ILIKE $${params.length} OR mac ILIKE $${params.length} OR ssid ILIKE $${params.length})`;
+      params.push(`%${search}%`); countParams.push(`%${search}%`);
+      const idx = params.length;
+      query += ` AND (hostname ILIKE $${idx} OR ip_address ILIKE $${idx} OR mac ILIKE $${idx} OR ssid ILIKE $${idx})`;
+      countQuery += ` AND (hostname ILIKE $${idx} OR ip_address ILIKE $${idx} OR mac ILIKE $${idx} OR ssid ILIKE $${idx})`;
     }
 
-    query += ' ORDER BY active DESC, last_seen_at DESC LIMIT 500';
+    const { rows: [{ count: total }] } = await pool.query(countQuery, countParams);
+    const pg = Math.max(1, +page);
+    const ps = Math.min(200, Math.max(10, +pageSize));
+    const offset = (pg - 1) * ps;
+    params.push(ps); query += ` ORDER BY active DESC, last_seen_at DESC LIMIT $${params.length}`;
+    params.push(offset); query += ` OFFSET $${params.length}`;
     const { rows } = await pool.query(query, params);
-    res.json({ clients: rows });
+    res.json({ clients: rows, total: +total, page: pg, pageSize: ps, totalPages: Math.ceil(+total / ps) });
   } catch (err) {
     logger.error('omadaController.getClients', err);
     res.status(500).json({ message: 'حدث خطأ' });
@@ -507,22 +561,34 @@ exports.autoSync = async () => {
       const siteId = site.siteId || site.id;
       const siteName = site.name;
 
-      const eapRes = await omadaRequest({ baseUrl: cfg.controller_url, path: `/openapi/v1/${omadacId}/sites/${siteId}/devices?page=1&pageSize=100`, accessToken });
-      const aps = eapRes.data?.result?.data || [];
-      totalAps += aps.length;
-      for (const ap of aps) {
-        await pool.query(`INSERT INTO omada_aps (mac,name,ip_address,model,firmware,status,clients_count,uptime,tx_bytes,rx_bytes,cpu_used,mem_used,site_id,site_name,last_seen_at,synced_at) VALUES ($1,$2,$3,$4,$5,$6,0,0,0,0,$7,$8,$9,$10,NOW(),NOW()) ON CONFLICT (mac) DO UPDATE SET name=EXCLUDED.name,ip_address=EXCLUDED.ip_address,model=EXCLUDED.model,firmware=EXCLUDED.firmware,status=EXCLUDED.status,cpu_used=EXCLUDED.cpu_used,mem_used=EXCLUDED.mem_used,site_id=EXCLUDED.site_id,site_name=EXCLUDED.site_name,last_seen_at=NOW(),synced_at=NOW()`,
-          [ap.mac, ap.name, ap.ip||ap.lanIp||'', ap.modelName||ap.model||'', ap.firmwareVersion||ap.version||'', ap.status??ap.devStatus??0, ap.cpuUtil??0, ap.memUtil??0, siteId, siteName]);
+      // Paginated AP sync
+      let apPage = 1, apHasMore = true;
+      while (apHasMore) {
+        const eapRes = await omadaRequest({ baseUrl: cfg.controller_url, path: `/openapi/v1/${omadacId}/sites/${siteId}/devices?page=${apPage}&pageSize=100`, accessToken });
+        const aps = eapRes.data?.result?.data || [];
+        totalAps += aps.length;
+        for (const ap of aps) {
+          await pool.query(`INSERT INTO omada_aps (mac,name,ip_address,model,firmware,status,clients_count,uptime,tx_bytes,rx_bytes,cpu_used,mem_used,site_id,site_name,channel_2g,channel_5g,tx_power_2g,tx_power_5g,radio_mode_2g,radio_mode_5g,led_setting,mesh_role,uplink_mac,last_seen_at,synced_at) VALUES ($1,$2,$3,$4,$5,$6,0,0,0,0,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,NOW(),NOW()) ON CONFLICT (mac) DO UPDATE SET name=EXCLUDED.name,ip_address=EXCLUDED.ip_address,model=EXCLUDED.model,firmware=EXCLUDED.firmware,status=EXCLUDED.status,cpu_used=EXCLUDED.cpu_used,mem_used=EXCLUDED.mem_used,site_id=EXCLUDED.site_id,site_name=EXCLUDED.site_name,channel_2g=EXCLUDED.channel_2g,channel_5g=EXCLUDED.channel_5g,tx_power_2g=EXCLUDED.tx_power_2g,tx_power_5g=EXCLUDED.tx_power_5g,radio_mode_2g=EXCLUDED.radio_mode_2g,radio_mode_5g=EXCLUDED.radio_mode_5g,led_setting=EXCLUDED.led_setting,mesh_role=EXCLUDED.mesh_role,uplink_mac=EXCLUDED.uplink_mac,last_seen_at=NOW(),synced_at=NOW()`,
+            [ap.mac, ap.name, ap.ip||ap.lanIp||'', ap.modelName||ap.model||'', ap.firmwareVersion||ap.version||'', ap.status??ap.devStatus??0, ap.cpuUtil??0, ap.memUtil??0, siteId, siteName, ap.channel2g??ap.radioConfig2g?.channel??0, ap.channel5g??ap.radioConfig5g?.channel??0, ap.txPower2g??ap.radioConfig2g?.txPower??0, ap.txPower5g??ap.radioConfig5g?.txPower??0, ap.radioMode2g??ap.radioConfig2g?.radioMode??null, ap.radioMode5g??ap.radioConfig5g?.radioMode??null, ap.ledSetting??0, ap.meshRole??null, ap.uplinkMac??null]);
+        }
+        apHasMore = apPage * 100 < (eapRes.data?.result?.totalRows || 0);
+        apPage++;
       }
 
-      const clientRes = await omadaRequest({ baseUrl: cfg.controller_url, path: `/openapi/v1/${omadacId}/sites/${siteId}/clients?page=1&pageSize=200`, accessToken });
-      const clients = clientRes.data?.result?.data || [];
-      totalClients += clients.length;
-      for (const cl of clients) {
-        await pool.query(`INSERT INTO omada_clients (mac,hostname,ip_address,ssid,ap_mac,ap_name,signal_level,signal_rank,rx_rate,tx_rate,traffic_down,traffic_up,uptime,active,site_id,site_name,last_seen_at,synced_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,true,$14,$15,NOW(),NOW()) ON CONFLICT (mac) DO UPDATE SET hostname=EXCLUDED.hostname,ip_address=EXCLUDED.ip_address,ssid=EXCLUDED.ssid,ap_mac=EXCLUDED.ap_mac,ap_name=EXCLUDED.ap_name,signal_level=EXCLUDED.signal_level,signal_rank=EXCLUDED.signal_rank,rx_rate=EXCLUDED.rx_rate,tx_rate=EXCLUDED.tx_rate,traffic_down=EXCLUDED.traffic_down,traffic_up=EXCLUDED.traffic_up,uptime=EXCLUDED.uptime,active=true,site_id=EXCLUDED.site_id,site_name=EXCLUDED.site_name,last_seen_at=NOW(),synced_at=NOW()`,
-          [cl.mac, cl.name||cl.hostName||'', cl.ip||'', cl.ssid||'', cl.apMac||'', cl.apName||'', cl.signalLevel??cl.signal??0, cl.signalRank??0, cl.rxRate||0, cl.txRate||0, cl.trafficDown||cl.download||0, cl.trafficUp||cl.upload||0, cl.uptime||0, siteId, siteName]);
-        await pool.query(`INSERT INTO omada_client_history (mac,hostname,ip_address,ssid,ap_mac,ap_name,signal_level,rx_rate,tx_rate,traffic_down,traffic_up,site_id,site_name) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
-          [cl.mac, cl.name||cl.hostName||'', cl.ip||'', cl.ssid||'', cl.apMac||'', cl.apName||'', cl.signalLevel??cl.signal??0, cl.rxRate||0, cl.txRate||0, cl.trafficDown||cl.download||0, cl.trafficUp||cl.upload||0, siteId, siteName]);
+      // Paginated client sync
+      let clPage = 1, clHasMore = true;
+      while (clHasMore) {
+        const clientRes = await omadaRequest({ baseUrl: cfg.controller_url, path: `/openapi/v1/${omadacId}/sites/${siteId}/clients?page=${clPage}&pageSize=200`, accessToken });
+        const clients = clientRes.data?.result?.data || [];
+        totalClients += clients.length;
+        for (const cl of clients) {
+          await pool.query(`INSERT INTO omada_clients (mac,hostname,ip_address,ssid,ap_mac,ap_name,signal_level,signal_rank,rx_rate,tx_rate,traffic_down,traffic_up,uptime,active,site_id,site_name,os,device_type,device_category,band,wifi_mode,channel,radio_id,vlan_id,last_seen_at,synced_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,true,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,NOW(),NOW()) ON CONFLICT (mac) DO UPDATE SET hostname=EXCLUDED.hostname,ip_address=EXCLUDED.ip_address,ssid=EXCLUDED.ssid,ap_mac=EXCLUDED.ap_mac,ap_name=EXCLUDED.ap_name,signal_level=EXCLUDED.signal_level,signal_rank=EXCLUDED.signal_rank,rx_rate=EXCLUDED.rx_rate,tx_rate=EXCLUDED.tx_rate,traffic_down=EXCLUDED.traffic_down,traffic_up=EXCLUDED.traffic_up,uptime=EXCLUDED.uptime,active=true,site_id=EXCLUDED.site_id,site_name=EXCLUDED.site_name,os=EXCLUDED.os,device_type=EXCLUDED.device_type,device_category=EXCLUDED.device_category,band=EXCLUDED.band,wifi_mode=EXCLUDED.wifi_mode,channel=EXCLUDED.channel,radio_id=EXCLUDED.radio_id,vlan_id=EXCLUDED.vlan_id,last_seen_at=NOW(),synced_at=NOW()`,
+            [cl.mac, cl.name||cl.hostName||'', cl.ip||'', cl.ssid||'', cl.apMac||'', cl.apName||'', cl.signalLevel??cl.signal??0, cl.signalRank??0, cl.rxRate||0, cl.txRate||0, cl.trafficDown||cl.download||0, cl.trafficUp||cl.upload||0, cl.uptime||0, siteId, siteName, cl.os||cl.deviceType||'', cl.deviceType||'', cl.deviceCategory||'', cl.band||(cl.radioId===0?'2.4 GHz':cl.radioId===1?'5 GHz':''), cl.dot11Protocol||cl.wifiMode||'', cl.channel||0, cl.radioId??0, cl.vlanId||0]);
+          await pool.query(`INSERT INTO omada_client_history (mac,hostname,ip_address,ssid,ap_mac,ap_name,signal_level,rx_rate,tx_rate,traffic_down,traffic_up,site_id,site_name,os,band,wifi_mode,channel) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`,
+            [cl.mac, cl.name||cl.hostName||'', cl.ip||'', cl.ssid||'', cl.apMac||'', cl.apName||'', cl.signalLevel??cl.signal??0, cl.rxRate||0, cl.txRate||0, cl.trafficDown||cl.download||0, cl.trafficUp||cl.upload||0, siteId, siteName, cl.os||cl.deviceType||'', cl.band||(cl.radioId===0?'2.4 GHz':cl.radioId===1?'5 GHz':''), cl.dot11Protocol||cl.wifiMode||'', cl.channel||0]);
+        }
+        clHasMore = clPage * 200 < (clientRes.data?.result?.totalRows || 0);
+        clPage++;
       }
     }
 
@@ -805,6 +871,151 @@ exports.getRoaming = async (req, res) => {
     res.json({ transitions, total_records: rows.length });
   } catch (err) {
     logger.error('omadaController.getRoaming', err);
+    res.status(500).json({ message: 'حدث خطأ' });
+  }
+};
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// GET /omada/device-insights — OS, Band, WiFi Standard distribution
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+exports.getDeviceInsights = async (req, res) => {
+  try {
+    const [bandR, osR, wifiR, categoryR] = await Promise.all([
+      // Band distribution (2.4GHz vs 5GHz)
+      pool.query(`
+        SELECT COALESCE(NULLIF(band,''), 'Unknown') AS band, COUNT(*) AS count,
+               SUM(CASE WHEN active=true THEN 1 ELSE 0 END) AS active_count
+        FROM omada_clients GROUP BY band ORDER BY count DESC
+      `),
+      // OS distribution
+      pool.query(`
+        SELECT COALESCE(NULLIF(os,''), 'Unknown') AS os, COUNT(*) AS count,
+               SUM(CASE WHEN active=true THEN 1 ELSE 0 END) AS active_count
+        FROM omada_clients GROUP BY os ORDER BY count DESC
+      `),
+      // WiFi standard distribution
+      pool.query(`
+        SELECT COALESCE(NULLIF(wifi_mode,''), 'Unknown') AS wifi_mode, COUNT(*) AS count,
+               SUM(CASE WHEN active=true THEN 1 ELSE 0 END) AS active_count
+        FROM omada_clients GROUP BY wifi_mode ORDER BY count DESC
+      `),
+      // Device category distribution
+      pool.query(`
+        SELECT COALESCE(NULLIF(device_category,''), 'Unknown') AS category, COUNT(*) AS count,
+               SUM(CASE WHEN active=true THEN 1 ELSE 0 END) AS active_count
+        FROM omada_clients GROUP BY device_category ORDER BY count DESC
+      `),
+    ]);
+
+    res.json({
+      band_distribution: bandR.rows,
+      os_distribution: osR.rows,
+      wifi_standard: wifiR.rows,
+      device_categories: categoryR.rows,
+    });
+  } catch (err) {
+    logger.error('omadaController.getDeviceInsights', err);
+    res.status(500).json({ message: 'حدث خطأ' });
+  }
+};
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// GET /omada/compare-aps?macs=mac1,mac2,mac3 — compare APs side by side
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+exports.compareAPs = async (req, res) => {
+  try {
+    const { macs } = req.query;
+    if (!macs) return res.status(400).json({ message: 'macs parameter required (comma-separated)' });
+
+    const macList = macs.split(',').slice(0, 5).map(m => m.trim());
+    const placeholders = macList.map((_, i) => `$${i + 1}`).join(',');
+
+    // AP details
+    const { rows: aps } = await pool.query(
+      `SELECT * FROM omada_aps WHERE mac IN (${placeholders})`, macList
+    );
+
+    // Per-AP client stats
+    const { rows: clientStats } = await pool.query(`
+      SELECT ap_mac,
+             COUNT(*) AS total_clients,
+             SUM(CASE WHEN active=true THEN 1 ELSE 0 END) AS active_clients,
+             AVG(CASE WHEN active=true AND signal_level>0 THEN signal_level ELSE NULL END) AS avg_signal,
+             SUM(traffic_down) AS total_down,
+             SUM(traffic_up) AS total_up
+      FROM omada_clients WHERE ap_mac IN (${placeholders})
+      GROUP BY ap_mac
+    `, macList);
+
+    // Per-AP band breakdown
+    const { rows: bandBreakdown } = await pool.query(`
+      SELECT ap_mac, COALESCE(NULLIF(band,''),'Unknown') AS band, COUNT(*) AS count
+      FROM omada_clients WHERE ap_mac IN (${placeholders}) AND active=true
+      GROUP BY ap_mac, band
+    `, macList);
+
+    // 24h client history per AP
+    const { rows: history } = await pool.query(`
+      SELECT ap_mac, date_trunc('hour', seen_at) AS time_bucket, COUNT(DISTINCT mac) AS client_count
+      FROM omada_client_history WHERE ap_mac IN (${placeholders}) AND seen_at > NOW() - INTERVAL '24 hours'
+      GROUP BY ap_mac, time_bucket ORDER BY time_bucket
+    `, macList);
+
+    // Build comparison object
+    const comparison = aps.map(ap => {
+      const stats = clientStats.find(s => s.ap_mac === ap.mac) || {};
+      const bands = bandBreakdown.filter(b => b.ap_mac === ap.mac);
+      const hist = history.filter(h => h.ap_mac === ap.mac);
+      return { ...ap, client_stats: stats, band_breakdown: bands, client_history: hist };
+    });
+
+    res.json({ comparison });
+  } catch (err) {
+    logger.error('omadaController.compareAPs', err);
+    res.status(500).json({ message: 'حدث خطأ' });
+  }
+};
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// GET /omada/export — export data as JSON (frontend converts to Excel/PDF)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+exports.exportData = async (req, res) => {
+  try {
+    const { type = 'all' } = req.query;
+    const result = {};
+
+    if (type === 'all' || type === 'aps') {
+      const { rows } = await pool.query('SELECT mac,name,ip_address,model,firmware,status,clients_count,cpu_used,mem_used,channel_2g,channel_5g,tx_power_2g,tx_power_5g,radio_mode_2g,radio_mode_5g,site_name,last_seen_at FROM omada_aps ORDER BY name');
+      result.aps = rows;
+    }
+
+    if (type === 'all' || type === 'clients') {
+      const { rows } = await pool.query('SELECT mac,hostname,ip_address,ssid,ap_name,signal_level,traffic_down,traffic_up,os,device_type,band,wifi_mode,channel,active,site_name,last_seen_at FROM omada_clients ORDER BY active DESC, hostname');
+      result.clients = rows;
+    }
+
+    if (type === 'all' || type === 'summary') {
+      const [apsR, clientsR, healthR] = await Promise.all([
+        pool.query('SELECT COUNT(*) total, SUM(CASE WHEN status=1 THEN 1 ELSE 0 END) online FROM omada_aps'),
+        pool.query('SELECT COUNT(*) total, SUM(CASE WHEN active=true THEN 1 ELSE 0 END) active, SUM(traffic_down) total_down, SUM(traffic_up) total_up FROM omada_clients'),
+        pool.query('SELECT AVG(cpu_used) avg_cpu, AVG(mem_used) avg_mem FROM omada_aps WHERE status=1'),
+      ]);
+      result.summary = {
+        total_aps: +apsR.rows[0].total,
+        online_aps: +(apsR.rows[0].online || 0),
+        total_clients: +clientsR.rows[0].total,
+        active_clients: +(clientsR.rows[0].active || 0),
+        total_download: +(clientsR.rows[0].total_down || 0),
+        total_upload: +(clientsR.rows[0].total_up || 0),
+        avg_cpu: Math.round(+(healthR.rows[0].avg_cpu || 0)),
+        avg_mem: Math.round(+(healthR.rows[0].avg_mem || 0)),
+        exported_at: new Date().toISOString(),
+      };
+    }
+
+    res.json(result);
+  } catch (err) {
+    logger.error('omadaController.exportData', err);
     res.status(500).json({ message: 'حدث خطأ' });
   }
 };

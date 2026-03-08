@@ -4705,6 +4705,15 @@ CREATE TABLE IF NOT EXISTS public.omada_aps (
     mem_used INTEGER DEFAULT 0,
     site_id VARCHAR(255),
     site_name VARCHAR(255),
+    channel_2g INTEGER,
+    channel_5g INTEGER,
+    tx_power_2g INTEGER,
+    tx_power_5g INTEGER,
+    radio_mode_2g VARCHAR(50),
+    radio_mode_5g VARCHAR(50),
+    led_setting INTEGER,
+    mesh_role VARCHAR(50),
+    uplink_mac VARCHAR(50),
     last_seen_at TIMESTAMPTZ,
     synced_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -4728,6 +4737,14 @@ CREATE TABLE IF NOT EXISTS public.omada_clients (
     site_id VARCHAR(255),
     site_name VARCHAR(255),
     last_seen_at TIMESTAMPTZ DEFAULT NOW(),
+    os VARCHAR(100),
+    device_type VARCHAR(100),
+    device_category VARCHAR(100),
+    band VARCHAR(20),
+    wifi_mode VARCHAR(50),
+    channel INTEGER,
+    radio_id INTEGER,
+    vlan_id INTEGER,
     synced_at TIMESTAMPTZ DEFAULT NOW(),
     UNIQUE(mac)
 );
@@ -4753,6 +4770,10 @@ CREATE TABLE IF NOT EXISTS public.omada_client_history (
     traffic_up BIGINT DEFAULT 0,
     site_id VARCHAR(255),
     site_name VARCHAR(255),
+    os VARCHAR(100),
+    band VARCHAR(20),
+    wifi_mode VARCHAR(50),
+    channel INTEGER,
     seen_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -4764,6 +4785,9 @@ CREATE INDEX IF NOT EXISTS idx_omada_clients_site ON public.omada_clients(site_i
 CREATE INDEX IF NOT EXISTS idx_omada_history_mac ON public.omada_client_history(mac);
 CREATE INDEX IF NOT EXISTS idx_omada_history_seen ON public.omada_client_history(seen_at);
 CREATE INDEX IF NOT EXISTS idx_omada_history_ap ON public.omada_client_history(ap_mac);
+CREATE INDEX IF NOT EXISTS idx_omada_clients_band ON public.omada_clients(band);
+CREATE INDEX IF NOT EXISTS idx_omada_clients_os ON public.omada_clients(os);
+CREATE INDEX IF NOT EXISTS idx_omada_clients_wifi ON public.omada_clients(wifi_mode);
 
 
 --

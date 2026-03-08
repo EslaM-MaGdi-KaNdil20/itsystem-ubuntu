@@ -78,6 +78,36 @@ const initOmada = async () => {
     await pool.query(`ALTER TABLE omada_clients ADD COLUMN IF NOT EXISTS site_id VARCHAR(255)`);
     await pool.query(`ALTER TABLE omada_clients ADD COLUMN IF NOT EXISTS site_name VARCHAR(255)`);
 
+    // Phase 16.5: Additional device/client fields from Omada API
+    await pool.query(`ALTER TABLE omada_aps ADD COLUMN IF NOT EXISTS channel_2g INTEGER DEFAULT 0`);
+    await pool.query(`ALTER TABLE omada_aps ADD COLUMN IF NOT EXISTS channel_5g INTEGER DEFAULT 0`);
+    await pool.query(`ALTER TABLE omada_aps ADD COLUMN IF NOT EXISTS tx_power_2g INTEGER DEFAULT 0`);
+    await pool.query(`ALTER TABLE omada_aps ADD COLUMN IF NOT EXISTS tx_power_5g INTEGER DEFAULT 0`);
+    await pool.query(`ALTER TABLE omada_aps ADD COLUMN IF NOT EXISTS radio_mode_2g VARCHAR(50)`);
+    await pool.query(`ALTER TABLE omada_aps ADD COLUMN IF NOT EXISTS radio_mode_5g VARCHAR(50)`);
+    await pool.query(`ALTER TABLE omada_aps ADD COLUMN IF NOT EXISTS led_setting INTEGER DEFAULT 0`);
+    await pool.query(`ALTER TABLE omada_aps ADD COLUMN IF NOT EXISTS mesh_role VARCHAR(50)`);
+    await pool.query(`ALTER TABLE omada_aps ADD COLUMN IF NOT EXISTS uplink_mac VARCHAR(50)`);
+
+    await pool.query(`ALTER TABLE omada_clients ADD COLUMN IF NOT EXISTS os VARCHAR(100)`);
+    await pool.query(`ALTER TABLE omada_clients ADD COLUMN IF NOT EXISTS device_type VARCHAR(100)`);
+    await pool.query(`ALTER TABLE omada_clients ADD COLUMN IF NOT EXISTS device_category VARCHAR(100)`);
+    await pool.query(`ALTER TABLE omada_clients ADD COLUMN IF NOT EXISTS band VARCHAR(20)`);
+    await pool.query(`ALTER TABLE omada_clients ADD COLUMN IF NOT EXISTS wifi_mode VARCHAR(50)`);
+    await pool.query(`ALTER TABLE omada_clients ADD COLUMN IF NOT EXISTS channel INTEGER DEFAULT 0`);
+    await pool.query(`ALTER TABLE omada_clients ADD COLUMN IF NOT EXISTS radio_id INTEGER DEFAULT 0`);
+    await pool.query(`ALTER TABLE omada_clients ADD COLUMN IF NOT EXISTS vlan_id INTEGER DEFAULT 0`);
+
+    await pool.query(`ALTER TABLE omada_client_history ADD COLUMN IF NOT EXISTS os VARCHAR(100)`);
+    await pool.query(`ALTER TABLE omada_client_history ADD COLUMN IF NOT EXISTS band VARCHAR(20)`);
+    await pool.query(`ALTER TABLE omada_client_history ADD COLUMN IF NOT EXISTS wifi_mode VARCHAR(50)`);
+    await pool.query(`ALTER TABLE omada_client_history ADD COLUMN IF NOT EXISTS channel INTEGER DEFAULT 0`);
+
+    // Client device insights index
+    await pool.query(`CREATE INDEX IF NOT EXISTS idx_omada_clients_band ON omada_clients(band)`);
+    await pool.query(`CREATE INDEX IF NOT EXISTS idx_omada_clients_os ON omada_clients(os)`);
+    await pool.query(`CREATE INDEX IF NOT EXISTS idx_omada_clients_wifi ON omada_clients(wifi_mode)`);
+
     // Client connection history — snapshot per sync
     await pool.query(`
       CREATE TABLE IF NOT EXISTS omada_client_history (

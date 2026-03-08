@@ -215,6 +215,30 @@ function APDetailModal({ mac, onClose, apiFetch, t }) {
                   </div>
                 </div>
               )}
+              {/* Radio Settings */}
+              {(data.ap.channel_2g || data.ap.channel_5g || data.ap.tx_power_2g || data.ap.tx_power_5g) ? (
+                <div>
+                  <h4 className="text-xs font-bold text-gray-500 uppercase mb-2">{t('wireless.radio_settings')}</h4>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="bg-amber-50 border border-amber-100 rounded-xl p-3">
+                      <div className="text-[10px] text-amber-600 font-bold uppercase mb-2">2.4 GHz</div>
+                      <div className="space-y-1 text-xs">
+                        <div className="flex justify-between"><span className="text-gray-500">{t('wireless.channel')}:</span><span className="font-bold text-gray-800">{data.ap.channel_2g || '—'}</span></div>
+                        <div className="flex justify-between"><span className="text-gray-500">{t('wireless.tx_power')}:</span><span className="font-bold text-gray-800">{data.ap.tx_power_2g ? `${data.ap.tx_power_2g} dBm` : '—'}</span></div>
+                        <div className="flex justify-between"><span className="text-gray-500">{t('wireless.radio_mode')}:</span><span className="font-bold text-gray-800">{data.ap.radio_mode_2g || '—'}</span></div>
+                      </div>
+                    </div>
+                    <div className="bg-blue-50 border border-blue-100 rounded-xl p-3">
+                      <div className="text-[10px] text-blue-600 font-bold uppercase mb-2">5 GHz</div>
+                      <div className="space-y-1 text-xs">
+                        <div className="flex justify-between"><span className="text-gray-500">{t('wireless.channel')}:</span><span className="font-bold text-gray-800">{data.ap.channel_5g || '—'}</span></div>
+                        <div className="flex justify-between"><span className="text-gray-500">{t('wireless.tx_power')}:</span><span className="font-bold text-gray-800">{data.ap.tx_power_5g ? `${data.ap.tx_power_5g} dBm` : '—'}</span></div>
+                        <div className="flex justify-between"><span className="text-gray-500">{t('wireless.radio_mode')}:</span><span className="font-bold text-gray-800">{data.ap.radio_mode_5g || '—'}</span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
               {data.client_history?.length > 1 && (
                 <div>
                   <h4 className="text-xs font-bold text-gray-500 uppercase mb-2">{t('wireless.clients_over_time')}</h4>
@@ -412,6 +436,13 @@ export default function WirelessManagement() {
   const [selectedAP, setSelectedAP] = useState(null);
   const [chartRange, setChartRange] = useState('24h');
   const [refreshCountdown, setRefreshCountdown] = useState(30);
+  const [deviceInsights, setDeviceInsights] = useState(null);
+  const [compareMode, setCompareMode] = useState(false);
+  const [compareSelected, setCompareSelected] = useState([]);
+  const [compareData, setCompareData] = useState(null);
+  const [clientPage, setClientPage] = useState(1);
+  const [clientTotal, setClientTotal] = useState(0);
+  const [clientTotalPages, setClientTotalPages] = useState(1);
 
   const apiFetch = useCallback(async (path, opts = {}) => {
     const res = await fetch(`${API_URL}${path}`, { credentials: 'include', headers: authHeaders(), ...opts });
@@ -436,16 +467,22 @@ export default function WirelessManagement() {
     finally { setLoading(false); }
   }, [apiFetch]);
 
-  const fetchClients = useCallback(async () => {
+  const fetchClients = useCallback(async (page = clientPage) => {
     setLoading(true);
     try {
       const params = new URLSearchParams();
       if (filterActive !== 'all') params.set('active', filterActive === 'active' ? 'true' : 'false');
       if (searchQuery) params.set('search', searchQuery);
-      setClients((await apiFetch(`/omada/clients?${params}`)).clients || []);
+      params.set('page', page);
+      params.set('pageSize', '50');
+      const data = await apiFetch(`/omada/clients?${params}`);
+      setClients(data.clients || []);
+      setClientTotal(data.total || 0);
+      setClientTotalPages(data.totalPages || 1);
+      setClientPage(data.page || 1);
     } catch (e) { toast.error(e.message); }
     finally { setLoading(false); }
-  }, [apiFetch, filterActive, searchQuery]);
+  }, [apiFetch, filterActive, searchQuery, clientPage]);
 
   const fetchAlerts = useCallback(async () => {
     try { setAlerts(await apiFetch('/omada/alerts')); } catch (e) { console.error(e); }
@@ -467,6 +504,36 @@ export default function WirelessManagement() {
     try { setUnknownDevices(await apiFetch('/omada/unknown-devices')); } catch (e) { console.error(e); }
   }, [apiFetch]);
 
+  const fetchDeviceInsights = useCallback(async () => {
+    try { setDeviceInsights(await apiFetch('/omada/device-insights')); } catch (e) { console.error(e); }
+  }, [apiFetch]);
+
+  const fetchCompare = useCallback(async (macs) => {
+    if (!macs || macs.length < 2) return;
+    try { setCompareData(await apiFetch(`/omada/compare-aps?macs=${macs.join(',')}`)); } catch (e) { toast.error(e.message); }
+  }, [apiFetch]);
+
+  const handleExport = useCallback(async (format) => {
+    try {
+      const data = await apiFetch('/omada/export?type=all');
+      if (format === 'json') {
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = `wireless-report-${new Date().toISOString().split('T')[0]}.json`; a.click();
+        URL.revokeObjectURL(url);
+      } else if (format === 'csv') {
+        const rows = [['MAC', 'Name', 'IP', 'SSID', 'AP', 'Signal', 'Download', 'Upload', 'OS', 'Band', 'WiFi', 'Status']];
+        (data.clients || []).forEach(c => rows.push([c.mac, c.hostname, c.ip_address, c.ssid, c.ap_name, c.signal_level, c.traffic_down, c.traffic_up, c.os, c.band, c.wifi_mode, c.active ? 'Active' : 'Inactive']));
+        const csv = rows.map(r => r.map(v => `"${(v ?? '').toString().replace(/"/g, '""')}"`).join(',')).join('\n');
+        const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = `wireless-clients-${new Date().toISOString().split('T')[0]}.csv`; a.click();
+        URL.revokeObjectURL(url);
+      }
+      toast.success(t('wireless.export_success'));
+    } catch (e) { toast.error(e.message); }
+  }, [apiFetch, t]);
+
   const handleSync = async () => {
     setSyncing(true);
     try {
@@ -478,6 +545,7 @@ export default function WirelessManagement() {
       if (activeTab === 'analytics') fetchHistoryStats();
       if (activeTab === 'ssid') fetchSSID();
       if (activeTab === 'unknown') fetchUnknown();
+      if (activeTab === 'insights') fetchDeviceInsights();
     } catch (e) { toast.error(e.message || t('wireless.sync_failed')); }
     finally { setSyncing(false); }
   };
@@ -497,10 +565,11 @@ export default function WirelessManagement() {
     else if (activeTab === 'alerts') fetchAlerts();
     else if (activeTab === 'ssid') fetchSSID();
     else if (activeTab === 'unknown') fetchUnknown();
+    else if (activeTab === 'insights') fetchDeviceInsights();
   }, [activeTab]);
 
   useEffect(() => {
-    if (activeTab === 'clients') fetchClients();
+    if (activeTab === 'clients') { setClientPage(1); fetchClients(1); }
   }, [filterActive, searchQuery]);
 
   useEffect(() => { fetchHistoryStats(); }, [chartRange]);
@@ -525,6 +594,7 @@ export default function WirelessManagement() {
     { id: 'aps', label: t('wireless.tab_aps'), icon: <FiRadio size={14} /> },
     { id: 'clients', label: t('wireless.tab_clients'), icon: <FiSmartphone size={14} /> },
     { id: 'ssid', label: 'SSID', icon: <FiLayers size={14} /> },
+    { id: 'insights', label: t('wireless.tab_insights'), icon: <FiActivity size={14} /> },
     { id: 'alerts', label: t('wireless.tab_alerts'), icon: <FiAlertTriangle size={14} />, badge: criticalCount },
     { id: 'unknown', label: t('wireless.tab_unknown'), icon: <FiShield size={14} /> },
     { id: 'lookup', label: t('wireless.tab_lookup'), icon: <FiSearch size={14} /> },
@@ -558,6 +628,15 @@ export default function WirelessManagement() {
           {stats?.last_sync_status === 'success' && (
             <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200/60">Auto-Sync</span>
           )}
+          <div className="relative group">
+            <button className="flex items-center gap-1.5 px-3 py-2 bg-white border border-gray-200 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-50 transition-colors">
+              <FiDownload size={13} /> {t('wireless.export_data')}
+            </button>
+            <div className="absolute right-0 top-full mt-1 bg-white rounded-xl shadow-xl border border-gray-100 py-1 z-50 invisible group-hover:visible opacity-0 group-hover:opacity-100 transition-all min-w-[120px]">
+              <button onClick={() => handleExport('csv')} className="w-full text-left px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-teal-50 hover:text-teal-700 transition-colors">CSV</button>
+              <button onClick={() => handleExport('json')} className="w-full text-left px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-teal-50 hover:text-teal-700 transition-colors">JSON</button>
+            </div>
+          </div>
           <button onClick={handleSync} disabled={syncing}
             className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-teal-500 to-emerald-600 text-white rounded-xl font-bold text-sm hover:opacity-90 hover:shadow-lg hover:shadow-teal-500/25 disabled:opacity-60 transition-all border border-teal-400/20">
             <FiRefreshCw className={syncing ? 'animate-spin' : ''} />
@@ -777,6 +856,20 @@ export default function WirelessManagement() {
             {/* ── APs ── */}
             {activeTab === 'aps' && (
               <motion.div key="aps" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                {/* Compare toolbar */}
+                <div className="flex items-center gap-3 mb-4">
+                  <button onClick={() => { setCompareMode(!compareMode); setCompareSelected([]); setCompareData(null); }}
+                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 ${compareMode ? 'bg-teal-500 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>
+                    <FiLayers size={14} /> {t('wireless.compare_aps')}
+                  </button>
+                  {compareMode && compareSelected.length >= 2 && (
+                    <button onClick={() => fetchCompare()} className="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-500 text-white hover:bg-indigo-600 transition-colors">
+                      {t('wireless.compare_selected')} ({compareSelected.length})
+                    </button>
+                  )}
+                  {compareMode && <span className="text-xs text-gray-400">{t('wireless.select_to_compare')}</span>}
+                </div>
+
                 {loading ? (
                   <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-teal-500 border-t-transparent rounded-full animate-spin" /></div>
                 ) : aps.length === 0 ? (
@@ -790,6 +883,7 @@ export default function WirelessManagement() {
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="border-b border-gray-100">
+                          {compareMode && <th className="py-3 px-2 w-8"></th>}
                           <th className="text-start py-3 px-3 text-xs font-bold text-gray-400 uppercase tracking-wider">{t('wireless.ap_name')}</th>
                           <th className="text-start py-3 px-3 text-xs font-bold text-gray-400 uppercase tracking-wider">{t('wireless.ap_ip')}</th>
                           <th className="text-start py-3 px-3 text-xs font-bold text-gray-400 uppercase tracking-wider">{t('wireless.ap_model')}</th>
@@ -801,8 +895,12 @@ export default function WirelessManagement() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-50">
-                        {aps.map((ap, i) => (
-                          <tr key={ap.id || i} className="hover:bg-gray-50/50 transition-colors cursor-pointer" onClick={() => setSelectedAP(ap.mac)}>
+                        {aps.map((ap, i) => {
+                          const isSelected = compareSelected.includes(ap.mac);
+                          return (
+                          <tr key={ap.id || i} className={`hover:bg-gray-50/50 transition-colors cursor-pointer ${isSelected ? 'bg-teal-50' : ''}`}
+                            onClick={() => compareMode ? setCompareSelected(prev => prev.includes(ap.mac) ? prev.filter(m => m !== ap.mac) : prev.length < 5 ? [...prev, ap.mac] : prev) : setSelectedAP(ap.mac)}>
+                            {compareMode && <td className="py-3 px-2"><input type="checkbox" checked={isSelected} readOnly className="w-4 h-4 text-teal-600 rounded" /></td>}
                             <td className="py-3 px-3">
                               <div className="font-semibold text-gray-800">{ap.name || '—'}</div>
                               <div className="text-xs text-gray-400 font-mono">{ap.mac || ''}</div>
@@ -815,10 +913,57 @@ export default function WirelessManagement() {
                             <td className="py-3 px-3"><UsageBar value={ap.mem_used} color="cyan" /></td>
                             <td className="py-3 px-3 text-xs text-gray-500">{ap.site_name || '—'}</td>
                           </tr>
-                        ))}
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
+                )}
+
+                {/* Compare Results */}
+                {compareData && (
+                  <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mt-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-sm font-bold text-gray-700 flex items-center gap-2">
+                        <FiLayers className="text-indigo-500" /> {t('wireless.compare_results')}
+                      </h3>
+                      <button onClick={() => setCompareData(null)} className="text-gray-400 hover:text-gray-600"><FiX size={18} /></button>
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm border border-gray-100 rounded-xl overflow-hidden">
+                        <thead>
+                          <tr className="bg-gray-50">
+                            <th className="text-start py-3 px-4 text-xs font-bold text-gray-500 uppercase">{t('wireless.compare_metric')}</th>
+                            {compareData.map(ap => (
+                              <th key={ap.mac} className="text-start py-3 px-4 text-xs font-bold text-gray-700">{ap.name || ap.mac}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-50">
+                          {[
+                            { key: t('wireless.ap_model'), fn: ap => ap.model || '—' },
+                            { key: t('wireless.ap_status'), fn: ap => ap.status === 1 ? '🟢' : ap.status === 0 ? '🔴' : '🟡' },
+                            { key: 'IP', fn: ap => ap.ip_address || '—' },
+                            { key: t('wireless.ap_clients'), fn: ap => ap.client_stats?.total_clients ?? 0 },
+                            { key: t('wireless.active'), fn: ap => ap.client_stats?.active_clients ?? 0 },
+                            { key: 'CPU', fn: ap => ap.cpu_used ? `${ap.cpu_used}%` : '—' },
+                            { key: 'MEM', fn: ap => ap.mem_used ? `${ap.mem_used}%` : '—' },
+                            { key: t('wireless.download'), fn: ap => formatBytes(ap.client_stats?.total_down) },
+                            { key: t('wireless.upload'), fn: ap => formatBytes(ap.client_stats?.total_up) },
+                            { key: '2.4GHz', fn: ap => ap.band_breakdown?.find(b => b.band === '2.4GHz')?.count || 0 },
+                            { key: '5GHz', fn: ap => ap.band_breakdown?.find(b => b.band === '5GHz')?.count || 0 },
+                          ].map((row, ri) => (
+                            <tr key={ri} className={ri % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'}>
+                              <td className="py-2.5 px-4 text-xs font-semibold text-gray-500">{row.key}</td>
+                              {compareData.map(ap => (
+                                <td key={ap.mac} className="py-2.5 px-4 text-xs font-bold text-gray-800">{row.fn(ap)}</td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </motion.div>
                 )}
               </motion.div>
             )}
@@ -838,7 +983,7 @@ export default function WirelessManagement() {
                       </button>
                     ))}
                   </div>
-                  <span className="text-xs text-gray-400 ms-auto">{clients.length} {t('wireless.clients_count')}</span>
+                  <span className="text-xs text-gray-400 ms-auto">{clientTotal || clients.length} {t('wireless.clients_count')}</span>
                 </div>
 
                 {loading ? (
@@ -849,6 +994,7 @@ export default function WirelessManagement() {
                     <p className="text-gray-500 text-sm">{t('wireless.no_clients')}</p>
                   </div>
                 ) : (
+                  <>
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
@@ -857,6 +1003,8 @@ export default function WirelessManagement() {
                           <th className="text-start py-3 px-2 text-xs font-bold text-gray-400 uppercase tracking-wider">{t('wireless.client_ip')}</th>
                           <th className="text-start py-3 px-2 text-xs font-bold text-gray-400 uppercase tracking-wider">{t('wireless.client_ssid')}</th>
                           <th className="text-start py-3 px-2 text-xs font-bold text-gray-400 uppercase tracking-wider">{t('wireless.client_ap')}</th>
+                          <th className="text-start py-3 px-2 text-xs font-bold text-gray-400 uppercase tracking-wider">OS</th>
+                          <th className="text-start py-3 px-2 text-xs font-bold text-gray-400 uppercase tracking-wider">{t('wireless.band')}</th>
                           <th className="text-start py-3 px-2 text-xs font-bold text-gray-400 uppercase tracking-wider">{t('wireless.signal')}</th>
                           <th className="text-start py-3 px-2 text-xs font-bold text-gray-400 uppercase tracking-wider">{t('wireless.download')}</th>
                           <th className="text-start py-3 px-2 text-xs font-bold text-gray-400 uppercase tracking-wider">{t('wireless.upload')}</th>
@@ -873,6 +1021,8 @@ export default function WirelessManagement() {
                             <td className="py-3 px-2 font-mono text-gray-600 text-xs">{c.ip_address || '—'}</td>
                             <td className="py-3 px-2 text-gray-600 text-xs">{c.ssid || '—'}</td>
                             <td className="py-3 px-2 text-gray-600 text-xs">{c.ap_name || '—'}</td>
+                            <td className="py-3 px-2 text-gray-600 text-xs">{c.os || '—'}</td>
+                            <td className="py-3 px-2 text-xs"><span className={`px-2 py-0.5 rounded-full font-semibold ${c.band === '5GHz' ? 'bg-blue-50 text-blue-600' : c.band === '2.4GHz' ? 'bg-amber-50 text-amber-600' : 'bg-gray-50 text-gray-400'}`}>{c.band || '—'}</span></td>
                             <td className="py-3 px-2"><SignalIndicator level={c.signal_level} /></td>
                             <td className="py-3 px-2 font-mono text-xs text-blue-600">{formatBytes(c.traffic_down)}</td>
                             <td className="py-3 px-2 font-mono text-xs text-purple-600">{formatBytes(c.traffic_up)}</td>
@@ -886,6 +1036,38 @@ export default function WirelessManagement() {
                       </tbody>
                     </table>
                   </div>
+                  {/* Pagination */}
+                  {clientTotalPages > 1 && (
+                    <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-100">
+                      <span className="text-xs text-gray-400">
+                        {t('wireless.page_info')} {clientPage} / {clientTotalPages} ({clientTotal} {t('wireless.clients_count')})
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <button onClick={() => { setClientPage(p => p - 1); fetchClients(clientPage - 1); }} disabled={clientPage <= 1}
+                          className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-gray-200 disabled:opacity-30 hover:bg-gray-50 transition-colors">
+                          ‹ {t('wireless.prev')}
+                        </button>
+                        {Array.from({ length: Math.min(clientTotalPages, 5) }, (_, i) => {
+                          let pageNum;
+                          if (clientTotalPages <= 5) pageNum = i + 1;
+                          else if (clientPage <= 3) pageNum = i + 1;
+                          else if (clientPage >= clientTotalPages - 2) pageNum = clientTotalPages - 4 + i;
+                          else pageNum = clientPage - 2 + i;
+                          return (
+                            <button key={pageNum} onClick={() => { setClientPage(pageNum); fetchClients(pageNum); }}
+                              className={`w-8 h-8 rounded-lg text-xs font-bold transition-colors ${pageNum === clientPage ? 'bg-teal-500 text-white' : 'text-gray-600 hover:bg-gray-100'}`}>
+                              {pageNum}
+                            </button>
+                          );
+                        })}
+                        <button onClick={() => { setClientPage(p => p + 1); fetchClients(clientPage + 1); }} disabled={clientPage >= clientTotalPages}
+                          className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-gray-200 disabled:opacity-30 hover:bg-gray-50 transition-colors">
+                          {t('wireless.next')} ›
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  </>
                 )}
               </motion.div>
             )}
@@ -1043,6 +1225,101 @@ export default function WirelessManagement() {
                           </div>
                         );
                       })}
+                    </div>
+                  </div>
+                )}
+              </motion.div>
+            )}
+
+            {/* ── DEVICE INSIGHTS ── */}
+            {activeTab === 'insights' && (
+              <motion.div key="insights" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-sm font-bold text-gray-700 flex items-center gap-2">
+                    <FiActivity className="text-teal-500" /> {t('wireless.device_insights')}
+                  </h3>
+                  <button onClick={fetchDeviceInsights} className="text-xs text-teal-600 font-semibold hover:underline flex items-center gap-1">
+                    <FiRefreshCw size={12} /> {t('wireless.refresh')}
+                  </button>
+                </div>
+                {!deviceInsights ? (
+                  <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-teal-500 border-t-transparent rounded-full animate-spin" /></div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {/* Band Distribution */}
+                    <div className="bg-white border border-gray-100 rounded-xl p-5 shadow-sm">
+                      <h4 className="text-xs font-bold text-gray-500 uppercase mb-4">{t('wireless.band_distribution')}</h4>
+                      <div className="h-56">
+                        {deviceInsights.band_distribution?.length > 0 ? (
+                          <ResponsiveContainer width="100%" height="100%">
+                            <PieChart>
+                              <Pie data={deviceInsights.band_distribution.map(b => ({ name: b.band || 'Unknown', value: +b.count, active: +b.active_count }))}
+                                cx="50%" cy="50%" innerRadius={50} outerRadius={80} dataKey="value" label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`}>
+                                {deviceInsights.band_distribution.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
+                              </Pie>
+                              <Tooltip formatter={(val, name, props) => [`${val} (${props.payload.active} ${t('wireless.active')})`, name]} />
+                              <Legend />
+                            </PieChart>
+                          </ResponsiveContainer>
+                        ) : <p className="text-gray-400 text-sm text-center pt-16">{t('wireless.no_chart_data')}</p>}
+                      </div>
+                    </div>
+
+                    {/* OS Distribution */}
+                    <div className="bg-white border border-gray-100 rounded-xl p-5 shadow-sm">
+                      <h4 className="text-xs font-bold text-gray-500 uppercase mb-4">{t('wireless.os_distribution')}</h4>
+                      <div className="h-56">
+                        {deviceInsights.os_distribution?.length > 0 ? (
+                          <ResponsiveContainer width="100%" height="100%">
+                            <BarChart data={deviceInsights.os_distribution.slice(0, 10).map(o => ({ name: o.os, total: +o.count, active: +o.active_count }))} layout="vertical" margin={{ left: 60 }}>
+                              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                              <XAxis type="number" tick={{ fontSize: 11 }} />
+                              <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={55} />
+                              <Tooltip />
+                              <Bar dataKey="total" fill="#6366f1" radius={[0, 4, 4, 0]} name={t('wireless.filter_all')} />
+                              <Bar dataKey="active" fill="#10b981" radius={[0, 4, 4, 0]} name={t('wireless.active')} />
+                            </BarChart>
+                          </ResponsiveContainer>
+                        ) : <p className="text-gray-400 text-sm text-center pt-16">{t('wireless.no_chart_data')}</p>}
+                      </div>
+                    </div>
+
+                    {/* WiFi Standard */}
+                    <div className="bg-white border border-gray-100 rounded-xl p-5 shadow-sm">
+                      <h4 className="text-xs font-bold text-gray-500 uppercase mb-4">{t('wireless.wifi_standard')}</h4>
+                      <div className="h-56">
+                        {deviceInsights.wifi_standard?.length > 0 ? (
+                          <ResponsiveContainer width="100%" height="100%">
+                            <PieChart>
+                              <Pie data={deviceInsights.wifi_standard.map(w => ({ name: w.wifi_mode || 'Unknown', value: +w.count }))}
+                                cx="50%" cy="50%" innerRadius={50} outerRadius={80} dataKey="value" label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`}>
+                                {deviceInsights.wifi_standard.map((_, i) => <Cell key={i} fill={PIE_COLORS[(i + 2) % PIE_COLORS.length]} />)}
+                              </Pie>
+                              <Tooltip />
+                              <Legend />
+                            </PieChart>
+                          </ResponsiveContainer>
+                        ) : <p className="text-gray-400 text-sm text-center pt-16">{t('wireless.no_chart_data')}</p>}
+                      </div>
+                    </div>
+
+                    {/* Device Categories */}
+                    <div className="bg-white border border-gray-100 rounded-xl p-5 shadow-sm">
+                      <h4 className="text-xs font-bold text-gray-500 uppercase mb-4">{t('wireless.device_categories')}</h4>
+                      <div className="h-56">
+                        {deviceInsights.device_categories?.length > 0 ? (
+                          <ResponsiveContainer width="100%" height="100%">
+                            <BarChart data={deviceInsights.device_categories.slice(0, 10).map(d => ({ name: d.device_category, total: +d.count, active: +d.active_count }))} layout="vertical" margin={{ left: 70 }}>
+                              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                              <XAxis type="number" tick={{ fontSize: 11 }} />
+                              <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={65} />
+                              <Tooltip />
+                              <Bar dataKey="total" fill="#f59e0b" radius={[0, 4, 4, 0]} name={t('wireless.filter_all')} />
+                              <Bar dataKey="active" fill="#10b981" radius={[0, 4, 4, 0]} name={t('wireless.active')} />
+                            </BarChart>
+                          </ResponsiveContainer>
+                        ) : <p className="text-gray-400 text-sm text-center pt-16">{t('wireless.no_chart_data')}</p>}
+                      </div>
                     </div>
                   </div>
                 )}

@@ -50,5 +50,8 @@ router.get('/ssid-analytics', ctrl.getSSIDAnalytics);
 router.get('/health-score', ctrl.getHealthScore);
 router.get('/unknown-devices', ctrl.getUnknownDevices);
 router.get('/roaming/:mac', ctrl.getRoaming);
+router.get('/device-insights', ctrl.getDeviceInsights);
+router.get('/compare-aps', ctrl.compareAPs);
+router.get('/export', ctrl.exportData);
 
 module.exports = router;
