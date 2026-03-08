@@ -689,7 +689,7 @@ const PrintManagement = () => {
 
   const statusColors = {
     active: "bg-emerald-100 text-emerald-700",
-    inactive: "bg-[#222] text-gray-300",
+    inactive: "bg-slate-100 text-slate-800",
     maintenance: "bg-amber-100 text-amber-700",
     retired: "bg-red-100 text-red-700",
   };
@@ -698,7 +698,7 @@ const PrintManagement = () => {
     low: "bg-amber-100 text-amber-700",
     critical: "bg-orange-100 text-orange-700",
     empty: "bg-red-100 text-red-700",
-    replaced: "bg-[#222] text-gray-300",
+    replaced: "bg-slate-100 text-slate-800",
   };
   const typeLabels = {
     laser: t("print.type_laser"),
@@ -874,7 +874,7 @@ const PrintManagement = () => {
           ? "bg-amber-500"
           : colorMap[color] || "bg-teal-500";
     return (
-      <div className="w-full bg-[#222] rounded-full h-2.5">
+      <div className="w-full bg-slate-100 rounded-full h-2.5">
         <div
           className={`h-2.5 rounded-full transition-all duration-700 ${barColor}`}
           style={{ width: `${pct}%` }}
@@ -941,7 +941,7 @@ const PrintManagement = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#0f0f11] text-gray-300">
+    <div className="min-h-screen bg-slate-50 text-slate-800">
       <Toaster position="top-center" toastOptions={{ duration: 3000 }} />
 
       <div className="max-w-[1600px] mx-auto">
@@ -950,7 +950,7 @@ const PrintManagement = () => {
           {/* Mobile sidebar toggle */}
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="lg:hidden fixed bottom-6 right-6 z-50 w-14 h-14 bg-violet-600 text-white rounded-2xl shadow-lg shadow-violet-300 flex items-center justify-center text-xl hover:bg-violet-700 transition-all"
+            className="lg:hidden fixed bottom-6 right-6 z-50 w-14 h-14 bg-violet-600 text-white rounded-2xl shadow-md shadow-indigo-500/20 flex items-center justify-center text-xl hover:bg-violet-700 transition-all"
           >
             {sidebarOpen ? "✕" : "☰"}
           </button>
@@ -959,18 +959,18 @@ const PrintManagement = () => {
           <div
             className={`${sidebarOpen ? "translate-x-0" : lang === "ar" ? "translate-x-full lg:translate-x-0" : "-translate-x-full lg:translate-x-0"} fixed lg:sticky lg:top-0 inset-y-0 ${lang === "ar" ? "right-0" : "left-0"} z-40 lg:z-10 w-[260px] lg:w-[250px] xl:w-[270px] flex-shrink-0 transition-transform duration-300 ease-in-out lg:transition-none h-screen overflow-y-auto`}
           >
-            <div className="bg-gradient-to-b from-[#0f0527] via-[#1a0e3a] to-[#0d0424] h-full flex flex-col">
+            <div className="bg-gradient-to-br from-slate-50 to-white h-full flex flex-col">
               {/* Sidebar header */}
-              <div className="px-5 py-5 border-b border-white/10">
+              <div className="px-5 py-5 border-b border-slate-200/60">
                 <div className="flex items-center gap-3">
                   <div className="w-11 h-11 bg-gradient-to-br from-violet-500 to-purple-600 rounded-xl flex items-center justify-center shadow-xl shadow-violet-500/30 ring-2 ring-violet-400/20">
                     <span className="text-lg">🖨️</span>
                   </div>
                   <div>
-                    <div className="text-sm font-bold text-white">
+                    <div className="text-sm font-bold text-slate-800">
                       {t("print.sidebar_title")}
                     </div>
-                    <div className="text-[10px] text-slate-400 font-medium">
+                    <div className="text-[10px] text-slate-500 font-medium">
                       {t("print.sidebar_subtitle")}
                     </div>
                   </div>
@@ -994,8 +994,8 @@ const PrintManagement = () => {
                           }}
                           className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 group ${
                             activeTab === item.id
-                              ? "bg-gradient-to-r from-violet-500/25 to-purple-500/15 text-white shadow-lg shadow-violet-500/10 ring-1 ring-violet-400/20"
-                              : "text-slate-400 hover:text-white hover:bg-[#151518]/[0.06]"
+                              ? "bg-indigo-50 text-indigo-700 border border-indigo-100 shadow-sm shadow-indigo-500/10 ring-1 ring-violet-400/20"
+                              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 hover:bg-white/60"
                           }`}
                         >
                           <span
@@ -1007,7 +1007,7 @@ const PrintManagement = () => {
                             {item.label}
                           </span>
                           {activeTab === item.id && (
-                            <div className="w-1.5 h-6 bg-gradient-to-b from-violet-400 to-purple-500 rounded-full shadow-lg shadow-violet-400/50" />
+                            <div className="w-1.5 h-6 bg-gradient-to-b from-violet-400 to-purple-500 rounded-full shadow-sm" />
                           )}
                           {item.badge && activeTab !== item.id && (
                             <span className="min-w-[20px] h-5 px-1.5 bg-red-900/300/90 text-white text-[10px] font-bold rounded-full flex items-center justify-center animate-pulse">
@@ -1023,10 +1023,10 @@ const PrintManagement = () => {
 
               {/* Sidebar footer — quick stats */}
               {stats && (
-                <div className="mx-3 mb-4 p-4 bg-[#151518]/[0.06] backdrop-blur-sm rounded-xl border border-white/10 shadow-inner">
+                <div className="mx-3 mb-4 p-4 bg-white/60 backdrop-blur-sm rounded-xl border border-slate-200/60 shadow-inner">
                   <div className="grid grid-cols-3 gap-2">
                     <div className="text-center">
-                      <div className="text-lg font-black text-white">
+                      <div className="text-lg font-black text-slate-800">
                         {stats.total}
                       </div>
                       <div className="text-[8px] text-slate-500 font-bold uppercase">
@@ -1034,7 +1034,7 @@ const PrintManagement = () => {
                       </div>
                     </div>
                     <div className="text-center">
-                      <div className="text-lg font-black text-emerald-400">
+                      <div className="text-lg font-black text-emerald-600">
                         {stats.active}
                       </div>
                       <div className="text-[8px] text-slate-500 font-bold uppercase">
@@ -1042,7 +1042,7 @@ const PrintManagement = () => {
                       </div>
                     </div>
                     <div className="text-center">
-                      <div className="text-lg font-black text-amber-400">
+                      <div className="text-lg font-black text-amber-500">
                         {stats.in_maintenance}
                       </div>
                       <div className="text-[8px] text-slate-500 font-bold uppercase">
@@ -1050,20 +1050,20 @@ const PrintManagement = () => {
                       </div>
                     </div>
                   </div>
-                  <div className="mt-3 pt-3 border-t border-white/10 flex items-center justify-between">
+                  <div className="mt-3 pt-3 border-t border-slate-200/60 flex items-center justify-between">
                     <span className="text-[9px] text-slate-500 font-bold uppercase">
                       {t("print.total_pages")}
                     </span>
-                    <span className="text-sm font-black text-blue-400">
+                    <span className="text-sm font-black text-blue-600">
                       {Number(stats.total_pages || 0).toLocaleString()}
                     </span>
                   </div>
                   {(stats.supplies?.low > 0 ||
                     stats.supplies?.critical > 0 ||
                     stats.supplies?.empty > 0) && (
-                    <div className="mt-2 pt-2 border-t border-white/10 flex items-center gap-2">
+                    <div className="mt-2 pt-2 border-t border-slate-200/60 flex items-center gap-2">
                       <span className="animate-pulse text-xs">⚠️</span>
-                      <span className="text-[9px] text-orange-400 font-bold">
+                      <span className="text-[9px] text-orange-600 font-bold">
                         {(stats.supplies?.low || 0) +
                           (stats.supplies?.critical || 0) +
                           (stats.supplies?.empty || 0)}{" "}
@@ -1085,19 +1085,19 @@ const PrintManagement = () => {
           )}
 
           {/* Content area */}
-          <div className="flex-1 min-w-0 lg:border-s border-[#222]">
+          <div className="flex-1 min-w-0 lg:border-s border-slate-200/60">
             {/* Content Header */}
-            <div className="sticky top-0 z-20 bg-[#0f0f11]/90 backdrop-blur-2xl border-b border-[#222] px-6 lg:px-8 py-4 shadow-[0_4px_20px_rgba(0,0,0,0.5)]">
+            <div className="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200/60 px-6 lg:px-8 py-4 shadow-sm">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-gradient-to-br from-violet-500/20 to-purple-500/10 text-white rounded-2xl flex items-center justify-center text-2xl shadow-md shadow-violet-100/50 ring-1 ring-violet-100">
+                  <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center text-2xl shadow-sm border border-indigo-100">
                     {activeNavItem?.icon}
                   </div>
                   <div>
-                    <h1 className="text-lg font-bold text-gray-100">
+                    <h1 className="text-lg font-bold text-slate-900">
                       {activeNavItem?.label}
                     </h1>
-                    <p className="text-xs text-[#a1a1aa] mt-0.5">
+                    <p className="text-xs text-slate-500 mt-0.5">
                       {activeNavItem?.desc}
                     </p>
                   </div>
@@ -1279,13 +1279,13 @@ const PrintManagement = () => {
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => handleExportReport("excel")}
-                        className="flex items-center gap-2 px-4 py-2.5 bg-emerald-900/300 text-white rounded-xl text-sm font-bold hover:bg-emerald-600 shadow-[0_2px_10px_rgba(0,0,0,0.5)] transition-all"
+                        className="flex items-center gap-2 px-4 py-2.5 bg-emerald-900/300 text-white rounded-xl text-sm font-bold hover:bg-emerald-600 shadow-sm transition-all"
                       >
                         📊 {t("print.export_excel")}
                       </button>
                       <button
                         onClick={() => handleExportReport("pdf")}
-                        className="flex items-center gap-2 px-4 py-2.5 bg-red-900/300 text-white rounded-xl text-sm font-bold hover:bg-red-600 shadow-[0_2px_10px_rgba(0,0,0,0.5)] transition-all"
+                        className="flex items-center gap-2 px-4 py-2.5 bg-red-900/300 text-white rounded-xl text-sm font-bold hover:bg-red-600 shadow-sm transition-all"
                       >
                         📄 {t("print.export_pdf")}
                       </button>
@@ -1302,7 +1302,7 @@ const PrintManagement = () => {
                             ? fetchAnalytics()
                             : fetchPrinterTickets()
                       }
-                      className="flex items-center gap-2 px-4 py-2.5 bg-[#151518] border border-[#333] rounded-xl text-sm font-bold text-gray-300 hover:bg-[#151518]/5 shadow-[0_2px_10px_rgba(0,0,0,0.5)] transition-all"
+                      className="flex items-center gap-2 px-4 py-2.5 bg-white/90 backdrop-blur-md border border-slate-200/60 rounded-xl text-sm font-bold text-slate-800 hover:bg-slate-100 shadow-sm transition-all"
                     >
                       <svg
                         className="w-4 h-4"
@@ -1342,7 +1342,7 @@ const PrintManagement = () => {
                           <div className="w-16 h-16 border-4 border-violet-100 rounded-full" />
                           <div className="absolute inset-0 w-16 h-16 border-4 border-violet-600 border-t-transparent rounded-full animate-spin" />
                         </div>
-                        <p className="text-sm text-[#a1a1aa] font-medium animate-pulse">
+                        <p className="text-sm text-slate-500 font-medium animate-pulse">
                           {t("print.loading") || "Loading"}...
                         </p>
                       </div>
@@ -1351,15 +1351,15 @@ const PrintManagement = () => {
                         variants={cardVariant}
                         initial="hidden"
                         animate="visible"
-                        className="text-center py-24 bg-[#151518] rounded-3xl border-2 border-dashed border-[#333]/80"
+                        className="text-center py-24 bg-white/90 backdrop-blur-md rounded-3xl border-2 border-dashed border-slate-200/80"
                       >
-                        <div className="w-20 h-20 bg-gradient-to-br from-violet-500/20 to-purple-500/10 text-white rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-lg shadow-violet-100/50">
+                        <div className="w-20 h-20 bg-gradient-to-br from-violet-500/20 to-purple-500/10 text-white rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-lg shadow-slate-200">
                           <span className="text-4xl">📊</span>
                         </div>
-                        <p className="text-[#a1a1aa] text-lg font-bold">
+                        <p className="text-slate-500 text-lg font-bold">
                           {t("print.no_dashboard_data")}
                         </p>
-                        <p className="text-[#a1a1aa] text-sm mt-2">
+                        <p className="text-slate-500 text-sm mt-2">
                           {t("print.desc_dashboard")}
                         </p>
                       </motion.div>
@@ -1374,11 +1374,11 @@ const PrintManagement = () => {
                         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-5">
                           {/* Total Pages This Month */}
                           <motion.div variants={cardVariant} className="group">
-                            <div className="relative bg-gradient-to-br from-violet-600 via-purple-600 to-indigo-700 rounded-2xl p-6 text-white shadow-[0_0_20px_rgba(139,92,246,0.3)] border border-violet-500/30 overflow-hidden hover:shadow-2xl hover:shadow-violet-300/60 hover:-translate-y-1 transition-all duration-300">
+                            <div className="relative bg-white shadow-sm border border-slate-200/60 rounded-2xl p-6 text-slate-800 shadow-lg border border-slate-200/60 overflow-hidden hover:shadow-2xl hover:shadow-violet-300/60 hover:-translate-y-1 transition-all duration-300">
                               <div className="absolute -right-4 -bottom-4 opacity-[0.07] group-hover:opacity-[0.15] transition-opacity duration-500 text-8xl select-none">
                                 📄
                               </div>
-                              <div className="absolute top-0 right-0 w-32 h-32 bg-[#151518]/5 rounded-full -translate-y-16 translate-x-16" />
+                              <div className="absolute top-0 right-0 w-32 h-32 bg-slate-100 rounded-full -translate-y-16 translate-x-16" />
                               <div className="relative">
                                 <div className="text-[10px] font-bold uppercase tracking-[0.15em] opacity-80">
                                   {t("print.dash_pages_month")}
@@ -1392,7 +1392,7 @@ const PrintManagement = () => {
                                 </div>
                                 {execSummary.change?.pages_pct != null && (
                                   <div
-                                    className={`inline-flex items-center gap-1.5 mt-3 px-2.5 py-1 rounded-full text-[10px] font-bold backdrop-blur-sm ${execSummary.change.pages_pct >= 0 ? "bg-[#151518]/10 text-emerald-200" : "bg-[#151518]/10 text-red-200"}`}
+                                    className={`inline-flex items-center gap-1.5 mt-3 px-2.5 py-1 rounded-full text-[10px] font-bold backdrop-blur-sm ${execSummary.change.pages_pct >= 0 ? "text-emerald-700 bg-emerald-50/50" : "text-red-700 bg-red-50/50"}`}
                                   >
                                     <span>
                                       {execSummary.change.pages_pct >= 0
@@ -1411,11 +1411,11 @@ const PrintManagement = () => {
 
                           {/* Total Cost This Month */}
                           <motion.div variants={cardVariant} className="group">
-                            <div className="relative bg-gradient-to-br from-emerald-500 via-teal-500 to-emerald-600 rounded-2xl p-6 text-white shadow-[0_0_20px_rgba(16,185,129,0.3)] border border-emerald-500/30 overflow-hidden hover:shadow-2xl hover:shadow-emerald-300/60 hover:-translate-y-1 transition-all duration-300">
+                            <div className="relative bg-white shadow-sm border border-slate-200/60 rounded-2xl p-6 text-slate-800 shadow-lg border border-slate-200/60 overflow-hidden hover:shadow-2xl hover:shadow-emerald-300/60 hover:-translate-y-1 transition-all duration-300">
                               <div className="absolute -right-4 -bottom-4 opacity-[0.07] group-hover:opacity-[0.15] transition-opacity duration-500 text-8xl select-none">
                                 💰
                               </div>
-                              <div className="absolute top-0 right-0 w-32 h-32 bg-[#151518]/5 rounded-full -translate-y-16 translate-x-16" />
+                              <div className="absolute top-0 right-0 w-32 h-32 bg-slate-100 rounded-full -translate-y-16 translate-x-16" />
                               <div className="relative">
                                 <div className="text-[10px] font-bold uppercase tracking-[0.15em] opacity-80">
                                   {t("print.dash_cost_month")}
@@ -1432,7 +1432,7 @@ const PrintManagement = () => {
                                 </div>
                                 {execSummary.change?.cost_pct != null && (
                                   <div
-                                    className={`inline-flex items-center gap-1.5 mt-3 px-2.5 py-1 rounded-full text-[10px] font-bold backdrop-blur-sm ${execSummary.change.cost_pct <= 0 ? "bg-[#151518]/10 text-emerald-200" : "bg-[#151518]/10 text-red-200"}`}
+                                    className={`inline-flex items-center gap-1.5 mt-3 px-2.5 py-1 rounded-full text-[10px] font-bold backdrop-blur-sm ${execSummary.change.cost_pct <= 0 ? "text-emerald-700 bg-emerald-50/50" : "text-red-700 bg-red-50/50"}`}
                                   >
                                     <span>
                                       {execSummary.change.cost_pct >= 0
@@ -1451,11 +1451,11 @@ const PrintManagement = () => {
 
                           {/* Total Jobs */}
                           <motion.div variants={cardVariant} className="group">
-                            <div className="relative bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-700 rounded-2xl p-6 text-white shadow-[0_0_20px_rgba(59,130,246,0.3)] border border-blue-500/30 overflow-hidden hover:shadow-2xl hover:shadow-blue-300/60 hover:-translate-y-1 transition-all duration-300">
+                            <div className="relative bg-white shadow-sm border border-slate-200/60 rounded-2xl p-6 text-slate-800 shadow-lg border border-slate-200/60 overflow-hidden hover:shadow-2xl hover:shadow-blue-300/60 hover:-translate-y-1 transition-all duration-300">
                               <div className="absolute -right-4 -bottom-4 opacity-[0.07] group-hover:opacity-[0.15] transition-opacity duration-500 text-8xl select-none">
                                 🗂️
                               </div>
-                              <div className="absolute top-0 right-0 w-32 h-32 bg-[#151518]/5 rounded-full -translate-y-16 translate-x-16" />
+                              <div className="absolute top-0 right-0 w-32 h-32 bg-slate-100 rounded-full -translate-y-16 translate-x-16" />
                               <div className="relative">
                                 <div className="text-[10px] font-bold uppercase tracking-[0.15em] opacity-80">
                                   {t("print.dash_jobs_month")}
@@ -1469,7 +1469,7 @@ const PrintManagement = () => {
                                 </div>
                                 {execSummary.change?.jobs_pct != null && (
                                   <div
-                                    className={`inline-flex items-center gap-1.5 mt-3 px-2.5 py-1 rounded-full text-[10px] font-bold backdrop-blur-sm ${execSummary.change.jobs_pct >= 0 ? "bg-[#151518]/10 text-emerald-200" : "bg-[#151518]/10 text-red-200"}`}
+                                    className={`inline-flex items-center gap-1.5 mt-3 px-2.5 py-1 rounded-full text-[10px] font-bold backdrop-blur-sm ${execSummary.change.jobs_pct >= 0 ? "text-emerald-700 bg-emerald-50/50" : "text-red-700 bg-red-50/50"}`}
                                   >
                                     <span>
                                       {execSummary.change.jobs_pct >= 0
@@ -1488,11 +1488,11 @@ const PrintManagement = () => {
 
                           {/* Active Users */}
                           <motion.div variants={cardVariant} className="group">
-                            <div className="relative bg-gradient-to-br from-amber-500 via-orange-500 to-amber-600 rounded-2xl p-6 text-white shadow-[0_0_20px_rgba(245,158,11,0.3)] border border-amber-500/30 overflow-hidden hover:shadow-2xl hover:shadow-amber-300/60 hover:-translate-y-1 transition-all duration-300">
+                            <div className="relative bg-white shadow-sm border border-slate-200/60 rounded-2xl p-6 text-slate-800 shadow-lg border border-slate-200/60 overflow-hidden hover:shadow-2xl hover:shadow-amber-300/60 hover:-translate-y-1 transition-all duration-300">
                               <div className="absolute -right-4 -bottom-4 opacity-[0.07] group-hover:opacity-[0.15] transition-opacity duration-500 text-8xl select-none">
                                 👥
                               </div>
-                              <div className="absolute top-0 right-0 w-32 h-32 bg-[#151518]/5 rounded-full -translate-y-16 translate-x-16" />
+                              <div className="absolute top-0 right-0 w-32 h-32 bg-slate-100 rounded-full -translate-y-16 translate-x-16" />
                               <div className="relative">
                                 <div className="text-[10px] font-bold uppercase tracking-[0.15em] opacity-80">
                                   {t("print.dash_active_users")}
@@ -1514,11 +1514,11 @@ const PrintManagement = () => {
 
                           {/* Alerts */}
                           <motion.div variants={cardVariant} className="group">
-                            <div className="relative bg-gradient-to-br from-red-500 via-rose-500 to-red-600 rounded-2xl p-6 text-white shadow-[0_0_20px_rgba(239,68,68,0.3)] border border-red-500/30 overflow-hidden hover:shadow-2xl hover:shadow-red-300/60 hover:-translate-y-1 transition-all duration-300">
+                            <div className="relative bg-white shadow-sm border border-slate-200/60 rounded-2xl p-6 text-slate-800 shadow-lg border border-slate-200/60 overflow-hidden hover:shadow-2xl hover:shadow-red-300/60 hover:-translate-y-1 transition-all duration-300">
                               <div className="absolute -right-4 -bottom-4 opacity-[0.07] group-hover:opacity-[0.15] transition-opacity duration-500 text-8xl select-none">
                                 🔔
                               </div>
-                              <div className="absolute top-0 right-0 w-32 h-32 bg-[#151518]/5 rounded-full -translate-y-16 translate-x-16" />
+                              <div className="absolute top-0 right-0 w-32 h-32 bg-slate-100 rounded-full -translate-y-16 translate-x-16" />
                               <div className="relative">
                                 <div className="text-[10px] font-bold uppercase tracking-[0.15em] opacity-80">
                                   {t("print.dash_alerts")}
@@ -1547,8 +1547,8 @@ const PrintManagement = () => {
                           variants={cardVariant}
                           className="grid grid-cols-1 lg:grid-cols-3 gap-6"
                         >
-                          <div className="-[#151518]/80">
-                            <h4 className="text-sm font-extrabold text-gray-200 mb-4 flex items-center gap-2">
+                          <div className="bg-white/90 backdrop-blur-md shadow-sm border border-slate-200/60 rounded-2xl p-5">
+                            <h4 className="text-sm font-extrabold text-slate-900 mb-4 flex items-center gap-2">
                               <span className="w-7 h-7 bg-gradient-to-br from-violet-500/20 to-purple-500/10 text-white rounded-lg flex items-center justify-center text-sm">
                                 🖨️
                               </span>
@@ -1603,17 +1603,17 @@ const PrintManagement = () => {
                             </div>
                             <div className="flex justify-center gap-4 mt-2 text-xs">
                               <span className="flex items-center gap-1.5">
-                                <span className="w-3 h-3 rounded-full bg-emerald-900/300 shadow-[0_2px_10px_rgba(0,0,0,0.5)] shadow-emerald-200" />{" "}
+                                <span className="w-3 h-3 rounded-full bg-emerald-900/300 shadow-sm shadow-emerald-200" />{" "}
                                 {t("print.status_active")} (
                                 {execSummary.printers?.active || 0})
                               </span>
                               <span className="flex items-center gap-1.5">
-                                <span className="w-3 h-3 rounded-full bg-amber-500 shadow-[0_2px_10px_rgba(0,0,0,0.5)] shadow-amber-200" />{" "}
+                                <span className="w-3 h-3 rounded-full bg-amber-500 shadow-sm shadow-amber-200" />{" "}
                                 {t("print.status_maintenance")} (
                                 {execSummary.printers?.maintenance || 0})
                               </span>
                               <span className="flex items-center gap-1.5">
-                                <span className="w-3 h-3 rounded-full bg-red-900/300 shadow-[0_2px_10px_rgba(0,0,0,0.5)] shadow-red-200" />{" "}
+                                <span className="w-3 h-3 rounded-full bg-red-900/300 shadow-sm shadow-red-200" />{" "}
                                 {t("print.status_retired")} (
                                 {execSummary.printers?.retired || 0})
                               </span>
@@ -1621,8 +1621,8 @@ const PrintManagement = () => {
                           </div>
 
                           {/* Top Departments */}
-                          <div className="-[#151518]/80">
-                            <h4 className="text-sm font-extrabold text-gray-200 mb-4 flex items-center gap-2">
+                          <div className="bg-white/90 backdrop-blur-md shadow-sm border border-slate-200/60 rounded-2xl p-5">
+                            <h4 className="text-sm font-extrabold text-slate-900 mb-4 flex items-center gap-2">
                               <span className="w-7 h-7 bg-gradient-to-br from-blue-100 to-indigo-50 rounded-lg flex items-center justify-center text-sm">
                                 🏢
                               </span>
@@ -1638,17 +1638,17 @@ const PrintManagement = () => {
                                   <CartesianGrid
                                     strokeDasharray="3 3"
                                     horizontal={false}
-                                    stroke="#333"
+                                    stroke="#e2e8f0"
                                   />
                                   <XAxis
                                     type="number"
-                                    tick={{ fontSize: 10, fill: "#6b7280" }}
+                                    tick={{ fontSize: 10, fill: "#94a3b8" }}
                                   />
                                   <YAxis
                                     dataKey="department_name"
                                     type="category"
                                     width={100}
-                                    tick={{ fontSize: 11, fill: "#9ca3af" }}
+                                    tick={{ fontSize: 11, fill: "#64748b" }}
                                   />
                                   <Tooltip
                                     contentStyle={{
@@ -1700,7 +1700,7 @@ const PrintManagement = () => {
                                 </BarChart>
                               </ResponsiveContainer>
                             ) : (
-                              <div className="text-center py-10 text-[#a1a1aa] text-sm">
+                              <div className="text-center py-10 text-slate-500 text-sm">
                                 {t("print.no_data_yet")}
                               </div>
                             )}
@@ -1713,8 +1713,8 @@ const PrintManagement = () => {
                           className="grid grid-cols-1 lg:grid-cols-2 gap-6"
                         >
                           {/* Color vs BW Breakdown */}
-                          <div className="-[#151518]/80">
-                            <h4 className="text-sm font-extrabold text-gray-200 mb-5 flex items-center gap-2">
+                          <div className="bg-white/90 backdrop-blur-md shadow-sm border border-slate-200/60 rounded-2xl p-5">
+                            <h4 className="text-sm font-extrabold text-slate-900 mb-5 flex items-center gap-2">
                               <span className="w-7 h-7 bg-gradient-to-br from-cyan-100 to-blue-50 rounded-lg flex items-center justify-center text-sm">
                                 🎨
                               </span>
@@ -1724,20 +1724,20 @@ const PrintManagement = () => {
                             execSummary.this_month?.bw_pages > 0 ? (
                               <>
                                 <div className="flex items-center gap-6 mb-5">
-                                  <div className="flex-1 bg-[#1e1e24] rounded-xl p-3 text-center">
-                                    <div className="text-2xl font-black text-gray-200">
+                                  <div className="flex-1 bg-slate-100/80 rounded-xl p-3 text-center">
+                                    <div className="text-2xl font-black text-slate-900">
                                       <AnimatedCounter
                                         value={
                                           execSummary.this_month?.bw_pages || 0
                                         }
                                       />
                                     </div>
-                                    <div className="text-[10px] text-[#a1a1aa] font-bold uppercase mt-1">
+                                    <div className="text-[10px] text-slate-500 font-bold uppercase mt-1">
                                       {t("print.bw_pages")}
                                     </div>
                                   </div>
                                   <div className="flex-1 bg-cyan-900/20 rounded-xl p-3 text-center">
-                                    <div className="text-2xl font-black text-cyan-400">
+                                    <div className="text-2xl font-black text-cyan-600">
                                       <AnimatedCounter
                                         value={
                                           execSummary.this_month?.color_pages ||
@@ -1750,7 +1750,7 @@ const PrintManagement = () => {
                                     </div>
                                   </div>
                                 </div>
-                                <div className="w-full bg-[#222] rounded-full h-4 overflow-hidden">
+                                <div className="w-full bg-slate-100 rounded-full h-4 overflow-hidden">
                                   {(() => {
                                     const total =
                                       (execSummary.this_month?.bw_pages || 0) +
@@ -1777,43 +1777,43 @@ const PrintManagement = () => {
                                     );
                                   })()}
                                 </div>
-                                <div className="flex justify-between text-[10px] text-[#a1a1aa] mt-1.5 font-medium">
+                                <div className="flex justify-between text-[10px] text-slate-500 mt-1.5 font-medium">
                                   <span>{t("print.bw_pages")}</span>
                                   <span>{t("print.color_pages")}</span>
                                 </div>
                               </>
                             ) : (
-                              <div className="text-center py-10 text-[#a1a1aa] text-sm">
+                              <div className="text-center py-10 text-slate-500 text-sm">
                                 {t("print.no_data_yet")}
                               </div>
                             )}
                           </div>
 
                           {/* Month Summary Box */}
-                          <div className="-[#151518]/80">
-                            <h4 className="text-sm font-extrabold text-gray-200 mb-5 flex items-center gap-2">
+                          <div className="bg-white/90 backdrop-blur-md shadow-sm border border-slate-200/60 rounded-2xl p-5">
+                            <h4 className="text-sm font-extrabold text-slate-900 mb-5 flex items-center gap-2">
                               <span className="w-7 h-7 bg-gradient-to-br from-emerald-100 to-teal-50 rounded-lg flex items-center justify-center text-sm">
                                 📊
                               </span>
                               {t("print.dash_month_summary")}
                             </h4>
                             <div className="space-y-3">
-                              <div className="flex items-center justify-between bg-gradient-to-r from-[#1a1a1f] to-[#1a1a1f]/50 px-4 py-3.5 rounded-xl border border-[#2a2a2a]/50">
-                                <span className="text-sm font-bold text-gray-300">
+                              <div className="flex items-center justify-between bg-gradient-to-r from-[#1a1a1f] to-[#1a1a1f]/50 px-4 py-3.5 rounded-xl border border-slate-200/50">
+                                <span className="text-sm font-bold text-slate-800">
                                   {t("print.dash_avg_cost_job")}
                                 </span>
-                                <span className="text-lg font-black text-gray-100">
+                                <span className="text-lg font-black text-slate-900">
                                   {Number(
                                     execSummary.this_month?.avg_cost_per_job ||
                                       0,
                                   ).toFixed(2)}{" "}
-                                  <span className="text-xs text-[#a1a1aa]">
+                                  <span className="text-xs text-slate-500">
                                     EGP
                                   </span>
                                 </span>
                               </div>
                               <div className="flex items-center justify-between bg-gradient-to-r from-violet-900/20 to-purple-900/10 px-4 py-3.5 rounded-xl border border-violet-500/20">
-                                <span className="text-sm font-bold text-gray-300">
+                                <span className="text-sm font-bold text-slate-800">
                                   {t("print.dash_lifetime_pages")}
                                 </span>
                                 <span className="text-lg font-black text-violet-700">
@@ -1824,17 +1824,17 @@ const PrintManagement = () => {
                                   />
                                 </span>
                               </div>
-                              <div className="flex items-center justify-between bg-gradient-to-r from-[#1a1a1f] to-[#1a1a1f]/50 px-4 py-3.5 rounded-xl border border-[#2a2a2a]/50">
-                                <span className="text-sm font-bold text-gray-300">
+                              <div className="flex items-center justify-between bg-gradient-to-r from-[#1a1a1f] to-[#1a1a1f]/50 px-4 py-3.5 rounded-xl border border-slate-200/50">
+                                <span className="text-sm font-bold text-slate-800">
                                   {t("print.dash_prev_month_cost")}
                                 </span>
-                                <span className="text-lg font-black text-gray-100">
+                                <span className="text-lg font-black text-slate-900">
                                   <AnimatedCounter
                                     value={
                                       execSummary.prev_month?.total_cost || 0
                                     }
                                   />{" "}
-                                  <span className="text-xs text-[#a1a1aa]">
+                                  <span className="text-xs text-slate-500">
                                     EGP
                                   </span>
                                 </span>
@@ -1849,7 +1849,7 @@ const PrintManagement = () => {
                           className="grid grid-cols-1 lg:grid-cols-2 gap-6"
                         >
                           {/* Low Supplies */}
-                          <div className="-[#151518]/80">
+                          <div className="bg-white/90 backdrop-blur-md shadow-sm border border-slate-200/60 rounded-2xl p-5">
                             <div className="px-5 py-3.5 border-b border-orange-100/50 bg-gradient-to-r from-orange-50/80 to-amber-50/50 flex items-center gap-2">
                               <span className="w-6 h-6 bg-orange-100 rounded-lg flex items-center justify-center text-sm animate-pulse">
                                 ⚠️
@@ -1870,13 +1870,13 @@ const PrintManagement = () => {
                                     className="flex items-center gap-3 px-5 py-3 hover:bg-orange-900/30/30 transition-colors"
                                   >
                                     <div
-                                      className={`w-3.5 h-3.5 rounded-full flex-shrink-0 shadow-[0_2px_10px_rgba(0,0,0,0.5)] ${s.level <= 5 ? "bg-red-900/300 shadow-red-200 animate-pulse" : s.level <= 15 ? "bg-orange-400 shadow-orange-200" : "bg-amber-400 shadow-amber-200"}`}
+                                      className={`w-3.5 h-3.5 rounded-full flex-shrink-0 shadow-sm ${s.level <= 5 ? "bg-red-900/300 shadow-red-200 animate-pulse" : s.level <= 15 ? "bg-orange-400 shadow-orange-200" : "bg-amber-400 shadow-amber-200"}`}
                                     />
                                     <div className="flex-1 min-w-0">
-                                      <div className="text-sm font-bold text-gray-200 truncate">
+                                      <div className="text-sm font-bold text-slate-900 truncate">
                                         {s.printer_name}
                                       </div>
-                                      <div className="text-xs text-[#a1a1aa]">
+                                      <div className="text-xs text-slate-500">
                                         {s.color} {s.type}
                                       </div>
                                     </div>
@@ -1889,19 +1889,19 @@ const PrintManagement = () => {
                                 ))}
                               </div>
                             ) : (
-                              <div className="text-center py-8 text-[#a1a1aa] text-sm">
+                              <div className="text-center py-8 text-slate-500 text-sm">
                                 ✅ {t("print.dash_all_supplies_ok")}
                               </div>
                             )}
                           </div>
 
                           {/* Unused Printers */}
-                          <div className="-[#151518]/80">
-                            <div className="px-5 py-3.5 border-b border-[#2a2a2a]/50 bg-gradient-to-r from-gray-50/80 to-slate-50/50 flex items-center gap-2">
-                              <span className="w-6 h-6 bg-[#222] rounded-lg flex items-center justify-center text-sm">
+                          <div className="bg-white/90 backdrop-blur-md shadow-sm border border-slate-200/60 rounded-2xl p-5">
+                            <div className="px-5 py-3.5 border-b border-slate-200/50 bg-gradient-to-r from-gray-50/80 to-slate-50/50 flex items-center gap-2">
+                              <span className="w-6 h-6 bg-slate-100 rounded-lg flex items-center justify-center text-sm">
                                 💤
                               </span>
-                              <h4 className="text-sm font-extrabold text-gray-200">
+                              <h4 className="text-sm font-extrabold text-slate-900">
                                 {t("print.dash_unused_printers")} (
                                 {execSummary.unused_printers?.length || 0})
                               </h4>
@@ -1914,28 +1914,28 @@ const PrintManagement = () => {
                                     initial={{ opacity: 0, x: -10 }}
                                     animate={{ opacity: 1, x: 0 }}
                                     transition={{ delay: i * 0.05 }}
-                                    className="flex items-center gap-3 px-5 py-3 hover:bg-[#151518]/5/50 transition-colors"
+                                    className="flex items-center gap-3 px-5 py-3 hover:bg-slate-100/50 transition-colors"
                                   >
-                                    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-gray-50 to-gray-100 border border-[#333]/50 flex items-center justify-center text-[#a1a1aa] shadow-[0_2px_10px_rgba(0,0,0,0.5)]">
+                                    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-gray-50 to-gray-100 border border-slate-200/50 flex items-center justify-center text-slate-500 shadow-sm">
                                       🖨️
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                      <div className="text-sm font-bold text-gray-200 truncate">
+                                      <div className="text-sm font-bold text-slate-900 truncate">
                                         {p.name}
                                       </div>
-                                      <div className="text-xs text-[#a1a1aa]">
+                                      <div className="text-xs text-slate-500">
                                         {p.model} ·{" "}
                                         {p.location || p.department_name || "—"}
                                       </div>
                                     </div>
-                                    <span className="px-2.5 py-1 rounded-lg bg-[#222]/80 text-[#a1a1aa] text-[10px] font-bold border border-[#333]/50">
+                                    <span className="px-2.5 py-1 rounded-lg bg-slate-200/80 text-slate-500 text-[10px] font-bold border border-slate-200/50">
                                       {t("print.dash_no_jobs")}
                                     </span>
                                   </motion.div>
                                 ))}
                               </div>
                             ) : (
-                              <div className="text-center py-8 text-[#a1a1aa] text-sm">
+                              <div className="text-center py-8 text-slate-500 text-sm">
                                 🎉 {t("print.dash_all_used")}
                               </div>
                             )}
@@ -1963,10 +1963,10 @@ const PrintManagement = () => {
                           onChange={(e) => setSearch(e.target.value)}
                           placeholder={t("print.search_placeholder")}
                           dir="ltr"
-                          className="w-full pl-10 pr-4 py-2.5 bg-[#151518] border border-[#333] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 shadow-[0_2px_10px_rgba(0,0,0,0.5)]"
+                          className="w-full pl-10 pr-4 py-2.5 bg-white/90 backdrop-blur-md border border-slate-200/60 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 shadow-sm"
                         />
                         <svg
-                          className="w-4 h-4 text-[#a1a1aa] absolute left-3 top-3.5"
+                          className="w-4 h-4 text-slate-500 absolute left-3 top-3.5"
                           fill="none"
                           stroke="currentColor"
                           viewBox="0 0 24 24"
@@ -1982,7 +1982,7 @@ const PrintManagement = () => {
                       <select
                         value={filterStatus}
                         onChange={(e) => setFilterStatus(e.target.value)}
-                        className="bg-[#151518] border border-[#333] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 shadow-[0_2px_10px_rgba(0,0,0,0.5)]"
+                        className="bg-white/90 backdrop-blur-md border border-slate-200/60 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 shadow-sm"
                       >
                         <option value="">{t("print.all_statuses")}</option>
                         <option value="active">
@@ -2001,7 +2001,7 @@ const PrintManagement = () => {
                       <select
                         value={filterType}
                         onChange={(e) => setFilterType(e.target.value)}
-                        className="bg-[#151518] border border-[#333] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 shadow-[0_2px_10px_rgba(0,0,0,0.5)]"
+                        className="bg-white/90 backdrop-blur-md border border-slate-200/60 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 shadow-sm"
                       >
                         <option value="">{t("print.all_types")}</option>
                         <option value="laser">{t("print.type_laser")}</option>
@@ -2020,42 +2020,42 @@ const PrintManagement = () => {
                         <div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" />
                       </div>
                     ) : printers.length === 0 ? (
-                      <div className="text-center py-20 bg-[#151518] rounded-2xl border-2 border-dashed border-[#333]">
-                        <div className="w-16 h-16 bg-[#222] rounded-2xl flex items-center justify-center mx-auto mb-4">
+                      <div className="text-center py-20 bg-white/90 backdrop-blur-md rounded-2xl border-2 border-dashed border-slate-200/60">
+                        <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
                           <span className="text-3xl opacity-50">🖨️</span>
                         </div>
-                        <p className="text-[#a1a1aa] text-sm font-semibold">
+                        <p className="text-slate-500 text-sm font-semibold">
                           {t("print.no_printers")}
                         </p>
                       </div>
                     ) : (
-                      <div className="bg-[#151518] rounded-xl border border-[#333]/80 shadow-[0_2px_10px_rgba(0,0,0,0.5)] overflow-hidden">
+                      <div className="bg-white/90 backdrop-blur-md rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
                         <div className="overflow-x-auto">
                           <table className="w-full text-sm">
-                            <thead className="bg-[#1e1e24]">
-                              <tr className="border-b border-[#2a2a2a]">
-                                <th className="text-start py-3.5 px-4 text-xs font-extrabold text-[#a1a1aa] uppercase tracking-widest">
+                            <thead className="bg-slate-100/80">
+                              <tr className="border-b border-slate-200/60">
+                                <th className="text-start py-3.5 px-4 text-xs font-extrabold text-slate-500 uppercase tracking-widest">
                                   {t("print.name")}
                                 </th>
-                                <th className="text-start py-3.5 px-4 text-xs font-extrabold text-[#a1a1aa] uppercase tracking-widest">
+                                <th className="text-start py-3.5 px-4 text-xs font-extrabold text-slate-500 uppercase tracking-widest">
                                   {t("print.model")}
                                 </th>
-                                <th className="text-start py-3.5 px-4 text-xs font-extrabold text-[#a1a1aa] uppercase tracking-widest">
+                                <th className="text-start py-3.5 px-4 text-xs font-extrabold text-slate-500 uppercase tracking-widest">
                                   {t("print.type")}
                                 </th>
-                                <th className="text-start py-3.5 px-4 text-xs font-extrabold text-[#a1a1aa] uppercase tracking-widest">
+                                <th className="text-start py-3.5 px-4 text-xs font-extrabold text-slate-500 uppercase tracking-widest">
                                   IP
                                 </th>
-                                <th className="text-start py-3.5 px-4 text-xs font-extrabold text-[#a1a1aa] uppercase tracking-widest">
+                                <th className="text-start py-3.5 px-4 text-xs font-extrabold text-slate-500 uppercase tracking-widest">
                                   {t("print.department")}
                                 </th>
-                                <th className="text-start py-3.5 px-4 text-xs font-extrabold text-[#a1a1aa] uppercase tracking-widest">
+                                <th className="text-start py-3.5 px-4 text-xs font-extrabold text-slate-500 uppercase tracking-widest">
                                   {t("print.status")}
                                 </th>
-                                <th className="text-start py-3.5 px-4 text-xs font-extrabold text-[#a1a1aa] uppercase tracking-widest">
+                                <th className="text-start py-3.5 px-4 text-xs font-extrabold text-slate-500 uppercase tracking-widest">
                                   {t("print.supplies_status")}
                                 </th>
-                                <th className="text-start py-3.5 px-4 text-xs font-extrabold text-[#a1a1aa] uppercase tracking-widest">
+                                <th className="text-start py-3.5 px-4 text-xs font-extrabold text-slate-500 uppercase tracking-widest">
                                   {t("print.actions")}
                                 </th>
                               </tr>
@@ -2064,29 +2064,29 @@ const PrintManagement = () => {
                               {printers.map((p, i) => (
                                 <tr
                                   key={p.id}
-                                  className="hover:bg-[#1e1e24] transition-colors group"
+                                  className="hover:bg-slate-100/80 transition-colors group"
                                 >
                                   <td className="py-4 px-4">
                                     <div className="flex items-center gap-3">
-                                      <div className="w-8 h-8 rounded-lg bg-[#151518] border border-[#333] flex items-center justify-center text-lg shadow-[0_2px_10px_rgba(0,0,0,0.5)]">
+                                      <div className="w-8 h-8 rounded-lg bg-white/90 backdrop-blur-md border border-slate-200/60 flex items-center justify-center text-lg shadow-sm">
                                         {p.type === "multifunction"
                                           ? "📠"
                                           : "🖨️"}
                                       </div>
                                       <div>
                                         <div
-                                          className="font-bold text-gray-100 cursor-pointer group-hover:text-violet-600 transition-colors"
+                                          className="font-bold text-slate-900 cursor-pointer group-hover:text-violet-600 transition-colors"
                                           onClick={() => handleViewDetail(p.id)}
                                         >
                                           {p.name}
                                         </div>
-                                        <div className="text-xs text-[#a1a1aa] font-mono tracking-tight">
+                                        <div className="text-xs text-slate-500 font-mono tracking-tight">
                                           {p.serial_number || "—"}
                                         </div>
                                       </div>
                                     </div>
                                   </td>
-                                  <td className="py-4 px-4 text-gray-300 text-sm">
+                                  <td className="py-4 px-4 text-slate-800 text-sm">
                                     {p.brand ? (
                                       <span className="font-semibold">
                                         {p.brand}
@@ -2101,14 +2101,14 @@ const PrintManagement = () => {
                                     )}
                                   </td>
                                   <td className="py-4 px-4 text-sm">
-                                    <span className="bg-[#222] text-gray-300 px-2 py-1 rounded-md text-xs font-medium border border-[#333] shadow-[0_2px_10px_rgba(0,0,0,0.5)]">
+                                    <span className="bg-slate-100 text-slate-800 px-2 py-1 rounded-md text-xs font-medium border border-slate-200/60 shadow-sm">
                                       {typeLabels[p.type] || p.type}
                                     </span>
                                   </td>
                                   <td className="py-4 px-4 font-mono text-xs text-blue-600 bg-blue-900/30/50 rounded px-2">
                                     {p.ip_address || "—"}
                                   </td>
-                                  <td className="py-4 px-4 text-sm text-gray-300 font-medium">
+                                  <td className="py-4 px-4 text-sm text-slate-800 font-medium">
                                     {p.department_name || "—"}
                                   </td>
                                   <td className="py-4 px-4">
@@ -2120,14 +2120,14 @@ const PrintManagement = () => {
                                   </td>
                                   <td className="py-4 px-4">
                                     {p.supply_alerts > 0 ? (
-                                      <span className="flex items-center gap-1 w-max px-2.5 py-1 rounded-full text-xs font-bold bg-orange-900/30 border border-orange-500/30 text-orange-400 shadow-[0_2px_10px_rgba(0,0,0,0.5)]">
+                                      <span className="flex items-center gap-1 w-max px-2.5 py-1 rounded-full text-xs font-bold bg-orange-900/30 border border-orange-500/30 text-orange-600 shadow-sm">
                                         <span className="animate-pulse">
                                           ⚠️
                                         </span>{" "}
                                         {p.supply_alerts}
                                       </span>
                                     ) : (
-                                      <span className="flex items-center gap-1 w-max px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-900/30 border border-emerald-500/30 text-emerald-400 shadow-[0_2px_10px_rgba(0,0,0,0.5)]">
+                                      <span className="flex items-center gap-1 w-max px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-900/30 border border-slate-200/60 text-emerald-600 shadow-sm">
                                         ✓ OK
                                       </span>
                                     )}
@@ -2232,11 +2232,11 @@ const PrintManagement = () => {
                     exit="exit"
                   >
                     {supplies.length === 0 ? (
-                      <div className="text-center py-20 bg-[#1a1a1f]/50 rounded-2xl border-2 border-dashed border-[#333]">
+                      <div className="text-center py-20 bg-slate-50/50 rounded-2xl border-2 border-dashed border-slate-200/60">
                         <span className="text-6xl grayscale opacity-50">
                           🎨
                         </span>
-                        <p className="text-[#a1a1aa] text-md mt-4 font-semibold">
+                        <p className="text-slate-500 text-md mt-4 font-semibold">
                           {t("print.no_supplies")}
                         </p>
                       </div>
@@ -2245,35 +2245,35 @@ const PrintManagement = () => {
                         {supplies.map((s) => (
                           <div
                             key={s.id}
-                            className="bg-[#151518] border border-[#2a2a2a] rounded-2xl p-5 hover:shadow-xl hover:border-violet-200 transition-all group relative overflow-hidden"
+                            className="bg-white/90 backdrop-blur-md border border-slate-200/60 rounded-2xl p-5 hover:shadow-xl hover:border-violet-200 transition-all group relative overflow-hidden"
                           >
                             <div
                               className={`absolute top-0 left-0 w-full h-1 ${supplyColors[s.status].includes("emerald") ? "bg-emerald-400" : supplyColors[s.status].includes("red") ? "bg-red-900/300" : supplyColors[s.status].includes("orange") ? "bg-orange-400" : "bg-amber-400"}`}
                             />
                             <div className="flex items-start justify-between mb-4 mt-1">
                               <div className="flex gap-3 items-center">
-                                <div className="w-10 h-10 rounded-full bg-[#1a1a1f] border border-[#2a2a2a] flex items-center justify-center shadow-inner">
+                                <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200/60 flex items-center justify-center shadow-inner">
                                   <div
                                     className={`w-6 h-6 rounded-full ${s.color === "black" ? "bg-gray-800" : s.color === "cyan" ? "bg-cyan-400" : s.color === "magenta" ? "bg-fuchsia-500" : s.color === "yellow" ? "bg-yellow-400" : "bg-gray-300"}`}
                                   />
                                 </div>
                                 <div>
                                   <div
-                                    className="font-bold text-gray-100 text-sm line-clamp-1"
+                                    className="font-bold text-slate-900 text-sm line-clamp-1"
                                     title={s.printer_name}
                                   >
                                     {s.printer_name}
                                   </div>
-                                  <div className="text-xs text-[#a1a1aa] font-medium capitalize tracking-wide">
+                                  <div className="text-xs text-slate-500 font-medium capitalize tracking-wide">
                                     {s.supply_type}
                                   </div>
                                 </div>
                               </div>
                             </div>
 
-                            <div className="bg-[#1a1a1f] rounded-xl border border-[#2a2a2a] p-3 mb-4 border border-[#2a2a2a]">
+                            <div className="bg-slate-50 rounded-xl border border-slate-200/60 p-3 mb-4 border border-slate-200/60">
                               <div className="flex justify-between items-end mb-2">
-                                <span className="text-[10px] uppercase font-bold text-[#a1a1aa]">
+                                <span className="text-[10px] uppercase font-bold text-slate-500">
                                   {t("print.level")}
                                 </span>
                                 <span
@@ -2304,7 +2304,7 @@ const PrintManagement = () => {
                                   {t(`print.supply_${s.status}`)}
                                 </span>
                                 {s.model_number && (
-                                  <span className="text-xs font-mono text-[#a1a1aa] bg-[#151518] px-2 py-0.5 rounded border border-[#2a2a2a] shadow-[0_2px_10px_rgba(0,0,0,0.5)]">
+                                  <span className="text-xs font-mono text-slate-500 bg-white/90 backdrop-blur-md px-2 py-0.5 rounded border border-slate-200/60 shadow-sm">
                                     {s.model_number}
                                   </span>
                                 )}
@@ -2345,11 +2345,11 @@ const PrintManagement = () => {
                     exit="exit"
                   >
                     {quotas.length === 0 ? (
-                      <div className="text-center py-20 bg-[#1a1a1f]/50 rounded-2xl border-2 border-dashed border-[#333]">
+                      <div className="text-center py-20 bg-slate-50/50 rounded-2xl border-2 border-dashed border-slate-200/60">
                         <span className="text-6xl grayscale opacity-50">
                           📊
                         </span>
-                        <p className="text-[#a1a1aa] text-md mt-4 font-semibold">
+                        <p className="text-slate-500 text-md mt-4 font-semibold">
                           {t("print.no_quotas")}
                         </p>
                       </div>
@@ -2358,7 +2358,7 @@ const PrintManagement = () => {
                         {quotas.map((q) => (
                           <div
                             key={q.id}
-                            className="bg-[#151518] border border-[#2a2a2a] rounded-2xl p-6 hover:shadow-xl hover:border-violet-200 transition-all group relative overflow-hidden"
+                            className="bg-white/90 backdrop-blur-md border border-slate-200/60 rounded-2xl p-6 hover:shadow-xl hover:border-violet-200 transition-all group relative overflow-hidden"
                           >
                             <div
                               className={`absolute top-0 left-0 w-full h-1 ${q.status === "exceeded" ? "bg-red-900/300" : "bg-emerald-400"}`}
@@ -2368,12 +2368,12 @@ const PrintManagement = () => {
                                 <div className="w-10 h-10 rounded-full bg-violet-900/30 text-violet-600 flex items-center justify-center text-lg font-bold">
                                   🏢
                                 </div>
-                                <div className="font-extrabold text-gray-100 text-lg">
+                                <div className="font-extrabold text-slate-900 text-lg">
                                   {q.department_name}
                                 </div>
                               </div>
                               <span
-                                className={`px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border ${q.status === "exceeded" ? "bg-red-900/30 text-red-600 border-red-200 shadow-[0_2px_10px_rgba(0,0,0,0.5)]" : "bg-emerald-900/30 text-emerald-600 border-emerald-200 shadow-[0_2px_10px_rgba(0,0,0,0.5)]"}`}
+                                className={`px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border ${q.status === "exceeded" ? "bg-red-900/30 text-red-600 border-red-200 shadow-sm" : "bg-emerald-900/30 text-emerald-600 border-emerald-200 shadow-sm"}`}
                               >
                                 {q.status === "exceeded"
                                   ? t("print.quota_exceeded")
@@ -2381,15 +2381,15 @@ const PrintManagement = () => {
                               </span>
                             </div>
 
-                            <div className="space-y-5 bg-[#1e1e24] p-4 rounded-xl border border-[#2a2a2a]">
+                            <div className="space-y-5 bg-slate-100/80 p-4 rounded-xl border border-slate-200/60">
                               <div>
                                 <div className="flex justify-between items-end mb-2">
-                                  <span className="text-[10px] font-bold uppercase text-[#a1a1aa] tracking-wider bg-[#151518] px-2 py-0.5 rounded border border-[#2a2a2a] shadow-[0_2px_10px_rgba(0,0,0,0.5)]">
+                                  <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider bg-white/90 backdrop-blur-md px-2 py-0.5 rounded border border-slate-200/60 shadow-sm">
                                     {t("print.bw_usage")}
                                   </span>
-                                  <span className="font-mono text-sm font-bold text-gray-200">
+                                  <span className="font-mono text-sm font-bold text-slate-900">
                                     {q.current_usage}{" "}
-                                    <span className="text-[#a1a1aa] text-xs font-normal">
+                                    <span className="text-slate-500 text-xs font-normal">
                                       / {q.monthly_limit}
                                     </span>
                                   </span>
@@ -2402,12 +2402,12 @@ const PrintManagement = () => {
                               </div>
                               <div>
                                 <div className="flex justify-between items-end mb-2">
-                                  <span className="text-[10px] font-bold uppercase tracking-wider bg-gradient-to-r from-cyan-100 via-purple-100 to-yellow-100 text-gray-200 px-2 py-0.5 rounded border border-[#333] shadow-[0_2px_10px_rgba(0,0,0,0.5)]">
+                                  <span className="text-[10px] font-bold uppercase tracking-wider bg-gradient-to-r from-cyan-100 via-purple-100 to-yellow-100 text-slate-900 px-2 py-0.5 rounded border border-slate-200/60 shadow-sm">
                                     {t("print.color_usage")}
                                   </span>
-                                  <span className="font-mono text-sm font-bold text-gray-200">
+                                  <span className="font-mono text-sm font-bold text-slate-900">
                                     {q.color_usage}{" "}
-                                    <span className="text-[#a1a1aa] text-xs font-normal">
+                                    <span className="text-slate-500 text-xs font-normal">
                                       / {q.color_limit}
                                     </span>
                                   </span>
@@ -2457,12 +2457,12 @@ const PrintManagement = () => {
                         <div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" />
                       </div>
                     ) : liveStatus.length === 0 ? (
-                      <div className="text-center py-20 bg-[#1a1a1f]/50 rounded-2xl border-2 border-dashed border-[#333]">
+                      <div className="text-center py-20 bg-slate-50/50 rounded-2xl border-2 border-dashed border-slate-200/60">
                         <span className="text-6xl">📡</span>
-                        <p className="text-[#a1a1aa] text-md mt-4 font-semibold">
+                        <p className="text-slate-500 text-md mt-4 font-semibold">
                           {t("print.no_live_data")}
                         </p>
-                        <p className="text-[#a1a1aa] text-sm mt-1">
+                        <p className="text-slate-500 text-sm mt-1">
                           {t("print.no_live_hint")}
                         </p>
                       </div>
@@ -2484,7 +2484,7 @@ const PrintManagement = () => {
                           return (
                             <div
                               key={ls.printer_id}
-                              className={`bg-[#151518] border rounded-2xl p-5 shadow-[0_2px_10px_rgba(0,0,0,0.5)] hover:shadow-md transition-all relative overflow-hidden ${!isOnline ? "border-red-200 bg-red-900/30/30" : errors.length > 0 ? "border-amber-200 bg-amber-50/20" : "border-[#2a2a2a] hover:border-violet-200"}`}
+                              className={`bg-white/90 backdrop-blur-md border rounded-2xl p-5 shadow-sm hover:shadow-md transition-all relative overflow-hidden ${!isOnline ? "border-red-200 bg-red-900/30/30" : errors.length > 0 ? "border-amber-200 bg-amber-50/20" : "border-slate-200/60 hover:border-violet-200"}`}
                             >
                               {/* Status pulse */}
                               <div className="flex items-start justify-between mb-4">
@@ -2504,10 +2504,10 @@ const PrintManagement = () => {
                                     </span>
                                   </div>
                                   <div>
-                                    <div className="font-bold text-gray-100 text-sm">
+                                    <div className="font-bold text-slate-900 text-sm">
                                       {ls.printer_name}
                                     </div>
-                                    <div className="text-xs text-[#a1a1aa] font-mono">
+                                    <div className="text-xs text-slate-500 font-mono">
                                       {ls.ip_address}
                                     </div>
                                   </div>
@@ -2522,7 +2522,7 @@ const PrintManagement = () => {
                                   </span>
                                   <button
                                     onClick={() => handleOpenSnmpModal(ls)}
-                                    className="p-1 rounded-lg hover:bg-[#222] text-[#a1a1aa] text-xs"
+                                    className="p-1 rounded-lg hover:bg-slate-100 text-slate-500 text-xs"
                                     title={t("print.snmp_settings")}
                                   >
                                     ⚙️
@@ -2552,7 +2552,7 @@ const PrintManagement = () => {
                               {/* Sys info */}
                               {ls.sys_name && (
                                 <div
-                                  className="text-xs text-[#a1a1aa] mb-3 truncate"
+                                  className="text-xs text-slate-500 mb-3 truncate"
                                   title={ls.sys_descr}
                                 >
                                   {ls.sys_name}
@@ -2592,16 +2592,16 @@ const PrintManagement = () => {
                                         />
                                         <div className="flex-1">
                                           <div className="flex justify-between items-center mb-0.5">
-                                            <span className="text-[10px] text-[#a1a1aa] font-medium">
+                                            <span className="text-[10px] text-slate-500 font-medium">
                                               {s.color} {s.type || ""}
                                             </span>
                                             <span
-                                              className={`text-[10px] font-bold ${pct <= 5 ? "text-red-600" : pct <= 15 ? "text-amber-600" : "text-gray-200"}`}
+                                              className={`text-[10px] font-bold ${pct <= 5 ? "text-red-600" : pct <= 15 ? "text-amber-600" : "text-slate-900"}`}
                                             >
                                               {pct}%
                                             </span>
                                           </div>
-                                          <div className="w-full bg-[#222] rounded-full h-1.5">
+                                          <div className="w-full bg-slate-100 rounded-full h-1.5">
                                             <div
                                               className={`h-1.5 rounded-full transition-all ${colorClass}`}
                                               style={{
@@ -2615,13 +2615,13 @@ const PrintManagement = () => {
                                   })}
                                 </div>
                               ) : isOnline ? (
-                                <div className="text-center py-3 text-[#a1a1aa] text-xs">
+                                <div className="text-center py-3 text-slate-500 text-xs">
                                   {t("print.no_toner_data")}
                                 </div>
                               ) : null}
 
                               {/* Page count & poll time */}
-                              <div className="mt-4 pt-3 border-t border-[#2a2a2a] flex justify-between items-center text-[10px] text-[#a1a1aa]">
+                              <div className="mt-4 pt-3 border-t border-slate-200/60 flex justify-between items-center text-[10px] text-slate-500">
                                 {ls.page_count != null && ls.page_count > 0 && (
                                   <span>
                                     📄 {Number(ls.page_count).toLocaleString()}{" "}
@@ -2660,7 +2660,7 @@ const PrintManagement = () => {
                       (p) => !liveStatus.find((l) => l.printer_id === p.id),
                     ).length > 0 && (
                       <div className="mt-6">
-                        <div className="text-xs font-bold text-[#a1a1aa] uppercase tracking-wider mb-3">
+                        <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">
                           {t("print.unmonitored_printers")}
                         </div>
                         <div className="flex flex-wrap gap-2">
@@ -2681,13 +2681,13 @@ const PrintManagement = () => {
                                     ip_address: p.ip_address,
                                   })
                                 }
-                                className="flex items-center gap-2 px-3 py-2 bg-[#1a1a1f] border border-dashed border-[#333] rounded-xl text-xs text-[#a1a1aa] hover:bg-violet-900/30 hover:border-violet-300 hover:text-violet-600 transition-all"
+                                className="flex items-center gap-2 px-3 py-2 bg-slate-50 border border-dashed border-slate-200/60 rounded-xl text-xs text-slate-500 hover:bg-violet-900/30 hover:border-violet-300 hover:text-violet-600 transition-all"
                               >
                                 <span>🖨️</span> {p.name}{" "}
                                 <span className="font-mono">
                                   {p.ip_address}
                                 </span>{" "}
-                                <span className="text-violet-400">+ SNMP</span>
+                                <span className="text-violet-600">+ SNMP</span>
                               </button>
                             ))}
                         </div>
@@ -2710,9 +2710,9 @@ const PrintManagement = () => {
                         <div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" />
                       </div>
                     ) : !jobStats ? (
-                      <div className="text-center py-20 bg-[#1a1a1f]/50 rounded-2xl border-2 border-dashed border-[#333]">
+                      <div className="text-center py-20 bg-slate-50/50 rounded-2xl border-2 border-dashed border-slate-200/60">
                         <span className="text-6xl">📈</span>
-                        <p className="text-[#a1a1aa] text-md mt-4 font-semibold">
+                        <p className="text-slate-500 text-md mt-4 font-semibold">
                           {t("print.no_analytics")}
                         </p>
                       </div>
@@ -2727,7 +2727,7 @@ const PrintManagement = () => {
                         >
                           <motion.div
                             variants={cardVariant}
-                            className="bg-gradient-to-br from-violet-50 to-violet-100/50 rounded-2xl border border-violet-100 p-5 shadow-[0_2px_10px_rgba(0,0,0,0.5)] hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300"
+                            className="bg-gradient-to-br from-violet-50 to-violet-100/50 rounded-2xl border border-violet-100 p-5 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300"
                           >
                             <div className="text-2xl font-black text-violet-700">
                               <AnimatedCounter
@@ -2740,33 +2740,33 @@ const PrintManagement = () => {
                           </motion.div>
                           <motion.div
                             variants={cardVariant}
-                            className="bg-gradient-to-br from-cyan-50 to-cyan-100/50 rounded-2xl border border-cyan-100 p-5 shadow-[0_2px_10px_rgba(0,0,0,0.5)] hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300"
+                            className="bg-gradient-to-br from-cyan-50 to-cyan-100/50 rounded-2xl border border-cyan-100 p-5 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300"
                           >
                             <div className="text-2xl font-black text-cyan-700">
                               <AnimatedCounter
                                 value={jobStats.color_bw?.color_pages || 0}
                               />
                             </div>
-                            <div className="text-xs text-cyan-400/80 font-bold mt-1 uppercase tracking-wider">
+                            <div className="text-xs text-cyan-600/80 font-bold mt-1 uppercase tracking-wider">
                               {t("print.color_pages")}
                             </div>
                           </motion.div>
                           <motion.div
                             variants={cardVariant}
-                            className="bg-gradient-to-br from-gray-50 to-gray-100/50 rounded-2xl border border-[#333] p-5 shadow-[0_2px_10px_rgba(0,0,0,0.5)] hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300"
+                            className="bg-gradient-to-br from-gray-50 to-gray-100/50 rounded-2xl border border-slate-200/60 p-5 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300"
                           >
-                            <div className="text-2xl font-black text-gray-200">
+                            <div className="text-2xl font-black text-slate-900">
                               <AnimatedCounter
                                 value={jobStats.color_bw?.bw_pages || 0}
                               />
                             </div>
-                            <div className="text-xs text-gray-300/80 font-bold mt-1 uppercase tracking-wider">
+                            <div className="text-xs text-slate-800/80 font-bold mt-1 uppercase tracking-wider">
                               {t("print.bw_pages")}
                             </div>
                           </motion.div>
                           <motion.div
                             variants={cardVariant}
-                            className="bg-gradient-to-br from-emerald-50 to-emerald-100/50 rounded-2xl border border-emerald-100 p-5 shadow-[0_2px_10px_rgba(0,0,0,0.5)] hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300"
+                            className="bg-gradient-to-br from-emerald-50 to-emerald-100/50 rounded-2xl border border-emerald-100 p-5 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300"
                           >
                             <div className="text-2xl font-black text-emerald-700">
                               <AnimatedCounter
@@ -2782,8 +2782,8 @@ const PrintManagement = () => {
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                           {/* Top Users */}
                           {jobStats.top_users?.length > 0 && (
-                            <div className="-[#151518]/80">
-                              <h4 className="text-sm font-extrabold text-gray-200 mb-4 flex items-center gap-2">
+                            <div className="bg-white/90 backdrop-blur-md shadow-sm border border-slate-200/60 rounded-2xl p-5">
+                              <h4 className="text-sm font-extrabold text-slate-900 mb-4 flex items-center gap-2">
                                 <span className="w-7 h-7 bg-gradient-to-br from-violet-500/20 to-purple-500/10 text-white rounded-lg flex items-center justify-center text-sm">
                                   👤
                                 </span>{" "}
@@ -2837,8 +2837,8 @@ const PrintManagement = () => {
                           {/* Color vs BW pie */}
                           {(jobStats.color_bw?.color_pages > 0 ||
                             jobStats.color_bw?.bw_pages > 0) && (
-                            <div className="-[#151518]/80">
-                              <h4 className="text-sm font-extrabold text-gray-200 mb-4 flex items-center gap-2">
+                            <div className="bg-white/90 backdrop-blur-md shadow-sm border border-slate-200/60 rounded-2xl p-5">
+                              <h4 className="text-sm font-extrabold text-slate-900 mb-4 flex items-center gap-2">
                                 <span className="w-7 h-7 bg-gradient-to-br from-cyan-100 to-blue-50 rounded-lg flex items-center justify-center text-sm">
                                   🎨
                                 </span>{" "}
@@ -2879,8 +2879,8 @@ const PrintManagement = () => {
 
                         {/* Daily trend */}
                         {jobStats.daily_trend?.length > 0 && (
-                          <div className="-[#151518]/80">
-                            <h4 className="text-sm font-extrabold text-gray-200 mb-4 flex items-center gap-2">
+                          <div className="bg-white/90 backdrop-blur-md shadow-sm border border-slate-200/60 rounded-2xl p-5">
+                            <h4 className="text-sm font-extrabold text-slate-900 mb-4 flex items-center gap-2">
                               <span className="w-7 h-7 bg-gradient-to-br from-indigo-100 to-violet-50 rounded-lg flex items-center justify-center text-sm">
                                 📅
                               </span>{" "}
@@ -2922,35 +2922,35 @@ const PrintManagement = () => {
 
                         {/* Recent jobs table */}
                         {jobList.length > 0 && (
-                          <div className="bg-[#151518] border border-[#2a2a2a] rounded-2xl overflow-hidden shadow-[0_2px_10px_rgba(0,0,0,0.5)]">
-                            <div className="px-5 py-3 border-b border-[#2a2a2a] bg-[#1a1a1f]/50 flex items-center justify-between">
-                              <h4 className="text-sm font-extrabold text-gray-200">
+                          <div className="bg-white/90 backdrop-blur-md border border-slate-200/60 rounded-2xl overflow-hidden shadow-sm">
+                            <div className="px-5 py-3 border-b border-slate-200/60 bg-slate-50/50 flex items-center justify-between">
+                              <h4 className="text-sm font-extrabold text-slate-900">
                                 🗂️ {t("print.recent_jobs")}
                               </h4>
-                              <span className="text-xs text-[#a1a1aa]">
+                              <span className="text-xs text-slate-500">
                                 {t("print.last_n_jobs", { n: jobList.length })}
                               </span>
                             </div>
                             <div className="overflow-x-auto">
                               <table className="w-full text-xs">
-                                <thead className="bg-[#1a1a1f]">
-                                  <tr className="border-b border-[#2a2a2a]">
-                                    <th className="text-start py-2.5 px-4 font-extrabold text-[#a1a1aa] uppercase tracking-wider">
+                                <thead className="bg-slate-50">
+                                  <tr className="border-b border-slate-200/60">
+                                    <th className="text-start py-2.5 px-4 font-extrabold text-slate-500 uppercase tracking-wider">
                                       {t("print.printer_name")}
                                     </th>
-                                    <th className="text-start py-2.5 px-4 font-extrabold text-[#a1a1aa] uppercase tracking-wider">
+                                    <th className="text-start py-2.5 px-4 font-extrabold text-slate-500 uppercase tracking-wider">
                                       {t("print.user")}
                                     </th>
-                                    <th className="text-start py-2.5 px-4 font-extrabold text-[#a1a1aa] uppercase tracking-wider">
+                                    <th className="text-start py-2.5 px-4 font-extrabold text-slate-500 uppercase tracking-wider">
                                       {t("print.document")}
                                     </th>
-                                    <th className="text-end py-2.5 px-4 font-extrabold text-[#a1a1aa] uppercase tracking-wider">
+                                    <th className="text-end py-2.5 px-4 font-extrabold text-slate-500 uppercase tracking-wider">
                                       {t("print.pages")}
                                     </th>
-                                    <th className="text-end py-2.5 px-4 font-extrabold text-[#a1a1aa] uppercase tracking-wider">
+                                    <th className="text-end py-2.5 px-4 font-extrabold text-slate-500 uppercase tracking-wider">
                                       {t("print.color_pages")}
                                     </th>
-                                    <th className="text-start py-2.5 px-4 font-extrabold text-[#a1a1aa] uppercase tracking-wider">
+                                    <th className="text-start py-2.5 px-4 font-extrabold text-slate-500 uppercase tracking-wider">
                                       {t("print.completed_at")}
                                     </th>
                                   </tr>
@@ -2961,25 +2961,25 @@ const PrintManagement = () => {
                                       key={j.id || i}
                                       className="hover:bg-violet-900/30/30 transition-colors"
                                     >
-                                      <td className="py-2.5 px-4 font-semibold text-gray-200">
+                                      <td className="py-2.5 px-4 font-semibold text-slate-900">
                                         {j.printer_name}
                                       </td>
-                                      <td className="py-2.5 px-4 text-gray-300">
+                                      <td className="py-2.5 px-4 text-slate-800">
                                         {j.username || "—"}
                                       </td>
                                       <td
-                                        className="py-2.5 px-4 text-[#a1a1aa] max-w-[200px] truncate"
+                                        className="py-2.5 px-4 text-slate-500 max-w-[200px] truncate"
                                         title={j.document_name}
                                       >
                                         {j.document_name || "—"}
                                       </td>
-                                      <td className="py-2.5 px-4 text-end font-bold text-gray-200">
+                                      <td className="py-2.5 px-4 text-end font-bold text-slate-900">
                                         {j.pages || 0}
                                       </td>
-                                      <td className="py-2.5 px-4 text-end text-cyan-400 font-bold">
+                                      <td className="py-2.5 px-4 text-end text-cyan-600 font-bold">
                                         {j.color_pages || 0}
                                       </td>
-                                      <td className="py-2.5 px-4 text-[#a1a1aa]">
+                                      <td className="py-2.5 px-4 text-slate-500">
                                         {j.completed_at
                                           ? new Date(
                                               j.completed_at,
@@ -3015,32 +3015,32 @@ const PrintManagement = () => {
                       <div className="space-y-6">
                         {/* Cost Settings Table */}
                         {costSettings.length > 0 && (
-                          <div className="bg-[#151518] border border-[#2a2a2a] rounded-2xl overflow-hidden shadow-[0_2px_10px_rgba(0,0,0,0.5)]">
-                            <div className="px-5 py-3 border-b border-[#2a2a2a] bg-[#1a1a1f]/50">
-                              <h4 className="text-sm font-extrabold text-gray-200">
+                          <div className="bg-white/90 backdrop-blur-md border border-slate-200/60 rounded-2xl overflow-hidden shadow-sm">
+                            <div className="px-5 py-3 border-b border-slate-200/60 bg-slate-50/50">
+                              <h4 className="text-sm font-extrabold text-slate-900">
                                 💲 {t("print.cost_settings")}
                               </h4>
                             </div>
                             <div className="overflow-x-auto">
                               <table className="w-full text-sm">
-                                <thead className="bg-[#1a1a1f]">
-                                  <tr className="border-b border-[#2a2a2a]">
-                                    <th className="text-start py-2.5 px-4 text-xs font-extrabold text-[#a1a1aa] uppercase tracking-wider">
+                                <thead className="bg-slate-50">
+                                  <tr className="border-b border-slate-200/60">
+                                    <th className="text-start py-2.5 px-4 text-xs font-extrabold text-slate-500 uppercase tracking-wider">
                                       {t("print.printer_name")}
                                     </th>
-                                    <th className="text-start py-2.5 px-4 text-xs font-extrabold text-[#a1a1aa] uppercase tracking-wider">
+                                    <th className="text-start py-2.5 px-4 text-xs font-extrabold text-slate-500 uppercase tracking-wider">
                                       {t("print.model")}
                                     </th>
-                                    <th className="text-end py-2.5 px-4 text-xs font-extrabold text-[#a1a1aa] uppercase tracking-wider">
+                                    <th className="text-end py-2.5 px-4 text-xs font-extrabold text-slate-500 uppercase tracking-wider">
                                       {t("print.bw_cost_page")}
                                     </th>
-                                    <th className="text-end py-2.5 px-4 text-xs font-extrabold text-[#a1a1aa] uppercase tracking-wider">
+                                    <th className="text-end py-2.5 px-4 text-xs font-extrabold text-slate-500 uppercase tracking-wider">
                                       {t("print.color_cost_page")}
                                     </th>
-                                    <th className="text-start py-2.5 px-4 text-xs font-extrabold text-[#a1a1aa] uppercase tracking-wider">
+                                    <th className="text-start py-2.5 px-4 text-xs font-extrabold text-slate-500 uppercase tracking-wider">
                                       {t("print.currency")}
                                     </th>
-                                    <th className="text-start py-2.5 px-4 text-xs font-extrabold text-[#a1a1aa] uppercase tracking-wider">
+                                    <th className="text-start py-2.5 px-4 text-xs font-extrabold text-slate-500 uppercase tracking-wider">
                                       {t("print.actions")}
                                     </th>
                                   </tr>
@@ -3051,19 +3051,19 @@ const PrintManagement = () => {
                                       key={cs.id}
                                       className="hover:bg-violet-900/30/30 transition-colors group"
                                     >
-                                      <td className="py-2.5 px-4 font-bold text-gray-200">
+                                      <td className="py-2.5 px-4 font-bold text-slate-900">
                                         {cs.printer_name}
                                       </td>
-                                      <td className="py-2.5 px-4 text-[#a1a1aa] text-xs">
+                                      <td className="py-2.5 px-4 text-slate-500 text-xs">
                                         {cs.model || "—"}
                                       </td>
-                                      <td className="py-2.5 px-4 text-end font-mono font-bold text-gray-200">
+                                      <td className="py-2.5 px-4 text-end font-mono font-bold text-slate-900">
                                         {cs.bw_cost_per_page}
                                       </td>
-                                      <td className="py-2.5 px-4 text-end font-mono font-bold text-cyan-400">
+                                      <td className="py-2.5 px-4 text-end font-mono font-bold text-cyan-600">
                                         {cs.color_cost_per_page}
                                       </td>
-                                      <td className="py-2.5 px-4 text-[#a1a1aa] text-xs">
+                                      <td className="py-2.5 px-4 text-slate-500 text-xs">
                                         {cs.currency}
                                       </td>
                                       <td className="py-2.5 px-4">
@@ -3094,18 +3094,18 @@ const PrintManagement = () => {
 
                         {/* Department Budgets */}
                         {deptBudgets.length > 0 && (
-                          <div className="bg-[#151518] border border-[#2a2a2a] rounded-2xl p-5 shadow-[0_2px_10px_rgba(0,0,0,0.5)]">
-                            <h4 className="text-sm font-extrabold text-gray-200 mb-4 flex items-center gap-2">
+                          <div className="bg-white/90 backdrop-blur-md border border-slate-200/60 rounded-2xl p-5 shadow-sm">
+                            <h4 className="text-sm font-extrabold text-slate-900 mb-4 flex items-center gap-2">
                               📋 {t("print.dept_budgets")}
                             </h4>
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                               {deptBudgets.map((b) => (
                                 <div
                                   key={b.id}
-                                  className="bg-[#1a1a1f] rounded-xl border border-[#2a2a2a] p-4 border border-[#2a2a2a]"
+                                  className="bg-slate-50 rounded-xl border border-slate-200/60 p-4 border border-slate-200/60"
                                 >
                                   <div className="flex items-center justify-between mb-3">
-                                    <span className="font-bold text-gray-200 text-sm">
+                                    <span className="font-bold text-slate-900 text-sm">
                                       {b.department_name}
                                     </span>
                                     <span
@@ -3114,7 +3114,7 @@ const PrintManagement = () => {
                                       {b.usage_percent || 0}%
                                     </span>
                                   </div>
-                                  <div className="flex justify-between text-xs text-[#a1a1aa] mb-2">
+                                  <div className="flex justify-between text-xs text-slate-500 mb-2">
                                     <span>
                                       {t("print.budget_spent")}:{" "}
                                       {Number(b.spent || 0).toFixed(2)}{" "}
@@ -3140,8 +3140,8 @@ const PrintManagement = () => {
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                           {/* Cost by Department */}
                           {costByDept.length > 0 && (
-                            <div className="-[#151518]/80">
-                              <h4 className="text-sm font-extrabold text-gray-200 mb-4 flex items-center gap-2">
+                            <div className="bg-white/90 backdrop-blur-md shadow-sm border border-slate-200/60 rounded-2xl p-5">
+                              <h4 className="text-sm font-extrabold text-slate-900 mb-4 flex items-center gap-2">
                                 <span className="w-7 h-7 bg-gradient-to-br from-blue-100 to-indigo-50 rounded-lg flex items-center justify-center text-sm">
                                   🏢
                                 </span>{" "}
@@ -3190,8 +3190,8 @@ const PrintManagement = () => {
 
                           {/* Cost by User */}
                           {costByUser.length > 0 && (
-                            <div className="-[#151518]/80">
-                              <h4 className="text-sm font-extrabold text-gray-200 mb-4 flex items-center gap-2">
+                            <div className="bg-white/90 backdrop-blur-md shadow-sm border border-slate-200/60 rounded-2xl p-5">
+                              <h4 className="text-sm font-extrabold text-slate-900 mb-4 flex items-center gap-2">
                                 <span className="w-7 h-7 bg-gradient-to-br from-violet-500/20 to-purple-500/10 text-white rounded-lg flex items-center justify-center text-sm">
                                   👤
                                 </span>{" "}
@@ -3241,12 +3241,12 @@ const PrintManagement = () => {
                         {costSettings.length === 0 &&
                           costByDept.length === 0 &&
                           deptBudgets.length === 0 && (
-                            <div className="text-center py-20 bg-[#1a1a1f]/50 rounded-2xl border-2 border-dashed border-[#333]">
+                            <div className="text-center py-20 bg-slate-50/50 rounded-2xl border-2 border-dashed border-slate-200/60">
                               <span className="text-6xl">💰</span>
-                              <p className="text-[#a1a1aa] text-md mt-4 font-semibold">
+                              <p className="text-slate-500 text-md mt-4 font-semibold">
                                 {t("print.no_cost_data")}
                               </p>
-                              <p className="text-[#a1a1aa] text-sm mt-1">
+                              <p className="text-slate-500 text-sm mt-1">
                                 {t("print.no_cost_hint")}
                               </p>
                             </div>
@@ -3274,7 +3274,7 @@ const PrintManagement = () => {
                         {/* Overdue / Upcoming Alert */}
                         {dueMaintenances.length > 0 && (
                           <div className="space-y-3">
-                            <h4 className="text-sm font-bold text-gray-300 uppercase tracking-wider">
+                            <h4 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
                               {t("print.due_maintenances")}
                             </h4>
                             {dueMaintenances.map((m) => (
@@ -3287,10 +3287,10 @@ const PrintManagement = () => {
                                     {m.urgency === "overdue" ? "🔴" : "🟡"}
                                   </span>
                                   <div>
-                                    <div className="font-bold text-gray-100">
+                                    <div className="font-bold text-slate-900">
                                       {m.printer_name} — {m.maintenance_type}
                                     </div>
-                                    <div className="text-xs text-[#a1a1aa]">
+                                    <div className="text-xs text-slate-500">
                                       {t("print.due_date")}:{" "}
                                       {new Date(m.next_due).toLocaleDateString(
                                         lang === "ar" ? "ar-EG" : "en-US",
@@ -3313,29 +3313,29 @@ const PrintManagement = () => {
                         )}
 
                         {/* All Schedules */}
-                        <div className="bg-[#151518] rounded-2xl border border-[#333] shadow-[0_0_40px_rgba(0,0,0,0.8)] border border-[#2a2a2a] overflow-hidden shadow-[0_2px_10px_rgba(0,0,0,0.5)]">
+                        <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/60 shadow-[0_0_40px_rgba(0,0,0,0.8)] border border-slate-200/60 overflow-hidden shadow-sm">
                           <table className="w-full text-sm">
                             <thead>
-                              <tr className="bg-[#1a1a1f] border-b border-[#2a2a2a]">
-                                <th className="px-4 py-3 text-right font-bold text-gray-300">
+                              <tr className="bg-slate-50 border-b border-slate-200/60">
+                                <th className="px-4 py-3 text-right font-bold text-slate-800">
                                   {t("print.printer")}
                                 </th>
-                                <th className="px-4 py-3 text-right font-bold text-gray-300">
+                                <th className="px-4 py-3 text-right font-bold text-slate-800">
                                   {t("print.maint_type")}
                                 </th>
-                                <th className="px-4 py-3 text-center font-bold text-gray-300">
+                                <th className="px-4 py-3 text-center font-bold text-slate-800">
                                   {t("print.interval")}
                                 </th>
-                                <th className="px-4 py-3 text-center font-bold text-gray-300">
+                                <th className="px-4 py-3 text-center font-bold text-slate-800">
                                   {t("print.last_performed")}
                                 </th>
-                                <th className="px-4 py-3 text-center font-bold text-gray-300">
+                                <th className="px-4 py-3 text-center font-bold text-slate-800">
                                   {t("print.next_due")}
                                 </th>
-                                <th className="px-4 py-3 text-center font-bold text-gray-300">
+                                <th className="px-4 py-3 text-center font-bold text-slate-800">
                                   {t("print.vendor")}
                                 </th>
-                                <th className="px-4 py-3 text-center font-bold text-gray-300">
+                                <th className="px-4 py-3 text-center font-bold text-slate-800">
                                   {t("print.actions")}
                                 </th>
                               </tr>
@@ -3345,7 +3345,7 @@ const PrintManagement = () => {
                                 <tr>
                                   <td
                                     colSpan={7}
-                                    className="px-4 py-12 text-center text-[#a1a1aa]"
+                                    className="px-4 py-12 text-center text-slate-500"
                                   >
                                     {t("print.no_schedules")}
                                   </td>
@@ -3354,7 +3354,7 @@ const PrintManagement = () => {
                                 maintenanceSchedules.map((s) => (
                                   <tr
                                     key={s.id}
-                                    className="border-b border-gray-50 hover:bg-[#151518]/5/50"
+                                    className="border-b border-gray-50 hover:bg-slate-100/50"
                                   >
                                     <td className="px-4 py-3 font-semibold">
                                       {s.printer_name}
@@ -3449,9 +3449,9 @@ const PrintManagement = () => {
                         {/* Active Policies */}
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                           {printPolicies.length === 0 ? (
-                            <div className="col-span-full text-center py-20 bg-[#1a1a1f]/50 rounded-2xl border-2 border-dashed border-[#333]">
+                            <div className="col-span-full text-center py-20 bg-slate-50/50 rounded-2xl border-2 border-dashed border-slate-200/60">
                               <span className="text-6xl">📋</span>
-                              <p className="text-[#a1a1aa] text-md mt-4 font-semibold">
+                              <p className="text-slate-500 text-md mt-4 font-semibold">
                                 {t("print.no_policies")}
                               </p>
                             </div>
@@ -3459,14 +3459,14 @@ const PrintManagement = () => {
                             printPolicies.map((p) => (
                               <div
                                 key={p.id}
-                                className={`bg-[#151518] rounded-2xl border border-[#333] shadow-[0_0_40px_rgba(0,0,0,0.8)] border p-5 shadow-[0_2px_10px_rgba(0,0,0,0.5)] ${p.is_active ? "border-[#2a2a2a]" : "border-[#333] opacity-60"}`}
+                                className={`bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/60 shadow-[0_0_40px_rgba(0,0,0,0.8)] border p-5 shadow-sm ${p.is_active ? "border-slate-200/60" : "border-slate-200/60 opacity-60"}`}
                               >
                                 <div className="flex items-center justify-between mb-3">
-                                  <h4 className="font-bold text-gray-100">
+                                  <h4 className="font-bold text-slate-900">
                                     {p.name}
                                   </h4>
                                   <span
-                                    className={`px-2 py-0.5 rounded-full text-xs font-bold ${p.is_active ? "bg-emerald-100 text-emerald-700" : "bg-[#222] text-[#a1a1aa]"}`}
+                                    className={`px-2 py-0.5 rounded-full text-xs font-bold ${p.is_active ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500"}`}
                                   >
                                     {p.is_active
                                       ? t("print.active")
@@ -3474,7 +3474,7 @@ const PrintManagement = () => {
                                   </span>
                                 </div>
                                 {p.department_name && (
-                                  <div className="text-xs text-[#a1a1aa] mb-1">
+                                  <div className="text-xs text-slate-500 mb-1">
                                     📁 {p.department_name}
                                   </div>
                                 )}
@@ -3502,7 +3502,7 @@ const PrintManagement = () => {
                                     </span>
                                   )}
                                   {p.allowed_hours_start && (
-                                    <span className="px-2 py-0.5 bg-cyan-50 text-cyan-400 rounded-full text-xs font-bold">
+                                    <span className="px-2 py-0.5 bg-cyan-50 text-cyan-600 rounded-full text-xs font-bold">
                                       🕐 {p.allowed_hours_start?.slice(0, 5)}–
                                       {p.allowed_hours_end?.slice(0, 5)}
                                     </span>
@@ -3537,7 +3537,7 @@ const PrintManagement = () => {
                               ⚠️ {t("print.violations")} (
                               {policyViolations.length})
                             </h4>
-                            <div className="bg-[#151518] rounded-2xl border border-[#333] shadow-[0_0_40px_rgba(0,0,0,0.8)] border border-red-100 overflow-hidden shadow-[0_2px_10px_rgba(0,0,0,0.5)]">
+                            <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/60 shadow-[0_0_40px_rgba(0,0,0,0.8)] border border-red-100 overflow-hidden shadow-sm">
                               <table className="w-full text-sm">
                                 <thead>
                                   <tr className="bg-red-900/30 border-b border-red-100">
@@ -3603,36 +3603,36 @@ const PrintManagement = () => {
                     exit="exit"
                   >
                     {printerTickets.length === 0 ? (
-                      <div className="text-center py-20 bg-[#1a1a1f]/50 rounded-2xl border-2 border-dashed border-[#333]">
+                      <div className="text-center py-20 bg-slate-50/50 rounded-2xl border-2 border-dashed border-slate-200/60">
                         <span className="text-6xl">🎫</span>
-                        <p className="text-[#a1a1aa] text-md mt-4 font-semibold">
+                        <p className="text-slate-500 text-md mt-4 font-semibold">
                           {t("print.no_incidents")}
                         </p>
-                        <p className="text-[#a1a1aa] text-sm mt-1">
+                        <p className="text-slate-500 text-sm mt-1">
                           {t("print.no_incidents_hint")}
                         </p>
                       </div>
                     ) : (
-                      <div className="bg-[#151518] rounded-2xl border border-[#333] shadow-[0_0_40px_rgba(0,0,0,0.8)] border border-[#2a2a2a] overflow-hidden shadow-[0_2px_10px_rgba(0,0,0,0.5)]">
+                      <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/60 shadow-[0_0_40px_rgba(0,0,0,0.8)] border border-slate-200/60 overflow-hidden shadow-sm">
                         <table className="w-full text-sm">
                           <thead>
-                            <tr className="bg-[#1a1a1f] border-b border-[#2a2a2a]">
-                              <th className="px-4 py-3 text-right font-bold text-gray-300">
+                            <tr className="bg-slate-50 border-b border-slate-200/60">
+                              <th className="px-4 py-3 text-right font-bold text-slate-800">
                                 {t("print.ticket_number")}
                               </th>
-                              <th className="px-4 py-3 text-right font-bold text-gray-300">
+                              <th className="px-4 py-3 text-right font-bold text-slate-800">
                                 {t("print.title")}
                               </th>
-                              <th className="px-4 py-3 text-right font-bold text-gray-300">
+                              <th className="px-4 py-3 text-right font-bold text-slate-800">
                                 {t("print.printer")}
                               </th>
-                              <th className="px-4 py-3 text-center font-bold text-gray-300">
+                              <th className="px-4 py-3 text-center font-bold text-slate-800">
                                 {t("print.priority")}
                               </th>
-                              <th className="px-4 py-3 text-center font-bold text-gray-300">
+                              <th className="px-4 py-3 text-center font-bold text-slate-800">
                                 {t("print.status")}
                               </th>
-                              <th className="px-4 py-3 text-center font-bold text-gray-300">
+                              <th className="px-4 py-3 text-center font-bold text-slate-800">
                                 {t("print.date")}
                               </th>
                             </tr>
@@ -3641,7 +3641,7 @@ const PrintManagement = () => {
                             {printerTickets.map((tk) => (
                               <tr
                                 key={tk.id}
-                                className="border-b border-gray-50 hover:bg-[#151518]/5/50"
+                                className="border-b border-gray-50 hover:bg-slate-100/50"
                               >
                                 <td className="px-4 py-3 font-mono text-xs text-violet-600 font-bold">
                                   {tk.ticket_number}
@@ -3649,12 +3649,12 @@ const PrintManagement = () => {
                                 <td className="px-4 py-3 font-semibold">
                                   {tk.title}
                                 </td>
-                                <td className="px-4 py-3 text-[#a1a1aa]">
+                                <td className="px-4 py-3 text-slate-500">
                                   {tk.printer_name || "—"}
                                 </td>
                                 <td className="px-4 py-3 text-center">
                                   <span
-                                    className={`px-2 py-0.5 rounded-full text-xs font-bold ${tk.priority === "high" || tk.priority === "critical" ? "bg-red-100 text-red-700" : tk.priority === "medium" ? "bg-amber-100 text-amber-700" : "bg-[#222] text-gray-300"}`}
+                                    className={`px-2 py-0.5 rounded-full text-xs font-bold ${tk.priority === "high" || tk.priority === "critical" ? "bg-red-100 text-red-700" : tk.priority === "medium" ? "bg-amber-100 text-amber-700" : "bg-slate-100 text-slate-800"}`}
                                   >
                                     {tk.priority}
                                   </span>
@@ -3666,7 +3666,7 @@ const PrintManagement = () => {
                                     {tk.status}
                                   </span>
                                 </td>
-                                <td className="px-4 py-3 text-center text-xs text-[#a1a1aa]">
+                                <td className="px-4 py-3 text-center text-xs text-slate-500">
                                   {new Date(tk.created_at).toLocaleDateString(
                                     lang === "ar" ? "ar-EG" : "en-US",
                                   )}
@@ -3699,16 +3699,16 @@ const PrintManagement = () => {
               initial={{ scale: 0.95 }}
               animate={{ scale: 1 }}
               exit={{ scale: 0.95 }}
-              className="bg-[#151518] rounded-2xl border border-[#333] shadow-[0_0_40px_rgba(0,0,0,0.8)] shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+              className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/60 shadow-[0_0_40px_rgba(0,0,0,0.8)] shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="p-6 border-b border-[#2a2a2a] flex items-center justify-between">
-                <h3 className="text-lg font-bold text-gray-100">
+              <div className="p-6 border-b border-slate-200/60 flex items-center justify-between">
+                <h3 className="text-lg font-bold text-slate-900">
                   {editing ? t("print.edit_printer") : t("print.add_printer")}
                 </h3>
                 <button
                   onClick={() => setShowModal(false)}
-                  className="p-2 hover:bg-[#222] rounded-xl"
+                  className="p-2 hover:bg-slate-100 rounded-xl"
                 >
                   ✕
                 </button>
@@ -3716,7 +3716,7 @@ const PrintManagement = () => {
               <div className="p-6 space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.name")} *
                     </label>
                     <input
@@ -3724,11 +3724,11 @@ const PrintManagement = () => {
                       onChange={(e) =>
                         setForm({ ...form, name: e.target.value })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.brand")}
                     </label>
                     <input
@@ -3736,11 +3736,11 @@ const PrintManagement = () => {
                       onChange={(e) =>
                         setForm({ ...form, brand: e.target.value })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.model")}
                     </label>
                     <input
@@ -3748,11 +3748,11 @@ const PrintManagement = () => {
                       onChange={(e) =>
                         setForm({ ...form, model: e.target.value })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.serial")}
                     </label>
                     <input
@@ -3760,11 +3760,11 @@ const PrintManagement = () => {
                       onChange={(e) =>
                         setForm({ ...form, serial_number: e.target.value })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       IP
                     </label>
                     <input
@@ -3773,11 +3773,11 @@ const PrintManagement = () => {
                         setForm({ ...form, ip_address: e.target.value })
                       }
                       dir="ltr"
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.location")}
                     </label>
                     <input
@@ -3785,11 +3785,11 @@ const PrintManagement = () => {
                       onChange={(e) =>
                         setForm({ ...form, location: e.target.value })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.department")}
                     </label>
                     <select
@@ -3797,7 +3797,7 @@ const PrintManagement = () => {
                       onChange={(e) =>
                         setForm({ ...form, department_id: e.target.value })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     >
                       <option value="">{t("print.select_department")}</option>
                       {departments.map((d) => (
@@ -3808,7 +3808,7 @@ const PrintManagement = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.type")}
                     </label>
                     <select
@@ -3816,7 +3816,7 @@ const PrintManagement = () => {
                       onChange={(e) =>
                         setForm({ ...form, type: e.target.value })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     >
                       <option value="laser">{t("print.type_laser")}</option>
                       <option value="inkjet">{t("print.type_inkjet")}</option>
@@ -3830,7 +3830,7 @@ const PrintManagement = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.connection")}
                     </label>
                     <select
@@ -3838,7 +3838,7 @@ const PrintManagement = () => {
                       onChange={(e) =>
                         setForm({ ...form, connection_type: e.target.value })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     >
                       <option value="network">{t("print.conn_network")}</option>
                       <option value="usb">USB</option>
@@ -3849,7 +3849,7 @@ const PrintManagement = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.status")}
                     </label>
                     <select
@@ -3857,7 +3857,7 @@ const PrintManagement = () => {
                       onChange={(e) =>
                         setForm({ ...form, status: e.target.value })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     >
                       <option value="active">{t("print.status_active")}</option>
                       <option value="inactive">
@@ -3872,7 +3872,7 @@ const PrintManagement = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.purchase_date")}
                     </label>
                     <input
@@ -3881,11 +3881,11 @@ const PrintManagement = () => {
                       onChange={(e) =>
                         setForm({ ...form, purchase_date: e.target.value })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.warranty_end")}
                     </label>
                     <input
@@ -3894,7 +3894,7 @@ const PrintManagement = () => {
                       onChange={(e) =>
                         setForm({ ...form, warranty_end: e.target.value })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -3910,13 +3910,13 @@ const PrintManagement = () => {
                   />
                   <label
                     htmlFor="color_support"
-                    className="text-sm text-gray-300"
+                    className="text-sm text-slate-800"
                   >
                     {t("print.color_support")}
                   </label>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                  <label className="block text-xs font-bold text-slate-500 mb-1">
                     {t("print.notes")}
                   </label>
                   <textarea
@@ -3925,14 +3925,14 @@ const PrintManagement = () => {
                       setForm({ ...form, notes: e.target.value })
                     }
                     rows={2}
-                    className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none resize-none"
+                    className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none resize-none"
                   />
                 </div>
               </div>
-              <div className="p-6 border-t border-[#2a2a2a] flex justify-end gap-3">
+              <div className="p-6 border-t border-slate-200/60 flex justify-end gap-3">
                 <button
                   onClick={() => setShowModal(false)}
-                  className="px-5 py-2.5 bg-[#222] text-gray-300 rounded-xl font-bold text-sm hover:bg-gray-200"
+                  className="px-5 py-2.5 bg-slate-100 text-slate-800 rounded-xl font-bold text-sm hover:bg-gray-200"
                 >
                   {t("print.cancel")}
                 </button>
@@ -3962,11 +3962,11 @@ const PrintManagement = () => {
               initial={{ scale: 0.95 }}
               animate={{ scale: 1 }}
               exit={{ scale: 0.95 }}
-              className="bg-[#151518] rounded-2xl border border-[#333] shadow-[0_0_40px_rgba(0,0,0,0.8)] shadow-2xl max-w-lg w-full"
+              className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/60 shadow-[0_0_40px_rgba(0,0,0,0.8)] shadow-2xl max-w-lg w-full"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="p-6 border-b border-[#2a2a2a]">
-                <h3 className="text-lg font-bold text-gray-100">
+              <div className="p-6 border-b border-slate-200/60">
+                <h3 className="text-lg font-bold text-slate-900">
                   {supplyForm.id
                     ? t("print.edit_supply")
                     : t("print.add_supply")}
@@ -3974,7 +3974,7 @@ const PrintManagement = () => {
               </div>
               <div className="p-6 space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                  <label className="block text-xs font-bold text-slate-500 mb-1">
                     {t("print.printer")} *
                   </label>
                   <select
@@ -3985,7 +3985,7 @@ const PrintManagement = () => {
                         printer_id: e.target.value,
                       })
                     }
-                    className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                    className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                   >
                     <option value="">{t("print.select_printer")}</option>
                     {printers.map((p) => (
@@ -3997,7 +3997,7 @@ const PrintManagement = () => {
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.supply_type")}
                     </label>
                     <select
@@ -4008,7 +4008,7 @@ const PrintManagement = () => {
                           supply_type: e.target.value,
                         })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     >
                       <option value="toner">{t("print.toner")}</option>
                       <option value="ink">{t("print.ink")}</option>
@@ -4020,7 +4020,7 @@ const PrintManagement = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.color")}
                     </label>
                     <select
@@ -4028,7 +4028,7 @@ const PrintManagement = () => {
                       onChange={(e) =>
                         setSupplyForm({ ...supplyForm, color: e.target.value })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     >
                       <option value="black">{t("print.color_black")}</option>
                       <option value="cyan">{t("print.color_cyan")}</option>
@@ -4039,7 +4039,7 @@ const PrintManagement = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.model_number")}
                     </label>
                     <input
@@ -4050,11 +4050,11 @@ const PrintManagement = () => {
                           model_number: e.target.value,
                         })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.level")} %
                     </label>
                     <input
@@ -4068,11 +4068,11 @@ const PrintManagement = () => {
                           current_level: +e.target.value,
                         })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.status")}
                     </label>
                     <select
@@ -4080,7 +4080,7 @@ const PrintManagement = () => {
                       onChange={(e) =>
                         setSupplyForm({ ...supplyForm, status: e.target.value })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     >
                       <option value="ok">{t("print.supply_ok")}</option>
                       <option value="low">{t("print.supply_low")}</option>
@@ -4094,7 +4094,7 @@ const PrintManagement = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.cost")}
                     </label>
                     <input
@@ -4104,15 +4104,15 @@ const PrintManagement = () => {
                       onChange={(e) =>
                         setSupplyForm({ ...supplyForm, cost: e.target.value })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     />
                   </div>
                 </div>
               </div>
-              <div className="p-6 border-t border-[#2a2a2a] flex justify-end gap-3">
+              <div className="p-6 border-t border-slate-200/60 flex justify-end gap-3">
                 <button
                   onClick={() => setShowSupplyModal(false)}
-                  className="px-5 py-2.5 bg-[#222] text-gray-300 rounded-xl font-bold text-sm"
+                  className="px-5 py-2.5 bg-slate-100 text-slate-800 rounded-xl font-bold text-sm"
                 >
                   {t("print.cancel")}
                 </button>
@@ -4142,17 +4142,17 @@ const PrintManagement = () => {
               initial={{ scale: 0.95 }}
               animate={{ scale: 1 }}
               exit={{ scale: 0.95 }}
-              className="bg-[#151518] rounded-2xl border border-[#333] shadow-[0_0_40px_rgba(0,0,0,0.8)] shadow-2xl max-w-lg w-full"
+              className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/60 shadow-[0_0_40px_rgba(0,0,0,0.8)] shadow-2xl max-w-lg w-full"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="p-6 border-b border-[#2a2a2a]">
-                <h3 className="text-lg font-bold text-gray-100">
+              <div className="p-6 border-b border-slate-200/60">
+                <h3 className="text-lg font-bold text-slate-900">
                   {quotaForm.id ? t("print.edit_quota") : t("print.add_quota")}
                 </h3>
               </div>
               <div className="p-6 space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                  <label className="block text-xs font-bold text-slate-500 mb-1">
                     {t("print.department")} *
                   </label>
                   <select
@@ -4163,7 +4163,7 @@ const PrintManagement = () => {
                         department_id: e.target.value,
                       })
                     }
-                    className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                    className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     disabled={!!quotaForm.id}
                   >
                     <option value="">{t("print.select_department")}</option>
@@ -4176,7 +4176,7 @@ const PrintManagement = () => {
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.monthly_limit")}
                     </label>
                     <input
@@ -4189,11 +4189,11 @@ const PrintManagement = () => {
                           monthly_limit: +e.target.value,
                         })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.color_limit")}
                     </label>
                     <input
@@ -4206,11 +4206,11 @@ const PrintManagement = () => {
                           color_limit: +e.target.value,
                         })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.alert_threshold")} %
                     </label>
                     <input
@@ -4224,12 +4224,12 @@ const PrintManagement = () => {
                           alert_threshold: +e.target.value,
                         })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     />
                   </div>
                   {quotaForm.id && (
                     <div>
-                      <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                      <label className="block text-xs font-bold text-slate-500 mb-1">
                         {t("print.current_usage")}
                       </label>
                       <input
@@ -4242,16 +4242,16 @@ const PrintManagement = () => {
                             current_usage: +e.target.value,
                           })
                         }
-                        className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                        className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                       />
                     </div>
                   )}
                 </div>
               </div>
-              <div className="p-6 border-t border-[#2a2a2a] flex justify-end gap-3">
+              <div className="p-6 border-t border-slate-200/60 flex justify-end gap-3">
                 <button
                   onClick={() => setShowQuotaModal(false)}
-                  className="px-5 py-2.5 bg-[#222] text-gray-300 rounded-xl font-bold text-sm"
+                  className="px-5 py-2.5 bg-slate-100 text-slate-800 rounded-xl font-bold text-sm"
                 >
                   {t("print.cancel")}
                 </button>
@@ -4281,16 +4281,16 @@ const PrintManagement = () => {
               initial={{ scale: 0.95 }}
               animate={{ scale: 1 }}
               exit={{ scale: 0.95 }}
-              className="bg-[#151518] rounded-2xl border border-[#333] shadow-[0_0_40px_rgba(0,0,0,0.8)] shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto"
+              className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/60 shadow-[0_0_40px_rgba(0,0,0,0.8)] shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="p-6 border-b border-[#2a2a2a] flex items-center justify-between">
-                <h3 className="text-lg font-bold text-gray-100">
+              <div className="p-6 border-b border-slate-200/60 flex items-center justify-between">
+                <h3 className="text-lg font-bold text-slate-900">
                   🖨️ {detailData.name}
                 </h3>
                 <button
                   onClick={() => setShowDetailModal(false)}
-                  className="p-2 hover:bg-[#222] rounded-xl"
+                  className="p-2 hover:bg-slate-100 rounded-xl"
                 >
                   ✕
                 </button>
@@ -4315,10 +4315,10 @@ const PrintManagement = () => {
                     ],
                   ].map(([label, val], i) => (
                     <div key={i}>
-                      <div className="text-[10px] text-[#a1a1aa] font-bold uppercase">
+                      <div className="text-[10px] text-slate-500 font-bold uppercase">
                         {label}
                       </div>
-                      <div className="text-sm font-semibold text-gray-100">
+                      <div className="text-sm font-semibold text-slate-900">
                         {val || "—"}
                       </div>
                     </div>
@@ -4328,17 +4328,17 @@ const PrintManagement = () => {
                 {/* Supplies */}
                 {detailData.supplies?.length > 0 && (
                   <div>
-                    <h4 className="text-xs font-bold text-[#a1a1aa] uppercase mb-3">
+                    <h4 className="text-xs font-bold text-slate-500 uppercase mb-3">
                       {t("print.tab_supplies")}
                     </h4>
                     <div className="grid grid-cols-2 gap-3">
                       {detailData.supplies.map((s) => (
                         <div
                           key={s.id}
-                          className="bg-[#1a1a1f] rounded-xl border border-[#2a2a2a] p-3"
+                          className="bg-slate-50 rounded-xl border border-slate-200/60 p-3"
                         >
                           <div className="flex justify-between items-center mb-2">
-                            <span className="text-xs font-bold text-gray-200">
+                            <span className="text-xs font-bold text-slate-900">
                               {s.color} — {s.supply_type}
                             </span>
                             <span
@@ -4352,7 +4352,7 @@ const PrintManagement = () => {
                             max={100}
                             color="violet"
                           />
-                          <div className="text-[10px] text-[#a1a1aa] mt-1 text-end">
+                          <div className="text-[10px] text-slate-500 mt-1 text-end">
                             {s.current_level}%
                           </div>
                         </div>
@@ -4364,32 +4364,32 @@ const PrintManagement = () => {
                 {/* Maintenance Log */}
                 {detailData.maintenance_log?.length > 0 && (
                   <div>
-                    <h4 className="text-xs font-bold text-[#a1a1aa] uppercase mb-3">
+                    <h4 className="text-xs font-bold text-slate-500 uppercase mb-3">
                       {t("print.maintenance_log")}
                     </h4>
                     <div className="space-y-2">
                       {detailData.maintenance_log.map((m) => (
                         <div
                           key={m.id}
-                          className="bg-[#1a1a1f] rounded-xl border border-[#2a2a2a] p-3 flex items-start gap-3"
+                          className="bg-slate-50 rounded-xl border border-slate-200/60 p-3 flex items-start gap-3"
                         >
                           <div className="w-8 h-8 rounded-lg bg-violet-100 text-violet-600 flex items-center justify-center text-xs font-bold">
                             🔧
                           </div>
                           <div className="flex-1 min-w-0">
-                            <div className="text-sm font-semibold text-gray-100">
+                            <div className="text-sm font-semibold text-slate-900">
                               {m.maintenance_type}
                             </div>
-                            <div className="text-xs text-[#a1a1aa]">
+                            <div className="text-xs text-slate-500">
                               {m.description}
                             </div>
-                            <div className="text-[10px] text-[#a1a1aa] mt-1">
+                            <div className="text-[10px] text-slate-500 mt-1">
                               {m.performed_by} —{" "}
                               {new Date(m.performed_at).toLocaleDateString()}
                             </div>
                           </div>
                           {m.cost && (
-                            <div className="text-xs font-bold text-gray-300">
+                            <div className="text-xs font-bold text-slate-800">
                               {m.cost} EGP
                             </div>
                           )}
@@ -4432,17 +4432,17 @@ const PrintManagement = () => {
               initial={{ scale: 0.95 }}
               animate={{ scale: 1 }}
               exit={{ scale: 0.95 }}
-              className="bg-[#151518] rounded-2xl border border-[#333] shadow-[0_0_40px_rgba(0,0,0,0.8)] shadow-2xl max-w-lg w-full"
+              className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/60 shadow-[0_0_40px_rgba(0,0,0,0.8)] shadow-2xl max-w-lg w-full"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="p-6 border-b border-[#2a2a2a]">
-                <h3 className="text-lg font-bold text-gray-100">
+              <div className="p-6 border-b border-slate-200/60">
+                <h3 className="text-lg font-bold text-slate-900">
                   🔧 {t("print.add_maintenance")}
                 </h3>
               </div>
               <div className="p-6 space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                  <label className="block text-xs font-bold text-slate-500 mb-1">
                     {t("print.maintenance_type")} *
                   </label>
                   <select
@@ -4453,7 +4453,7 @@ const PrintManagement = () => {
                         maintenance_type: e.target.value,
                       })
                     }
-                    className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                    className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                   >
                     <option value="routine">{t("print.maint_routine")}</option>
                     <option value="repair">{t("print.maint_repair")}</option>
@@ -4469,7 +4469,7 @@ const PrintManagement = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                  <label className="block text-xs font-bold text-slate-500 mb-1">
                     {t("print.description")}
                   </label>
                   <textarea
@@ -4481,12 +4481,12 @@ const PrintManagement = () => {
                       })
                     }
                     rows={3}
-                    className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none resize-none"
+                    className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none resize-none"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.performed_by")}
                     </label>
                     <input
@@ -4497,11 +4497,11 @@ const PrintManagement = () => {
                           performed_by: e.target.value,
                         })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.cost")}
                     </label>
                     <input
@@ -4514,12 +4514,12 @@ const PrintManagement = () => {
                           cost: e.target.value,
                         })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                  <label className="block text-xs font-bold text-slate-500 mb-1">
                     {t("print.next_maintenance")}
                   </label>
                   <input
@@ -4531,14 +4531,14 @@ const PrintManagement = () => {
                         next_maintenance: e.target.value,
                       })
                     }
-                    className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                    className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                   />
                 </div>
               </div>
-              <div className="p-6 border-t border-[#2a2a2a] flex justify-end gap-3">
+              <div className="p-6 border-t border-slate-200/60 flex justify-end gap-3">
                 <button
                   onClick={() => setShowMaintenanceModal(false)}
-                  className="px-5 py-2.5 bg-[#222] text-gray-300 rounded-xl font-bold text-sm"
+                  className="px-5 py-2.5 bg-slate-100 text-slate-800 rounded-xl font-bold text-sm"
                 >
                   {t("print.cancel")}
                 </button>
@@ -4568,17 +4568,17 @@ const PrintManagement = () => {
               initial={{ scale: 0.95 }}
               animate={{ scale: 1 }}
               exit={{ scale: 0.95 }}
-              className="bg-[#151518] rounded-2xl border border-[#333] shadow-[0_0_40px_rgba(0,0,0,0.8)] shadow-2xl max-w-lg w-full"
+              className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/60 shadow-[0_0_40px_rgba(0,0,0,0.8)] shadow-2xl max-w-lg w-full"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="p-6 border-b border-[#2a2a2a]">
-                <h3 className="text-lg font-bold text-gray-100">
+              <div className="p-6 border-b border-slate-200/60">
+                <h3 className="text-lg font-bold text-slate-900">
                   💲 {t("print.set_cost")}
                 </h3>
               </div>
               <div className="p-6 space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                  <label className="block text-xs font-bold text-slate-500 mb-1">
                     {t("print.printer")} *
                   </label>
                   <select
@@ -4586,7 +4586,7 @@ const PrintManagement = () => {
                     onChange={(e) =>
                       setCostForm({ ...costForm, printer_id: e.target.value })
                     }
-                    className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                    className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                   >
                     <option value="">{t("print.select_printer")}</option>
                     {printers.map((p) => (
@@ -4598,7 +4598,7 @@ const PrintManagement = () => {
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.bw_cost_page")}
                     </label>
                     <input
@@ -4612,11 +4612,11 @@ const PrintManagement = () => {
                           bw_cost_per_page: e.target.value,
                         })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.color_cost_page")}
                     </label>
                     <input
@@ -4630,11 +4630,11 @@ const PrintManagement = () => {
                           color_cost_per_page: e.target.value,
                         })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.currency")}
                     </label>
                     <select
@@ -4642,7 +4642,7 @@ const PrintManagement = () => {
                       onChange={(e) =>
                         setCostForm({ ...costForm, currency: e.target.value })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     >
                       <option value="EGP">EGP</option>
                       <option value="USD">USD</option>
@@ -4652,10 +4652,10 @@ const PrintManagement = () => {
                   </div>
                 </div>
               </div>
-              <div className="p-6 border-t border-[#2a2a2a] flex justify-end gap-3">
+              <div className="p-6 border-t border-slate-200/60 flex justify-end gap-3">
                 <button
                   onClick={() => setShowCostModal(false)}
-                  className="px-5 py-2.5 bg-[#222] text-gray-300 rounded-xl font-bold text-sm"
+                  className="px-5 py-2.5 bg-slate-100 text-slate-800 rounded-xl font-bold text-sm"
                 >
                   {t("print.cancel")}
                 </button>
@@ -4685,17 +4685,17 @@ const PrintManagement = () => {
               initial={{ scale: 0.95 }}
               animate={{ scale: 1 }}
               exit={{ scale: 0.95 }}
-              className="bg-[#151518] rounded-2xl border border-[#333] shadow-[0_0_40px_rgba(0,0,0,0.8)] shadow-2xl max-w-lg w-full"
+              className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/60 shadow-[0_0_40px_rgba(0,0,0,0.8)] shadow-2xl max-w-lg w-full"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="p-6 border-b border-[#2a2a2a]">
-                <h3 className="text-lg font-bold text-gray-100">
+              <div className="p-6 border-b border-slate-200/60">
+                <h3 className="text-lg font-bold text-slate-900">
                   📋 {t("print.set_budget")}
                 </h3>
               </div>
               <div className="p-6 space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                  <label className="block text-xs font-bold text-slate-500 mb-1">
                     {t("print.department")} *
                   </label>
                   <select
@@ -4706,7 +4706,7 @@ const PrintManagement = () => {
                         department_id: e.target.value,
                       })
                     }
-                    className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                    className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                   >
                     <option value="">{t("print.select_department")}</option>
                     {departments.map((d) => (
@@ -4718,7 +4718,7 @@ const PrintManagement = () => {
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.monthly_budget")}
                     </label>
                     <input
@@ -4732,11 +4732,11 @@ const PrintManagement = () => {
                           monthly_budget: e.target.value,
                         })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.currency")}
                     </label>
                     <select
@@ -4747,7 +4747,7 @@ const PrintManagement = () => {
                           currency: e.target.value,
                         })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     >
                       <option value="EGP">EGP</option>
                       <option value="USD">USD</option>
@@ -4757,10 +4757,10 @@ const PrintManagement = () => {
                   </div>
                 </div>
               </div>
-              <div className="p-6 border-t border-[#2a2a2a] flex justify-end gap-3">
+              <div className="p-6 border-t border-slate-200/60 flex justify-end gap-3">
                 <button
                   onClick={() => setShowBudgetModal(false)}
-                  className="px-5 py-2.5 bg-[#222] text-gray-300 rounded-xl font-bold text-sm"
+                  className="px-5 py-2.5 bg-slate-100 text-slate-800 rounded-xl font-bold text-sm"
                 >
                   {t("print.cancel")}
                 </button>
@@ -4790,21 +4790,21 @@ const PrintManagement = () => {
               initial={{ scale: 0.95 }}
               animate={{ scale: 1 }}
               exit={{ scale: 0.95 }}
-              className="bg-[#151518] rounded-2xl border border-[#333] shadow-[0_0_40px_rgba(0,0,0,0.8)] shadow-2xl max-w-lg w-full"
+              className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/60 shadow-[0_0_40px_rgba(0,0,0,0.8)] shadow-2xl max-w-lg w-full"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="p-6 border-b border-[#2a2a2a] flex items-center justify-between">
+              <div className="p-6 border-b border-slate-200/60 flex items-center justify-between">
                 <div>
-                  <h3 className="text-lg font-bold text-gray-100">
+                  <h3 className="text-lg font-bold text-slate-900">
                     📡 {t("print.snmp_settings")}
                   </h3>
-                  <p className="text-sm text-[#a1a1aa] mt-0.5">
+                  <p className="text-sm text-slate-500 mt-0.5">
                     {snmpModalPrinter.printer_name}
                   </p>
                 </div>
                 <button
                   onClick={() => setShowSnmpModal(false)}
-                  className="p-2 hover:bg-[#222] rounded-xl"
+                  className="p-2 hover:bg-slate-100 rounded-xl"
                 >
                   ✕
                 </button>
@@ -4812,7 +4812,7 @@ const PrintManagement = () => {
               <div className="p-6 space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="col-span-2">
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       Community String
                     </label>
                     <input
@@ -4821,11 +4821,11 @@ const PrintManagement = () => {
                         setSnmpForm({ ...snmpForm, community: e.target.value })
                       }
                       dir="ltr"
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       SNMP Version
                     </label>
                     <select
@@ -4836,14 +4836,14 @@ const PrintManagement = () => {
                           snmp_version: e.target.value,
                         })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     >
                       <option value="v1">v1</option>
                       <option value="v2c">v2c</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       SNMP Port
                     </label>
                     <input
@@ -4853,10 +4853,10 @@ const PrintManagement = () => {
                         setSnmpForm({ ...snmpForm, port: e.target.value })
                       }
                       dir="ltr"
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                     />
                   </div>
-                  <div className="col-span-2 flex items-center gap-3 bg-[#1a1a1f] p-3 rounded-xl border border-[#2a2a2a]">
+                  <div className="col-span-2 flex items-center gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200/60">
                     <input
                       type="checkbox"
                       id="ipp_enabled"
@@ -4871,7 +4871,7 @@ const PrintManagement = () => {
                     />
                     <label
                       htmlFor="ipp_enabled"
-                      className="text-sm font-semibold text-gray-200 cursor-pointer"
+                      className="text-sm font-semibold text-slate-900 cursor-pointer"
                     >
                       {t("print.ipp_enabled")}
                     </label>
@@ -4884,11 +4884,11 @@ const PrintManagement = () => {
                         }
                         dir="ltr"
                         placeholder="631"
-                        className="ms-auto w-24 border border-[#333] rounded-xl px-3 py-1.5 text-sm font-mono focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
+                        className="ms-auto w-24 border border-slate-200/60 rounded-xl px-3 py-1.5 text-sm font-mono focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 focus:outline-none"
                       />
                     )}
                   </div>
-                  <div className="col-span-2 flex items-center gap-3 bg-[#1a1a1f] p-3 rounded-xl border border-[#2a2a2a]">
+                  <div className="col-span-2 flex items-center gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200/60">
                     <input
                       type="checkbox"
                       id="snmp_enabled"
@@ -4900,7 +4900,7 @@ const PrintManagement = () => {
                     />
                     <label
                       htmlFor="snmp_enabled"
-                      className="text-sm font-semibold text-gray-200 cursor-pointer"
+                      className="text-sm font-semibold text-slate-900 cursor-pointer"
                     >
                       {t("print.monitoring_enabled")}
                     </label>
@@ -4956,11 +4956,11 @@ const PrintManagement = () => {
                   </div>
                 )}
               </div>
-              <div className="p-6 border-t border-[#2a2a2a] flex items-center gap-3">
+              <div className="p-6 border-t border-slate-200/60 flex items-center gap-3">
                 <button
                   onClick={handleTestSnmp}
                   disabled={testingSnmp}
-                  className="flex items-center gap-2 px-4 py-2 bg-[#222] text-gray-200 rounded-xl text-sm font-bold hover:bg-gray-200 disabled:opacity-50"
+                  className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-900 rounded-xl text-sm font-bold hover:bg-gray-200 disabled:opacity-50"
                 >
                   {testingSnmp ? (
                     <span className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
@@ -4972,7 +4972,7 @@ const PrintManagement = () => {
                 <div className="ms-auto flex gap-3">
                   <button
                     onClick={() => setShowSnmpModal(false)}
-                    className="px-5 py-2.5 bg-[#222] text-gray-300 rounded-xl font-bold text-sm"
+                    className="px-5 py-2.5 bg-slate-100 text-slate-800 rounded-xl font-bold text-sm"
                   >
                     {t("print.cancel")}
                   </button>
@@ -5003,25 +5003,25 @@ const PrintManagement = () => {
               initial={{ scale: 0.95 }}
               animate={{ scale: 1 }}
               exit={{ scale: 0.95 }}
-              className="bg-[#151518] rounded-2xl border border-[#333] shadow-[0_0_40px_rgba(0,0,0,0.8)] shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto"
+              className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/60 shadow-[0_0_40px_rgba(0,0,0,0.8)] shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="p-6 border-b border-[#2a2a2a] flex items-center justify-between">
-                <h3 className="text-lg font-bold text-gray-100">
+              <div className="p-6 border-b border-slate-200/60 flex items-center justify-between">
+                <h3 className="text-lg font-bold text-slate-900">
                   {scheduleForm.id
                     ? t("print.edit_schedule")
                     : t("print.add_schedule")}
                 </h3>
                 <button
                   onClick={() => setShowScheduleModal(false)}
-                  className="p-2 hover:bg-[#222] rounded-xl"
+                  className="p-2 hover:bg-slate-100 rounded-xl"
                 >
                   ✕
                 </button>
               </div>
               <div className="p-6 space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                  <label className="block text-xs font-bold text-slate-500 mb-1">
                     {t("print.printer")} *
                   </label>
                   <select
@@ -5032,7 +5032,7 @@ const PrintManagement = () => {
                         printer_id: e.target.value,
                       })
                     }
-                    className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm"
+                    className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm"
                   >
                     <option value="">{t("print.select_printer")}</option>
                     {printers.map((p) => (
@@ -5043,7 +5043,7 @@ const PrintManagement = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                  <label className="block text-xs font-bold text-slate-500 mb-1">
                     {t("print.maint_type")} *
                   </label>
                   <select
@@ -5054,7 +5054,7 @@ const PrintManagement = () => {
                         maintenance_type: e.target.value,
                       })
                     }
-                    className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm"
+                    className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm"
                   >
                     <option value="routine">{t("print.routine")}</option>
                     <option value="preventive">{t("print.preventive")}</option>
@@ -5069,7 +5069,7 @@ const PrintManagement = () => {
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.interval_days")}
                     </label>
                     <input
@@ -5081,11 +5081,11 @@ const PrintManagement = () => {
                           interval_days: e.target.value,
                         })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.interval_pages")}
                     </label>
                     <input
@@ -5097,12 +5097,12 @@ const PrintManagement = () => {
                           interval_pages: e.target.value,
                         })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                  <label className="block text-xs font-bold text-slate-500 mb-1">
                     {t("print.vendor")}
                   </label>
                   <select
@@ -5113,7 +5113,7 @@ const PrintManagement = () => {
                         vendor_id: e.target.value,
                       })
                     }
-                    className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm"
+                    className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm"
                   >
                     <option value="">{t("print.select_vendor")}</option>
                     {vendors.map((v) => (
@@ -5124,7 +5124,7 @@ const PrintManagement = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                  <label className="block text-xs font-bold text-slate-500 mb-1">
                     {t("print.notes")}
                   </label>
                   <textarea
@@ -5135,15 +5135,15 @@ const PrintManagement = () => {
                         notes: e.target.value,
                       })
                     }
-                    className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm"
+                    className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm"
                     rows={3}
                   />
                 </div>
               </div>
-              <div className="p-6 border-t border-[#2a2a2a] flex items-center gap-3 justify-end">
+              <div className="p-6 border-t border-slate-200/60 flex items-center gap-3 justify-end">
                 <button
                   onClick={() => setShowScheduleModal(false)}
-                  className="px-5 py-2.5 bg-[#222] text-gray-300 rounded-xl font-bold text-sm"
+                  className="px-5 py-2.5 bg-slate-100 text-slate-800 rounded-xl font-bold text-sm"
                 >
                   {t("print.cancel")}
                 </button>
@@ -5173,25 +5173,25 @@ const PrintManagement = () => {
               initial={{ scale: 0.95 }}
               animate={{ scale: 1 }}
               exit={{ scale: 0.95 }}
-              className="bg-[#151518] rounded-2xl border border-[#333] shadow-[0_0_40px_rgba(0,0,0,0.8)] shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto"
+              className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/60 shadow-[0_0_40px_rgba(0,0,0,0.8)] shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="p-6 border-b border-[#2a2a2a] flex items-center justify-between">
-                <h3 className="text-lg font-bold text-gray-100">
+              <div className="p-6 border-b border-slate-200/60 flex items-center justify-between">
+                <h3 className="text-lg font-bold text-slate-900">
                   {policyForm.id
                     ? t("print.edit_policy")
                     : t("print.add_policy")}
                 </h3>
                 <button
                   onClick={() => setShowPolicyModal(false)}
-                  className="p-2 hover:bg-[#222] rounded-xl"
+                  className="p-2 hover:bg-slate-100 rounded-xl"
                 >
                   ✕
                 </button>
               </div>
               <div className="p-6 space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                  <label className="block text-xs font-bold text-slate-500 mb-1">
                     {t("print.policy_name")} *
                   </label>
                   <input
@@ -5199,11 +5199,11 @@ const PrintManagement = () => {
                     onChange={(e) =>
                       setPolicyForm({ ...policyForm, name: e.target.value })
                     }
-                    className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm"
+                    className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                  <label className="block text-xs font-bold text-slate-500 mb-1">
                     {t("print.department")}
                   </label>
                   <select
@@ -5214,7 +5214,7 @@ const PrintManagement = () => {
                         department_id: e.target.value,
                       })
                     }
-                    className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm"
+                    className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm"
                   >
                     <option value="">{t("print.all_departments")}</option>
                     {departments.map((d) => (
@@ -5225,7 +5225,7 @@ const PrintManagement = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                  <label className="block text-xs font-bold text-slate-500 mb-1">
                     {t("print.user_pattern")}
                   </label>
                   <input
@@ -5237,12 +5237,12 @@ const PrintManagement = () => {
                       })
                     }
                     placeholder="e.g. admin, guest"
-                    className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm"
+                    className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.daily_limit")}
                     </label>
                     <input
@@ -5254,11 +5254,11 @@ const PrintManagement = () => {
                           daily_page_limit: e.target.value,
                         })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.monthly_limit")}
                     </label>
                     <input
@@ -5270,13 +5270,13 @@ const PrintManagement = () => {
                           monthly_page_limit: e.target.value,
                         })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm"
                     />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.hours_start")}
                     </label>
                     <input
@@ -5288,11 +5288,11 @@ const PrintManagement = () => {
                           allowed_hours_start: e.target.value,
                         })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#a1a1aa] mb-1">
+                    <label className="block text-xs font-bold text-slate-500 mb-1">
                       {t("print.hours_end")}
                     </label>
                     <input
@@ -5304,7 +5304,7 @@ const PrintManagement = () => {
                           allowed_hours_end: e.target.value,
                         })
                       }
-                      className="w-full border border-[#333] rounded-xl px-3 py-2 text-sm"
+                      className="w-full border border-slate-200/60 rounded-xl px-3 py-2 text-sm"
                     />
                   </div>
                 </div>
@@ -5321,7 +5321,7 @@ const PrintManagement = () => {
                       }
                       className="rounded"
                     />
-                    <span className="text-sm font-semibold text-gray-300">
+                    <span className="text-sm font-semibold text-slate-800">
                       {t("print.allow_color")}
                     </span>
                   </label>
@@ -5337,16 +5337,16 @@ const PrintManagement = () => {
                       }
                       className="rounded"
                     />
-                    <span className="text-sm font-semibold text-gray-300">
+                    <span className="text-sm font-semibold text-slate-800">
                       {t("print.require_duplex")}
                     </span>
                   </label>
                 </div>
               </div>
-              <div className="p-6 border-t border-[#2a2a2a] flex items-center gap-3 justify-end">
+              <div className="p-6 border-t border-slate-200/60 flex items-center gap-3 justify-end">
                 <button
                   onClick={() => setShowPolicyModal(false)}
-                  className="px-5 py-2.5 bg-[#222] text-gray-300 rounded-xl font-bold text-sm"
+                  className="px-5 py-2.5 bg-slate-100 text-slate-800 rounded-xl font-bold text-sm"
                 >
                   {t("print.cancel")}
                 </button>
