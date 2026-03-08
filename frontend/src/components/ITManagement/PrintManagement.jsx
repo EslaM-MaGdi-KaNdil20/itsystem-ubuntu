@@ -70,6 +70,9 @@ const PrintManagement = () => {
   // Phase 19.4 — Printer Incidents
   const [printerTickets, setPrinterTickets] = useState([]);
 
+  // Sidebar navigation
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
   const emptyPrinter = { name: '', model: '', brand: '', serial_number: '', ip_address: '', location: '', department_id: '', type: 'laser', color_support: false, connection_type: 'network', status: 'active', purchase_date: '', warranty_end: '', monthly_duty_cycle: '', notes: '' };
   const emptySupply = { printer_id: '', supply_type: 'toner', color: 'black', model_number: '', current_level: 100, status: 'ok', installed_at: '', expected_yield: '', cost: '', notes: '' };
   const emptyQuota = { department_id: '', monthly_limit: 1000, color_limit: 200, alert_threshold: 80 };
@@ -436,17 +439,37 @@ const PrintManagement = () => {
     finally { setTestingSnmp(false); }
   };
 
-  const tabs = [
-    { id: 'dashboard', label: t('print.tab_dashboard'), icon: '🏠' },
-    { id: 'printers',  label: t('print.tab_printers'),  icon: '🖨️' },
-    { id: 'supplies',  label: t('print.tab_supplies'),  icon: '🎨' },
-    { id: 'quotas',    label: t('print.tab_quotas'),    icon: '📊' },
-    { id: 'costs',     label: t('print.tab_costs'),     icon: '💰' },
-    { id: 'maintenance', label: t('print.tab_maintenance'), icon: '🔧' },
-    { id: 'policies',  label: t('print.tab_policies'),  icon: '📋' },
-    { id: 'incidents', label: t('print.tab_incidents'),  icon: '🎫' },
-    { id: 'live',      label: t('print.tab_live'),      icon: '📡' },
-    { id: 'analytics', label: t('print.tab_analytics'), icon: '📈' },
+  const navSections = [
+    {
+      title: t('print.nav_overview'),
+      items: [
+        { id: 'dashboard', label: t('print.tab_dashboard'), icon: '🏠' },
+      ]
+    },
+    {
+      title: t('print.nav_devices'),
+      items: [
+        { id: 'printers', label: t('print.tab_printers'), icon: '🖨️' },
+        { id: 'supplies', label: t('print.tab_supplies'), icon: '🎨' },
+        { id: 'live', label: t('print.tab_live'), icon: '📡' },
+      ]
+    },
+    {
+      title: t('print.nav_analytics'),
+      items: [
+        { id: 'analytics', label: t('print.tab_analytics'), icon: '📈' },
+        { id: 'costs', label: t('print.tab_costs'), icon: '💰' },
+      ]
+    },
+    {
+      title: t('print.nav_admin'),
+      items: [
+        { id: 'quotas', label: t('print.tab_quotas'), icon: '📊' },
+        { id: 'maintenance', label: t('print.tab_maintenance'), icon: '🔧', badge: dueMaintenances.length || null },
+        { id: 'policies', label: t('print.tab_policies'), icon: '📋' },
+        { id: 'incidents', label: t('print.tab_incidents'), icon: '🎫', badge: printerTickets.length || null },
+      ]
+    },
   ];
 
   const colorMap = { teal: 'bg-teal-500', violet: 'bg-violet-500', purple: 'bg-purple-500', blue: 'bg-blue-500', gray: 'bg-gray-600', cyan: 'bg-cyan-400', pink: 'bg-fuchsia-500', yellow: 'bg-yellow-400' };
@@ -499,17 +522,76 @@ const PrintManagement = () => {
           </div>
         )}
 
-        {/* Tabs container */}
-        <div className="bg-white rounded-2xl border border-gray-200/60 shadow-sm overflow-hidden">
-          <div className="flex gap-2 border-b border-gray-100 px-4 pt-3 bg-gray-50/50">
-            {tabs.map(tab => (
-              <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-5 py-3 text-sm font-bold border-b-2 transition-all rounded-t-lg ${activeTab === tab.id ? 'border-violet-500 text-violet-700 bg-white shadow-[0_-4px_6px_-2px_rgba(0,0,0,0.02)]' : 'border-transparent text-gray-500 hover:bg-gray-100'}`}>
-                <span className={activeTab === tab.id ? 'scale-110 transition-transform' : ''}>{tab.icon}</span> {tab.label}
-              </button>
-            ))}
+        {/* Main Layout: Sidebar + Content */}
+        <div className="flex gap-0 bg-white rounded-2xl border border-gray-200/60 shadow-sm overflow-hidden min-h-[600px]">
+          {/* Mobile sidebar toggle */}
+          <button onClick={() => setSidebarOpen(!sidebarOpen)} className="lg:hidden fixed bottom-6 right-6 z-50 w-14 h-14 bg-violet-600 text-white rounded-2xl shadow-lg shadow-violet-300 flex items-center justify-center text-xl hover:bg-violet-700 transition-all">
+            {sidebarOpen ? '✕' : '☰'}
+          </button>
+
+          {/* Sidebar Navigation */}
+          <div className={`${sidebarOpen ? 'translate-x-0' : (lang === 'ar' ? 'translate-x-full lg:translate-x-0' : '-translate-x-full lg:translate-x-0')} fixed lg:relative inset-y-0 ${lang === 'ar' ? 'right-0' : 'left-0'} z-40 lg:z-0 w-64 lg:w-56 xl:w-64 flex-shrink-0 transition-transform duration-300 ease-in-out lg:transition-none overflow-y-auto`}>
+            <div className="bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 h-full">
+              {/* Sidebar header */}
+              <div className="px-5 py-5 border-b border-white/10">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 bg-violet-500/20 rounded-xl flex items-center justify-center"><span className="text-lg">🖨️</span></div>
+                  <div>
+                    <div className="text-sm font-bold text-white">{t('print.sidebar_title')}</div>
+                    <div className="text-[10px] text-slate-400 font-medium">{t('print.sidebar_subtitle')}</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Navigation sections */}
+              <nav className="px-3 py-4 space-y-5">
+                {navSections.map((section, si) => (
+                  <div key={si}>
+                    <div className="px-3 mb-2 text-[10px] font-bold text-slate-500 uppercase tracking-widest">{section.title}</div>
+                    <div className="space-y-0.5">
+                      {section.items.map(item => (
+                        <button key={item.id} onClick={() => { setActiveTab(item.id); setSidebarOpen(false); }}
+                          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 group ${
+                            activeTab === item.id
+                              ? 'bg-violet-500/20 text-white shadow-sm shadow-violet-500/10'
+                              : 'text-slate-400 hover:text-white hover:bg-white/5'
+                          }`}>
+                          <span className={`text-base transition-transform duration-200 ${activeTab === item.id ? 'scale-110' : 'group-hover:scale-105'}`}>{item.icon}</span>
+                          <span className="flex-1 text-start">{item.label}</span>
+                          {activeTab === item.id && <div className={`w-1.5 h-5 bg-violet-500 rounded-full`} />}
+                          {item.badge && activeTab !== item.id && (
+                            <span className="min-w-[20px] h-5 px-1.5 bg-red-500/90 text-white text-[10px] font-bold rounded-full flex items-center justify-center">{item.badge}</span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </nav>
+
+              {/* Sidebar footer — quick stats */}
+              {stats && (
+                <div className="mx-3 mt-2 mb-4 p-3 bg-white/5 rounded-xl border border-white/10">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="text-center">
+                      <div className="text-lg font-black text-white">{stats.active}</div>
+                      <div className="text-[9px] text-slate-500 font-bold uppercase">{t('print.active_printers')}</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-lg font-black text-emerald-400">{Number(stats.total_pages || 0).toLocaleString()}</div>
+                      <div className="text-[9px] text-slate-500 font-bold uppercase">{t('print.total_pages')}</div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
+          {/* Mobile overlay */}
+          {sidebarOpen && <div className="fixed inset-0 bg-black/40 z-30 lg:hidden" onClick={() => setSidebarOpen(false)} />}
+
+          {/* Content area */}
+          <div className="flex-1 min-w-0">
           <div className="p-6 bg-white">
             <AnimatePresence mode="wait">
               {/* ── EXECUTIVE DASHBOARD TAB ── */}
@@ -1576,6 +1658,7 @@ const PrintManagement = () => {
                 </motion.div>
               )}
             </AnimatePresence>
+          </div>
           </div>
         </div>
       </div>

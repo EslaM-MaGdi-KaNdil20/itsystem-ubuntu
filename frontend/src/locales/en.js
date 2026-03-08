@@ -4044,6 +4044,12 @@ const en = {
     maint_calibration: 'Calibration',
     printer: 'Printer',
     // Phase 19 — Dashboard & Cost Management
+    sidebar_title: 'Print Management',
+    sidebar_subtitle: 'Dashboard & Administration',
+    nav_overview: 'Overview',
+    nav_devices: 'Devices',
+    nav_analytics: 'Analytics & Costs',
+    nav_admin: 'Administration',
     tab_dashboard: 'Dashboard',
     tab_costs: 'Cost Management',
     costs_subtitle: 'Print costs, budgets and expense analysis',

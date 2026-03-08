@@ -4012,6 +4012,12 @@ const ar = {
     maint_calibration: 'معايرة',
     printer: 'طابعة',
     // Phase 19 — Dashboard & Cost Management
+    sidebar_title: 'إدارة الطباعة',
+    sidebar_subtitle: 'لوحة التحكم والإدارة',
+    nav_overview: 'نظرة عامة',
+    nav_devices: 'الأجهزة',
+    nav_analytics: 'التحليلات والتكاليف',
+    nav_admin: 'الإدارة',
     tab_dashboard: 'لوحة القيادة',
     tab_costs: 'إدارة التكاليف',
     costs_subtitle: 'تكاليف الطباعة والميزانيات وتحليل المصروفات',
