@@ -4667,6 +4667,78 @@ ALTER TABLE ONLY public.zk_employee_map
     ADD CONSTRAINT zk_employee_map_employee_id_fkey FOREIGN KEY (employee_id) REFERENCES public.employees(id);
 
 
+-- ─────────────────────────────────────────────────────────────────────────────
+-- Omada Wireless Controller Integration (Phase 16.1 + 16.2)
+-- Added: 7-8 March 2026
+-- ─────────────────────────────────────────────────────────────────────────────
+
+CREATE TABLE IF NOT EXISTS public.omada_config (
+    id SERIAL PRIMARY KEY,
+    controller_url VARCHAR(500) NOT NULL,
+    omadac_id VARCHAR(255),
+    client_id VARCHAR(255),
+    client_secret TEXT,
+    username VARCHAR(255),
+    password TEXT,
+    site_name VARCHAR(255) DEFAULT 'Default',
+    site_id VARCHAR(255),
+    is_active BOOLEAN DEFAULT true,
+    last_sync_at TIMESTAMPTZ,
+    last_sync_status VARCHAR(50),
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.omada_aps (
+    id SERIAL PRIMARY KEY,
+    mac VARCHAR(50) UNIQUE NOT NULL,
+    name VARCHAR(255),
+    ip_address VARCHAR(50),
+    model VARCHAR(100),
+    firmware VARCHAR(100),
+    status INTEGER DEFAULT 0,
+    clients_count INTEGER DEFAULT 0,
+    uptime BIGINT DEFAULT 0,
+    tx_bytes BIGINT DEFAULT 0,
+    rx_bytes BIGINT DEFAULT 0,
+    cpu_used INTEGER DEFAULT 0,
+    mem_used INTEGER DEFAULT 0,
+    site_id VARCHAR(255),
+    site_name VARCHAR(255),
+    last_seen_at TIMESTAMPTZ,
+    synced_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.omada_clients (
+    id SERIAL PRIMARY KEY,
+    mac VARCHAR(50) NOT NULL,
+    hostname VARCHAR(255),
+    ip_address VARCHAR(50),
+    ssid VARCHAR(255),
+    ap_mac VARCHAR(50),
+    ap_name VARCHAR(255),
+    signal_level INTEGER DEFAULT 0,
+    signal_rank INTEGER DEFAULT 0,
+    rx_rate BIGINT DEFAULT 0,
+    tx_rate BIGINT DEFAULT 0,
+    traffic_down BIGINT DEFAULT 0,
+    traffic_up BIGINT DEFAULT 0,
+    uptime BIGINT DEFAULT 0,
+    active BOOLEAN DEFAULT true,
+    site_id VARCHAR(255),
+    site_name VARCHAR(255),
+    last_seen_at TIMESTAMPTZ DEFAULT NOW(),
+    synced_at TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE(mac)
+);
+
+CREATE INDEX IF NOT EXISTS idx_omada_aps_status ON public.omada_aps(status);
+CREATE INDEX IF NOT EXISTS idx_omada_aps_site ON public.omada_aps(site_id);
+CREATE INDEX IF NOT EXISTS idx_omada_clients_ap ON public.omada_clients(ap_mac);
+CREATE INDEX IF NOT EXISTS idx_omada_clients_active ON public.omada_clients(active);
+CREATE INDEX IF NOT EXISTS idx_omada_clients_site ON public.omada_clients(site_id);
+
+
 --
 -- PostgreSQL database dump complete
 --

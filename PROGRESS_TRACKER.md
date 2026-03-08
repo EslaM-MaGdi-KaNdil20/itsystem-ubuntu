@@ -934,6 +934,61 @@
 
 ---
 
+## ✅ المرحلة 16: موديول الشبكة اللاسلكية (Omada)
+
+### 16.1 ✅ بناء الموديول الأساسي للشبكة اللاسلكية
+- **الحالة:** مكتمل ✅
+- **تاريخ الإنجاز:** 7 مارس 2026
+- **التفاصيل:**
+  - **قاعدة البيانات — 3 جداول جديدة:**
+    - `omada_config` — إعدادات التحكم: controller_url, username/password (مشفر), site_name, is_active, last_sync_at, last_sync_status
+    - `omada_aps` — نقاط الوصول: mac, name, ip_address, model, firmware, status, clients_count, uptime, tx_bytes, rx_bytes, cpu_used, mem_used
+    - `omada_clients` — المتصلين: mac, hostname, ip_address, ssid, ap_mac, ap_name, signal_level, signal_rank, rx_rate, tx_rate, traffic_down, traffic_up, uptime, active
+    - 3 indexes: `idx_omada_aps_status`, `idx_omada_clients_ap`, `idx_omada_clients_active`
+  - **Backend:**
+    - `backend/config/initOmada.js` — init جداول Omada عند بدء السيرفر
+    - `backend/controllers/omadaController.js` — login/sync/getAPs/getClients/getStats
+    - `backend/routes/omada.js` — 5 routes محمية بـ JWT
+    - تكامل في `server.js` + `initDb.js`
+  - **Frontend:**
+    - `frontend/src/components/ITManagement/WirelessManagement.jsx` — صفحة مستقلة: كروت إحصائيات + تاب APs + تاب Clients + مزامنة
+    - `frontend/src/components/Settings.jsx` — تاب Omada: controller URL + username + password + site name + اختبار + حفظ
+    - `frontend/src/components/PageHeader.jsx` — مسار `/wireless` مرتبط بـ monitoring section (teal)
+    - ترجمات AR/EN: `/wireless` → الشبكة اللاسلكية / Wireless Network
+
+### 16.2 ✅ ترحيل Omada إلى Open API (OAuth2 Client Credentials)
+- **الحالة:** مكتمل ✅
+- **تاريخ الإنجاز:** 8 مارس 2026
+- **السبب:** الـ Internal API لا يُعيد بيانات المواقع بشكل موثوق — الـ Open API الرسمي هو الحل الصحيح
+- **التفاصيل:**
+  - **بيانات المتحكم المكتشفة:**
+    - Omada Controller: v6.1.0 (apiVer=3)
+    - omadacId: `243df2579383cf720e2ca8e976f07a5e`
+    - Site: SOBEK-HQ (`siteId: 6933fce7d88fa431779e1a7e`)
+  - **قاعدة البيانات — تحديثات هيكلية (ALTER TABLE):**
+    - `omada_config`: أضيف `client_id VARCHAR(255)`, `client_secret TEXT`, `omadac_id VARCHAR(255)`, `site_id VARCHAR(255)`
+    - `omada_aps`: أضيف `site_id VARCHAR(255)`, `site_name VARCHAR(255)`
+    - `omada_clients`: أضيف `site_id VARCHAR(255)`, `site_name VARCHAR(255)`
+    - Indexes جديدة: `idx_omada_aps_site`, `idx_omada_clients_site`
+  - **Backend — `omadaController.js` (إعادة كتابة كاملة):**
+    - `getOpenApiToken()` — OAuth2 Client Credentials: `POST /openapi/authorize/token?grant_type=client_credentials`
+    - Auth header: `Authorization: AccessToken={token}` (بدل cookies/Csrf-Token)
+    - `testConnection` — يجلب omadacId تلقائياً + يعرض كل المواقع
+    - `sync` — يمزامن كل المواقع: `/devices` + `/clients` لكل site في loop
+    - Endpoint الصحيح: `/openapi/v1/{omadacId}/sites/{siteId}/devices` (وليس `/eaps`)
+    - Pagination: `?page=1&pageSize=N` (وليس `currentPage/currentPageSize`)
+    - Site ID field: `siteId` (وليس `id`)
+  - **Frontend — `Settings.jsx`:**
+    - حقول جديدة: `client_id` + `client_secret` (بدل username + password + site_name)
+    - `omadaForm` state: `{ controller_url, client_id, client_secret }`
+    - ترجمات: `omada_client_id`, `omada_client_secret` في ar.js + en.js
+  - **نتيجة المزامنة الفعلية:**
+    - ✅ 4 APs (كلهم online) — Dispensing Area, Liquid Area, Management Area, QC Area
+    - ✅ 1 Client — Abdallah-s-S22-Ultra متصل على SOBEK-Omada
+    - جميع البيانات مرتبطة بـ `site_id` + `site_name` لدعم multi-site مستقبلاً
+
+---
+
 ## 📊 ملخص التقدم
 
 | المرحلة | الإجمالي | مكتمل | متبقي | النسبة |
@@ -953,7 +1008,8 @@
 | 13. الإعدادات المركزية | 2 | 2 | 0 | 100% ✅ |
 | 14. تقارير PDF ثنائية اللغة | 1 | 1 | 0 | 100% ✅ |
 | 15. إعادة هيكلة الشريط الجانبي | 1 | 1 | 0 | 100% ✅ |
-| **الإجمالي** | **62** | **59** | **3** | **95%** |
+| 16. موديول Omada (Wireless) | 2 | 2 | 0 | 100% ✅ |
+| **الإجمالي** | **64** | **61** | **3** | **95%** |
 
 ---
 
@@ -997,3 +1053,4 @@
 | 7 مارس 2026 | — | **المرحلة 14.1:** تقارير PDF ثنائية اللغة — `backend/config/pdfTranslations.js` + 5 PDF controllers (devices, employees, maintenance, subscriptions, assignments) تدعم `?lang=ar/en` + 6 frontend components تمرر `lang=${lang}` في الـ PDF URL |
 | 7 مارس 2026 | — | **المرحلة 15.1:** إعادة هيكلة الشريط الجانبي كاملاً — `SectionGroup` component موحد مع `SECTION_COLORS` (8 ألوان) + 8 sections بأيقونات SVG مخصصة + قسم Monitoring مستقل (teal) + قسم AD مستقل (cyan) + نقل Proxmox من IT للـ Monitoring + نقل البريد الجماعي ودليل المستخدم من IT للـ Support |
 | 7 مارس 2026 | — | **المرحلة 16.1:** موديول إدارة الشبكة اللاسلكية (Omada) كامل — 3 جداول DB جديدة (`omada_config`, `omada_aps`, `omada_clients`) + 3 indexes + `omadaController.js` (login/stats/sync) + `omada.js` routes + `initOmada.js` init + `WirelessManagement.jsx` (تاب APs + تاب Clients + كروت إحصائيات + مزامنة) + تكامل في `Settings.jsx` (تاب Omada) + `PageHeader` يدعم مسار `/wireless` (قسم Monitoring بالتيل) + ترجمة AR/EN (`/wireless`) + إصلاح `omadaConfig` duplicate state في Settings |
+| 8 مارس 2026 | — | **المرحلة 16.2:** ترحيل Omada إلى Open API (OAuth2) — إعادة كتابة `omadaController.js` كاملاً بـ OAuth2 Client Credentials + اكتشاف endpoint الصحيح `/devices` (بدل `/eaps`) + إصلاح `initOmada.js` (SyntaxError) + تحديث `Settings.jsx` لحقول `client_id`/`client_secret` + تحديث locales + إدراج credentials مشفرة في DB + تحقق: 4 APs + 1 Client مزامنين بنجاح من SOBEK-HQ |
