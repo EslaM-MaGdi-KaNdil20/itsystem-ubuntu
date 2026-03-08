@@ -4732,11 +4732,38 @@ CREATE TABLE IF NOT EXISTS public.omada_clients (
     UNIQUE(mac)
 );
 
+-- ─────────────────────────────────────────────────────────────────────────────
+-- Omada Client Connection History (Phase 16.3)
+-- Snapshot per sync — auto-cleanup after 30 days
+-- Added: 8 March 2026
+-- ─────────────────────────────────────────────────────────────────────────────
+
+CREATE TABLE IF NOT EXISTS public.omada_client_history (
+    id SERIAL PRIMARY KEY,
+    mac VARCHAR(50) NOT NULL,
+    hostname VARCHAR(255),
+    ip_address VARCHAR(50),
+    ssid VARCHAR(255),
+    ap_mac VARCHAR(50),
+    ap_name VARCHAR(255),
+    signal_level INTEGER DEFAULT 0,
+    rx_rate BIGINT DEFAULT 0,
+    tx_rate BIGINT DEFAULT 0,
+    traffic_down BIGINT DEFAULT 0,
+    traffic_up BIGINT DEFAULT 0,
+    site_id VARCHAR(255),
+    site_name VARCHAR(255),
+    seen_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 CREATE INDEX IF NOT EXISTS idx_omada_aps_status ON public.omada_aps(status);
 CREATE INDEX IF NOT EXISTS idx_omada_aps_site ON public.omada_aps(site_id);
 CREATE INDEX IF NOT EXISTS idx_omada_clients_ap ON public.omada_clients(ap_mac);
 CREATE INDEX IF NOT EXISTS idx_omada_clients_active ON public.omada_clients(active);
 CREATE INDEX IF NOT EXISTS idx_omada_clients_site ON public.omada_clients(site_id);
+CREATE INDEX IF NOT EXISTS idx_omada_history_mac ON public.omada_client_history(mac);
+CREATE INDEX IF NOT EXISTS idx_omada_history_seen ON public.omada_client_history(seen_at);
+CREATE INDEX IF NOT EXISTS idx_omada_history_ap ON public.omada_client_history(ap_mac);
 
 
 --
