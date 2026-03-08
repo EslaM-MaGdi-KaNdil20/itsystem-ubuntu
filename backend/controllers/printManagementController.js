@@ -286,3 +286,209 @@ exports.addMaintenance = async (req, res) => {
     res.status(500).json({ error: 'حدث خطأ في تسجيل الصيانة' });
   }
 };
+
+// ─── Network Monitoring (Phase 18) ──────────────────
+
+exports.getLiveStatus = async (req, res) => {
+  try {
+    const { rows } = await pool.query(`
+      SELECT
+        ls.*,
+        p.name          AS printer_name,
+        p.ip_address,
+        p.type          AS printer_type,
+        p.color_support,
+        p.model,
+        p.location,
+        d.name          AS department_name,
+        sc.enabled      AS snmp_enabled,
+        sc.ipp_enabled,
+        sc.community,
+        sc.snmp_version,
+        sc.last_error   AS snmp_last_error
+      FROM printer_live_status ls
+      JOIN printers p ON p.id = ls.printer_id
+      LEFT JOIN departments d ON d.id = p.department_id
+      LEFT JOIN printer_snmp_config sc ON sc.printer_id = ls.printer_id
+      ORDER BY p.name
+    `);
+    res.json(rows);
+  } catch (err) {
+    logger.error('getLiveStatus error:', err);
+    res.status(500).json({ error: 'حدث خطأ في جلب الحالة المباشرة' });
+  }
+};
+
+exports.getLiveStatusById = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const ls = await pool.query(`
+      SELECT ls.*, p.name AS printer_name, p.ip_address, p.model,
+             sc.community, sc.snmp_version, sc.ipp_enabled, sc.ipp_port
+      FROM printer_live_status ls
+      JOIN printers p ON p.id = ls.printer_id
+      LEFT JOIN printer_snmp_config sc ON sc.printer_id = ls.printer_id
+      WHERE ls.printer_id = $1
+    `, [id]);
+    if (!ls.rows[0]) return res.status(404).json({ error: 'لم يتم العثور على حالة الطابعة' });
+
+    const history = await pool.query(`
+      SELECT recorded_at, status, reachable, toner_levels, page_count
+      FROM printer_status_history
+      WHERE printer_id = $1 ORDER BY recorded_at DESC LIMIT 96
+    `, [id]);
+
+    res.json({ ...ls.rows[0], history: history.rows });
+  } catch (err) {
+    logger.error('getLiveStatusById error:', err);
+    res.status(500).json({ error: 'حدث خطأ في جلب التفاصيل' });
+  }
+};
+
+exports.getPrintJobs = async (req, res) => {
+  try {
+    const { printer_id, username, from, to, page = 1, limit = 50 } = req.query;
+    const params = [];
+    let where = 'WHERE 1=1';
+
+    if (printer_id) { params.push(printer_id); where += ` AND j.printer_id = $${params.length}`; }
+    if (username)   { params.push(`%${username}%`); where += ` AND j.username ILIKE $${params.length}`; }
+    if (from)       { params.push(from); where += ` AND j.completed_at >= $${params.length}`; }
+    if (to)         { params.push(to);   where += ` AND j.completed_at <= $${params.length}`; }
+
+    const offset = (parseInt(page) - 1) * parseInt(limit);
+    params.push(parseInt(limit)); const limitIdx = params.length;
+    params.push(offset);          const offsetIdx = params.length;
+
+    const { rows } = await pool.query(`
+      SELECT j.*, p.name AS printer_name, p.ip_address
+      FROM printer_print_jobs j
+      JOIN printers p ON p.id = j.printer_id
+      ${where}
+      ORDER BY j.completed_at DESC NULLS LAST
+      LIMIT $${limitIdx} OFFSET $${offsetIdx}
+    `, params);
+
+    const countParams = params.slice(0, params.length - 2);
+    const { rows: cnt } = await pool.query(
+      `SELECT COUNT(*)::int AS total FROM printer_print_jobs j ${where}`,
+      countParams
+    );
+
+    res.json({ jobs: rows, total: cnt[0].total, page: parseInt(page), limit: parseInt(limit) });
+  } catch (err) {
+    logger.error('getPrintJobs error:', err);
+    res.status(500).json({ error: 'حدث خطأ في جلب مهام الطباعة' });
+  }
+};
+
+exports.getPrintJobStats = async (req, res) => {
+  try {
+    const { printer_id, from, to } = req.query;
+    const params = [];
+    let where = 'WHERE 1=1';
+    if (printer_id) { params.push(printer_id); where += ` AND printer_id = $${params.length}`; }
+    if (from) { params.push(from); where += ` AND completed_at >= $${params.length}`; }
+    if (to)   { params.push(to);   where += ` AND completed_at <= $${params.length}`; }
+
+    const [topUsers, daily, colorBw] = await Promise.all([
+      pool.query(`
+        SELECT username,
+               COUNT(*)::int AS jobs,
+               COALESCE(SUM(pages),0)::int AS total_pages,
+               COALESCE(SUM(color_pages),0)::int AS color_pages
+        FROM printer_print_jobs ${where} AND username IS NOT NULL
+        GROUP BY username ORDER BY total_pages DESC LIMIT 10
+      `, params),
+      pool.query(`
+        SELECT DATE(completed_at) AS day,
+               COUNT(*)::int AS jobs,
+               COALESCE(SUM(pages),0)::int AS pages,
+               COALESCE(SUM(color_pages),0)::int AS color_pages
+        FROM printer_print_jobs ${where} AND completed_at IS NOT NULL
+        GROUP BY DATE(completed_at) ORDER BY day DESC LIMIT 30
+      `, params),
+      pool.query(`
+        SELECT COALESCE(SUM(color_pages),0)::int AS color_pages,
+               COALESCE(SUM(bw_pages),0)::int AS bw_pages,
+               COALESCE(SUM(pages),0)::int AS total_pages
+        FROM printer_print_jobs ${where}
+      `, params),
+    ]);
+
+    res.json({
+      top_users: topUsers.rows,
+      daily_trend: daily.rows,
+      color_bw: colorBw.rows[0],
+    });
+  } catch (err) {
+    logger.error('getPrintJobStats error:', err);
+    res.status(500).json({ error: 'حدث خطأ في جلب الإحصائيات' });
+  }
+};
+
+exports.saveSnmpConfig = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { community = 'public', snmp_version = 'v2c', port = 161, ipp_enabled = false, ipp_port = 631, enabled = true } = req.body;
+
+    // Validate printer exists
+    const { rows: p } = await pool.query(`SELECT id FROM printers WHERE id = $1`, [id]);
+    if (!p[0]) return res.status(404).json({ error: 'الطابعة غير موجودة' });
+
+    const { rows } = await pool.query(`
+      INSERT INTO printer_snmp_config (printer_id, community, snmp_version, port, ipp_enabled, ipp_port, enabled)
+      VALUES ($1,$2,$3,$4,$5,$6,$7)
+      ON CONFLICT (printer_id) DO UPDATE SET
+        community    = EXCLUDED.community,
+        snmp_version = EXCLUDED.snmp_version,
+        port         = EXCLUDED.port,
+        ipp_enabled  = EXCLUDED.ipp_enabled,
+        ipp_port     = EXCLUDED.ipp_port,
+        enabled      = EXCLUDED.enabled,
+        updated_at   = NOW()
+      RETURNING *
+    `, [id, community, snmp_version, parseInt(port), ipp_enabled, parseInt(ipp_port), enabled]);
+
+    await logActivity(req, ACTIONS.UPDATE, 'printer_snmp_config', id, { community, snmp_version, enabled });
+    res.json(rows[0]);
+  } catch (err) {
+    logger.error('saveSnmpConfig error:', err);
+    res.status(500).json({ error: 'حدث خطأ في حفظ إعدادات SNMP' });
+  }
+};
+
+exports.testSnmpConnection = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { rows: p } = await pool.query(`
+      SELECT p.ip_address, sc.community, sc.snmp_version, sc.port, sc.ipp_enabled, sc.ipp_port
+      FROM printers p
+      LEFT JOIN printer_snmp_config sc ON sc.printer_id = p.id
+      WHERE p.id = $1
+    `, [id]);
+    if (!p[0]) return res.status(404).json({ error: 'الطابعة غير موجودة' });
+    if (!p[0].ip_address) return res.status(400).json({ error: 'لا يوجد عنوان IP للطابعة' });
+
+    const { testSnmpConnection: runSnmpTest, pollPrinter } = require('../utils/snmpClient');
+    const { testIppConnection } = require('../utils/ippClient');
+
+    const cfg = p[0];
+    const snmpResult = await runSnmpTest(cfg.ip_address, cfg.community || 'public', cfg.snmp_version || 'v2c', cfg.port || 161);
+
+    let ippResult = null;
+    if (cfg.ipp_enabled) {
+      ippResult = await testIppConnection(cfg.ip_address, cfg.ipp_port || 631);
+    }
+
+    let fullPoll = null;
+    if (snmpResult.success) {
+      fullPoll = await pollPrinter(cfg.ip_address, cfg.community || 'public', cfg.snmp_version || 'v2c', cfg.port || 161);
+    }
+
+    res.json({ snmp: snmpResult, ipp: ippResult, poll: fullPoll });
+  } catch (err) {
+    logger.error('testSnmpConnection error:', err);
+    res.status(500).json({ error: 'حدث خطأ في اختبار الاتصال' });
+  }
+};

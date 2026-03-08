@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
+import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { API_URL, handleAuthError } from '../../utils/api';
 import { useLang } from '../../contexts/LanguageContext';
 import PageHeader from '../PageHeader';
@@ -24,6 +25,19 @@ const PrintManagement = () => {
   const [showMaintenanceModal, setShowMaintenanceModal] = useState(false);
   const [editing, setEditing] = useState(null);
   const [detailData, setDetailData] = useState(null);
+
+  // Phase 18 — Live Monitor & Analytics
+  const [liveStatus, setLiveStatus] = useState([]);
+  const [liveLoading, setLiveLoading] = useState(false);
+  const [jobStats, setJobStats] = useState(null);
+  const [jobList, setJobList] = useState([]);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
+  const [snmpForm, setSnmpForm] = useState({ community: 'public', snmp_version: 'v2c', port: 161, ipp_enabled: true, ipp_port: 631, enabled: true });
+  const [showSnmpModal, setShowSnmpModal] = useState(false);
+  const [snmpModalPrinter, setSnmpModalPrinter] = useState(null);
+  const [testingSnmp, setTestingSnmp] = useState(false);
+  const [snmpTestResult, setSnmpTestResult] = useState(null);
+  const liveRefInterval = useRef(null);
 
   const emptyPrinter = { name: '', model: '', brand: '', serial_number: '', ip_address: '', location: '', department_id: '', type: 'laser', color_support: false, connection_type: 'network', status: 'active', purchase_date: '', warranty_end: '', monthly_duty_cycle: '', notes: '' };
   const emptySupply = { printer_id: '', supply_type: 'toner', color: 'black', model_number: '', current_level: 100, status: 'ok', installed_at: '', expected_yield: '', cost: '', notes: '' };
@@ -82,6 +96,28 @@ const PrintManagement = () => {
     } catch (e) { console.error(e); }
   }, []);
 
+  const fetchLiveStatus = useCallback(async () => {
+    setLiveLoading(true);
+    try {
+      const res = await authFetch(`${API_URL}/print-management/monitoring/live-status`);
+      if (res.ok) setLiveStatus(await res.json());
+    } catch (e) { console.error(e); }
+    finally { setLiveLoading(false); }
+  }, []);
+
+  const fetchAnalytics = useCallback(async () => {
+    setAnalyticsLoading(true);
+    try {
+      const [statsRes, jobsRes] = await Promise.all([
+        authFetch(`${API_URL}/print-management/monitoring/jobs/stats`),
+        authFetch(`${API_URL}/print-management/monitoring/jobs?limit=20`),
+      ]);
+      if (statsRes.ok) setJobStats(await statsRes.json());
+      if (jobsRes.ok) { const d = await jobsRes.json(); setJobList(d.jobs || []); }
+    } catch (e) { console.error(e); }
+    finally { setAnalyticsLoading(false); }
+  }, []);
+
   useEffect(() => {
     fetchStats();
     fetchPrinters();
@@ -91,6 +127,11 @@ const PrintManagement = () => {
   useEffect(() => {
     if (activeTab === 'supplies') fetchSupplies();
     else if (activeTab === 'quotas') fetchQuotas();
+    else if (activeTab === 'live') {
+      fetchLiveStatus();
+      liveRefInterval.current = setInterval(fetchLiveStatus, 30000);
+    } else if (activeTab === 'analytics') fetchAnalytics();
+    return () => { if (liveRefInterval.current) clearInterval(liveRefInterval.current); };
   }, [activeTab]);
 
   useEffect(() => {
@@ -178,10 +219,50 @@ const PrintManagement = () => {
   const supplyColors = { ok: 'bg-emerald-100 text-emerald-700', low: 'bg-amber-100 text-amber-700', critical: 'bg-orange-100 text-orange-700', empty: 'bg-red-100 text-red-700', replaced: 'bg-gray-100 text-gray-600' };
   const typeLabels = { laser: t('print.type_laser'), inkjet: t('print.type_inkjet'), thermal: t('print.type_thermal'), dot_matrix: t('print.type_dot_matrix'), multifunction: t('print.type_multifunction') };
 
+  const handleOpenSnmpModal = (printer) => {
+    setSnmpModalPrinter(printer);
+    setSnmpTestResult(null);
+    setSnmpForm({
+      community: printer.community || 'public',
+      snmp_version: printer.snmp_version || 'v2c',
+      port: printer.snmp_port || 161,
+      ipp_enabled: printer.ipp_enabled ?? true,
+      ipp_port: printer.ipp_port || 631,
+      enabled: printer.snmp_enabled ?? true,
+    });
+    setShowSnmpModal(true);
+  };
+
+  const handleSaveSnmpConfig = async () => {
+    if (!snmpModalPrinter) return;
+    try {
+      const res = await authFetch(`${API_URL}/print-management/monitoring/snmp-config/${snmpModalPrinter.printer_id || snmpModalPrinter.id}`, {
+        method: 'POST', body: JSON.stringify(snmpForm),
+      });
+      if (res.ok) { toast.success(t('print.snmp_saved')); setShowSnmpModal(false); fetchLiveStatus(); }
+      else { const e = await res.json(); toast.error(e.error || t('print.save_error')); }
+    } catch (e) { toast.error(t('print.save_error')); }
+  };
+
+  const handleTestSnmp = async () => {
+    if (!snmpModalPrinter) return;
+    setTestingSnmp(true); setSnmpTestResult(null);
+    try {
+      const res = await authFetch(`${API_URL}/print-management/monitoring/test-snmp/${snmpModalPrinter.printer_id || snmpModalPrinter.id}`, {
+        method: 'POST', body: JSON.stringify(snmpForm),
+      });
+      const data = await res.json();
+      setSnmpTestResult(data);
+    } catch (e) { setSnmpTestResult({ error: e.message }); }
+    finally { setTestingSnmp(false); }
+  };
+
   const tabs = [
-    { id: 'printers', label: t('print.tab_printers'), icon: '🖨️' },
-    { id: 'supplies', label: t('print.tab_supplies'), icon: '🎨' },
-    { id: 'quotas', label: t('print.tab_quotas'), icon: '📊' },
+    { id: 'printers',  label: t('print.tab_printers'),  icon: '🖨️' },
+    { id: 'supplies',  label: t('print.tab_supplies'),  icon: '🎨' },
+    { id: 'quotas',    label: t('print.tab_quotas'),    icon: '📊' },
+    { id: 'live',      label: t('print.tab_live'),      icon: '📡' },
+    { id: 'analytics', label: t('print.tab_analytics'), icon: '📈' },
   ];
 
   const colorMap = { teal: 'bg-teal-500', violet: 'bg-violet-500', purple: 'bg-purple-500', blue: 'bg-blue-500', gray: 'bg-gray-600', cyan: 'bg-cyan-400', pink: 'bg-fuchsia-500', yellow: 'bg-yellow-400' };
@@ -461,6 +542,277 @@ const PrintManagement = () => {
                   )}
                 </motion.div>
               )}
+
+              {/* ── LIVE MONITOR TAB ── */}
+              {activeTab === 'live' && (
+                <motion.div key="live" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                  <div className="flex items-center justify-between mb-6 bg-gray-50 p-3 rounded-xl border border-gray-100">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-white shadow-sm rounded-lg flex items-center justify-center text-xl">📡</div>
+                      <div>
+                        <h3 className="text-md font-extrabold text-gray-800">{t('print.tab_live')}</h3>
+                        <p className="text-xs text-gray-400">{t('print.live_subtitle')}</p>
+                      </div>
+                    </div>
+                    <button onClick={fetchLiveStatus} className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm font-bold text-gray-600 hover:bg-gray-50 shadow-sm">
+                      🔄 {t('print.refresh')}
+                    </button>
+                  </div>
+
+                  {liveLoading ? (
+                    <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" /></div>
+                  ) : liveStatus.length === 0 ? (
+                    <div className="text-center py-20 bg-gray-50/50 rounded-2xl border-2 border-dashed border-gray-200">
+                      <span className="text-6xl">📡</span>
+                      <p className="text-gray-500 text-md mt-4 font-semibold">{t('print.no_live_data')}</p>
+                      <p className="text-gray-400 text-sm mt-1">{t('print.no_live_hint')}</p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                      {liveStatus.map(ls => {
+                        const toners = Array.isArray(ls.toner_levels) ? ls.toner_levels : (ls.toner_levels ? JSON.parse(ls.toner_levels) : []);
+                        const errors = Array.isArray(ls.error_states) ? ls.error_states : (ls.error_states ? JSON.parse(ls.error_states) : []);
+                        const isOnline = ls.reachable && ls.status !== 'offline';
+                        return (
+                          <div key={ls.printer_id} className={`bg-white border rounded-2xl p-5 shadow-sm hover:shadow-md transition-all relative overflow-hidden ${!isOnline ? 'border-red-200 bg-red-50/30' : errors.length > 0 ? 'border-amber-200 bg-amber-50/20' : 'border-gray-100 hover:border-violet-200'}`}>
+                            {/* Status pulse */}
+                            <div className="flex items-start justify-between mb-4">
+                              <div className="flex items-center gap-3">
+                                <div className="relative">
+                                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl ${isOnline ? 'bg-emerald-50' : 'bg-red-50'}`}>🖨️</div>
+                                  <span className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white ${isOnline ? 'bg-emerald-400' : 'bg-red-400'}`}>
+                                    {isOnline && <span className="absolute inset-0 rounded-full bg-emerald-400 animate-ping opacity-75" />}
+                                  </span>
+                                </div>
+                                <div>
+                                  <div className="font-bold text-gray-800 text-sm">{ls.printer_name}</div>
+                                  <div className="text-xs text-gray-400 font-mono">{ls.ip_address}</div>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${isOnline ? 'bg-emerald-50 text-emerald-600 border-emerald-200' : 'bg-red-50 text-red-500 border-red-200'}`}>
+                                  {isOnline ? t('print.online') : t('print.offline')}
+                                </span>
+                                <button onClick={() => handleOpenSnmpModal(ls)} className="p-1 rounded-lg hover:bg-gray-100 text-gray-400 text-xs" title={t('print.snmp_settings')}>⚙️</button>
+                              </div>
+                            </div>
+
+                            {/* Error states */}
+                            {errors.length > 0 && (
+                              <div className="mb-3 flex flex-wrap gap-1">
+                                {errors.slice(0, 3).map((err, i) => (
+                                  <span key={i} className="px-2 py-0.5 rounded bg-amber-100 text-amber-700 text-[10px] font-bold border border-amber-200">⚠️ {err}</span>
+                                ))}
+                                {errors.length > 3 && <span className="text-xs text-amber-500 font-bold">+{errors.length - 3}</span>}
+                              </div>
+                            )}
+
+                            {/* Sys info */}
+                            {ls.sys_name && (
+                              <div className="text-xs text-gray-400 mb-3 truncate" title={ls.sys_descr}>{ls.sys_name}</div>
+                            )}
+
+                            {/* Toner levels */}
+                            {toners.length > 0 ? (
+                              <div className="space-y-2">
+                                {toners.map((s, i) => {
+                                  const pct = s.level_pct ?? s.level ?? 0;
+                                  const colorClass = pct <= 5 ? 'bg-red-500' : pct <= 15 ? 'bg-amber-500' : s.color === 'Black' || s.color === 'K' ? 'bg-gray-700' : s.color === 'Cyan' || s.color === 'C' ? 'bg-cyan-500' : s.color === 'Magenta' || s.color === 'M' ? 'bg-fuchsia-500' : s.color === 'Yellow' || s.color === 'Y' ? 'bg-yellow-400' : 'bg-violet-500';
+                                  return (
+                                    <div key={i} className="flex items-center gap-2">
+                                      <div className={`w-3 h-3 rounded-full flex-shrink-0 ${colorClass}`} />
+                                      <div className="flex-1">
+                                        <div className="flex justify-between items-center mb-0.5">
+                                          <span className="text-[10px] text-gray-500 font-medium">{s.color} {s.type || ''}</span>
+                                          <span className={`text-[10px] font-bold ${pct <= 5 ? 'text-red-600' : pct <= 15 ? 'text-amber-600' : 'text-gray-700'}`}>{pct}%</span>
+                                        </div>
+                                        <div className="w-full bg-gray-100 rounded-full h-1.5">
+                                          <div className={`h-1.5 rounded-full transition-all ${colorClass}`} style={{ width: `${Math.min(pct, 100)}%` }} />
+                                        </div>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            ) : isOnline ? (
+                              <div className="text-center py-3 text-gray-400 text-xs">{t('print.no_toner_data')}</div>
+                            ) : null}
+
+                            {/* Page count & poll time */}
+                            <div className="mt-4 pt-3 border-t border-gray-100 flex justify-between items-center text-[10px] text-gray-400">
+                              {ls.page_count != null && ls.page_count > 0 && (
+                                <span>📄 {Number(ls.page_count).toLocaleString()} {t('print.pages_total')}</span>
+                              )}
+                              {ls.polled_at && (
+                                <span title={new Date(ls.polled_at).toLocaleString()}>
+                                  🕒 {new Date(ls.polled_at).toLocaleTimeString()}
+                                </span>
+                              )}
+                              {!ls.snmp_enabled && (
+                                <button onClick={() => handleOpenSnmpModal(ls)} className="text-violet-500 font-bold hover:underline">{t('print.setup_snmp')}</button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Printers without SNMP */}
+                  {printers.filter(p => !liveStatus.find(l => l.printer_id === p.id)).length > 0 && (
+                    <div className="mt-6">
+                      <div className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">{t('print.unmonitored_printers')}</div>
+                      <div className="flex flex-wrap gap-2">
+                        {printers.filter(p => p.ip_address && !liveStatus.find(l => l.printer_id === p.id)).map(p => (
+                          <button key={p.id} onClick={() => handleOpenSnmpModal({ printer_id: p.id, id: p.id, printer_name: p.name, ip_address: p.ip_address })}
+                            className="flex items-center gap-2 px-3 py-2 bg-gray-50 border border-dashed border-gray-200 rounded-xl text-xs text-gray-500 hover:bg-violet-50 hover:border-violet-300 hover:text-violet-600 transition-all">
+                            <span>🖨️</span> {p.name} <span className="font-mono">{p.ip_address}</span> <span className="text-violet-400">+ SNMP</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </motion.div>
+              )}
+
+              {/* ── ANALYTICS TAB ── */}
+              {activeTab === 'analytics' && (
+                <motion.div key="analytics" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                  <div className="flex items-center justify-between mb-6 bg-gray-50 p-3 rounded-xl border border-gray-100">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-white shadow-sm rounded-lg flex items-center justify-center text-xl">📈</div>
+                      <h3 className="text-md font-extrabold text-gray-800">{t('print.tab_analytics')}</h3>
+                    </div>
+                    <button onClick={fetchAnalytics} className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm font-bold text-gray-600 hover:bg-gray-50 shadow-sm">
+                      🔄 {t('print.refresh')}
+                    </button>
+                  </div>
+
+                  {analyticsLoading ? (
+                    <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" /></div>
+                  ) : !jobStats ? (
+                    <div className="text-center py-20 bg-gray-50/50 rounded-2xl border-2 border-dashed border-gray-200">
+                      <span className="text-6xl">📈</span>
+                      <p className="text-gray-500 text-md mt-4 font-semibold">{t('print.no_analytics')}</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-6">
+                      {/* Summary cards */}
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div className="bg-gradient-to-br from-violet-50 to-violet-100/50 rounded-2xl border border-violet-100 p-4 shadow-sm">
+                          <div className="text-2xl font-black text-violet-700">{Number(jobStats.color_bw?.total_pages || 0).toLocaleString()}</div>
+                          <div className="text-xs text-violet-600/80 font-bold mt-1 uppercase tracking-wider">{t('print.total_pages')}</div>
+                        </div>
+                        <div className="bg-gradient-to-br from-cyan-50 to-cyan-100/50 rounded-2xl border border-cyan-100 p-4 shadow-sm">
+                          <div className="text-2xl font-black text-cyan-700">{Number(jobStats.color_bw?.color_pages || 0).toLocaleString()}</div>
+                          <div className="text-xs text-cyan-600/80 font-bold mt-1 uppercase tracking-wider">{t('print.color_pages')}</div>
+                        </div>
+                        <div className="bg-gradient-to-br from-gray-50 to-gray-100/50 rounded-2xl border border-gray-200 p-4 shadow-sm">
+                          <div className="text-2xl font-black text-gray-700">{Number(jobStats.color_bw?.bw_pages || 0).toLocaleString()}</div>
+                          <div className="text-xs text-gray-600/80 font-bold mt-1 uppercase tracking-wider">{t('print.bw_pages')}</div>
+                        </div>
+                        <div className="bg-gradient-to-br from-emerald-50 to-emerald-100/50 rounded-2xl border border-emerald-100 p-4 shadow-sm">
+                          <div className="text-2xl font-black text-emerald-700">{jobStats.top_users?.length || 0}</div>
+                          <div className="text-xs text-emerald-600/80 font-bold mt-1 uppercase tracking-wider">{t('print.active_users')}</div>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        {/* Top Users */}
+                        {jobStats.top_users?.length > 0 && (
+                          <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
+                            <h4 className="text-sm font-extrabold text-gray-700 mb-4">👤 {t('print.top_users')}</h4>
+                            <ResponsiveContainer width="100%" height={220}>
+                              <BarChart data={jobStats.top_users.slice(0,8)} layout="vertical" margin={{ left: 10, right: 20 }}>
+                                <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                                <XAxis type="number" tick={{ fontSize: 10 }} />
+                                <YAxis dataKey="username" type="category" width={90} tick={{ fontSize: 10 }} />
+                                <Tooltip formatter={(v, n) => [v, n === 'total_pages' ? t('print.pages') : t('print.color_pages')]} />
+                                <Bar dataKey="total_pages" fill="#7c3aed" radius={[0,4,4,0]} name="total_pages" />
+                                <Bar dataKey="color_pages" fill="#06b6d4" radius={[0,4,4,0]} name="color_pages" />
+                              </BarChart>
+                            </ResponsiveContainer>
+                          </div>
+                        )}
+
+                        {/* Color vs BW pie */}
+                        {(jobStats.color_bw?.color_pages > 0 || jobStats.color_bw?.bw_pages > 0) && (
+                          <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
+                            <h4 className="text-sm font-extrabold text-gray-700 mb-4">🎨 {t('print.color_vs_bw')}</h4>
+                            <ResponsiveContainer width="100%" height={220}>
+                              <PieChart>
+                                <Pie data={[
+                                  { name: t('print.color_pages'), value: jobStats.color_bw.color_pages },
+                                  { name: t('print.bw_pages'), value: jobStats.color_bw.bw_pages },
+                                ]} dataKey="value" cx="50%" cy="50%" outerRadius={80} label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`} labelLine={false}>
+                                  <Cell fill="#06b6d4" />
+                                  <Cell fill="#6b7280" />
+                                </Pie>
+                                <Tooltip />
+                                <Legend />
+                              </PieChart>
+                            </ResponsiveContainer>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Daily trend */}
+                      {jobStats.daily_trend?.length > 0 && (
+                        <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
+                          <h4 className="text-sm font-extrabold text-gray-700 mb-4">📅 {t('print.daily_trend')}</h4>
+                          <ResponsiveContainer width="100%" height={200}>
+                            <LineChart data={[...jobStats.daily_trend].reverse()}>
+                              <CartesianGrid strokeDasharray="3 3" />
+                              <XAxis dataKey="day" tick={{ fontSize: 10 }} tickFormatter={d => d?.slice(5)} />
+                              <YAxis tick={{ fontSize: 10 }} />
+                              <Tooltip />
+                              <Legend />
+                              <Line type="monotone" dataKey="pages" stroke="#7c3aed" strokeWidth={2} dot={false} name={t('print.pages')} />
+                              <Line type="monotone" dataKey="color_pages" stroke="#06b6d4" strokeWidth={2} dot={false} name={t('print.color_pages')} />
+                            </LineChart>
+                          </ResponsiveContainer>
+                        </div>
+                      )}
+
+                      {/* Recent jobs table */}
+                      {jobList.length > 0 && (
+                        <div className="bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-sm">
+                          <div className="px-5 py-3 border-b border-gray-100 bg-gray-50/50 flex items-center justify-between">
+                            <h4 className="text-sm font-extrabold text-gray-700">🗂️ {t('print.recent_jobs')}</h4>
+                            <span className="text-xs text-gray-400">{t('print.last_n_jobs', { n: jobList.length })}</span>
+                          </div>
+                          <div className="overflow-x-auto">
+                            <table className="w-full text-xs">
+                              <thead className="bg-gray-50">
+                                <tr className="border-b border-gray-100">
+                                  <th className="text-start py-2.5 px-4 font-extrabold text-gray-400 uppercase tracking-wider">{t('print.printer_name')}</th>
+                                  <th className="text-start py-2.5 px-4 font-extrabold text-gray-400 uppercase tracking-wider">{t('print.user')}</th>
+                                  <th className="text-start py-2.5 px-4 font-extrabold text-gray-400 uppercase tracking-wider">{t('print.document')}</th>
+                                  <th className="text-end py-2.5 px-4 font-extrabold text-gray-400 uppercase tracking-wider">{t('print.pages')}</th>
+                                  <th className="text-end py-2.5 px-4 font-extrabold text-gray-400 uppercase tracking-wider">{t('print.color_pages')}</th>
+                                  <th className="text-start py-2.5 px-4 font-extrabold text-gray-400 uppercase tracking-wider">{t('print.completed_at')}</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-gray-100">
+                                {jobList.map((j, i) => (
+                                  <tr key={j.id || i} className="hover:bg-violet-50/30 transition-colors">
+                                    <td className="py-2.5 px-4 font-semibold text-gray-700">{j.printer_name}</td>
+                                    <td className="py-2.5 px-4 text-gray-600">{j.username || '—'}</td>
+                                    <td className="py-2.5 px-4 text-gray-500 max-w-[200px] truncate" title={j.document_name}>{j.document_name || '—'}</td>
+                                    <td className="py-2.5 px-4 text-end font-bold text-gray-700">{j.pages || 0}</td>
+                                    <td className="py-2.5 px-4 text-end text-cyan-600 font-bold">{j.color_pages || 0}</td>
+                                    <td className="py-2.5 px-4 text-gray-400">{j.completed_at ? new Date(j.completed_at).toLocaleDateString() : '—'}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </motion.div>
+              )}
             </AnimatePresence>
           </div>
         </div>
@@ -722,6 +1074,92 @@ const PrintManagement = () => {
               <div className="p-6 border-t border-gray-100 flex justify-end gap-3">
                 <button onClick={() => setShowMaintenanceModal(false)} className="px-5 py-2.5 bg-gray-100 text-gray-600 rounded-xl font-bold text-sm">{t('print.cancel')}</button>
                 <button onClick={handleSaveMaintenance} className="px-5 py-2.5 bg-gradient-to-r from-violet-500 to-purple-600 text-white rounded-xl font-bold text-sm hover:opacity-90">{t('print.save')}</button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ── SNMP Config Modal ── */}
+      <AnimatePresence>
+        {showSnmpModal && snmpModalPrinter && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => setShowSnmpModal(false)}>
+            <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} className="bg-white rounded-2xl shadow-2xl max-w-lg w-full" onClick={e => e.stopPropagation()}>
+              <div className="p-6 border-b border-gray-100 flex items-center justify-between">
+                <div>
+                  <h3 className="text-lg font-bold text-gray-800">📡 {t('print.snmp_settings')}</h3>
+                  <p className="text-sm text-gray-400 mt-0.5">{snmpModalPrinter.printer_name}</p>
+                </div>
+                <button onClick={() => setShowSnmpModal(false)} className="p-2 hover:bg-gray-100 rounded-xl">✕</button>
+              </div>
+              <div className="p-6 space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="col-span-2">
+                    <label className="block text-xs font-bold text-gray-500 mb-1">Community String</label>
+                    <input value={snmpForm.community} onChange={e => setSnmpForm({...snmpForm, community: e.target.value})} dir="ltr"
+                      className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-violet-400 focus:outline-none" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-gray-500 mb-1">SNMP Version</label>
+                    <select value={snmpForm.snmp_version} onChange={e => setSnmpForm({...snmpForm, snmp_version: e.target.value})}
+                      className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400 focus:outline-none">
+                      <option value="v1">v1</option>
+                      <option value="v2c">v2c</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-gray-500 mb-1">SNMP Port</label>
+                    <input type="number" value={snmpForm.port} onChange={e => setSnmpForm({...snmpForm, port: e.target.value})} dir="ltr"
+                      className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-violet-400 focus:outline-none" />
+                  </div>
+                  <div className="col-span-2 flex items-center gap-3 bg-gray-50 p-3 rounded-xl border border-gray-100">
+                    <input type="checkbox" id="ipp_enabled" checked={snmpForm.ipp_enabled} onChange={e => setSnmpForm({...snmpForm, ipp_enabled: e.target.checked})} className="w-4 h-4 accent-violet-600" />
+                    <label htmlFor="ipp_enabled" className="text-sm font-semibold text-gray-700 cursor-pointer">{t('print.ipp_enabled')}</label>
+                    {snmpForm.ipp_enabled && (
+                      <input type="number" value={snmpForm.ipp_port} onChange={e => setSnmpForm({...snmpForm, ipp_port: e.target.value})} dir="ltr"
+                        placeholder="631" className="ms-auto w-24 border border-gray-200 rounded-xl px-3 py-1.5 text-sm font-mono focus:ring-2 focus:ring-violet-400 focus:outline-none" />
+                    )}
+                  </div>
+                  <div className="col-span-2 flex items-center gap-3 bg-gray-50 p-3 rounded-xl border border-gray-100">
+                    <input type="checkbox" id="snmp_enabled" checked={snmpForm.enabled} onChange={e => setSnmpForm({...snmpForm, enabled: e.target.checked})} className="w-4 h-4 accent-violet-600" />
+                    <label htmlFor="snmp_enabled" className="text-sm font-semibold text-gray-700 cursor-pointer">{t('print.monitoring_enabled')}</label>
+                  </div>
+                </div>
+
+                {/* Test result */}
+                {snmpTestResult && (
+                  <div className={`p-4 rounded-xl border text-xs font-mono whitespace-pre-wrap ${snmpTestResult.snmp?.success ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-red-50 border-red-200 text-red-700'}`}>
+                    {snmpTestResult.snmp?.success ? (
+                      <>
+                        <div className="font-bold text-emerald-700 mb-1">✅ {t('print.snmp_ok')}</div>
+                        {snmpTestResult.snmp.sys_name && <div>SysName: {snmpTestResult.snmp.sys_name}</div>}
+                        {snmpTestResult.snmp.sys_descr && <div className="truncate">SysDescr: {snmpTestResult.snmp.sys_descr}</div>}
+                        {snmpTestResult.poll?.supplies?.length > 0 && (
+                          <div className="mt-2">
+                            <div className="font-bold mb-1">{t('print.toner_detected')}:</div>
+                            {snmpTestResult.poll.supplies.map((s, i) => (
+                              <div key={i}>{s.color}: {s.level_pct}%</div>
+                            ))}
+                          </div>
+                        )}
+                        {snmpTestResult.ipp && <div className="mt-1">{snmpTestResult.ipp.success ? `✅ IPP: ${snmpTestResult.ipp.printer_name || 'OK'}` : `⚠️ IPP: ${snmpTestResult.ipp.error || 'failed'}`}</div>}
+                      </>
+                    ) : (
+                      <div>❌ {snmpTestResult.snmp?.error || snmpTestResult.error || t('print.snmp_failed')}</div>
+                    )}
+                  </div>
+                )}
+              </div>
+              <div className="p-6 border-t border-gray-100 flex items-center gap-3">
+                <button onClick={handleTestSnmp} disabled={testingSnmp}
+                  className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-xl text-sm font-bold hover:bg-gray-200 disabled:opacity-50">
+                  {testingSnmp ? <span className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" /> : '🔍'}
+                  {t('print.test_connection')}
+                </button>
+                <div className="ms-auto flex gap-3">
+                  <button onClick={() => setShowSnmpModal(false)} className="px-5 py-2.5 bg-gray-100 text-gray-600 rounded-xl font-bold text-sm">{t('print.cancel')}</button>
+                  <button onClick={handleSaveSnmpConfig} className="px-5 py-2.5 bg-gradient-to-r from-violet-500 to-purple-600 text-white rounded-xl font-bold text-sm hover:opacity-90">{t('print.save')}</button>
+                </div>
               </div>
             </motion.div>
           </motion.div>

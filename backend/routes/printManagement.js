@@ -32,4 +32,12 @@ router.delete('/quotas/:id', requirePermission('print_management_manage'), valid
 // Maintenance
 router.post('/maintenance', requirePermission('print_management_manage'), ctrl.addMaintenance);
 
+// Network Monitoring (Phase 18)
+router.get('/monitoring/live-status',      ctrl.getLiveStatus);
+router.get('/monitoring/live-status/:id',  validateId, ctrl.getLiveStatusById);
+router.get('/monitoring/jobs',             ctrl.getPrintJobs);
+router.get('/monitoring/jobs/stats',       ctrl.getPrintJobStats);
+router.post('/monitoring/snmp-config/:id', requirePermission('print_management_manage'), validateId, ctrl.saveSnmpConfig);
+router.post('/monitoring/test-snmp/:id',   requirePermission('print_management_manage'), validateId, ctrl.testSnmpConnection);
+
 module.exports = router;

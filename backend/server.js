@@ -247,6 +247,8 @@ async function startServer() {
     await initOmada();
     const initPrintManagement = require('./config/initPrintManagement');
     await initPrintManagement();
+    const initPrinterMonitoring = require('./config/initPrinterMonitoring');
+    await initPrinterMonitoring();
     const { startAlertChecker } = require('./services/proxmoxAlertChecker');
     startAlertChecker(5);
     const { checkAndCreateTasks } = require('./controllers/maintenanceSchedulesController');
@@ -329,6 +331,13 @@ async function startServer() {
     const { autoSync: omadaAutoSync } = require('./controllers/omadaController');
     timers.push(setInterval(omadaAutoSync, 5 * 60 * 1000));
     console.log('📡 Omada WiFi auto-sync running every 5 minutes');
+
+    // Printer SNMP monitoring — every 2 minutes
+    const { startPrinterPolling } = require('./services/printerPollingService');
+    const printerTimers = startPrinterPolling();
+    if (printerTimers.pollTimer) timers.push(printerTimers.pollTimer);
+    if (printerTimers.jobTimer)  timers.push(printerTimers.jobTimer);
+    console.log('🖨️  Printer SNMP monitoring started');
 
     // ── Graceful Shutdown ──
     const gracefulShutdown = async (signal) => {
