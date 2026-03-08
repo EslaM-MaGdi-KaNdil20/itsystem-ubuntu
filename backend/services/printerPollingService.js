@@ -145,8 +145,12 @@ async function checkAndNotify(cfg, data) {
       if (!alertedPrinters.has(offlineKey)) {
         alertedPrinters.add(offlineKey);
         await createNotification('warning', `🖨️ طابعة غير متاحة`, `الطابعة "${name}" غير قابلة للوصول عبر الشبكة.`, '/it-management/print-management');
+        await createAutoTicket(pid, name, `طابعة غير متاحة: ${name}`, `الطابعة "${name}" غير قابلة للوصول عبر الشبكة — تم إنشاء التذكرة تلقائياً.`, 'high');
       }
     } else {
+      if (alertedPrinters.has(offlineKey)) {
+        await autoResolveTickets(pid);
+      }
       alertedPrinters.delete(offlineKey);
     }
 
@@ -157,13 +161,16 @@ async function checkAndNotify(cfg, data) {
       if (!alertedPrinters.has(errKey)) {
         alertedPrinters.add(errKey);
         await createNotification('error', `🖨️ خطأ في الطابعة`, `الطابعة "${name}": ${errMsg}`, '/it-management/print-management');
+        await createAutoTicket(pid, name, `خطأ في الطابعة: ${name}`, `الطابعة "${name}": ${errMsg} — تم إنشاء التذكرة تلقائياً.`, 'high');
       }
     }
     // Clear error alerts when no errors
     if (errors.length === 0) {
+      let hadErrors = false;
       for (const key of [...alertedPrinters]) {
-        if (key.startsWith(`err_${pid}_`)) alertedPrinters.delete(key);
+        if (key.startsWith(`err_${pid}_`)) { alertedPrinters.delete(key); hadErrors = true; }
       }
+      if (hadErrors) await autoResolveTickets(pid);
     }
 
     // Toner alerts
@@ -174,6 +181,7 @@ async function checkAndNotify(cfg, data) {
         alertedPrinters.add(tonerKey + '_empty');
         alertedPrinters.delete(tonerKey + '_low');
         await createNotification('error', `🖨️ حبر فارغ`, `الطابعة "${name}": ${supply.color} ${supply.type} فارغ تقريباً (${supply.level_pct}%)`, '/it-management/print-management');
+        await createAutoTicket(pid, name, `حبر فارغ: ${name} — ${supply.color}`, `الطابعة "${name}": ${supply.color} ${supply.type} فارغ تقريباً (${supply.level_pct}%) — تم إنشاء التذكرة تلقائياً.`, 'medium');
       } else if (supply.level_pct <= 15 && !alertedPrinters.has(tonerKey + '_low')) {
         alertedPrinters.add(tonerKey + '_low');
         await createNotification('warning', `🖨️ حبر منخفض`, `الطابعة "${name}": ${supply.color} ${supply.type} منخفض (${supply.level_pct}%)`, '/it-management/print-management');
@@ -197,6 +205,49 @@ async function createNotification(type, title, message, link) {
     // notifications table schema might differ, log and skip
     logger.warn('Failed to create printer notification:', err.message);
   }
+}
+
+/**
+ * Phase 19.4 — Auto-create incident ticket for critical printer events
+ */
+async function createAutoTicket(printerId, printerName, title, description, priority) {
+  try {
+    // Check for existing open ticket for this printer
+    const { rows: existing } = await pool.query(`
+      SELECT id FROM tickets WHERE device_id = $1 AND category = 'printer' AND status NOT IN ('resolved','closed') LIMIT 1
+    `, [printerId]);
+    if (existing.length > 0) return; // Already has open ticket
+
+    // Generate ticket number TKT-YYMM-XXXX
+    const now = new Date();
+    const prefix = `TKT-${String(now.getFullYear()).slice(2)}${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const { rows: [{ count }] } = await pool.query(
+      `SELECT COUNT(*)::int AS count FROM tickets WHERE ticket_number LIKE $1`,
+      [prefix + '%']
+    );
+    const ticketNumber = `${prefix}-${String(count + 1).padStart(4, '0')}`;
+
+    await pool.query(`
+      INSERT INTO tickets (ticket_number, title, description, category, priority, status, device_id, source, created_at)
+      VALUES ($1, $2, $3, 'printer', $4, 'new', $5, 'auto', NOW())
+    `, [ticketNumber, title, description, priority || 'medium', printerId]);
+
+    logger.info(`Auto-ticket ${ticketNumber} created for printer ${printerName}`);
+  } catch (err) {
+    logger.warn('Auto-ticket creation failed:', err.message);
+  }
+}
+
+/**
+ * Phase 19.4 — Auto-resolve tickets when printer comes back online
+ */
+async function autoResolveTickets(printerId) {
+  try {
+    await pool.query(`
+      UPDATE tickets SET status = 'resolved', updated_at = NOW()
+      WHERE device_id = $1 AND category = 'printer' AND source = 'auto' AND status NOT IN ('resolved','closed')
+    `, [printerId]);
+  } catch (_) {}
 }
 
 /**

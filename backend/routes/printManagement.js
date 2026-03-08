@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const ctrl = require('../controllers/printManagementController');
+const reportExport = require('../controllers/printReportExport');
 const { requireAuth, requirePermission } = require('../middleware/auth');
 const { validateId } = require('../middleware/validate');
 
@@ -50,5 +51,25 @@ router.post('/cost/budgets',              requirePermission('print_management_ma
 
 // Executive Dashboard (Phase 19.5)
 router.get('/executive-summary',          ctrl.getExecutiveSummary);
+
+// Reports Export (Phase 19.2)
+router.get('/reports/excel',              reportExport.exportExcel);
+router.get('/reports/pdf',                reportExport.exportPDF);
+
+// Smart Maintenance Scheduling (Phase 19.3)
+router.get('/maintenance-schedules',                ctrl.getMaintenanceSchedules);
+router.get('/maintenance-schedules/due',            ctrl.getDueMaintenances);
+router.post('/maintenance-schedules',               requirePermission('print_management_manage'), ctrl.saveMaintenanceSchedule);
+router.post('/maintenance-schedules/:id/complete',  requirePermission('print_management_manage'), validateId, ctrl.completeMaintenanceSchedule);
+router.delete('/maintenance-schedules/:id',         requirePermission('print_management_manage'), validateId, ctrl.deleteMaintenanceSchedule);
+
+// Print Policies (Phase 19.6)
+router.get('/policies',                   ctrl.getPrintPolicies);
+router.get('/policies/violations',        ctrl.getPolicyViolations);
+router.post('/policies',                  requirePermission('print_management_manage'), ctrl.savePrintPolicy);
+router.delete('/policies/:id',            requirePermission('print_management_manage'), validateId, ctrl.deletePrintPolicy);
+
+// Printer Incidents (Phase 19.4)
+router.get('/tickets',                    ctrl.getPrinterTickets);
 
 module.exports = router;

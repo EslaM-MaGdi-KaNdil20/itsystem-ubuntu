@@ -770,3 +770,260 @@ exports.getExecutiveSummary = async (req, res) => {
     res.status(500).json({ error: 'حدث خطأ في جلب الملخص التنفيذي' });
   }
 };
+
+// ═══════════════════════════════════════════════════════════
+// ░  Phase 19.3 — Smart Maintenance Scheduling            ░
+// ═══════════════════════════════════════════════════════════
+
+exports.getMaintenanceSchedules = async (req, res) => {
+  try {
+    const { rows } = await pool.query(`
+      SELECT ms.*, p.name AS printer_name, p.model AS printer_model,
+             v.name AS vendor_name
+      FROM printer_maintenance_schedule ms
+      JOIN printers p ON p.id = ms.printer_id
+      LEFT JOIN vendors v ON v.id = ms.vendor_id
+      ORDER BY ms.next_due ASC NULLS LAST
+    `);
+    res.json(rows);
+  } catch (err) {
+    logger.error('getMaintenanceSchedules error:', err);
+    res.status(500).json({ error: 'حدث خطأ' });
+  }
+};
+
+exports.saveMaintenanceSchedule = async (req, res) => {
+  try {
+    const { id, printer_id, maintenance_type, interval_days, interval_pages, vendor_id, notes, is_active } = req.body;
+    if (!printer_id || !maintenance_type) return res.status(400).json({ error: 'بيانات ناقصة' });
+
+    if (id) {
+      await pool.query(`
+        UPDATE printer_maintenance_schedule
+        SET maintenance_type=$1, interval_days=$2, interval_pages=$3, vendor_id=$4, notes=$5, is_active=$6, updated_at=NOW()
+        WHERE id=$7
+      `, [maintenance_type, interval_days || null, interval_pages || null, vendor_id || null, notes || null, is_active !== false, id]);
+      res.json({ success: true });
+    } else {
+      const nextDue = interval_days ? new Date(Date.now() + interval_days * 86400000).toISOString() : null;
+      const { rows } = await pool.query(`
+        INSERT INTO printer_maintenance_schedule (printer_id, maintenance_type, interval_days, interval_pages, vendor_id, notes, is_active, next_due)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *
+      `, [printer_id, maintenance_type, interval_days || null, interval_pages || null, vendor_id || null, notes || null, is_active !== false, nextDue]);
+      res.json(rows[0]);
+    }
+    await logActivity(req.user?.id, ACTIONS.UPDATE, 'printer_maintenance_schedule', id || null, { maintenance_type, printer_id });
+  } catch (err) {
+    logger.error('saveMaintenanceSchedule error:', err);
+    res.status(500).json({ error: 'حدث خطأ' });
+  }
+};
+
+exports.deleteMaintenanceSchedule = async (req, res) => {
+  try {
+    await pool.query('DELETE FROM printer_maintenance_schedule WHERE id=$1', [req.params.id]);
+    res.json({ success: true });
+  } catch (err) {
+    logger.error('deleteMaintenanceSchedule error:', err);
+    res.status(500).json({ error: 'حدث خطأ' });
+  }
+};
+
+exports.getDueMaintenances = async (req, res) => {
+  try {
+    const { rows } = await pool.query(`
+      SELECT ms.*, p.name AS printer_name, p.model AS printer_model,
+             v.name AS vendor_name, v.phone AS vendor_phone,
+             CASE WHEN ms.next_due < NOW() THEN 'overdue'
+                  WHEN ms.next_due < NOW() + INTERVAL '7 days' THEN 'upcoming'
+                  ELSE 'scheduled' END AS urgency
+      FROM printer_maintenance_schedule ms
+      JOIN printers p ON p.id = ms.printer_id
+      LEFT JOIN vendors v ON v.id = ms.vendor_id
+      WHERE ms.is_active = true
+        AND ms.next_due IS NOT NULL
+        AND ms.next_due <= NOW() + INTERVAL '30 days'
+      ORDER BY ms.next_due ASC
+    `);
+    res.json(rows);
+  } catch (err) {
+    logger.error('getDueMaintenances error:', err);
+    res.status(500).json({ error: 'حدث خطأ' });
+  }
+};
+
+exports.completeMaintenanceSchedule = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const schedule = await pool.query('SELECT * FROM printer_maintenance_schedule WHERE id=$1', [id]);
+    if (!schedule.rows[0]) return res.status(404).json({ error: 'غير موجود' });
+
+    const s = schedule.rows[0];
+    const nextDue = s.interval_days ? new Date(Date.now() + s.interval_days * 86400000).toISOString() : null;
+
+    // Update schedule
+    await pool.query(`
+      UPDATE printer_maintenance_schedule SET last_performed=NOW(), next_due=$1, updated_at=NOW() WHERE id=$2
+    `, [nextDue, id]);
+
+    // Log to maintenance_log
+    await pool.query(`
+      INSERT INTO printer_maintenance_log (printer_id, maintenance_type, description, performed_at, performed_by, cost, vendor_id)
+      VALUES ($1,$2,$3,NOW(),$4,$5,$6)
+    `, [s.printer_id, s.maintenance_type, `صيانة مجدولة: ${s.notes || s.maintenance_type}`, req.user?.name || 'System', req.body.cost || 0, s.vendor_id]);
+
+    res.json({ success: true, next_due: nextDue });
+  } catch (err) {
+    logger.error('completeMaintenanceSchedule error:', err);
+    res.status(500).json({ error: 'حدث خطأ' });
+  }
+};
+
+// ═══════════════════════════════════════════════════════════
+// ░  Phase 19.6 — Print Policy Engine                      ░
+// ═══════════════════════════════════════════════════════════
+
+exports.getPrintPolicies = async (req, res) => {
+  try {
+    const { rows } = await pool.query(`
+      SELECT pp.*, d.name AS department_name
+      FROM print_policies pp
+      LEFT JOIN departments d ON d.id = pp.department_id
+      ORDER BY pp.created_at DESC
+    `);
+    res.json(rows);
+  } catch (err) {
+    logger.error('getPrintPolicies error:', err);
+    res.status(500).json({ error: 'حدث خطأ' });
+  }
+};
+
+exports.savePrintPolicy = async (req, res) => {
+  try {
+    const { id, name, department_id, user_pattern, color_allowed, duplex_required, daily_page_limit, monthly_page_limit, allowed_hours_start, allowed_hours_end, is_active } = req.body;
+    if (!name) return res.status(400).json({ error: 'اسم السياسة مطلوب' });
+
+    if (id) {
+      await pool.query(`
+        UPDATE print_policies SET name=$1, department_id=$2, user_pattern=$3, color_allowed=$4, duplex_required=$5,
+          daily_page_limit=$6, monthly_page_limit=$7, allowed_hours_start=$8, allowed_hours_end=$9, is_active=$10, updated_at=NOW()
+        WHERE id=$11
+      `, [name, department_id || null, user_pattern || null, color_allowed !== false, duplex_required === true, daily_page_limit || null, monthly_page_limit || null, allowed_hours_start || null, allowed_hours_end || null, is_active !== false, id]);
+      res.json({ success: true });
+    } else {
+      const { rows } = await pool.query(`
+        INSERT INTO print_policies (name, department_id, user_pattern, color_allowed, duplex_required, daily_page_limit, monthly_page_limit, allowed_hours_start, allowed_hours_end, is_active)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *
+      `, [name, department_id || null, user_pattern || null, color_allowed !== false, duplex_required === true, daily_page_limit || null, monthly_page_limit || null, allowed_hours_start || null, allowed_hours_end || null, is_active !== false]);
+      res.json(rows[0]);
+    }
+    await logActivity(req.user?.id, ACTIONS.UPDATE, 'print_policies', id || null, { name });
+  } catch (err) {
+    logger.error('savePrintPolicy error:', err);
+    res.status(500).json({ error: 'حدث خطأ' });
+  }
+};
+
+exports.deletePrintPolicy = async (req, res) => {
+  try {
+    await pool.query('DELETE FROM print_policies WHERE id=$1', [req.params.id]);
+    res.json({ success: true });
+  } catch (err) {
+    logger.error('deletePrintPolicy error:', err);
+    res.status(500).json({ error: 'حدث خطأ' });
+  }
+};
+
+exports.getPolicyViolations = async (req, res) => {
+  try {
+    const { from, to } = req.query;
+    let dateFilter = '';
+    const params = [];
+    if (from) { params.push(from); dateFilter += ` AND j.completed_at >= $${params.length}`; }
+    if (to) { params.push(to); dateFilter += ` AND j.completed_at <= $${params.length}`; }
+
+    // Get active policies
+    const { rows: policies } = await pool.query(`SELECT * FROM print_policies WHERE is_active = true`);
+
+    const violations = [];
+    for (const policy of policies) {
+      // Check daily limit violations
+      if (policy.daily_page_limit) {
+        const deptFilter = policy.department_id ? `AND p.department_id = ${parseInt(policy.department_id)}` : '';
+        const userFilter = policy.user_pattern ? `AND j.username ILIKE '%' || $${params.length + 1} || '%'` : '';
+        const qParams = [...params];
+        if (policy.user_pattern) qParams.push(policy.user_pattern);
+
+        const { rows } = await pool.query(`
+          SELECT j.username, j.completed_at::date AS day, SUM(j.pages)::int AS daily_pages
+          FROM printer_print_jobs j
+          LEFT JOIN printers p ON p.id = j.printer_id
+          WHERE j.username IS NOT NULL ${dateFilter} ${deptFilter} ${userFilter}
+          GROUP BY j.username, j.completed_at::date
+          HAVING SUM(j.pages) > ${parseInt(policy.daily_page_limit)}
+          ORDER BY day DESC LIMIT 50
+        `, qParams);
+
+        rows.forEach(r => violations.push({
+          policy_name: policy.name,
+          type: 'daily_limit',
+          username: r.username,
+          day: r.day,
+          value: r.daily_pages,
+          limit: policy.daily_page_limit,
+        }));
+      }
+
+      // Check color violations
+      if (!policy.color_allowed) {
+        const deptFilter = policy.department_id ? `AND p.department_id = ${parseInt(policy.department_id)}` : '';
+        const { rows } = await pool.query(`
+          SELECT j.username, COUNT(*)::int AS color_jobs, SUM(j.color_pages)::int AS color_pages
+          FROM printer_print_jobs j
+          LEFT JOIN printers p ON p.id = j.printer_id
+          WHERE j.color_pages > 0 ${dateFilter} ${deptFilter}
+          GROUP BY j.username ORDER BY color_pages DESC LIMIT 50
+        `, params);
+
+        rows.forEach(r => violations.push({
+          policy_name: policy.name,
+          type: 'color_forbidden',
+          username: r.username,
+          value: r.color_pages,
+          limit: 0,
+        }));
+      }
+    }
+
+    res.json(violations);
+  } catch (err) {
+    logger.error('getPolicyViolations error:', err);
+    res.status(500).json({ error: 'حدث خطأ' });
+  }
+};
+
+// ═══════════════════════════════════════════════════════════
+// ░  Phase 19.4 — Printer Incidents (tickets)              ░
+// ═══════════════════════════════════════════════════════════
+
+exports.getPrinterTickets = async (req, res) => {
+  try {
+    const { printer_id } = req.query;
+    let where = `t.category = 'printer'`;
+    const params = [];
+    if (printer_id) { params.push(printer_id); where += ` AND t.device_id = $${params.length}`; }
+
+    const { rows } = await pool.query(`
+      SELECT t.id, t.ticket_number, t.title, t.status, t.priority, t.created_at, t.device_id,
+             p.name AS printer_name
+      FROM tickets t
+      LEFT JOIN printers p ON p.id = t.device_id
+      WHERE ${where}
+      ORDER BY t.created_at DESC LIMIT 100
+    `, params);
+    res.json(rows);
+  } catch (err) {
+    logger.error('getPrinterTickets error:', err);
+    res.status(500).json({ error: 'حدث خطأ' });
+  }
+};

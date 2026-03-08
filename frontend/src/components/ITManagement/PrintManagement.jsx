@@ -52,6 +52,24 @@ const PrintManagement = () => {
   const [showCostModal, setShowCostModal] = useState(false);
   const [costForm, setCostForm] = useState({ printer_id: '', bw_cost_per_page: 0.05, color_cost_per_page: 0.25, currency: 'EGP' });
 
+  // Phase 19.3 — Smart Maintenance Scheduling
+  const [maintenanceSchedules, setMaintenanceSchedules] = useState([]);
+  const [dueMaintenances, setDueMaintenances] = useState([]);
+  const [scheduleLoading, setScheduleLoading] = useState(false);
+  const [showScheduleModal, setShowScheduleModal] = useState(false);
+  const [scheduleForm, setScheduleForm] = useState({ printer_id: '', maintenance_type: 'routine', interval_days: 90, interval_pages: '', vendor_id: '', notes: '', is_active: true });
+  const [vendors, setVendors] = useState([]);
+
+  // Phase 19.6 — Print Policy Engine
+  const [printPolicies, setPrintPolicies] = useState([]);
+  const [policyViolations, setPolicyViolations] = useState([]);
+  const [policyLoading, setPolicyLoading] = useState(false);
+  const [showPolicyModal, setShowPolicyModal] = useState(false);
+  const [policyForm, setPolicyForm] = useState({ name: '', department_id: '', user_pattern: '', color_allowed: true, duplex_required: false, daily_page_limit: '', monthly_page_limit: '', allowed_hours_start: '', allowed_hours_end: '', is_active: true });
+
+  // Phase 19.4 — Printer Incidents
+  const [printerTickets, setPrinterTickets] = useState([]);
+
   const emptyPrinter = { name: '', model: '', brand: '', serial_number: '', ip_address: '', location: '', department_id: '', type: 'laser', color_support: false, connection_type: 'network', status: 'active', purchase_date: '', warranty_end: '', monthly_duty_cycle: '', notes: '' };
   const emptySupply = { printer_id: '', supply_type: 'toner', color: 'black', model_number: '', current_level: 100, status: 'ok', installed_at: '', expected_yield: '', cost: '', notes: '' };
   const emptyQuota = { department_id: '', monthly_limit: 1000, color_limit: 200, alert_threshold: 80 };
@@ -179,6 +197,101 @@ const PrintManagement = () => {
     } catch (e) { toast.error(t('print.save_error')); }
   };
 
+  // ── Phase 19.3: Maintenance Schedules ──
+  const fetchVendors = useCallback(async () => {
+    try {
+      const res = await authFetch(`${API_URL}/vendors`);
+      if (res.ok) setVendors(await res.json());
+    } catch (_) {}
+  }, []);
+
+  const fetchMaintenanceSchedules = useCallback(async () => {
+    setScheduleLoading(true);
+    try {
+      const [schRes, dueRes] = await Promise.all([
+        authFetch(`${API_URL}/print-management/maintenance-schedules`),
+        authFetch(`${API_URL}/print-management/maintenance-schedules/due`),
+      ]);
+      if (schRes.ok) setMaintenanceSchedules(await schRes.json());
+      if (dueRes.ok) setDueMaintenances(await dueRes.json());
+    } catch (e) { console.error(e); }
+    finally { setScheduleLoading(false); }
+  }, []);
+
+  const handleSaveSchedule = async () => {
+    if (!scheduleForm.printer_id || !scheduleForm.maintenance_type) return toast.error(t('print.fill_required'));
+    try {
+      const res = await authFetch(`${API_URL}/print-management/maintenance-schedules`, {
+        method: 'POST', body: JSON.stringify(scheduleForm),
+      });
+      if (res.ok) { toast.success(t('print.schedule_saved')); setShowScheduleModal(false); fetchMaintenanceSchedules(); }
+      else { const e = await res.json(); toast.error(e.error); }
+    } catch (e) { toast.error(t('print.save_error')); }
+  };
+
+  const handleCompleteSchedule = async (id) => {
+    try {
+      const res = await authFetch(`${API_URL}/print-management/maintenance-schedules/${id}/complete`, { method: 'POST', body: JSON.stringify({}) });
+      if (res.ok) { toast.success(t('print.maintenance_completed')); fetchMaintenanceSchedules(); }
+    } catch (e) { toast.error(t('print.save_error')); }
+  };
+
+  const handleDeleteSchedule = async (id) => {
+    if (!confirm(t('print.confirm_delete'))) return;
+    try {
+      const res = await authFetch(`${API_URL}/print-management/maintenance-schedules/${id}`, { method: 'DELETE' });
+      if (res.ok) { toast.success(t('print.deleted')); fetchMaintenanceSchedules(); }
+    } catch (e) { toast.error(t('print.save_error')); }
+  };
+
+  // ── Phase 19.6: Print Policies ──
+  const fetchPolicies = useCallback(async () => {
+    setPolicyLoading(true);
+    try {
+      const [polRes, violRes] = await Promise.all([
+        authFetch(`${API_URL}/print-management/policies`),
+        authFetch(`${API_URL}/print-management/policies/violations`),
+      ]);
+      if (polRes.ok) setPrintPolicies(await polRes.json());
+      if (violRes.ok) setPolicyViolations(await violRes.json());
+    } catch (e) { console.error(e); }
+    finally { setPolicyLoading(false); }
+  }, []);
+
+  const handleSavePolicy = async () => {
+    if (!policyForm.name) return toast.error(t('print.policy_name_required'));
+    try {
+      const res = await authFetch(`${API_URL}/print-management/policies`, {
+        method: 'POST', body: JSON.stringify(policyForm),
+      });
+      if (res.ok) { toast.success(t('print.policy_saved')); setShowPolicyModal(false); fetchPolicies(); }
+      else { const e = await res.json(); toast.error(e.error); }
+    } catch (e) { toast.error(t('print.save_error')); }
+  };
+
+  const handleDeletePolicy = async (id) => {
+    if (!confirm(t('print.confirm_delete'))) return;
+    try {
+      const res = await authFetch(`${API_URL}/print-management/policies/${id}`, { method: 'DELETE' });
+      if (res.ok) { toast.success(t('print.deleted')); fetchPolicies(); }
+    } catch (e) { toast.error(t('print.save_error')); }
+  };
+
+  // ── Phase 19.4: Printer Tickets ──
+  const fetchPrinterTickets = useCallback(async () => {
+    try {
+      const res = await authFetch(`${API_URL}/print-management/tickets`);
+      if (res.ok) setPrinterTickets(await res.json());
+    } catch (_) {}
+  }, []);
+
+  // ── Phase 19.2: Export Report ──
+  const handleExportReport = (format) => {
+    const params = new URLSearchParams();
+    const url = `${API_URL}/print-management/reports/${format}?${params}`;
+    window.open(url, '_blank');
+  };
+
   useEffect(() => {
     fetchStats();
     fetchPrinters();
@@ -194,6 +307,9 @@ const PrintManagement = () => {
     } else if (activeTab === 'analytics') fetchAnalytics();
     else if (activeTab === 'dashboard') fetchExecSummary();
     else if (activeTab === 'costs') fetchCostData();
+    else if (activeTab === 'maintenance') { fetchMaintenanceSchedules(); fetchVendors(); }
+    else if (activeTab === 'policies') fetchPolicies();
+    else if (activeTab === 'incidents') fetchPrinterTickets();
     return () => { if (liveRefInterval.current) clearInterval(liveRefInterval.current); };
   }, [activeTab]);
 
@@ -326,6 +442,9 @@ const PrintManagement = () => {
     { id: 'supplies',  label: t('print.tab_supplies'),  icon: '🎨' },
     { id: 'quotas',    label: t('print.tab_quotas'),    icon: '📊' },
     { id: 'costs',     label: t('print.tab_costs'),     icon: '💰' },
+    { id: 'maintenance', label: t('print.tab_maintenance'), icon: '🔧' },
+    { id: 'policies',  label: t('print.tab_policies'),  icon: '📋' },
+    { id: 'incidents', label: t('print.tab_incidents'),  icon: '🎫' },
     { id: 'live',      label: t('print.tab_live'),      icon: '📡' },
     { id: 'analytics', label: t('print.tab_analytics'), icon: '📈' },
   ];
@@ -405,6 +524,15 @@ const PrintManagement = () => {
                     </div>
                   ) : (
                     <div className="space-y-6">
+                      {/* Export Buttons */}
+                      <div className="flex items-center justify-end gap-2">
+                        <button onClick={() => handleExportReport('excel')} className="flex items-center gap-2 px-4 py-2 bg-emerald-500 text-white rounded-xl text-sm font-bold hover:bg-emerald-600 shadow-sm transition-all">
+                          📊 {t('print.export_excel')}
+                        </button>
+                        <button onClick={() => handleExportReport('pdf')} className="flex items-center gap-2 px-4 py-2 bg-red-500 text-white rounded-xl text-sm font-bold hover:bg-red-600 shadow-sm transition-all">
+                          📄 {t('print.export_pdf')}
+                        </button>
+                      </div>
                       {/* KPI Hero Cards */}
                       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
                         {/* Total Pages This Month */}
@@ -1244,6 +1372,209 @@ const PrintManagement = () => {
                   )}
                 </motion.div>
               )}
+
+              {/* ── MAINTENANCE SCHEDULE TAB (Phase 19.3) ── */}
+              {activeTab === 'maintenance' && (
+                <motion.div key="maintenance" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                  <div className="flex items-center justify-between mb-6 bg-gray-50 p-3 rounded-xl border border-gray-100">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-white shadow-sm rounded-lg flex items-center justify-center text-xl">🔧</div>
+                      <h3 className="text-md font-extrabold text-gray-800">{t('print.tab_maintenance')}</h3>
+                    </div>
+                    <button onClick={() => { setScheduleForm({ printer_id: '', maintenance_type: 'routine', interval_days: 90, interval_pages: '', vendor_id: '', notes: '', is_active: true }); setShowScheduleModal(true); }} className="flex items-center gap-2 px-4 py-2 bg-violet-600 text-white rounded-xl text-sm font-bold hover:bg-violet-700 shadow-sm">
+                      ＋ {t('print.add_schedule')}
+                    </button>
+                  </div>
+
+                  {scheduleLoading ? (
+                    <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" /></div>
+                  ) : (
+                    <div className="space-y-6">
+                      {/* Overdue / Upcoming Alert */}
+                      {dueMaintenances.length > 0 && (
+                        <div className="space-y-3">
+                          <h4 className="text-sm font-bold text-gray-600 uppercase tracking-wider">{t('print.due_maintenances')}</h4>
+                          {dueMaintenances.map(m => (
+                            <div key={m.id} className={`flex items-center justify-between p-4 rounded-2xl border ${m.urgency === 'overdue' ? 'bg-red-50 border-red-200' : 'bg-amber-50 border-amber-200'}`}>
+                              <div className="flex items-center gap-3">
+                                <span className="text-2xl">{m.urgency === 'overdue' ? '🔴' : '🟡'}</span>
+                                <div>
+                                  <div className="font-bold text-gray-800">{m.printer_name} — {m.maintenance_type}</div>
+                                  <div className="text-xs text-gray-500">{t('print.due_date')}: {new Date(m.next_due).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US')} {m.vendor_name ? `| ${t('print.vendor')}: ${m.vendor_name}` : ''}</div>
+                                </div>
+                              </div>
+                              <button onClick={() => handleCompleteSchedule(m.id)} className="px-3 py-1.5 bg-emerald-500 text-white rounded-xl text-xs font-bold hover:bg-emerald-600">✓ {t('print.mark_done')}</button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* All Schedules */}
+                      <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm">
+                        <table className="w-full text-sm">
+                          <thead><tr className="bg-gray-50 border-b border-gray-100">
+                            <th className="px-4 py-3 text-right font-bold text-gray-600">{t('print.printer')}</th>
+                            <th className="px-4 py-3 text-right font-bold text-gray-600">{t('print.maint_type')}</th>
+                            <th className="px-4 py-3 text-center font-bold text-gray-600">{t('print.interval')}</th>
+                            <th className="px-4 py-3 text-center font-bold text-gray-600">{t('print.last_performed')}</th>
+                            <th className="px-4 py-3 text-center font-bold text-gray-600">{t('print.next_due')}</th>
+                            <th className="px-4 py-3 text-center font-bold text-gray-600">{t('print.vendor')}</th>
+                            <th className="px-4 py-3 text-center font-bold text-gray-600">{t('print.actions')}</th>
+                          </tr></thead>
+                          <tbody>
+                            {maintenanceSchedules.length === 0 ? (
+                              <tr><td colSpan={7} className="px-4 py-12 text-center text-gray-400">{t('print.no_schedules')}</td></tr>
+                            ) : maintenanceSchedules.map(s => (
+                              <tr key={s.id} className="border-b border-gray-50 hover:bg-gray-50/50">
+                                <td className="px-4 py-3 font-semibold">{s.printer_name}</td>
+                                <td className="px-4 py-3">{s.maintenance_type}</td>
+                                <td className="px-4 py-3 text-center">{s.interval_days ? `${s.interval_days} ${t('print.days')}` : s.interval_pages ? `${Number(s.interval_pages).toLocaleString()} ${t('print.pages')}` : '—'}</td>
+                                <td className="px-4 py-3 text-center text-xs">{s.last_performed ? new Date(s.last_performed).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US') : '—'}</td>
+                                <td className="px-4 py-3 text-center text-xs">{s.next_due ? new Date(s.next_due).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US') : '—'}</td>
+                                <td className="px-4 py-3 text-center text-xs">{s.vendor_name || '—'}</td>
+                                <td className="px-4 py-3 text-center">
+                                  <div className="flex items-center justify-center gap-1">
+                                    <button onClick={() => handleCompleteSchedule(s.id)} className="p-1.5 bg-emerald-50 text-emerald-600 rounded-lg hover:bg-emerald-100 text-xs" title={t('print.mark_done')}>✓</button>
+                                    <button onClick={() => { setScheduleForm(s); setShowScheduleModal(true); }} className="p-1.5 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 text-xs">✏️</button>
+                                    <button onClick={() => handleDeleteSchedule(s.id)} className="p-1.5 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 text-xs">🗑️</button>
+                                  </div>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+                </motion.div>
+              )}
+
+              {/* ── POLICIES TAB (Phase 19.6) ── */}
+              {activeTab === 'policies' && (
+                <motion.div key="policies" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                  <div className="flex items-center justify-between mb-6 bg-gray-50 p-3 rounded-xl border border-gray-100">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-white shadow-sm rounded-lg flex items-center justify-center text-xl">📋</div>
+                      <h3 className="text-md font-extrabold text-gray-800">{t('print.tab_policies')}</h3>
+                    </div>
+                    <button onClick={() => { setPolicyForm({ name: '', department_id: '', user_pattern: '', color_allowed: true, duplex_required: false, daily_page_limit: '', monthly_page_limit: '', allowed_hours_start: '', allowed_hours_end: '', is_active: true }); setShowPolicyModal(true); }} className="flex items-center gap-2 px-4 py-2 bg-violet-600 text-white rounded-xl text-sm font-bold hover:bg-violet-700 shadow-sm">
+                      ＋ {t('print.add_policy')}
+                    </button>
+                  </div>
+
+                  {policyLoading ? (
+                    <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" /></div>
+                  ) : (
+                    <div className="space-y-6">
+                      {/* Active Policies */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {printPolicies.length === 0 ? (
+                          <div className="col-span-full text-center py-20 bg-gray-50/50 rounded-2xl border-2 border-dashed border-gray-200">
+                            <span className="text-6xl">📋</span>
+                            <p className="text-gray-500 text-md mt-4 font-semibold">{t('print.no_policies')}</p>
+                          </div>
+                        ) : printPolicies.map(p => (
+                          <div key={p.id} className={`bg-white rounded-2xl border p-5 shadow-sm ${p.is_active ? 'border-gray-100' : 'border-gray-200 opacity-60'}`}>
+                            <div className="flex items-center justify-between mb-3">
+                              <h4 className="font-bold text-gray-800">{p.name}</h4>
+                              <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${p.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500'}`}>{p.is_active ? t('print.active') : t('print.inactive')}</span>
+                            </div>
+                            {p.department_name && <div className="text-xs text-gray-500 mb-1">📁 {p.department_name}</div>}
+                            <div className="flex flex-wrap gap-2 mt-3">
+                              {!p.color_allowed && <span className="px-2 py-0.5 bg-red-50 text-red-600 rounded-full text-xs font-bold">🚫 {t('print.no_color')}</span>}
+                              {p.duplex_required && <span className="px-2 py-0.5 bg-blue-50 text-blue-600 rounded-full text-xs font-bold">📄 {t('print.duplex_req')}</span>}
+                              {p.daily_page_limit && <span className="px-2 py-0.5 bg-amber-50 text-amber-600 rounded-full text-xs font-bold">📏 {p.daily_page_limit} {t('print.pages')}/{t('print.day')}</span>}
+                              {p.monthly_page_limit && <span className="px-2 py-0.5 bg-violet-50 text-violet-600 rounded-full text-xs font-bold">📅 {p.monthly_page_limit} {t('print.pages')}/{t('print.month')}</span>}
+                              {p.allowed_hours_start && <span className="px-2 py-0.5 bg-cyan-50 text-cyan-600 rounded-full text-xs font-bold">🕐 {p.allowed_hours_start?.slice(0,5)}–{p.allowed_hours_end?.slice(0,5)}</span>}
+                            </div>
+                            <div className="flex items-center gap-2 mt-4 pt-3 border-t border-gray-50">
+                              <button onClick={() => { setPolicyForm(p); setShowPolicyModal(true); }} className="flex-1 text-center py-1.5 bg-blue-50 text-blue-600 rounded-xl text-xs font-bold hover:bg-blue-100">✏️ {t('print.edit')}</button>
+                              <button onClick={() => handleDeletePolicy(p.id)} className="flex-1 text-center py-1.5 bg-red-50 text-red-600 rounded-xl text-xs font-bold hover:bg-red-100">🗑️ {t('print.delete')}</button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Policy Violations */}
+                      {policyViolations.length > 0 && (
+                        <div>
+                          <h4 className="text-sm font-bold text-red-600 uppercase tracking-wider mb-3">⚠️ {t('print.violations')} ({policyViolations.length})</h4>
+                          <div className="bg-white rounded-2xl border border-red-100 overflow-hidden shadow-sm">
+                            <table className="w-full text-sm">
+                              <thead><tr className="bg-red-50 border-b border-red-100">
+                                <th className="px-4 py-3 text-right font-bold text-red-700">{t('print.policy')}</th>
+                                <th className="px-4 py-3 text-right font-bold text-red-700">{t('print.violation_type')}</th>
+                                <th className="px-4 py-3 text-right font-bold text-red-700">{t('print.username')}</th>
+                                <th className="px-4 py-3 text-center font-bold text-red-700">{t('print.value')}</th>
+                                <th className="px-4 py-3 text-center font-bold text-red-700">{t('print.limit')}</th>
+                              </tr></thead>
+                              <tbody>
+                                {policyViolations.slice(0, 20).map((v, i) => (
+                                  <tr key={i} className="border-b border-red-50 hover:bg-red-50/30">
+                                    <td className="px-4 py-2 font-semibold">{v.policy_name}</td>
+                                    <td className="px-4 py-2">{v.type === 'daily_limit' ? t('print.daily_limit_exceeded') : t('print.color_violation')}</td>
+                                    <td className="px-4 py-2">{v.username}</td>
+                                    <td className="px-4 py-2 text-center font-bold text-red-600">{v.value}</td>
+                                    <td className="px-4 py-2 text-center">{v.limit}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </motion.div>
+              )}
+
+              {/* ── INCIDENTS TAB (Phase 19.4) ── */}
+              {activeTab === 'incidents' && (
+                <motion.div key="incidents" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                  <div className="flex items-center justify-between mb-6 bg-gray-50 p-3 rounded-xl border border-gray-100">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-white shadow-sm rounded-lg flex items-center justify-center text-xl">🎫</div>
+                      <h3 className="text-md font-extrabold text-gray-800">{t('print.tab_incidents')}</h3>
+                    </div>
+                    <button onClick={fetchPrinterTickets} className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm font-bold text-gray-600 hover:bg-gray-50 shadow-sm">
+                      🔄 {t('print.refresh')}
+                    </button>
+                  </div>
+
+                  {printerTickets.length === 0 ? (
+                    <div className="text-center py-20 bg-gray-50/50 rounded-2xl border-2 border-dashed border-gray-200">
+                      <span className="text-6xl">🎫</span>
+                      <p className="text-gray-500 text-md mt-4 font-semibold">{t('print.no_incidents')}</p>
+                      <p className="text-gray-400 text-sm mt-1">{t('print.no_incidents_hint')}</p>
+                    </div>
+                  ) : (
+                    <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm">
+                      <table className="w-full text-sm">
+                        <thead><tr className="bg-gray-50 border-b border-gray-100">
+                          <th className="px-4 py-3 text-right font-bold text-gray-600">{t('print.ticket_number')}</th>
+                          <th className="px-4 py-3 text-right font-bold text-gray-600">{t('print.title')}</th>
+                          <th className="px-4 py-3 text-right font-bold text-gray-600">{t('print.printer')}</th>
+                          <th className="px-4 py-3 text-center font-bold text-gray-600">{t('print.priority')}</th>
+                          <th className="px-4 py-3 text-center font-bold text-gray-600">{t('print.status')}</th>
+                          <th className="px-4 py-3 text-center font-bold text-gray-600">{t('print.date')}</th>
+                        </tr></thead>
+                        <tbody>
+                          {printerTickets.map(tk => (
+                            <tr key={tk.id} className="border-b border-gray-50 hover:bg-gray-50/50">
+                              <td className="px-4 py-3 font-mono text-xs text-violet-600 font-bold">{tk.ticket_number}</td>
+                              <td className="px-4 py-3 font-semibold">{tk.title}</td>
+                              <td className="px-4 py-3 text-gray-500">{tk.printer_name || '—'}</td>
+                              <td className="px-4 py-3 text-center"><span className={`px-2 py-0.5 rounded-full text-xs font-bold ${tk.priority === 'high' || tk.priority === 'critical' ? 'bg-red-100 text-red-700' : tk.priority === 'medium' ? 'bg-amber-100 text-amber-700' : 'bg-gray-100 text-gray-600'}`}>{tk.priority}</span></td>
+                              <td className="px-4 py-3 text-center"><span className={`px-2 py-0.5 rounded-full text-xs font-bold ${tk.status === 'resolved' || tk.status === 'closed' ? 'bg-emerald-100 text-emerald-700' : tk.status === 'new' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'}`}>{tk.status}</span></td>
+                              <td className="px-4 py-3 text-center text-xs text-gray-500">{new Date(tk.created_at).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US')}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </motion.div>
+              )}
             </AnimatePresence>
           </div>
         </div>
@@ -1669,6 +2000,116 @@ const PrintManagement = () => {
                   <button onClick={() => setShowSnmpModal(false)} className="px-5 py-2.5 bg-gray-100 text-gray-600 rounded-xl font-bold text-sm">{t('print.cancel')}</button>
                   <button onClick={handleSaveSnmpConfig} className="px-5 py-2.5 bg-gradient-to-r from-violet-500 to-purple-600 text-white rounded-xl font-bold text-sm hover:opacity-90">{t('print.save')}</button>
                 </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ── Maintenance Schedule Modal (Phase 19.3) ── */}
+      <AnimatePresence>
+        {showScheduleModal && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => setShowScheduleModal(false)}>
+            <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} className="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+              <div className="p-6 border-b border-gray-100 flex items-center justify-between">
+                <h3 className="text-lg font-bold text-gray-800">{scheduleForm.id ? t('print.edit_schedule') : t('print.add_schedule')}</h3>
+                <button onClick={() => setShowScheduleModal(false)} className="p-2 hover:bg-gray-100 rounded-xl">✕</button>
+              </div>
+              <div className="p-6 space-y-4">
+                <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.printer')} *</label>
+                  <select value={scheduleForm.printer_id} onChange={e => setScheduleForm({...scheduleForm, printer_id: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm">
+                    <option value="">{t('print.select_printer')}</option>
+                    {printers.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  </select>
+                </div>
+                <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.maint_type')} *</label>
+                  <select value={scheduleForm.maintenance_type} onChange={e => setScheduleForm({...scheduleForm, maintenance_type: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm">
+                    <option value="routine">{t('print.routine')}</option>
+                    <option value="preventive">{t('print.preventive')}</option>
+                    <option value="cleaning">{t('print.cleaning')}</option>
+                    <option value="parts_replacement">{t('print.parts_replacement')}</option>
+                    <option value="calibration">{t('print.calibration')}</option>
+                  </select>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.interval_days')}</label>
+                    <input type="number" value={scheduleForm.interval_days || ''} onChange={e => setScheduleForm({...scheduleForm, interval_days: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm" />
+                  </div>
+                  <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.interval_pages')}</label>
+                    <input type="number" value={scheduleForm.interval_pages || ''} onChange={e => setScheduleForm({...scheduleForm, interval_pages: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm" />
+                  </div>
+                </div>
+                <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.vendor')}</label>
+                  <select value={scheduleForm.vendor_id || ''} onChange={e => setScheduleForm({...scheduleForm, vendor_id: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm">
+                    <option value="">{t('print.select_vendor')}</option>
+                    {vendors.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+                  </select>
+                </div>
+                <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.notes')}</label>
+                  <textarea value={scheduleForm.notes || ''} onChange={e => setScheduleForm({...scheduleForm, notes: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm" rows={3} />
+                </div>
+              </div>
+              <div className="p-6 border-t border-gray-100 flex items-center gap-3 justify-end">
+                <button onClick={() => setShowScheduleModal(false)} className="px-5 py-2.5 bg-gray-100 text-gray-600 rounded-xl font-bold text-sm">{t('print.cancel')}</button>
+                <button onClick={handleSaveSchedule} className="px-5 py-2.5 bg-gradient-to-r from-violet-500 to-purple-600 text-white rounded-xl font-bold text-sm hover:opacity-90">{t('print.save')}</button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ── Print Policy Modal (Phase 19.6) ── */}
+      <AnimatePresence>
+        {showPolicyModal && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => setShowPolicyModal(false)}>
+            <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} className="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+              <div className="p-6 border-b border-gray-100 flex items-center justify-between">
+                <h3 className="text-lg font-bold text-gray-800">{policyForm.id ? t('print.edit_policy') : t('print.add_policy')}</h3>
+                <button onClick={() => setShowPolicyModal(false)} className="p-2 hover:bg-gray-100 rounded-xl">✕</button>
+              </div>
+              <div className="p-6 space-y-4">
+                <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.policy_name')} *</label>
+                  <input value={policyForm.name || ''} onChange={e => setPolicyForm({...policyForm, name: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm" />
+                </div>
+                <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.department')}</label>
+                  <select value={policyForm.department_id || ''} onChange={e => setPolicyForm({...policyForm, department_id: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm">
+                    <option value="">{t('print.all_departments')}</option>
+                    {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+                  </select>
+                </div>
+                <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.user_pattern')}</label>
+                  <input value={policyForm.user_pattern || ''} onChange={e => setPolicyForm({...policyForm, user_pattern: e.target.value})} placeholder="e.g. admin, guest" className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm" />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.daily_limit')}</label>
+                    <input type="number" value={policyForm.daily_page_limit || ''} onChange={e => setPolicyForm({...policyForm, daily_page_limit: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm" />
+                  </div>
+                  <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.monthly_limit')}</label>
+                    <input type="number" value={policyForm.monthly_page_limit || ''} onChange={e => setPolicyForm({...policyForm, monthly_page_limit: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.hours_start')}</label>
+                    <input type="time" value={policyForm.allowed_hours_start || ''} onChange={e => setPolicyForm({...policyForm, allowed_hours_start: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm" />
+                  </div>
+                  <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.hours_end')}</label>
+                    <input type="time" value={policyForm.allowed_hours_end || ''} onChange={e => setPolicyForm({...policyForm, allowed_hours_end: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm" />
+                  </div>
+                </div>
+                <div className="flex items-center gap-6">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" checked={policyForm.color_allowed} onChange={e => setPolicyForm({...policyForm, color_allowed: e.target.checked})} className="rounded" />
+                    <span className="text-sm font-semibold text-gray-600">{t('print.allow_color')}</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" checked={policyForm.duplex_required} onChange={e => setPolicyForm({...policyForm, duplex_required: e.target.checked})} className="rounded" />
+                    <span className="text-sm font-semibold text-gray-600">{t('print.require_duplex')}</span>
+                  </label>
+                </div>
+              </div>
+              <div className="p-6 border-t border-gray-100 flex items-center gap-3 justify-end">
+                <button onClick={() => setShowPolicyModal(false)} className="px-5 py-2.5 bg-gray-100 text-gray-600 rounded-xl font-bold text-sm">{t('print.cancel')}</button>
+                <button onClick={handleSavePolicy} className="px-5 py-2.5 bg-gradient-to-r from-violet-500 to-purple-600 text-white rounded-xl font-bold text-sm hover:opacity-90">{t('print.save')}</button>
               </div>
             </motion.div>
           </motion.div>
