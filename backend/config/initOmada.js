@@ -6,11 +6,13 @@ const initOmada = async () => {
       CREATE TABLE IF NOT EXISTS omada_config (
         id SERIAL PRIMARY KEY,
         controller_url VARCHAR(500) NOT NULL,
-        username VARCHAR(255) NOT NULL,
-        password TEXT NOT NULL,
+        omadac_id VARCHAR(255),
+        client_id VARCHAR(255),
+        client_secret TEXT,
+        username VARCHAR(255),
+        password TEXT,
         site_name VARCHAR(255) DEFAULT 'Default',
         site_id VARCHAR(255),
-        omadac_id VARCHAR(255),
         is_active BOOLEAN DEFAULT true,
         last_sync_at TIMESTAMPTZ,
         last_sync_status VARCHAR(50),
@@ -18,6 +20,10 @@ const initOmada = async () => {
         updated_at TIMESTAMPTZ DEFAULT NOW()
       );
     `);
+
+    // Add new columns if upgrading from old schema
+    await pool.query(`ALTER TABLE omada_config ADD COLUMN IF NOT EXISTS client_id VARCHAR(255)`);
+    await pool.query(`ALTER TABLE omada_config ADD COLUMN IF NOT EXISTS client_secret TEXT`);
 
     await pool.query(`
       CREATE TABLE IF NOT EXISTS omada_aps (
@@ -34,10 +40,15 @@ const initOmada = async () => {
         rx_bytes BIGINT DEFAULT 0,
         cpu_used INTEGER DEFAULT 0,
         mem_used INTEGER DEFAULT 0,
+        site_id VARCHAR(255),
+        site_name VARCHAR(255),
         last_seen_at TIMESTAMPTZ,
         synced_at TIMESTAMPTZ DEFAULT NOW()
       );
     `);
+
+    await pool.query(`ALTER TABLE omada_aps ADD COLUMN IF NOT EXISTS site_id VARCHAR(255)`);
+    await pool.query(`ALTER TABLE omada_aps ADD COLUMN IF NOT EXISTS site_name VARCHAR(255)`);
 
     await pool.query(`
       CREATE TABLE IF NOT EXISTS omada_clients (
@@ -56,16 +67,23 @@ const initOmada = async () => {
         traffic_up BIGINT DEFAULT 0,
         uptime BIGINT DEFAULT 0,
         active BOOLEAN DEFAULT true,
+        site_id VARCHAR(255),
+        site_name VARCHAR(255),
         last_seen_at TIMESTAMPTZ DEFAULT NOW(),
         synced_at TIMESTAMPTZ DEFAULT NOW(),
         UNIQUE(mac)
       );
     `);
 
+    await pool.query(`ALTER TABLE omada_clients ADD COLUMN IF NOT EXISTS site_id VARCHAR(255)`);
+    await pool.query(`ALTER TABLE omada_clients ADD COLUMN IF NOT EXISTS site_name VARCHAR(255)`);
+
     await pool.query(`
       CREATE INDEX IF NOT EXISTS idx_omada_aps_status ON omada_aps(status);
+      CREATE INDEX IF NOT EXISTS idx_omada_aps_site ON omada_aps(site_id);
       CREATE INDEX IF NOT EXISTS idx_omada_clients_ap ON omada_clients(ap_mac);
       CREATE INDEX IF NOT EXISTS idx_omada_clients_active ON omada_clients(active);
+      CREATE INDEX IF NOT EXISTS idx_omada_clients_site ON omada_clients(site_id);
     `);
 
     console.log('✅ Omada tables created/verified');
@@ -75,3 +93,4 @@ const initOmada = async () => {
 };
 
 module.exports = initOmada;
+

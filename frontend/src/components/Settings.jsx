@@ -97,7 +97,7 @@ export default function Settings() {
 
   // Omada State
   const [omadaConfig, setOmadaConfig] = useState(null);
-  const [omadaForm, setOmadaForm] = useState({ controller_url: '', username: '', password: '', site_name: 'Default' });
+  const [omadaForm, setOmadaForm] = useState({ controller_url: '', client_id: '', client_secret: '' });
   const [omadaSaving, setOmadaSaving] = useState(false);
   const [omadaTesting, setOmadaTesting] = useState(false);
   const [omadaTestResult, setOmadaTestResult] = useState(null);
@@ -426,7 +426,7 @@ export default function Settings() {
       const data = await apiGet('/omada/config');
       if (data.config) {
         setOmadaConfig(data.config);
-        setOmadaForm(f => ({ ...f, controller_url: data.config.controller_url || '', username: data.config.username || '', site_name: data.config.site_name || 'Default' }));
+        setOmadaForm(f => ({ ...f, controller_url: data.config.controller_url || '', client_id: data.config.client_id || '' }));
       }
     } catch (e) { console.error(e); }
   };
@@ -448,7 +448,6 @@ export default function Settings() {
       const data = await apiPost('/omada/test-connection', omadaForm);
       setOmadaTestResult({ success: true, message: data.message, sites: data.sites });
       setOmadaSites(data.sites || []);
-      if (data.sites?.length) setOmadaForm(f => ({ ...f, site_name: data.sites[0].name }));
     } catch (err) {
       setOmadaTestResult({ success: false, message: err.message || t('settings.omada_test_failed') });
     }
@@ -1291,19 +1290,15 @@ export default function Settings() {
                       className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400" />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">{t('settings.omada_username')}</label>
-                    <input type="text" value={omadaForm.username} onChange={e => setOmadaForm({...omadaForm, username: e.target.value})}
-                      dir="ltr" className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400" />
+                    <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">{t('settings.omada_client_id')}</label>
+                    <input type="text" value={omadaForm.client_id} onChange={e => setOmadaForm({...omadaForm, client_id: e.target.value})}
+                      placeholder="8f8a6d65be654041929d22754e3a3b8f" dir="ltr"
+                      className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400" />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">{t('settings.omada_password')}</label>
-                    <input type="password" value={omadaForm.password} onChange={e => setOmadaForm({...omadaForm, password: e.target.value})}
-                      dir="ltr" className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">{t('settings.omada_site')}</label>
-                    <input type="text" value={omadaForm.site_name} onChange={e => setOmadaForm({...omadaForm, site_name: e.target.value})}
-                      placeholder="Default" dir="ltr"
+                    <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">{t('settings.omada_client_secret')}</label>
+                    <input type="password" value={omadaForm.client_secret} onChange={e => setOmadaForm({...omadaForm, client_secret: e.target.value})}
+                      placeholder="••••••••••••••••••••••••••••••••" dir="ltr"
                       className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400" />
                   </div>
                 </div>
