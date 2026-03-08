@@ -78,13 +78,40 @@ const initOmada = async () => {
     await pool.query(`ALTER TABLE omada_clients ADD COLUMN IF NOT EXISTS site_id VARCHAR(255)`);
     await pool.query(`ALTER TABLE omada_clients ADD COLUMN IF NOT EXISTS site_name VARCHAR(255)`);
 
+    // Client connection history — snapshot per sync
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS omada_client_history (
+        id SERIAL PRIMARY KEY,
+        mac VARCHAR(50) NOT NULL,
+        hostname VARCHAR(255),
+        ip_address VARCHAR(50),
+        ssid VARCHAR(255),
+        ap_mac VARCHAR(50),
+        ap_name VARCHAR(255),
+        signal_level INTEGER DEFAULT 0,
+        rx_rate BIGINT DEFAULT 0,
+        tx_rate BIGINT DEFAULT 0,
+        traffic_down BIGINT DEFAULT 0,
+        traffic_up BIGINT DEFAULT 0,
+        site_id VARCHAR(255),
+        site_name VARCHAR(255),
+        seen_at TIMESTAMPTZ DEFAULT NOW()
+      );
+    `);
+
     await pool.query(`
       CREATE INDEX IF NOT EXISTS idx_omada_aps_status ON omada_aps(status);
       CREATE INDEX IF NOT EXISTS idx_omada_aps_site ON omada_aps(site_id);
       CREATE INDEX IF NOT EXISTS idx_omada_clients_ap ON omada_clients(ap_mac);
       CREATE INDEX IF NOT EXISTS idx_omada_clients_active ON omada_clients(active);
       CREATE INDEX IF NOT EXISTS idx_omada_clients_site ON omada_clients(site_id);
+      CREATE INDEX IF NOT EXISTS idx_omada_history_mac ON omada_client_history(mac);
+      CREATE INDEX IF NOT EXISTS idx_omada_history_seen ON omada_client_history(seen_at);
+      CREATE INDEX IF NOT EXISTS idx_omada_history_ap ON omada_client_history(ap_mac);
     `);
+
+    // Cleanup old history (keep last 30 days)
+    await pool.query(`DELETE FROM omada_client_history WHERE seen_at < NOW() - INTERVAL '30 days'`);
 
     console.log('✅ Omada tables created/verified');
   } catch (error) {

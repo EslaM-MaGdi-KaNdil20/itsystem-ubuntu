@@ -987,6 +987,16 @@
     - ✅ 1 Client — Abdallah-s-S22-Ultra متصل على SOBEK-Omada
     - جميع البيانات مرتبطة بـ `site_id` + `site_name` لدعم multi-site مستقبلاً
 
+### 16.3 داشبورد WiFi متقدم + Auto-Sync + Client History ✅
+- **Backend — جدول جديد:** `omada_client_history` لتتبع تاريخ اتصال الأجهزة (3 indexes + تنظيف تلقائي 30 يوم)
+- **Backend — إصلاحات:** `clients_count` per AP + `getStats` flat keys + history tracking في الـ sync
+- **Backend — APIs جديدة:** `GET /dashboard` (top bandwidth, weak signal, AP load, traffic by AP) + `GET /client-history/:mac`
+- **Backend — Auto-Sync:** كل 5 دقائق عبر `setInterval` في `server.js`
+- **Frontend — داشبورد:** 4 تابات (Dashboard/APs/Clients/MAC Lookup) + Top Bandwidth + Weak Signal + AP Load + Traffic by AP
+- **Frontend — MAC Lookup:** بحث بـ MAC → Modal تاريخ الاتصالات + الحالة الحالية
+- **Frontend — تحسينات:** CPU/MEM bars + Download/Upload columns + Signal% + Auto-refresh 30s
+- **Locales:** ~25 مفتاح ترجمة جديد (AR + EN)
+
 ---
 
 ## 📊 ملخص التقدم
@@ -1008,8 +1018,8 @@
 | 13. الإعدادات المركزية | 2 | 2 | 0 | 100% ✅ |
 | 14. تقارير PDF ثنائية اللغة | 1 | 1 | 0 | 100% ✅ |
 | 15. إعادة هيكلة الشريط الجانبي | 1 | 1 | 0 | 100% ✅ |
-| 16. موديول Omada (Wireless) | 2 | 2 | 0 | 100% ✅ |
-| **الإجمالي** | **64** | **61** | **3** | **95%** |
+| 16. موديول Omada (Wireless) | 3 | 3 | 0 | 100% ✅ |
+| **الإجمالي** | **65** | **62** | **3** | **95%** |
 
 ---
 
@@ -1054,3 +1064,4 @@
 | 7 مارس 2026 | — | **المرحلة 15.1:** إعادة هيكلة الشريط الجانبي كاملاً — `SectionGroup` component موحد مع `SECTION_COLORS` (8 ألوان) + 8 sections بأيقونات SVG مخصصة + قسم Monitoring مستقل (teal) + قسم AD مستقل (cyan) + نقل Proxmox من IT للـ Monitoring + نقل البريد الجماعي ودليل المستخدم من IT للـ Support |
 | 7 مارس 2026 | — | **المرحلة 16.1:** موديول إدارة الشبكة اللاسلكية (Omada) كامل — 3 جداول DB جديدة (`omada_config`, `omada_aps`, `omada_clients`) + 3 indexes + `omadaController.js` (login/stats/sync) + `omada.js` routes + `initOmada.js` init + `WirelessManagement.jsx` (تاب APs + تاب Clients + كروت إحصائيات + مزامنة) + تكامل في `Settings.jsx` (تاب Omada) + `PageHeader` يدعم مسار `/wireless` (قسم Monitoring بالتيل) + ترجمة AR/EN (`/wireless`) + إصلاح `omadaConfig` duplicate state في Settings |
 | 8 مارس 2026 | — | **المرحلة 16.2:** ترحيل Omada إلى Open API (OAuth2) — إعادة كتابة `omadaController.js` كاملاً بـ OAuth2 Client Credentials + اكتشاف endpoint الصحيح `/devices` (بدل `/eaps`) + إصلاح `initOmada.js` (SyntaxError) + تحديث `Settings.jsx` لحقول `client_id`/`client_secret` + تحديث locales + إدراج credentials مشفرة في DB + تحقق: 4 APs + 1 Client مزامنين بنجاح من SOBEK-HQ |
+| 8 مارس 2026 | — | **المرحلة 16.3:** داشبورد WiFi متقدم — جدول `omada_client_history` لتتبع تاريخ الأجهزة + إصلاح `clients_count` per AP + Auto-Sync كل 5 دقائق + داشبورد متقدم بـ 4 تابات (Dashboard/APs/Clients/MAC Lookup) + Top Bandwidth + Weak Signal + AP Load + Traffic by AP + بحث MAC + Modal تاريخ اتصالات + CPU/MEM bars + إضافة ~25 مفتاح ترجمة AR/EN |

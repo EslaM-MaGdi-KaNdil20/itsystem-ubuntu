@@ -282,8 +282,35 @@ exports.sync = async (req, res) => {
           siteId,
           siteName,
         ]);
+
+        // Save to history
+        await pool.query(`
+          INSERT INTO omada_client_history (mac, hostname, ip_address, ssid, ap_mac, ap_name, signal_level, rx_rate, tx_rate, traffic_down, traffic_up, site_id, site_name)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+        `, [
+          cl.mac,
+          cl.name || cl.hostName || '',
+          cl.ip || '',
+          cl.ssid || '',
+          cl.apMac || '',
+          cl.apName || '',
+          cl.signalLevel ?? cl.signal ?? 0,
+          cl.rxRate || 0,
+          cl.txRate || 0,
+          cl.trafficDown || cl.download || 0,
+          cl.trafficUp   || cl.upload   || 0,
+          siteId,
+          siteName,
+        ]);
       }
     }
+
+    // Update clients_count per AP
+    await pool.query(`
+      UPDATE omada_aps SET clients_count = (
+        SELECT COUNT(*) FROM omada_clients WHERE ap_mac = omada_aps.mac AND active = true
+      )
+    `);
 
     await pool.query(
       `UPDATE omada_config SET last_sync_at=NOW(), last_sync_status='success' WHERE id=$1`,
@@ -353,20 +380,157 @@ exports.getClients = async (req, res) => {
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 exports.getStats = async (req, res) => {
   try {
-    const [apsR, clientsR, cfg, sitesR] = await Promise.all([
-      pool.query('SELECT COUNT(*) total, SUM(CASE WHEN status=1 THEN 1 ELSE 0 END) online, SUM(clients_count) clients FROM omada_aps'),
-      pool.query('SELECT COUNT(*) total, SUM(CASE WHEN active=true THEN 1 ELSE 0 END) active FROM omada_clients'),
-      pool.query('SELECT last_sync_at, last_sync_status, controller_url FROM omada_config WHERE is_active=true LIMIT 1'),
+    const [apsR, clientsR, cfg, sitesR, bwR] = await Promise.all([
+      pool.query('SELECT COUNT(*) total, SUM(CASE WHEN status=1 THEN 1 ELSE 0 END) online, SUM(clients_count) ap_clients FROM omada_aps'),
+      pool.query('SELECT COUNT(*) total, SUM(CASE WHEN active=true THEN 1 ELSE 0 END) active, SUM(traffic_down) total_down, SUM(traffic_up) total_up FROM omada_clients'),
+      pool.query('SELECT last_sync_at, last_sync_status, controller_url, site_name FROM omada_config WHERE is_active=true LIMIT 1'),
       pool.query('SELECT DISTINCT site_id, site_name FROM omada_aps WHERE site_id IS NOT NULL ORDER BY site_name'),
+      pool.query('SELECT SUM(traffic_down+traffic_up) total_bw FROM omada_clients WHERE active=true'),
     ]);
+    const config = cfg.rows[0] || {};
     res.json({
-      aps: { total: +apsR.rows[0].total, online: +apsR.rows[0].online, clients: +apsR.rows[0].clients || 0 },
-      clients: { total: +clientsR.rows[0].total, active: +clientsR.rows[0].active },
-      config: cfg.rows[0] || null,
+      total_aps: +apsR.rows[0].total,
+      online_aps: +(apsR.rows[0].online || 0),
+      total_clients: +clientsR.rows[0].total,
+      active_clients: +(clientsR.rows[0].active || 0),
+      total_download: +(clientsR.rows[0].total_down || 0),
+      total_upload: +(clientsR.rows[0].total_up || 0),
+      total_bandwidth: +(bwR.rows[0].total_bw || 0),
+      last_sync_at: config.last_sync_at || null,
+      last_sync_status: config.last_sync_status || null,
+      controller_url: config.controller_url || null,
+      site_name: config.site_name || null,
       sites: sitesR.rows,
     });
   } catch (err) {
     logger.error('omadaController.getStats', err);
     res.status(500).json({ message: 'حدث خطأ' });
+  }
+};
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// GET /omada/dashboard — advanced analytics
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+exports.getDashboard = async (req, res) => {
+  try {
+    const [topBw, weakSignal, apLoad, trafficByAp, recentHistory] = await Promise.all([
+      // Top 10 clients by bandwidth
+      pool.query(`
+        SELECT mac, hostname, ip_address, ssid, ap_name, traffic_down, traffic_up,
+               (traffic_down + traffic_up) AS total_traffic, signal_level, active
+        FROM omada_clients ORDER BY total_traffic DESC LIMIT 10
+      `),
+      // Weak signal clients (signal < 20)
+      pool.query(`
+        SELECT mac, hostname, ip_address, ssid, ap_name, signal_level, active
+        FROM omada_clients WHERE signal_level > 0 AND signal_level < 20 AND active=true
+        ORDER BY signal_level ASC LIMIT 20
+      `),
+      // AP load distribution
+      pool.query(`
+        SELECT mac, name, ip_address, model, status, clients_count, cpu_used, mem_used, site_name
+        FROM omada_aps ORDER BY clients_count DESC
+      `),
+      // Traffic per AP
+      pool.query(`
+        SELECT c.ap_mac, c.ap_name, COUNT(*) clients,
+               SUM(c.traffic_down) total_down, SUM(c.traffic_up) total_up
+        FROM omada_clients c WHERE c.active=true AND c.ap_mac IS NOT NULL AND c.ap_mac != ''
+        GROUP BY c.ap_mac, c.ap_name ORDER BY total_down DESC
+      `),
+      // Recent connection history (last 24h unique clients)
+      pool.query(`
+        SELECT DISTINCT ON (mac) mac, hostname, ap_name, ssid, seen_at
+        FROM omada_client_history WHERE seen_at > NOW() - INTERVAL '24 hours'
+        ORDER BY mac, seen_at DESC LIMIT 50
+      `),
+    ]);
+
+    res.json({
+      top_bandwidth: topBw.rows,
+      weak_signal: weakSignal.rows,
+      ap_load: apLoad.rows,
+      traffic_by_ap: trafficByAp.rows,
+      recent_connections: recentHistory.rows,
+    });
+  } catch (err) {
+    logger.error('omadaController.getDashboard', err);
+    res.status(500).json({ message: 'حدث خطأ' });
+  }
+};
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// GET /omada/client-history/:mac — history for a specific MAC
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+exports.getClientHistory = async (req, res) => {
+  try {
+    const { mac } = req.params;
+    if (!mac) return res.status(400).json({ message: 'MAC address required' });
+    const { rows } = await pool.query(
+      `SELECT * FROM omada_client_history WHERE mac = $1 ORDER BY seen_at DESC LIMIT 200`,
+      [mac]
+    );
+    // Also get current state
+    const { rows: current } = await pool.query('SELECT * FROM omada_clients WHERE mac=$1', [mac]);
+    res.json({ history: rows, current: current[0] || null });
+  } catch (err) {
+    logger.error('omadaController.getClientHistory', err);
+    res.status(500).json({ message: 'حدث خطأ' });
+  }
+};
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// Internal auto-sync (called by cron, no req/res)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+exports.autoSync = async () => {
+  try {
+    const cfg = await getConfig();
+    if (!cfg || !cfg.client_id || !cfg.client_secret) return;
+
+    const omadacId = cfg.omadac_id || (await getOmadacId(cfg.controller_url));
+    const accessToken = await getOpenApiToken(cfg.controller_url, omadacId, cfg.client_id, cfg.client_secret);
+
+    const sitesRes = await omadaRequest({
+      baseUrl: cfg.controller_url,
+      path: `/openapi/v1/${omadacId}/sites?page=1&pageSize=100`,
+      accessToken,
+    });
+    const sites = sitesRes.data?.result?.data || [];
+    if (!sites.length) return;
+
+    await pool.query('UPDATE omada_config SET omadac_id=$1, updated_at=NOW() WHERE id=$2', [omadacId, cfg.id]);
+    await pool.query('UPDATE omada_aps SET status=0');
+    await pool.query('UPDATE omada_clients SET active=false');
+
+    let totalAps = 0, totalClients = 0;
+    for (const site of sites) {
+      const siteId = site.siteId || site.id;
+      const siteName = site.name;
+
+      const eapRes = await omadaRequest({ baseUrl: cfg.controller_url, path: `/openapi/v1/${omadacId}/sites/${siteId}/devices?page=1&pageSize=100`, accessToken });
+      const aps = eapRes.data?.result?.data || [];
+      totalAps += aps.length;
+      for (const ap of aps) {
+        await pool.query(`INSERT INTO omada_aps (mac,name,ip_address,model,firmware,status,clients_count,uptime,tx_bytes,rx_bytes,cpu_used,mem_used,site_id,site_name,last_seen_at,synced_at) VALUES ($1,$2,$3,$4,$5,$6,0,0,0,0,$7,$8,$9,$10,NOW(),NOW()) ON CONFLICT (mac) DO UPDATE SET name=EXCLUDED.name,ip_address=EXCLUDED.ip_address,model=EXCLUDED.model,firmware=EXCLUDED.firmware,status=EXCLUDED.status,cpu_used=EXCLUDED.cpu_used,mem_used=EXCLUDED.mem_used,site_id=EXCLUDED.site_id,site_name=EXCLUDED.site_name,last_seen_at=NOW(),synced_at=NOW()`,
+          [ap.mac, ap.name, ap.ip||ap.lanIp||'', ap.modelName||ap.model||'', ap.firmwareVersion||ap.version||'', ap.status??ap.devStatus??0, ap.cpuUtil??0, ap.memUtil??0, siteId, siteName]);
+      }
+
+      const clientRes = await omadaRequest({ baseUrl: cfg.controller_url, path: `/openapi/v1/${omadacId}/sites/${siteId}/clients?page=1&pageSize=200`, accessToken });
+      const clients = clientRes.data?.result?.data || [];
+      totalClients += clients.length;
+      for (const cl of clients) {
+        await pool.query(`INSERT INTO omada_clients (mac,hostname,ip_address,ssid,ap_mac,ap_name,signal_level,signal_rank,rx_rate,tx_rate,traffic_down,traffic_up,uptime,active,site_id,site_name,last_seen_at,synced_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,true,$14,$15,NOW(),NOW()) ON CONFLICT (mac) DO UPDATE SET hostname=EXCLUDED.hostname,ip_address=EXCLUDED.ip_address,ssid=EXCLUDED.ssid,ap_mac=EXCLUDED.ap_mac,ap_name=EXCLUDED.ap_name,signal_level=EXCLUDED.signal_level,signal_rank=EXCLUDED.signal_rank,rx_rate=EXCLUDED.rx_rate,tx_rate=EXCLUDED.tx_rate,traffic_down=EXCLUDED.traffic_down,traffic_up=EXCLUDED.traffic_up,uptime=EXCLUDED.uptime,active=true,site_id=EXCLUDED.site_id,site_name=EXCLUDED.site_name,last_seen_at=NOW(),synced_at=NOW()`,
+          [cl.mac, cl.name||cl.hostName||'', cl.ip||'', cl.ssid||'', cl.apMac||'', cl.apName||'', cl.signalLevel??cl.signal??0, cl.signalRank??0, cl.rxRate||0, cl.txRate||0, cl.trafficDown||cl.download||0, cl.trafficUp||cl.upload||0, cl.uptime||0, siteId, siteName]);
+        await pool.query(`INSERT INTO omada_client_history (mac,hostname,ip_address,ssid,ap_mac,ap_name,signal_level,rx_rate,tx_rate,traffic_down,traffic_up,site_id,site_name) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+          [cl.mac, cl.name||cl.hostName||'', cl.ip||'', cl.ssid||'', cl.apMac||'', cl.apName||'', cl.signalLevel??cl.signal??0, cl.rxRate||0, cl.txRate||0, cl.trafficDown||cl.download||0, cl.trafficUp||cl.upload||0, siteId, siteName]);
+      }
+    }
+
+    await pool.query(`UPDATE omada_aps SET clients_count = (SELECT COUNT(*) FROM omada_clients WHERE ap_mac = omada_aps.mac AND active = true)`);
+    await pool.query(`UPDATE omada_config SET last_sync_at=NOW(), last_sync_status='success' WHERE id=$1`, [cfg.id]);
+    logger.info(`omada auto-sync complete: ${totalAps} APs, ${totalClients} clients`);
+  } catch (err) {
+    logger.error('omada auto-sync failed:', err.message);
+    await pool.query(`UPDATE omada_config SET last_sync_at=NOW(), last_sync_status='failed' WHERE is_active=true`).catch(() => {});
   }
 };

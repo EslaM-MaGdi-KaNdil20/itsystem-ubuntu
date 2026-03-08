@@ -321,6 +321,11 @@ async function startServer() {
     // cPanel email auto-sync
     await startHostingAutoSync();
 
+    // Omada WiFi auto-sync — every 5 minutes
+    const { autoSync: omadaAutoSync } = require('./controllers/omadaController');
+    timers.push(setInterval(omadaAutoSync, 5 * 60 * 1000));
+    console.log('📡 Omada WiFi auto-sync running every 5 minutes');
+
     // ── Graceful Shutdown ──
     const gracefulShutdown = async (signal) => {
       logger.info(`${signal} received — shutting down gracefully...`);

@@ -16,7 +16,8 @@ router.put('/config',
   requirePermission('omada_manage'),
   validate({
     controller_url: [V.required('controller_url', 'رابط الـ Controller'), V.string('controller_url', 'رابط الـ Controller', { max: 500 })],
-    username:       [V.required('username', 'اسم المستخدم'), V.string('username', 'اسم المستخدم', { max: 255 })],
+    client_id:      [V.required('client_id', 'Client ID'), V.string('client_id', 'Client ID', { max: 255 })],
+    client_secret:  [V.required('client_secret', 'Client Secret')],
   }),
   ctrl.saveConfig
 );
@@ -26,8 +27,8 @@ router.post('/test-connection',
   requirePermission('omada_manage'),
   validate({
     controller_url: [V.required('controller_url', 'رابط الـ Controller')],
-    username:       [V.required('username', 'اسم المستخدم')],
-    password:       [V.required('password', 'كلمة المرور')],
+    client_id:      [V.required('client_id', 'Client ID')],
+    client_secret:  [V.required('client_secret', 'Client Secret')],
   }),
   ctrl.testConnection
 );
@@ -38,5 +39,9 @@ router.post('/sync', requirePermission('omada_manage'), ctrl.sync);
 // Data
 router.get('/aps',     ctrl.getAPs);
 router.get('/clients', ctrl.getClients);
+
+// Advanced dashboard & history
+router.get('/dashboard', ctrl.getDashboard);
+router.get('/client-history/:mac', ctrl.getClientHistory);
 
 module.exports = router;
