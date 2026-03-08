@@ -461,6 +461,15 @@ exports.saveSnmpConfig = async (req, res) => {
 exports.testSnmpConnection = async (req, res) => {
   try {
     const { id } = req.params;
+    // Body values take priority over saved DB values (allows testing before saving)
+    const {
+      community: bodyCommunity,
+      snmp_version: bodyVersion,
+      port: bodyPort,
+      ipp_enabled: bodyIppEnabled,
+      ipp_port: bodyIppPort,
+    } = req.body || {};
+
     const { rows: p } = await pool.query(`
       SELECT p.ip_address, sc.community, sc.snmp_version, sc.port, sc.ipp_enabled, sc.ipp_port
       FROM printers p
@@ -468,25 +477,33 @@ exports.testSnmpConnection = async (req, res) => {
       WHERE p.id = $1
     `, [id]);
     if (!p[0]) return res.status(404).json({ error: 'الطابعة غير موجودة' });
-    if (!p[0].ip_address) return res.status(400).json({ error: 'لا يوجد عنوان IP للطابعة' });
+    if (!p[0].ip_address) return res.status(400).json({ error: 'لا يوجد عنوان IP للطابعة — أضف IP للطابعة أولاً من تاب الطابعات' });
+
+    const db = p[0];
+    // Use form body values first, fall back to saved DB config, then defaults
+    const community   = bodyCommunity  || db.community   || 'public';
+    const snmpVersion = bodyVersion    || db.snmp_version || 'v2c';
+    const snmpPort    = parseInt(bodyPort    || db.port    || 161);
+    const ippEnabled  = bodyIppEnabled !== undefined ? bodyIppEnabled : (db.ipp_enabled ?? false);
+    const ippPort     = parseInt(bodyIppPort || db.ipp_port || 631);
+    const ip          = db.ip_address;
 
     const { testSnmpConnection: runSnmpTest, pollPrinter } = require('../utils/snmpClient');
     const { testIppConnection } = require('../utils/ippClient');
 
-    const cfg = p[0];
-    const snmpResult = await runSnmpTest(cfg.ip_address, cfg.community || 'public', cfg.snmp_version || 'v2c', cfg.port || 161);
+    const snmpResult = await runSnmpTest(ip, community, snmpVersion, snmpPort);
 
     let ippResult = null;
-    if (cfg.ipp_enabled) {
-      ippResult = await testIppConnection(cfg.ip_address, cfg.ipp_port || 631);
+    if (ippEnabled) {
+      ippResult = await testIppConnection(ip, ippPort);
     }
 
     let fullPoll = null;
     if (snmpResult.success) {
-      fullPoll = await pollPrinter(cfg.ip_address, cfg.community || 'public', cfg.snmp_version || 'v2c', cfg.port || 161);
+      fullPoll = await pollPrinter(ip, community, snmpVersion, snmpPort);
     }
 
-    res.json({ snmp: snmpResult, ipp: ippResult, poll: fullPoll });
+    res.json({ snmp: snmpResult, ipp: ippResult, poll: fullPoll, tested_ip: ip });
   } catch (err) {
     logger.error('testSnmpConnection error:', err);
     res.status(500).json({ error: 'حدث خطأ في اختبار الاتصال' });
