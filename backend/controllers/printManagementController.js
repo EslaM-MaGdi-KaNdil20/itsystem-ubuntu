@@ -509,3 +509,264 @@ exports.testSnmpConnection = async (req, res) => {
     res.status(500).json({ error: 'حدث خطأ في اختبار الاتصال' });
   }
 };
+
+// ─── Cost Settings (Phase 19.1) ─────────────────────
+
+exports.getCostSettings = async (req, res) => {
+  try {
+    const { rows } = await pool.query(`
+      SELECT cs.*, p.name AS printer_name, p.model, p.color_support
+      FROM printer_cost_settings cs
+      JOIN printers p ON p.id = cs.printer_id
+      ORDER BY p.name
+    `);
+    res.json(rows);
+  } catch (err) {
+    logger.error('getCostSettings error:', err);
+    res.status(500).json({ error: 'حدث خطأ' });
+  }
+};
+
+exports.saveCostSettings = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { bw_cost_per_page = 0.05, color_cost_per_page = 0.25, currency = 'EGP' } = req.body;
+    const { rows } = await pool.query(`
+      INSERT INTO printer_cost_settings (printer_id, bw_cost_per_page, color_cost_per_page, currency)
+      VALUES ($1, $2, $3, $4)
+      ON CONFLICT (printer_id) DO UPDATE SET
+        bw_cost_per_page = EXCLUDED.bw_cost_per_page,
+        color_cost_per_page = EXCLUDED.color_cost_per_page,
+        currency = EXCLUDED.currency,
+        updated_at = NOW()
+      RETURNING *
+    `, [id, bw_cost_per_page, color_cost_per_page, currency]);
+    res.json(rows[0]);
+  } catch (err) {
+    logger.error('saveCostSettings error:', err);
+    res.status(500).json({ error: 'حدث خطأ في حفظ إعدادات التكلفة' });
+  }
+};
+
+exports.getCostByDept = async (req, res) => {
+  try {
+    const { from, to } = req.query;
+    let dateFilter = '';
+    const params = [];
+    if (from) { params.push(from); dateFilter += ` AND j.completed_at >= $${params.length}`; }
+    if (to) { params.push(to); dateFilter += ` AND j.completed_at <= $${params.length}`; }
+
+    const { rows } = await pool.query(`
+      SELECT 
+        d.id AS department_id,
+        d.name AS department_name,
+        COALESCE(SUM(j.bw_pages), 0)::int AS bw_pages,
+        COALESCE(SUM(j.color_pages), 0)::int AS color_pages,
+        COALESCE(SUM(j.pages), 0)::int AS total_pages,
+        COALESCE(SUM(j.bw_pages * COALESCE(cs.bw_cost_per_page, 0.05)), 0)::numeric(12,2) AS bw_cost,
+        COALESCE(SUM(j.color_pages * COALESCE(cs.color_cost_per_page, 0.25)), 0)::numeric(12,2) AS color_cost,
+        COALESCE(SUM(j.bw_pages * COALESCE(cs.bw_cost_per_page, 0.05) + j.color_pages * COALESCE(cs.color_cost_per_page, 0.25)), 0)::numeric(12,2) AS total_cost,
+        db.monthly_budget,
+        db.spent AS budget_spent
+      FROM departments d
+      LEFT JOIN printers p ON p.department_id = d.id
+      LEFT JOIN printer_print_jobs j ON j.printer_id = p.id ${dateFilter}
+      LEFT JOIN printer_cost_settings cs ON cs.printer_id = p.id
+      LEFT JOIN dept_print_budgets db ON db.department_id = d.id AND db.period_month = date_trunc('month', CURRENT_DATE)
+      GROUP BY d.id, d.name, db.monthly_budget, db.spent
+      HAVING COALESCE(SUM(j.pages), 0) > 0
+      ORDER BY total_cost DESC
+    `, params);
+    res.json(rows);
+  } catch (err) {
+    logger.error('getCostByDept error:', err);
+    res.status(500).json({ error: 'حدث خطأ' });
+  }
+};
+
+exports.getCostByUser = async (req, res) => {
+  try {
+    const { from, to } = req.query;
+    let dateFilter = '';
+    const params = [];
+    if (from) { params.push(from); dateFilter += ` AND j.completed_at >= $${params.length}`; }
+    if (to) { params.push(to); dateFilter += ` AND j.completed_at <= $${params.length}`; }
+
+    const { rows } = await pool.query(`
+      SELECT 
+        j.username,
+        COALESCE(SUM(j.bw_pages), 0)::int AS bw_pages,
+        COALESCE(SUM(j.color_pages), 0)::int AS color_pages,
+        COALESCE(SUM(j.pages), 0)::int AS total_pages,
+        COUNT(*)::int AS total_jobs,
+        COALESCE(SUM(j.bw_pages * COALESCE(cs.bw_cost_per_page, 0.05) + j.color_pages * COALESCE(cs.color_cost_per_page, 0.25)), 0)::numeric(12,2) AS total_cost
+      FROM printer_print_jobs j
+      LEFT JOIN printer_cost_settings cs ON cs.printer_id = j.printer_id
+      WHERE j.username IS NOT NULL ${dateFilter}
+      GROUP BY j.username
+      ORDER BY total_cost DESC
+      LIMIT 30
+    `, params);
+    res.json(rows);
+  } catch (err) {
+    logger.error('getCostByUser error:', err);
+    res.status(500).json({ error: 'حدث خطأ' });
+  }
+};
+
+exports.getDeptBudgets = async (req, res) => {
+  try {
+    const { rows } = await pool.query(`
+      SELECT db.*, d.name AS department_name,
+        CASE WHEN db.monthly_budget > 0 THEN ROUND(db.spent / db.monthly_budget * 100)::int ELSE 0 END AS usage_percent
+      FROM dept_print_budgets db
+      JOIN departments d ON d.id = db.department_id
+      WHERE db.period_month = date_trunc('month', CURRENT_DATE)
+      ORDER BY d.name
+    `);
+    res.json(rows);
+  } catch (err) {
+    logger.error('getDeptBudgets error:', err);
+    res.status(500).json({ error: 'حدث خطأ' });
+  }
+};
+
+exports.saveDeptBudget = async (req, res) => {
+  try {
+    const { department_id, monthly_budget, currency = 'EGP' } = req.body;
+    const { rows } = await pool.query(`
+      INSERT INTO dept_print_budgets (department_id, monthly_budget, currency, period_month)
+      VALUES ($1, $2, $3, date_trunc('month', CURRENT_DATE))
+      ON CONFLICT (department_id, period_month) DO UPDATE SET
+        monthly_budget = EXCLUDED.monthly_budget,
+        currency = EXCLUDED.currency,
+        updated_at = NOW()
+      RETURNING *
+    `, [department_id, monthly_budget, currency]);
+    res.json(rows[0]);
+  } catch (err) {
+    logger.error('saveDeptBudget error:', err);
+    res.status(500).json({ error: 'حدث خطأ في حفظ الميزانية' });
+  }
+};
+
+// ─── Executive Dashboard (Phase 19.5) ───────────────
+
+exports.getExecutiveSummary = async (req, res) => {
+  try {
+    // Current month stats
+    const [printerStats, jobStats, costStats, alertStats, prevMonth] = await Promise.all([
+      pool.query(`
+        SELECT 
+          COUNT(*)::int AS total,
+          COUNT(*) FILTER (WHERE status = 'active')::int AS active,
+          COUNT(*) FILTER (WHERE status = 'maintenance')::int AS maintenance,
+          COUNT(*) FILTER (WHERE status = 'retired')::int AS retired,
+          COALESCE(SUM(total_pages_printed), 0)::bigint AS lifetime_pages
+        FROM printers
+      `),
+      pool.query(`
+        SELECT 
+          COUNT(*)::int AS total_jobs,
+          COALESCE(SUM(pages), 0)::int AS total_pages,
+          COALESCE(SUM(color_pages), 0)::int AS color_pages,
+          COALESCE(SUM(bw_pages), 0)::int AS bw_pages,
+          COUNT(DISTINCT username)::int AS unique_users,
+          COUNT(DISTINCT printer_id)::int AS active_printers
+        FROM printer_print_jobs
+        WHERE completed_at >= date_trunc('month', CURRENT_DATE)
+      `),
+      pool.query(`
+        SELECT 
+          COALESCE(SUM(j.bw_pages * COALESCE(cs.bw_cost_per_page, 0.05) + j.color_pages * COALESCE(cs.color_cost_per_page, 0.25)), 0)::numeric(12,2) AS total_cost,
+          COALESCE(AVG(j.bw_pages * COALESCE(cs.bw_cost_per_page, 0.05) + j.color_pages * COALESCE(cs.color_cost_per_page, 0.25)), 0)::numeric(12,4) AS avg_cost_per_job
+        FROM printer_print_jobs j
+        LEFT JOIN printer_cost_settings cs ON cs.printer_id = j.printer_id
+        WHERE j.completed_at >= date_trunc('month', CURRENT_DATE)
+      `),
+      pool.query(`
+        SELECT 
+          COUNT(*) FILTER (WHERE type = 'error')::int AS errors,
+          COUNT(*) FILTER (WHERE type = 'warning')::int AS warnings
+        FROM notifications
+        WHERE link = '/it-management/print-management'
+          AND created_at >= date_trunc('month', CURRENT_DATE)
+      `),
+      pool.query(`
+        SELECT 
+          COALESCE(SUM(pages), 0)::int AS total_pages,
+          COUNT(*)::int AS total_jobs,
+          COALESCE(SUM(j.bw_pages * COALESCE(cs.bw_cost_per_page, 0.05) + j.color_pages * COALESCE(cs.color_cost_per_page, 0.25)), 0)::numeric(12,2) AS total_cost
+        FROM printer_print_jobs j
+        LEFT JOIN printer_cost_settings cs ON cs.printer_id = j.printer_id
+        WHERE j.completed_at >= (date_trunc('month', CURRENT_DATE) - INTERVAL '1 month')
+          AND j.completed_at < date_trunc('month', CURRENT_DATE)
+      `)
+    ]);
+
+    // Top cost departments
+    const topDepts = await pool.query(`
+      SELECT d.name AS department_name,
+        COALESCE(SUM(j.pages), 0)::int AS total_pages,
+        COALESCE(SUM(j.bw_pages * COALESCE(cs.bw_cost_per_page, 0.05) + j.color_pages * COALESCE(cs.color_cost_per_page, 0.25)), 0)::numeric(12,2) AS total_cost
+      FROM departments d
+      JOIN printers p ON p.department_id = d.id
+      JOIN printer_print_jobs j ON j.printer_id = p.id AND j.completed_at >= date_trunc('month', CURRENT_DATE)
+      LEFT JOIN printer_cost_settings cs ON cs.printer_id = p.id
+      GROUP BY d.id, d.name ORDER BY total_cost DESC LIMIT 5
+    `);
+
+    // Unused printers (no jobs this month)
+    const unused = await pool.query(`
+      SELECT p.name, p.model, p.location, d.name AS department_name
+      FROM printers p
+      LEFT JOIN departments d ON d.id = p.department_id
+      WHERE p.status = 'active'
+        AND p.id NOT IN (
+          SELECT DISTINCT printer_id FROM printer_print_jobs
+          WHERE completed_at >= date_trunc('month', CURRENT_DATE)
+        )
+      ORDER BY p.name LIMIT 10
+    `);
+
+    // Supply alerts
+    const supplyAlerts = await pool.query(`
+      SELECT ls.toner_levels, p.name AS printer_name, p.id AS printer_id
+      FROM printer_live_status ls
+      JOIN printers p ON p.id = ls.printer_id
+      WHERE ls.reachable = true
+      ORDER BY p.name
+    `);
+    const lowSupplies = [];
+    for (const row of supplyAlerts.rows) {
+      const toners = typeof row.toner_levels === 'string' ? JSON.parse(row.toner_levels) : (row.toner_levels || []);
+      for (const t of toners) {
+        if (t.level_pct != null && t.level_pct <= 20) {
+          lowSupplies.push({ printer_name: row.printer_name, printer_id: row.printer_id, color: t.color, level: t.level_pct, type: t.type });
+        }
+      }
+    }
+
+    const prev = prevMonth.rows[0];
+    const cur = jobStats.rows[0];
+    const curCost = costStats.rows[0];
+
+    res.json({
+      printers: printerStats.rows[0],
+      this_month: { ...cur, ...curCost },
+      prev_month: prev,
+      change: {
+        pages_pct: prev.total_pages > 0 ? Math.round((cur.total_pages - prev.total_pages) / prev.total_pages * 100) : null,
+        cost_pct: parseFloat(prev.total_cost) > 0 ? Math.round((parseFloat(curCost.total_cost) - parseFloat(prev.total_cost)) / parseFloat(prev.total_cost) * 100) : null,
+        jobs_pct: prev.total_jobs > 0 ? Math.round((cur.total_jobs - prev.total_jobs) / prev.total_jobs * 100) : null,
+      },
+      alerts: alertStats.rows[0],
+      top_departments: topDepts.rows,
+      unused_printers: unused.rows,
+      low_supplies: lowSupplies,
+    });
+  } catch (err) {
+    logger.error('getExecutiveSummary error:', err);
+    res.status(500).json({ error: 'حدث خطأ في جلب الملخص التنفيذي' });
+  }
+};

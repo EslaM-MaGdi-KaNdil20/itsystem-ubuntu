@@ -8,7 +8,7 @@ import PageHeader from '../PageHeader';
 
 const PrintManagement = () => {
   const { t, lang } = useLang();
-  const [activeTab, setActiveTab] = useState('printers');
+  const [activeTab, setActiveTab] = useState('dashboard');
   const [printers, setPrinters] = useState([]);
   const [stats, setStats] = useState(null);
   const [supplies, setSupplies] = useState([]);
@@ -38,6 +38,19 @@ const PrintManagement = () => {
   const [testingSnmp, setTestingSnmp] = useState(false);
   const [snmpTestResult, setSnmpTestResult] = useState(null);
   const liveRefInterval = useRef(null);
+
+  // Phase 19.1/19.5 — Cost Management & Executive Dashboard
+  const [execSummary, setExecSummary] = useState(null);
+  const [execLoading, setExecLoading] = useState(false);
+  const [costSettings, setCostSettings] = useState([]);
+  const [costByDept, setCostByDept] = useState([]);
+  const [costByUser, setCostByUser] = useState([]);
+  const [deptBudgets, setDeptBudgets] = useState([]);
+  const [costLoading, setCostLoading] = useState(false);
+  const [showBudgetModal, setShowBudgetModal] = useState(false);
+  const [budgetForm, setBudgetForm] = useState({ department_id: '', monthly_budget: '', currency: 'EGP' });
+  const [showCostModal, setShowCostModal] = useState(false);
+  const [costForm, setCostForm] = useState({ printer_id: '', bw_cost_per_page: 0.05, color_cost_per_page: 0.25, currency: 'EGP' });
 
   const emptyPrinter = { name: '', model: '', brand: '', serial_number: '', ip_address: '', location: '', department_id: '', type: 'laser', color_support: false, connection_type: 'network', status: 'active', purchase_date: '', warranty_end: '', monthly_duty_cycle: '', notes: '' };
   const emptySupply = { printer_id: '', supply_type: 'toner', color: 'black', model_number: '', current_level: 100, status: 'ok', installed_at: '', expected_yield: '', cost: '', notes: '' };
@@ -118,6 +131,54 @@ const PrintManagement = () => {
     finally { setAnalyticsLoading(false); }
   }, []);
 
+  const fetchExecSummary = useCallback(async () => {
+    setExecLoading(true);
+    try {
+      const res = await authFetch(`${API_URL}/print-management/executive-summary`);
+      if (res.ok) setExecSummary(await res.json());
+    } catch (e) { console.error(e); }
+    finally { setExecLoading(false); }
+  }, []);
+
+  const fetchCostData = useCallback(async () => {
+    setCostLoading(true);
+    try {
+      const [settingsRes, deptRes, userRes, budgetRes] = await Promise.all([
+        authFetch(`${API_URL}/print-management/cost/settings`),
+        authFetch(`${API_URL}/print-management/cost/by-dept`),
+        authFetch(`${API_URL}/print-management/cost/by-user`),
+        authFetch(`${API_URL}/print-management/cost/budgets`),
+      ]);
+      if (settingsRes.ok) setCostSettings(await settingsRes.json());
+      if (deptRes.ok) setCostByDept(await deptRes.json());
+      if (userRes.ok) setCostByUser(await userRes.json());
+      if (budgetRes.ok) setDeptBudgets(await budgetRes.json());
+    } catch (e) { console.error(e); }
+    finally { setCostLoading(false); }
+  }, []);
+
+  const handleSaveCostSettings = async () => {
+    if (!costForm.printer_id) return toast.error(t('print.select_printer'));
+    try {
+      const res = await authFetch(`${API_URL}/print-management/cost/settings/${costForm.printer_id}`, {
+        method: 'POST', body: JSON.stringify(costForm),
+      });
+      if (res.ok) { toast.success(t('print.cost_saved')); setShowCostModal(false); fetchCostData(); }
+      else { const e = await res.json(); toast.error(e.error); }
+    } catch (e) { toast.error(t('print.save_error')); }
+  };
+
+  const handleSaveBudget = async () => {
+    if (!budgetForm.department_id || !budgetForm.monthly_budget) return toast.error(t('print.fill_required'));
+    try {
+      const res = await authFetch(`${API_URL}/print-management/cost/budgets`, {
+        method: 'POST', body: JSON.stringify(budgetForm),
+      });
+      if (res.ok) { toast.success(t('print.budget_saved')); setShowBudgetModal(false); fetchCostData(); }
+      else { const e = await res.json(); toast.error(e.error); }
+    } catch (e) { toast.error(t('print.save_error')); }
+  };
+
   useEffect(() => {
     fetchStats();
     fetchPrinters();
@@ -131,6 +192,8 @@ const PrintManagement = () => {
       fetchLiveStatus();
       liveRefInterval.current = setInterval(fetchLiveStatus, 30000);
     } else if (activeTab === 'analytics') fetchAnalytics();
+    else if (activeTab === 'dashboard') fetchExecSummary();
+    else if (activeTab === 'costs') fetchCostData();
     return () => { if (liveRefInterval.current) clearInterval(liveRefInterval.current); };
   }, [activeTab]);
 
@@ -258,9 +321,11 @@ const PrintManagement = () => {
   };
 
   const tabs = [
+    { id: 'dashboard', label: t('print.tab_dashboard'), icon: '🏠' },
     { id: 'printers',  label: t('print.tab_printers'),  icon: '🖨️' },
     { id: 'supplies',  label: t('print.tab_supplies'),  icon: '🎨' },
     { id: 'quotas',    label: t('print.tab_quotas'),    icon: '📊' },
+    { id: 'costs',     label: t('print.tab_costs'),     icon: '💰' },
     { id: 'live',      label: t('print.tab_live'),      icon: '📡' },
     { id: 'analytics', label: t('print.tab_analytics'), icon: '📈' },
   ];
@@ -328,6 +393,233 @@ const PrintManagement = () => {
 
           <div className="p-6 bg-white">
             <AnimatePresence mode="wait">
+              {/* ── EXECUTIVE DASHBOARD TAB ── */}
+              {activeTab === 'dashboard' && (
+                <motion.div key="dashboard" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                  {execLoading ? (
+                    <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" /></div>
+                  ) : !execSummary ? (
+                    <div className="text-center py-20 bg-gray-50/50 rounded-2xl border-2 border-dashed border-gray-200">
+                      <span className="text-6xl">🏠</span>
+                      <p className="text-gray-500 text-md mt-4 font-semibold">{t('print.no_dashboard_data')}</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-6">
+                      {/* KPI Hero Cards */}
+                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                        {/* Total Pages This Month */}
+                        <div className="relative bg-gradient-to-br from-violet-500 to-purple-600 rounded-2xl p-5 text-white shadow-lg shadow-violet-200 overflow-hidden group">
+                          <div className="absolute -right-3 -bottom-3 opacity-10 group-hover:opacity-20 transition-opacity text-7xl">📄</div>
+                          <div className="text-xs font-bold uppercase tracking-wider opacity-80">{t('print.dash_pages_month')}</div>
+                          <div className="text-3xl font-black mt-2">{Number(execSummary.this_month?.total_pages || 0).toLocaleString()}</div>
+                          {execSummary.change?.pages_pct != null && (
+                            <div className={`flex items-center gap-1 mt-2 text-xs font-bold ${execSummary.change.pages_pct >= 0 ? 'text-emerald-200' : 'text-red-200'}`}>
+                              <span>{execSummary.change.pages_pct >= 0 ? '▲' : '▼'}</span>
+                              <span>{Math.abs(execSummary.change.pages_pct)}% {t('print.dash_vs_last')}</span>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Total Cost This Month */}
+                        <div className="relative bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl p-5 text-white shadow-lg shadow-emerald-200 overflow-hidden group">
+                          <div className="absolute -right-3 -bottom-3 opacity-10 group-hover:opacity-20 transition-opacity text-7xl">💰</div>
+                          <div className="text-xs font-bold uppercase tracking-wider opacity-80">{t('print.dash_cost_month')}</div>
+                          <div className="text-3xl font-black mt-2">{Number(execSummary.this_month?.total_cost || 0).toLocaleString()} <span className="text-base font-bold opacity-70">EGP</span></div>
+                          {execSummary.change?.cost_pct != null && (
+                            <div className={`flex items-center gap-1 mt-2 text-xs font-bold ${execSummary.change.cost_pct <= 0 ? 'text-emerald-200' : 'text-red-200'}`}>
+                              <span>{execSummary.change.cost_pct >= 0 ? '▲' : '▼'}</span>
+                              <span>{Math.abs(execSummary.change.cost_pct)}% {t('print.dash_vs_last')}</span>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Total Jobs */}
+                        <div className="relative bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl p-5 text-white shadow-lg shadow-blue-200 overflow-hidden group">
+                          <div className="absolute -right-3 -bottom-3 opacity-10 group-hover:opacity-20 transition-opacity text-7xl">🗂️</div>
+                          <div className="text-xs font-bold uppercase tracking-wider opacity-80">{t('print.dash_jobs_month')}</div>
+                          <div className="text-3xl font-black mt-2">{Number(execSummary.this_month?.total_jobs || 0).toLocaleString()}</div>
+                          {execSummary.change?.jobs_pct != null && (
+                            <div className={`flex items-center gap-1 mt-2 text-xs font-bold ${execSummary.change.jobs_pct >= 0 ? 'text-emerald-200' : 'text-red-200'}`}>
+                              <span>{execSummary.change.jobs_pct >= 0 ? '▲' : '▼'}</span>
+                              <span>{Math.abs(execSummary.change.jobs_pct)}% {t('print.dash_vs_last')}</span>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Active Users */}
+                        <div className="relative bg-gradient-to-br from-amber-500 to-orange-600 rounded-2xl p-5 text-white shadow-lg shadow-amber-200 overflow-hidden group">
+                          <div className="absolute -right-3 -bottom-3 opacity-10 group-hover:opacity-20 transition-opacity text-7xl">👥</div>
+                          <div className="text-xs font-bold uppercase tracking-wider opacity-80">{t('print.dash_active_users')}</div>
+                          <div className="text-3xl font-black mt-2">{execSummary.this_month?.unique_users || 0}</div>
+                          <div className="text-xs opacity-70 mt-2 font-medium">{execSummary.this_month?.active_printers || 0} {t('print.dash_printers_used')}</div>
+                        </div>
+
+                        {/* Alerts */}
+                        <div className="relative bg-gradient-to-br from-red-500 to-rose-600 rounded-2xl p-5 text-white shadow-lg shadow-red-200 overflow-hidden group">
+                          <div className="absolute -right-3 -bottom-3 opacity-10 group-hover:opacity-20 transition-opacity text-7xl">🔔</div>
+                          <div className="text-xs font-bold uppercase tracking-wider opacity-80">{t('print.dash_alerts')}</div>
+                          <div className="text-3xl font-black mt-2">{(execSummary.alerts?.errors || 0) + (execSummary.alerts?.warnings || 0)}</div>
+                          <div className="text-xs opacity-70 mt-2 font-medium">{execSummary.alerts?.errors || 0} {t('print.dash_errors')} · {execSummary.alerts?.warnings || 0} {t('print.dash_warnings')}</div>
+                        </div>
+                      </div>
+
+                      {/* Printer Fleet Health */}
+                      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
+                          <h4 className="text-sm font-extrabold text-gray-700 mb-4 flex items-center gap-2">🖨️ {t('print.dash_fleet_health')}</h4>
+                          <div className="flex items-center justify-center">
+                            <ResponsiveContainer width="100%" height={180}>
+                              <PieChart>
+                                <Pie data={[
+                                  { name: t('print.status_active'), value: execSummary.printers?.active || 0 },
+                                  { name: t('print.status_maintenance'), value: execSummary.printers?.maintenance || 0 },
+                                  { name: t('print.status_retired'), value: execSummary.printers?.retired || 0 },
+                                ].filter(d => d.value > 0)} dataKey="value" cx="50%" cy="50%" innerRadius={45} outerRadius={70} paddingAngle={3}
+                                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`} labelLine={false}>
+                                  <Cell fill="#10b981" />
+                                  <Cell fill="#f59e0b" />
+                                  <Cell fill="#ef4444" />
+                                </Pie>
+                                <Tooltip />
+                              </PieChart>
+                            </ResponsiveContainer>
+                          </div>
+                          <div className="flex justify-center gap-4 mt-2 text-xs">
+                            <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> {t('print.status_active')} ({execSummary.printers?.active || 0})</span>
+                            <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> {t('print.status_maintenance')} ({execSummary.printers?.maintenance || 0})</span>
+                            <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-red-500" /> {t('print.status_retired')} ({execSummary.printers?.retired || 0})</span>
+                          </div>
+                        </div>
+
+                        {/* Top Departments */}
+                        <div className="lg:col-span-2 bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
+                          <h4 className="text-sm font-extrabold text-gray-700 mb-4 flex items-center gap-2">🏢 {t('print.dash_top_depts')}</h4>
+                          {execSummary.top_departments?.length > 0 ? (
+                            <ResponsiveContainer width="100%" height={200}>
+                              <BarChart data={execSummary.top_departments} layout="vertical" margin={{ left: 10, right: 20 }}>
+                                <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                                <XAxis type="number" tick={{ fontSize: 10 }} />
+                                <YAxis dataKey="department_name" type="category" width={100} tick={{ fontSize: 11 }} />
+                                <Tooltip formatter={(v, n) => [n === 'total_cost' ? `${v} EGP` : v, n === 'total_cost' ? t('print.cost') : t('print.pages')]} />
+                                <Bar dataKey="total_pages" fill="#7c3aed" radius={[0,4,4,0]} name={t('print.pages')} />
+                                <Bar dataKey="total_cost" fill="#10b981" radius={[0,4,4,0]} name={t('print.cost')} />
+                              </BarChart>
+                            </ResponsiveContainer>
+                          ) : (
+                            <div className="text-center py-10 text-gray-400 text-sm">{t('print.no_data_yet')}</div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Color vs BW + Avg Cost */}
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        {/* Color vs BW Breakdown */}
+                        <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
+                          <h4 className="text-sm font-extrabold text-gray-700 mb-4 flex items-center gap-2">🎨 {t('print.color_vs_bw')}</h4>
+                          {(execSummary.this_month?.color_pages > 0 || execSummary.this_month?.bw_pages > 0) ? (
+                            <>
+                              <div className="flex items-center gap-6 mb-4">
+                                <div className="flex-1">
+                                  <div className="text-2xl font-black text-gray-700">{Number(execSummary.this_month?.bw_pages || 0).toLocaleString()}</div>
+                                  <div className="text-xs text-gray-400 font-bold uppercase">{t('print.bw_pages')}</div>
+                                </div>
+                                <div className="flex-1">
+                                  <div className="text-2xl font-black text-cyan-600">{Number(execSummary.this_month?.color_pages || 0).toLocaleString()}</div>
+                                  <div className="text-xs text-cyan-500 font-bold uppercase">{t('print.color_pages')}</div>
+                                </div>
+                              </div>
+                              <div className="w-full bg-gray-100 rounded-full h-4 overflow-hidden">
+                                {(() => {
+                                  const total = (execSummary.this_month?.bw_pages || 0) + (execSummary.this_month?.color_pages || 0);
+                                  const bwPct = total > 0 ? ((execSummary.this_month?.bw_pages || 0) / total * 100) : 0;
+                                  return <div className="h-4 bg-gradient-to-r from-gray-500 to-gray-600 rounded-full" style={{ width: `${bwPct}%` }} />;
+                                })()}
+                              </div>
+                              <div className="flex justify-between text-[10px] text-gray-400 mt-1">
+                                <span>{t('print.bw_pages')}</span>
+                                <span>{t('print.color_pages')}</span>
+                              </div>
+                            </>
+                          ) : (
+                            <div className="text-center py-10 text-gray-400 text-sm">{t('print.no_data_yet')}</div>
+                          )}
+                        </div>
+
+                        {/* Month Summary Box */}
+                        <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
+                          <h4 className="text-sm font-extrabold text-gray-700 mb-4 flex items-center gap-2">📊 {t('print.dash_month_summary')}</h4>
+                          <div className="space-y-3">
+                            <div className="flex items-center justify-between bg-gray-50 px-4 py-3 rounded-xl">
+                              <span className="text-sm font-bold text-gray-600">{t('print.dash_avg_cost_job')}</span>
+                              <span className="text-lg font-black text-gray-800">{Number(execSummary.this_month?.avg_cost_per_job || 0).toFixed(2)} <span className="text-xs text-gray-400">EGP</span></span>
+                            </div>
+                            <div className="flex items-center justify-between bg-gray-50 px-4 py-3 rounded-xl">
+                              <span className="text-sm font-bold text-gray-600">{t('print.dash_lifetime_pages')}</span>
+                              <span className="text-lg font-black text-gray-800">{Number(execSummary.printers?.lifetime_pages || 0).toLocaleString()}</span>
+                            </div>
+                            <div className="flex items-center justify-between bg-gray-50 px-4 py-3 rounded-xl">
+                              <span className="text-sm font-bold text-gray-600">{t('print.dash_prev_month_cost')}</span>
+                              <span className="text-lg font-black text-gray-800">{Number(execSummary.prev_month?.total_cost || 0).toLocaleString()} <span className="text-xs text-gray-400">EGP</span></span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Low Supplies + Unused Printers */}
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        {/* Low Supplies */}
+                        <div className="bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-sm">
+                          <div className="px-5 py-3 border-b border-gray-100 bg-orange-50/50 flex items-center gap-2">
+                            <span className="animate-pulse">⚠️</span>
+                            <h4 className="text-sm font-extrabold text-orange-700">{t('print.dash_low_supplies')} ({execSummary.low_supplies?.length || 0})</h4>
+                          </div>
+                          {execSummary.low_supplies?.length > 0 ? (
+                            <div className="divide-y divide-gray-50">
+                              {execSummary.low_supplies.map((s, i) => (
+                                <div key={i} className="flex items-center gap-3 px-5 py-3 hover:bg-orange-50/30 transition-colors">
+                                  <div className={`w-3 h-3 rounded-full flex-shrink-0 ${s.level <= 5 ? 'bg-red-500' : s.level <= 15 ? 'bg-orange-400' : 'bg-amber-400'}`} />
+                                  <div className="flex-1 min-w-0">
+                                    <div className="text-sm font-bold text-gray-700 truncate">{s.printer_name}</div>
+                                    <div className="text-xs text-gray-400">{s.color} {s.type}</div>
+                                  </div>
+                                  <div className={`text-sm font-black ${s.level <= 5 ? 'text-red-600' : s.level <= 15 ? 'text-orange-500' : 'text-amber-500'}`}>{s.level}%</div>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <div className="text-center py-8 text-gray-400 text-sm">✅ {t('print.dash_all_supplies_ok')}</div>
+                          )}
+                        </div>
+
+                        {/* Unused Printers */}
+                        <div className="bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-sm">
+                          <div className="px-5 py-3 border-b border-gray-100 bg-gray-50/50 flex items-center gap-2">
+                            <span>💤</span>
+                            <h4 className="text-sm font-extrabold text-gray-700">{t('print.dash_unused_printers')} ({execSummary.unused_printers?.length || 0})</h4>
+                          </div>
+                          {execSummary.unused_printers?.length > 0 ? (
+                            <div className="divide-y divide-gray-50">
+                              {execSummary.unused_printers.map((p, i) => (
+                                <div key={i} className="flex items-center gap-3 px-5 py-3 hover:bg-gray-50/50 transition-colors">
+                                  <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400">🖨️</div>
+                                  <div className="flex-1 min-w-0">
+                                    <div className="text-sm font-bold text-gray-700 truncate">{p.name}</div>
+                                    <div className="text-xs text-gray-400">{p.model} · {p.location || p.department_name || '—'}</div>
+                                  </div>
+                                  <span className="px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 text-[10px] font-bold">{t('print.dash_no_jobs')}</span>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <div className="text-center py-8 text-gray-400 text-sm">🎉 {t('print.dash_all_used')}</div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </motion.div>
+              )}
+
               {/* ── PRINTERS TAB ── */}
               {activeTab === 'printers' && (
                 <motion.div key="printers" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
@@ -813,6 +1105,145 @@ const PrintManagement = () => {
                   )}
                 </motion.div>
               )}
+
+              {/* ── COSTS TAB ── */}
+              {activeTab === 'costs' && (
+                <motion.div key="costs" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                  <div className="flex items-center justify-between mb-6 bg-gray-50 p-3 rounded-xl border border-gray-100">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-white shadow-sm rounded-lg flex items-center justify-center text-xl">💰</div>
+                      <div>
+                        <h3 className="text-md font-extrabold text-gray-800">{t('print.tab_costs')}</h3>
+                        <p className="text-xs text-gray-400">{t('print.costs_subtitle')}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button onClick={() => { setCostForm({ printer_id: '', bw_cost_per_page: 0.05, color_cost_per_page: 0.25, currency: 'EGP' }); setShowCostModal(true); }}
+                        className="px-4 py-2 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-xl text-sm font-bold hover:shadow-lg hover:-translate-y-0.5 transition-all">
+                        💲 {t('print.set_cost')}
+                      </button>
+                      <button onClick={() => { setBudgetForm({ department_id: '', monthly_budget: '', currency: 'EGP' }); setShowBudgetModal(true); }}
+                        className="px-4 py-2 bg-gradient-to-r from-violet-600 to-purple-600 text-white rounded-xl text-sm font-bold hover:shadow-lg hover:-translate-y-0.5 transition-all">
+                        📋 {t('print.set_budget')}
+                      </button>
+                    </div>
+                  </div>
+
+                  {costLoading ? (
+                    <div className="flex justify-center py-12"><div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" /></div>
+                  ) : (
+                    <div className="space-y-6">
+                      {/* Cost Settings Table */}
+                      {costSettings.length > 0 && (
+                        <div className="bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-sm">
+                          <div className="px-5 py-3 border-b border-gray-100 bg-gray-50/50">
+                            <h4 className="text-sm font-extrabold text-gray-700">💲 {t('print.cost_settings')}</h4>
+                          </div>
+                          <div className="overflow-x-auto">
+                            <table className="w-full text-sm">
+                              <thead className="bg-gray-50">
+                                <tr className="border-b border-gray-100">
+                                  <th className="text-start py-2.5 px-4 text-xs font-extrabold text-gray-400 uppercase tracking-wider">{t('print.printer_name')}</th>
+                                  <th className="text-start py-2.5 px-4 text-xs font-extrabold text-gray-400 uppercase tracking-wider">{t('print.model')}</th>
+                                  <th className="text-end py-2.5 px-4 text-xs font-extrabold text-gray-400 uppercase tracking-wider">{t('print.bw_cost_page')}</th>
+                                  <th className="text-end py-2.5 px-4 text-xs font-extrabold text-gray-400 uppercase tracking-wider">{t('print.color_cost_page')}</th>
+                                  <th className="text-start py-2.5 px-4 text-xs font-extrabold text-gray-400 uppercase tracking-wider">{t('print.currency')}</th>
+                                  <th className="text-start py-2.5 px-4 text-xs font-extrabold text-gray-400 uppercase tracking-wider">{t('print.actions')}</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-gray-100">
+                                {costSettings.map(cs => (
+                                  <tr key={cs.id} className="hover:bg-violet-50/30 transition-colors group">
+                                    <td className="py-2.5 px-4 font-bold text-gray-700">{cs.printer_name}</td>
+                                    <td className="py-2.5 px-4 text-gray-500 text-xs">{cs.model || '—'}</td>
+                                    <td className="py-2.5 px-4 text-end font-mono font-bold text-gray-700">{cs.bw_cost_per_page}</td>
+                                    <td className="py-2.5 px-4 text-end font-mono font-bold text-cyan-600">{cs.color_cost_per_page}</td>
+                                    <td className="py-2.5 px-4 text-gray-500 text-xs">{cs.currency}</td>
+                                    <td className="py-2.5 px-4">
+                                      <button onClick={() => { setCostForm({ printer_id: cs.printer_id, bw_cost_per_page: cs.bw_cost_per_page, color_cost_per_page: cs.color_cost_per_page, currency: cs.currency }); setShowCostModal(true); }}
+                                        className="px-2 py-1 rounded-lg bg-blue-50 text-blue-600 text-xs font-bold hover:bg-blue-100 opacity-0 group-hover:opacity-100 transition-opacity">{t('print.edit')}</button>
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Department Budgets */}
+                      {deptBudgets.length > 0 && (
+                        <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
+                          <h4 className="text-sm font-extrabold text-gray-700 mb-4 flex items-center gap-2">📋 {t('print.dept_budgets')}</h4>
+                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {deptBudgets.map(b => (
+                              <div key={b.id} className="bg-gray-50 rounded-xl p-4 border border-gray-100">
+                                <div className="flex items-center justify-between mb-3">
+                                  <span className="font-bold text-gray-700 text-sm">{b.department_name}</span>
+                                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${(b.usage_percent || 0) >= 90 ? 'bg-red-50 text-red-600 border-red-200' : (b.usage_percent || 0) >= 70 ? 'bg-amber-50 text-amber-600 border-amber-200' : 'bg-emerald-50 text-emerald-600 border-emerald-200'}`}>
+                                    {b.usage_percent || 0}%
+                                  </span>
+                                </div>
+                                <div className="flex justify-between text-xs text-gray-500 mb-2">
+                                  <span>{t('print.budget_spent')}: {Number(b.spent || 0).toFixed(2)} {b.currency}</span>
+                                  <span>{t('print.budget_of')}: {Number(b.monthly_budget || 0).toFixed(2)}</span>
+                                </div>
+                                <UsageBar value={b.spent || 0} max={b.monthly_budget || 1} color="violet" />
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Charts */}
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        {/* Cost by Department */}
+                        {costByDept.length > 0 && (
+                          <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
+                            <h4 className="text-sm font-extrabold text-gray-700 mb-4">🏢 {t('print.cost_by_dept')}</h4>
+                            <ResponsiveContainer width="100%" height={250}>
+                              <BarChart data={costByDept.slice(0, 8)}>
+                                <CartesianGrid strokeDasharray="3 3" />
+                                <XAxis dataKey="department_name" tick={{ fontSize: 10 }} angle={-15} textAnchor="end" height={50} />
+                                <YAxis tick={{ fontSize: 10 }} />
+                                <Tooltip formatter={(v, n) => [`${v} ${n === 'total_cost' ? 'EGP' : ''}`, n === 'bw_cost' ? t('print.bw_cost_label') : n === 'color_cost' ? t('print.color_cost_label') : t('print.cost')]} />
+                                <Legend />
+                                <Bar dataKey="bw_cost" fill="#6b7280" stackId="a" radius={[0,0,0,0]} name={t('print.bw_cost_label')} />
+                                <Bar dataKey="color_cost" fill="#06b6d4" stackId="a" radius={[4,4,0,0]} name={t('print.color_cost_label')} />
+                              </BarChart>
+                            </ResponsiveContainer>
+                          </div>
+                        )}
+
+                        {/* Cost by User */}
+                        {costByUser.length > 0 && (
+                          <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
+                            <h4 className="text-sm font-extrabold text-gray-700 mb-4">👤 {t('print.cost_by_user')}</h4>
+                            <ResponsiveContainer width="100%" height={250}>
+                              <BarChart data={costByUser.slice(0, 8)} layout="vertical" margin={{ left: 10, right: 20 }}>
+                                <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                                <XAxis type="number" tick={{ fontSize: 10 }} />
+                                <YAxis dataKey="username" type="category" width={90} tick={{ fontSize: 10 }} />
+                                <Tooltip formatter={(v, n) => [`${v} ${n === 'total_cost' ? 'EGP' : ''}`, n === 'total_cost' ? t('print.cost') : t('print.pages')]} />
+                                <Bar dataKey="total_cost" fill="#10b981" radius={[0,4,4,0]} name={t('print.cost')} />
+                              </BarChart>
+                            </ResponsiveContainer>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Empty state if no data at all */}
+                      {costSettings.length === 0 && costByDept.length === 0 && deptBudgets.length === 0 && (
+                        <div className="text-center py-20 bg-gray-50/50 rounded-2xl border-2 border-dashed border-gray-200">
+                          <span className="text-6xl">💰</span>
+                          <p className="text-gray-500 text-md mt-4 font-semibold">{t('print.no_cost_data')}</p>
+                          <p className="text-gray-400 text-sm mt-1">{t('print.no_cost_hint')}</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </motion.div>
+              )}
             </AnimatePresence>
           </div>
         </div>
@@ -1074,6 +1505,84 @@ const PrintManagement = () => {
               <div className="p-6 border-t border-gray-100 flex justify-end gap-3">
                 <button onClick={() => setShowMaintenanceModal(false)} className="px-5 py-2.5 bg-gray-100 text-gray-600 rounded-xl font-bold text-sm">{t('print.cancel')}</button>
                 <button onClick={handleSaveMaintenance} className="px-5 py-2.5 bg-gradient-to-r from-violet-500 to-purple-600 text-white rounded-xl font-bold text-sm hover:opacity-90">{t('print.save')}</button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ── Cost Settings Modal ── */}
+      <AnimatePresence>
+        {showCostModal && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => setShowCostModal(false)}>
+            <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} className="bg-white rounded-2xl shadow-2xl max-w-lg w-full" onClick={e => e.stopPropagation()}>
+              <div className="p-6 border-b border-gray-100"><h3 className="text-lg font-bold text-gray-800">💲 {t('print.set_cost')}</h3></div>
+              <div className="p-6 space-y-4">
+                <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.printer')} *</label>
+                  <select value={costForm.printer_id} onChange={e => setCostForm({...costForm, printer_id: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400 focus:outline-none">
+                    <option value="">{t('print.select_printer')}</option>
+                    {printers.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  </select>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.bw_cost_page')}</label>
+                    <input type="number" step="0.01" min="0" value={costForm.bw_cost_per_page} onChange={e => setCostForm({...costForm, bw_cost_per_page: e.target.value})}
+                      className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400 focus:outline-none" />
+                  </div>
+                  <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.color_cost_page')}</label>
+                    <input type="number" step="0.01" min="0" value={costForm.color_cost_per_page} onChange={e => setCostForm({...costForm, color_cost_per_page: e.target.value})}
+                      className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400 focus:outline-none" />
+                  </div>
+                  <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.currency')}</label>
+                    <select value={costForm.currency} onChange={e => setCostForm({...costForm, currency: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400 focus:outline-none">
+                      <option value="EGP">EGP</option>
+                      <option value="USD">USD</option>
+                      <option value="SAR">SAR</option>
+                      <option value="EUR">EUR</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div className="p-6 border-t border-gray-100 flex justify-end gap-3">
+                <button onClick={() => setShowCostModal(false)} className="px-5 py-2.5 bg-gray-100 text-gray-600 rounded-xl font-bold text-sm">{t('print.cancel')}</button>
+                <button onClick={handleSaveCostSettings} className="px-5 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-xl font-bold text-sm hover:opacity-90">{t('print.save')}</button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ── Budget Modal ── */}
+      <AnimatePresence>
+        {showBudgetModal && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => setShowBudgetModal(false)}>
+            <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} className="bg-white rounded-2xl shadow-2xl max-w-lg w-full" onClick={e => e.stopPropagation()}>
+              <div className="p-6 border-b border-gray-100"><h3 className="text-lg font-bold text-gray-800">📋 {t('print.set_budget')}</h3></div>
+              <div className="p-6 space-y-4">
+                <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.department')} *</label>
+                  <select value={budgetForm.department_id} onChange={e => setBudgetForm({...budgetForm, department_id: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400 focus:outline-none">
+                    <option value="">{t('print.select_department')}</option>
+                    {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+                  </select>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.monthly_budget')}</label>
+                    <input type="number" step="0.01" min="0" value={budgetForm.monthly_budget} onChange={e => setBudgetForm({...budgetForm, monthly_budget: e.target.value})}
+                      className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400 focus:outline-none" />
+                  </div>
+                  <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.currency')}</label>
+                    <select value={budgetForm.currency} onChange={e => setBudgetForm({...budgetForm, currency: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400 focus:outline-none">
+                      <option value="EGP">EGP</option>
+                      <option value="USD">USD</option>
+                      <option value="SAR">SAR</option>
+                      <option value="EUR">EUR</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div className="p-6 border-t border-gray-100 flex justify-end gap-3">
+                <button onClick={() => setShowBudgetModal(false)} className="px-5 py-2.5 bg-gray-100 text-gray-600 rounded-xl font-bold text-sm">{t('print.cancel')}</button>
+                <button onClick={handleSaveBudget} className="px-5 py-2.5 bg-gradient-to-r from-violet-500 to-purple-600 text-white rounded-xl font-bold text-sm hover:opacity-90">{t('print.save')}</button>
               </div>
             </motion.div>
           </motion.div>

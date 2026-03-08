@@ -86,6 +86,34 @@ const initPrintManagement = async () => {
       );
     `);
 
+    // Cost settings per printer
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS printer_cost_settings (
+        id SERIAL PRIMARY KEY,
+        printer_id INTEGER REFERENCES printers(id) ON DELETE CASCADE UNIQUE,
+        bw_cost_per_page DECIMAL(10,4) NOT NULL DEFAULT 0.05,
+        color_cost_per_page DECIMAL(10,4) NOT NULL DEFAULT 0.25,
+        currency VARCHAR(10) DEFAULT 'EGP',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    // Department print budgets
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS dept_print_budgets (
+        id SERIAL PRIMARY KEY,
+        department_id INTEGER REFERENCES departments(id) ON DELETE CASCADE,
+        monthly_budget DECIMAL(12,2) NOT NULL DEFAULT 0,
+        period_month DATE NOT NULL DEFAULT date_trunc('month', CURRENT_DATE),
+        spent DECIMAL(12,2) DEFAULT 0,
+        currency VARCHAR(10) DEFAULT 'EGP',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(department_id, period_month)
+      );
+    `);
+
     // Indexes
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_printers_status ON printers(status)`);
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_printers_dept ON printers(department_id)`);
@@ -93,6 +121,9 @@ const initPrintManagement = async () => {
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_printer_supplies_status ON printer_supplies(status)`);
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_print_quotas_dept ON print_quotas(department_id)`);
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_printer_maint_printer ON printer_maintenance_log(printer_id)`);
+    await pool.query(`CREATE INDEX IF NOT EXISTS idx_printer_cost_printer ON printer_cost_settings(printer_id)`);
+    await pool.query(`CREATE INDEX IF NOT EXISTS idx_dept_budgets_dept ON dept_print_budgets(department_id)`);
+    await pool.query(`CREATE INDEX IF NOT EXISTS idx_dept_budgets_month ON dept_print_budgets(period_month)`);
 
     console.log('✅ Print Management tables created/verified');
   } catch (error) {

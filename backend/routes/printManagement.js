@@ -40,4 +40,15 @@ router.get('/monitoring/jobs/stats',       ctrl.getPrintJobStats);
 router.post('/monitoring/snmp-config/:id', requirePermission('print_management_manage'), validateId, ctrl.saveSnmpConfig);
 router.post('/monitoring/test-snmp/:id',   requirePermission('print_management_manage'), validateId, ctrl.testSnmpConnection);
 
+// Cost Management (Phase 19.1)
+router.get('/cost/settings',              ctrl.getCostSettings);
+router.post('/cost/settings/:id',         requirePermission('print_management_manage'), validateId, ctrl.saveCostSettings);
+router.get('/cost/by-dept',               ctrl.getCostByDept);
+router.get('/cost/by-user',               ctrl.getCostByUser);
+router.get('/cost/budgets',               ctrl.getDeptBudgets);
+router.post('/cost/budgets',              requirePermission('print_management_manage'), ctrl.saveDeptBudget);
+
+// Executive Dashboard (Phase 19.5)
+router.get('/executive-summary',          ctrl.getExecutiveSummary);
+
 module.exports = router;
