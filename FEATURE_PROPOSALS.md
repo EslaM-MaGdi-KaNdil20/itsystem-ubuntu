@@ -45,11 +45,11 @@
 
 | # | الاقتراح | الوصف | الحالة |
 |---|---------|-------|--------|
-| 16 | **بيانات أجهزة إضافية (OS/Band/WiFi Standard)** | الـ API بيرجع `os`, `deviceType`, `band` (2.4/5GHz), `dot11Protocol` (WiFi 4/5/6) — تخزينهم وعرضهم بـ charts | ⬜ لم يبدأ |
-| 17 | **توزيع Band (2.4GHz vs 5GHz)** | PieChart + breakdown لعدد الأجهزة على كل band — مهم لتحسين أداء الشبكة | ⬜ لم يبدأ |
-| 18 | **تحليل أنظمة التشغيل** | Charts بتوزيع الأجهزة حسب OS (Windows/iOS/Android/Mac) | ⬜ لم يبدأ |
-| 19 | **WiFi Standard Distribution** | كام جهاز WiFi 4/5/6/6E — بيساعد في قرار ترقية الـ APs | ⬜ لم يبدأ |
-| 20 | **Pagination للبيانات الكبيرة** | حالياً `page=1` بس — لازم pagination كاملة لدعم >200 client | ⬜ لم يبدأ |
+| 16 | **بيانات أجهزة إضافية (OS/Band/WiFi Standard)** | الـ API بيرجع `os`, `deviceType`, `band` (2.4/5GHz), `dot11Protocol` (WiFi 4/5/6) — تخزينهم وعرضهم بـ charts | ✅ مكتمل (16.5) |
+| 17 | **توزيع Band (2.4GHz vs 5GHz)** | PieChart + breakdown لعدد الأجهزة على كل band — مهم لتحسين أداء الشبكة | ✅ مكتمل (16.5) |
+| 18 | **تحليل أنظمة التشغيل** | Charts بتوزيع الأجهزة حسب OS (Windows/iOS/Android/Mac) | ✅ مكتمل (16.5) |
+| 19 | **WiFi Standard Distribution** | كام جهاز WiFi 4/5/6/6E — بيساعد في قرار ترقية الـ APs | ✅ مكتمل (16.5) |
+| 20 | **Pagination للبيانات الكبيرة** | حالياً `page=1` بس — لازم pagination كاملة لدعم >200 client | ✅ مكتمل (16.5) |
 
 ### ميزات Admin (محتاجة صلاحيات Admin — بدون Root)
 
@@ -65,9 +65,9 @@
 
 | # | الاقتراح | الوصف | الحالة |
 |---|---------|-------|--------|
-| 26 | **Radio Settings (عرض فقط)** | عرض Channel + Band + TxPower لكل AP — مفيد لـ WiFi troubleshooting | ⬜ لم يبدأ |
-| 27 | **مقارنة APs** | اختار 2-3 APs وقارن بينهم (clients, CPU, signal, traffic) جنب بعض | ⬜ لم يبدأ |
-| 28 | **تصدير PDF/Excel** | تقرير PDF بحالة الشبكة + تصدير Excel لكل البيانات | ⬜ لم يبدأ |
+| 26 | **Radio Settings (عرض فقط)** | عرض Channel + Band + TxPower لكل AP — مفيد لـ WiFi troubleshooting | ✅ مكتمل (16.5) |
+| 27 | **مقارنة APs** | اختار 2-5 APs وقارن بينهم (clients, CPU, signal, traffic) جنب بعض | ✅ مكتمل (16.5) |
+| 28 | **تصدير CSV/JSON** | تصدير CSV (بـ UTF-8 BOM) + JSON لكل بيانات الشبكة | ✅ مكتمل (16.5) |
 
 ---
 
@@ -78,10 +78,10 @@
 | 🔴 عالية (أمان + إنتاجية) | 4 | 0/4 مكتمل |
 | 🟡 متوسطة (ميزات مفيدة) | 6 | 0/6 مكتمل |
 | 🟢 مستقبلية (متقدمة) | 5 | 0/5 مكتمل |
-| 📡 Wireless — بيانات | 5 | 0/5 مكتمل |
+| 📡 Wireless — بيانات | 5 | 5/5 مكتمل ✅ |
 | 📡 Wireless — Admin | 5 | 0/5 مكتمل |
-| 📡 Wireless — UI/UX | 3 | 0/3 مكتمل |
-| **الإجمالي** | **28** | **0/28 مكتمل** |
+| 📡 Wireless — UI/UX | 3 | 3/3 مكتمل ✅ |
+| **الإجمالي** | **28** | **8/28 مكتمل** |
 
 ---
 

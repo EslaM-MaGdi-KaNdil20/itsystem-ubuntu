@@ -1018,8 +1018,8 @@
 | 13. الإعدادات المركزية | 2 | 2 | 0 | 100% ✅ |
 | 14. تقارير PDF ثنائية اللغة | 1 | 1 | 0 | 100% ✅ |
 | 15. إعادة هيكلة الشريط الجانبي | 1 | 1 | 0 | 100% ✅ |
-| 16. موديول Omada (Wireless) | 3 | 3 | 0 | 100% ✅ |
-| **الإجمالي** | **65** | **62** | **3** | **95%** |
+| 16. موديول Omada (Wireless) | 5 | 5 | 0 | 100% ✅ |
+| **الإجمالي** | **67** | **64** | **3** | **96%** |
 
 ---
 
@@ -1066,3 +1066,4 @@
 | 8 مارس 2026 | — | **المرحلة 16.2:** ترحيل Omada إلى Open API (OAuth2) — إعادة كتابة `omadaController.js` كاملاً بـ OAuth2 Client Credentials + اكتشاف endpoint الصحيح `/devices` (بدل `/eaps`) + إصلاح `initOmada.js` (SyntaxError) + تحديث `Settings.jsx` لحقول `client_id`/`client_secret` + تحديث locales + إدراج credentials مشفرة في DB + تحقق: 4 APs + 1 Client مزامنين بنجاح من SOBEK-HQ |
 | 8 مارس 2026 | — | **المرحلة 16.3:** داشبورد WiFi متقدم — جدول `omada_client_history` لتتبع تاريخ الأجهزة + إصلاح `clients_count` per AP + Auto-Sync كل 5 دقائق + داشبورد متقدم بـ 4 تابات (Dashboard/APs/Clients/MAC Lookup) + Top Bandwidth + Weak Signal + AP Load + Traffic by AP + بحث MAC + Modal تاريخ اتصالات + CPU/MEM bars + إضافة ~25 مفتاح ترجمة AR/EN |
 | 8 مارس 2026 | — | **المرحلة 16.4:** داشبورد WiFi عالمي — 8 تابات (Dashboard + Analytics + APs + Clients + SSID + Alerts + Unknown + Lookup) + 7 API endpoints جديدة (`history-stats`, `ap-detail/:mac`, `alerts`, `ssid-analytics`, `health-score`, `unknown-devices`, `roaming/:mac`) + Health Gauge (نقاط صحة الشبكة 0-100) + تحليلات تاريخية (AreaChart/BarChart مع recharts) + تنبيهات ذكية (APs معطلة + CPU/MEM عالي + إشارة ضعيفة) + تحليل SSID (PieChart + كروت) + أجهزة مجهولة + تتبع التجوال (Roaming) + AP Detail Modal + عداد Auto-Refresh + ~40 مفتاح ترجمة AR/EN |
+| 8 مارس 2026 | — | **المرحلة 16.5:** تحسينات داشبورد WiFi — تاب Device Insights (4 شارتات: Band/OS/WiFi Standard/Device Categories) + مقارنة نقاط الوصول (Compare APs — اختيار 2-5 APs مع جدول مقارنة 11 معيار) + تصدير CSV/JSON + Pagination للأجهزة + أعمدة جديدة (OS + Band) في جدول Clients + Radio Settings في AP Detail Modal (Channel/TxPower/RadioMode لكل نطاق) + مزامنة paginated بـ while loop + 3 API endpoints جديدة (`device-insights`, `compare-aps`, `export`) + 9 أعمدة جديدة في `omada_aps` (channel_2g/5g, tx_power_2g/5g, radio_mode_2g/5g, led_setting, mesh_role, uplink_mac) + 8 أعمدة في `omada_clients` (os, device_type, device_category, band, wifi_mode, channel, radio_id, vlan_id) + 4 أعمدة في `omada_client_history` (os, band, wifi_mode, channel) + 3 indexes جديدة + 22 مفتاح ترجمة AR/EN |
