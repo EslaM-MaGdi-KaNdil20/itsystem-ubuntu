@@ -50,6 +50,7 @@ const PERM_GROUPS = [
   ]},
   { groupKey: 'permGroupInfrastructure', icon: '🖧', perms: [
     { key: 'voip',     labelKey: 'permVoIP' },
+    { key: 'print_management', labelKey: 'permPrintManagement' },
     { key: 'proxmox',  labelKey: 'permProxmox', single: true },
     { key: 'omada',    labelKey: 'permOmada' },
   ]},
@@ -78,6 +79,7 @@ const PRESETS = {
     it_servers_view: true, it_servers_manage: false,
     it_network_ips_view: true, it_network_ips_manage: false,
     voip_view: true, voip_manage: false,
+    print_management_view: true, print_management_manage: false,
     proxmox_view: true,
     omada_view: true, omada_manage: false,
     dashboard: true,

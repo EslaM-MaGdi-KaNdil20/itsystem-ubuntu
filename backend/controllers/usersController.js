@@ -23,6 +23,7 @@ const DEFAULT_PERMISSIONS = {
   it_email_accounts_view: false, it_email_accounts_manage: false,
   it_user_guides_view: false,  it_user_guides_manage: false,
   voip_view: false,            voip_manage: false,
+  print_management_view: false, print_management_manage: false,
   proxmox_view: false,
   attendance_view: false,      attendance_manage: false,
   ad_view: false,              ad_manage: false,

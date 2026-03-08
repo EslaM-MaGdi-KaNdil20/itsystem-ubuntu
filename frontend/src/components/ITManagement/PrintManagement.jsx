@@ -91,10 +91,11 @@ const PrintManagement = () => {
   useEffect(() => {
     if (activeTab === 'supplies') fetchSupplies();
     else if (activeTab === 'quotas') fetchQuotas();
-    else if (activeTab === 'printers') fetchPrinters();
   }, [activeTab]);
 
-  useEffect(() => { fetchPrinters(); }, [search, filterStatus, filterType]);
+  useEffect(() => {
+    if (activeTab === 'printers') fetchPrinters();
+  }, [search, filterStatus, filterType]);
 
   // Printer CRUD
   const handleSavePrinter = async () => {
@@ -183,9 +184,10 @@ const PrintManagement = () => {
     { id: 'quotas', label: t('print.tab_quotas'), icon: '📊' },
   ];
 
+  const colorMap = { teal: 'bg-teal-500', violet: 'bg-violet-500', purple: 'bg-purple-500', blue: 'bg-blue-500' };
   const UsageBar = ({ value, max, color = 'teal' }) => {
     const pct = max > 0 ? Math.min((value / max) * 100, 100) : 0;
-    const barColor = pct >= 90 ? 'bg-red-500' : pct >= 70 ? 'bg-amber-500' : `bg-${color}-500`;
+    const barColor = pct >= 90 ? 'bg-red-500' : pct >= 70 ? 'bg-amber-500' : (colorMap[color] || 'bg-teal-500');
     return (
       <div className="w-full bg-gray-100 rounded-full h-2.5">
         <div className={`h-2.5 rounded-full transition-all ${barColor}`} style={{ width: `${pct}%` }} />
@@ -314,7 +316,7 @@ const PrintManagement = () => {
                                   <button onClick={() => handleViewDetail(p.id)} className="p-1.5 rounded-lg hover:bg-violet-50 text-violet-600 transition-colors" title={t('print.details')}>
                                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
                                   </button>
-                                  <button onClick={() => { setEditing(p.id); setForm(p); setShowModal(true); }} className="p-1.5 rounded-lg hover:bg-blue-50 text-blue-600 transition-colors" title={t('print.edit')}>
+                                  <button onClick={() => { setEditing(p.id); setForm({ ...emptyPrinter, ...Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v ?? ''])) }); setShowModal(true); }} className="p-1.5 rounded-lg hover:bg-blue-50 text-blue-600 transition-colors" title={t('print.edit')}>
                                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                                   </button>
                                   <button onClick={() => handleDeletePrinter(p.id)} className="p-1.5 rounded-lg hover:bg-red-50 text-red-500 transition-colors" title={t('print.delete')}>
@@ -434,12 +436,12 @@ const PrintManagement = () => {
               </div>
               <div className="p-6 space-y-4">
                 <div className="grid grid-cols-2 gap-4">
-                  <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.name')} *</label><input value={form.name} onChange={e => setForm({...form, name: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400 focus:outline-none" /></div>
-                  <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.brand')}</label><input value={form.brand} onChange={e => setForm({...form, brand: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400 focus:outline-none" /></div>
-                  <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.model')}</label><input value={form.model} onChange={e => setForm({...form, model: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400 focus:outline-none" /></div>
-                  <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.serial')}</label><input value={form.serial_number} onChange={e => setForm({...form, serial_number: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400 focus:outline-none" /></div>
-                  <div><label className="block text-xs font-bold text-gray-500 mb-1">IP</label><input value={form.ip_address} onChange={e => setForm({...form, ip_address: e.target.value})} dir="ltr" className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400 focus:outline-none" /></div>
-                  <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.location')}</label><input value={form.location} onChange={e => setForm({...form, location: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400 focus:outline-none" /></div>
+                  <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.name')} *</label><input value={form.name || ''} onChange={e => setForm({...form, name: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400 focus:outline-none" /></div>
+                  <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.brand')}</label><input value={form.brand || ''} onChange={e => setForm({...form, brand: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400 focus:outline-none" /></div>
+                  <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.model')}</label><input value={form.model || ''} onChange={e => setForm({...form, model: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400 focus:outline-none" /></div>
+                  <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.serial')}</label><input value={form.serial_number || ''} onChange={e => setForm({...form, serial_number: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400 focus:outline-none" /></div>
+                  <div><label className="block text-xs font-bold text-gray-500 mb-1">IP</label><input value={form.ip_address || ''} onChange={e => setForm({...form, ip_address: e.target.value})} dir="ltr" className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400 focus:outline-none" /></div>
+                  <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.location')}</label><input value={form.location || ''} onChange={e => setForm({...form, location: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400 focus:outline-none" /></div>
                   <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.department')}</label>
                     <select value={form.department_id} onChange={e => setForm({...form, department_id: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400 focus:outline-none">
                       <option value="">{t('print.select_department')}</option>
@@ -669,9 +671,9 @@ const PrintManagement = () => {
                     <option value="calibration">{t('print.maint_calibration')}</option>
                   </select>
                 </div>
-                <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.description')}</label><textarea value={maintenanceForm.description} onChange={e => setMaintenanceForm({...maintenanceForm, description: e.target.value})} rows={3} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400 focus:outline-none resize-none" /></div>
+                <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.description')}</label><textarea value={maintenanceForm.description || ''} onChange={e => setMaintenanceForm({...maintenanceForm, description: e.target.value})} rows={3} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400 focus:outline-none resize-none" /></div>
                 <div className="grid grid-cols-2 gap-4">
-                  <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.performed_by')}</label><input value={maintenanceForm.performed_by} onChange={e => setMaintenanceForm({...maintenanceForm, performed_by: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400 focus:outline-none" /></div>
+                  <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.performed_by')}</label><input value={maintenanceForm.performed_by || ''} onChange={e => setMaintenanceForm({...maintenanceForm, performed_by: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400 focus:outline-none" /></div>
                   <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.cost')}</label><input type="number" step="0.01" value={maintenanceForm.cost || ''} onChange={e => setMaintenanceForm({...maintenanceForm, cost: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400 focus:outline-none" /></div>
                 </div>
                 <div><label className="block text-xs font-bold text-gray-500 mb-1">{t('print.next_maintenance')}</label><input type="date" value={maintenanceForm.next_maintenance || ''} onChange={e => setMaintenanceForm({...maintenanceForm, next_maintenance: e.target.value})} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-violet-400 focus:outline-none" /></div>

@@ -2713,6 +2713,7 @@ const ar = {
     permVoIP: 'VoIP / UCM',
     permProxmox: 'مراقبة Proxmox',
     permOmada: 'Omada WiFi',
+    permPrintManagement: 'إدارة الطابعات',
     // HR & Directory group
     permGroupHR: 'الموارد البشرية والدليل',
     permAttendance: 'الحضور والانصراف',

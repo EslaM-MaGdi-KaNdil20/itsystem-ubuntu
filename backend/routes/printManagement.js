@@ -5,6 +5,7 @@ const { requireAuth, requirePermission } = require('../middleware/auth');
 const { validateId } = require('../middleware/validate');
 
 router.use(requireAuth);
+router.use(requirePermission('print_management_view'));
 
 // Stats
 router.get('/stats', ctrl.getStats);

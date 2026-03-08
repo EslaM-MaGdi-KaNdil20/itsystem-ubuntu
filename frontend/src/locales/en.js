@@ -2716,6 +2716,7 @@ const en = {
     permVoIP: 'VoIP / UCM',
     permProxmox: 'Proxmox Monitor',
     permOmada: 'Omada WiFi',
+    permPrintManagement: 'Print Management',
     // HR & Directory group
     permGroupHR: 'HR & Directory',
     permAttendance: 'Attendance',
