@@ -1,5 +1,5 @@
 # 📋 سجل التقدم — IT System Improvements
-### آخر تحديث: 7 مارس 2026 — 03:00 مساءً
+### آخر تحديث: 9 مارس 2026 — 12:40 مساءً
 
 ---
 
@@ -1340,3 +1340,51 @@
 | 19.4 | حوادث تلقائية | 🔴 عالية | ✅ مكتملة |
 | 19.5 | داشبورد تنفيذي | 🟡 متوسطة | ✅ مكتملة |
 | 19.6 | سياسات الطباعة | 🟢 منخفضة | ✅ مكتملة |
+| 19.7 | تتبع متقدم + SNMP Auto Identity | 🔴 عالية | ✅ مكتملة |
+
+---
+
+### 19.7 ✅ تحسينات المتابعة والتقارير + تحديث تلقائي لبيانات الطابعة من SNMP
+- **الحالة:** مكتملة ✅
+- **تاريخ الإنجاز:** 9 مارس 2026
+- **الوصف:** تطوير تتبع مهام الطباعة ليشمل تفاصيل أعمق (الجهاز/النسخ/رقم المهمة)، إضافة "آخر نشاط" للطابعة، وتحديث هوية الطابعة تلقائياً من SNMP.
+- **المطلوب الذي تم تنفيذه:**
+  - [x] **توسيع IPP Job Tracking**:
+    - سحب حقول إضافية من IPP: `copies`, `client_host`, `sides`, `color_mode`, `job_id`
+    - حفظها في `printer_print_jobs` عبر `backend/utils/ippClient.js` + `backend/services/printerPollingService.js`
+  - [x] **تحديث Schema للداتابيز**:
+    - إضافة أعمدة جديدة في `printer_print_jobs` داخل `database_schema.sql`:
+      - `copies INTEGER DEFAULT 1`
+      - `sides VARCHAR(50)`
+      - `color_mode VARCHAR(50)`
+      - `client_host VARCHAR(255)`
+    - إضافة index: `idx_print_jobs_client_host`
+    - إضافة unique index: `uq_print_jobs_printer_job_id (printer_id, job_id)` لمنع تكرار نفس الأمر
+    - إضافة `ALTER TABLE ... IF NOT EXISTS` + تنظيف duplicates في `initPrinterMonitoring.js` للتوافق مع الأنظمة القائمة
+  - [x] **عرض آخر نشاط لكل طابعة**:
+    - `getAll` في `printManagementController` أصبح يرجع:
+      - `last_activity_at`
+      - `last_activity_user`
+      - `last_activity_document`
+      - `last_activity_job_id`
+      - `last_activity_client_host`
+    - وتم عرضها في جدول الطابعات بالواجهة
+  - [x] **تطوير جدول Recent Jobs في الواجهة**:
+    - إضافة أعمدة: `Job ID`, `Device`, `Copies`, `Status`
+    - عرض وقت التنفيذ بصيغة تاريخ + وقت (`formatDateTime`)
+  - [x] **إضافة تقرير يومي سريع**:
+    - زر `Daily Report` في هيدر Print Management
+    - يصدّر Excel تلقائياً لفترة اليوم (`from`/`to`)
+  - [x] **توسيع تقرير Excel**:
+    - إضافة أعمدة: رقم المهمة، الجهاز، النسخ، الحالة، المصدر
+  - [x] **تحديث هوية الطابعة تلقائياً من SNMP**:
+    - قراءة OIDs إضافية في `snmpClient.js`:
+      - `1.3.6.1.2.1.25.3.2.1.3.1` (`hrDeviceDescr`)
+      - `1.3.6.1.2.1.43.5.1.1.16.1` (`prtGeneralPrinterName`)
+      - `1.3.6.1.2.1.43.5.1.1.17.1` (`prtGeneralSerialNumber`)
+    - استخراج `model_guess` و`brand_guess` من بيانات SNMP
+    - تحديث جدول `printers` تلقائياً في polling **فقط إذا الحقول فاضية/unknown** (بدون الكتابة فوق البيانات اليدوية)
+  - [x] **تحسينات UI/UX إضافية لصفحة الطباعة**:
+    - إعادة تصميم الصفحة بنمط أقرب لـ Wireless Dashboard
+    - تحسين شكل التابات لتكون هادئة ومودرن
+    - نقل رابط `Print Management` من قسم IT إلى قسم `Monitoring` في الـSidebar

@@ -141,13 +141,18 @@ exports.exportExcel = async (req, res) => {
       views: [{ rightToLeft: true }]
     });
     jobsSheet.columns = [
+      { header: 'رقم المهمة', key: 'job_id', width: 14 },
       { header: 'الطابعة', key: 'printer_name', width: 22 },
       { header: 'القسم', key: 'department_name', width: 20 },
       { header: 'المستخدم', key: 'username', width: 20 },
+      { header: 'الجهاز', key: 'client_host', width: 22 },
       { header: 'المستند', key: 'document_name', width: 30 },
+      { header: 'النسخ', key: 'copies', width: 10 },
       { header: 'الصفحات', key: 'pages', width: 10 },
       { header: 'ملون', key: 'color_pages', width: 10 },
       { header: 'أبيض/أسود', key: 'bw_pages', width: 12 },
+      { header: 'الحالة', key: 'job_status', width: 12 },
+      { header: 'المصدر', key: 'source', width: 12 },
       { header: 'التكلفة', key: 'job_cost', width: 12 },
       { header: 'التاريخ', key: 'completed_at', width: 18 },
     ];

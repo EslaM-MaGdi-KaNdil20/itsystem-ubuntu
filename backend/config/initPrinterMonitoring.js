@@ -66,6 +66,10 @@ const initPrinterMonitoring = async () => {
         pages INTEGER DEFAULT 0,
         color_pages INTEGER DEFAULT 0,
         bw_pages INTEGER DEFAULT 0,
+        copies INTEGER DEFAULT 1,
+        sides VARCHAR(50),
+        color_mode VARCHAR(50),
+        client_host VARCHAR(255),
         job_status VARCHAR(50) DEFAULT 'completed',
         started_at TIMESTAMP,
         completed_at TIMESTAMP,
@@ -75,6 +79,12 @@ const initPrinterMonitoring = async () => {
       );
     `);
 
+    // Ensure new columns exist for old installations
+    await pool.query(`ALTER TABLE printer_print_jobs ADD COLUMN IF NOT EXISTS copies INTEGER DEFAULT 1;`);
+    await pool.query(`ALTER TABLE printer_print_jobs ADD COLUMN IF NOT EXISTS sides VARCHAR(50);`);
+    await pool.query(`ALTER TABLE printer_print_jobs ADD COLUMN IF NOT EXISTS color_mode VARCHAR(50);`);
+    await pool.query(`ALTER TABLE printer_print_jobs ADD COLUMN IF NOT EXISTS client_host VARCHAR(255);`);
+
     // Indexes
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_printer_live_printer_id ON printer_live_status(printer_id);`);
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_printer_history_printer_id ON printer_status_history(printer_id);`);
@@ -82,6 +92,16 @@ const initPrinterMonitoring = async () => {
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_print_jobs_printer_id ON printer_print_jobs(printer_id);`);
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_print_jobs_username ON printer_print_jobs(username);`);
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_print_jobs_completed_at ON printer_print_jobs(completed_at);`);
+    await pool.query(`CREATE INDEX IF NOT EXISTS idx_print_jobs_client_host ON printer_print_jobs(client_host);`);
+    await pool.query(`
+      DELETE FROM printer_print_jobs a
+      USING printer_print_jobs b
+      WHERE a.id < b.id
+        AND a.printer_id = b.printer_id
+        AND a.job_id = b.job_id
+        AND a.job_id IS NOT NULL;
+    `);
+    await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS uq_print_jobs_printer_job_id ON printer_print_jobs(printer_id, job_id) WHERE job_id IS NOT NULL;`);
 
     console.log('✅ Printer monitoring tables initialized');
   } catch (err) {

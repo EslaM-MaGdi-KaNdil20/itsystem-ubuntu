@@ -23,6 +23,9 @@ async function fetchPrintJobs(ip, port = 631) {
         'job-id',
         'job-name',
         'job-originating-user-name',
+        'job-originating-host-name',
+        'job-originating-host-name-and-number',
+        'job-originating-user-uri',
         'job-state',
         'job-state-reasons',
         'time-at-creation',
@@ -31,8 +34,11 @@ async function fetchPrintJobs(ip, port = 631) {
         'job-impressions',
         'job-media-sheets-completed',
         'copies-actual',
+        'copies',
         'sides-actual',
+        'sides',
         'print-color-mode-actual',
+        'print-color-mode',
         'job-printer-uri',
       ],
       'which-jobs': 'completed', // get completed jobs history
@@ -59,6 +65,13 @@ async function fetchPrintJobs(ip, port = 631) {
           const totalPages = j['job-impressions-completed'] || j['job-media-sheets-completed'] || j['job-impressions'] || 0;
           const colorPages = isColor ? totalPages : 0;
           const bwPages    = isColor ? 0 : totalPages;
+          const copies = Number(j['copies-actual'] || j.copies || 1) || 1;
+          const sides = j['sides-actual'] || j.sides || null;
+          const colorMode = j['print-color-mode-actual'] || j['print-color-mode'] || null;
+          const clientHost = j['job-originating-host-name']
+            || j['job-originating-host-name-and-number']
+            || j['job-originating-user-uri']
+            || null;
 
           // IPP time is seconds since 1970-01-01 (Unix time)
           const createdAt = j['time-at-creation']
@@ -78,6 +91,10 @@ async function fetchPrintJobs(ip, port = 631) {
             pages:        totalPages,
             color_pages:  colorPages,
             bw_pages:     bwPages,
+            copies,
+            sides,
+            color_mode:   colorMode,
+            client_host:  clientHost,
             job_status:   stateMap[stateNum] || 'completed',
             started_at:   createdAt,
             completed_at: completedAt,

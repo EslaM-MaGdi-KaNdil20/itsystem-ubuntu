@@ -65,9 +65,21 @@ exports.getAll = async (req, res) => {
 
     const result = await pool.query(`
       SELECT p.*, d.name AS department_name,
-        (SELECT COUNT(*)::int FROM printer_supplies ps WHERE ps.printer_id = p.id AND ps.status IN ('low','critical','empty')) AS supply_alerts
+        (SELECT COUNT(*)::int FROM printer_supplies ps WHERE ps.printer_id = p.id AND ps.status IN ('low','critical','empty')) AS supply_alerts,
+        lj.completed_at AS last_activity_at,
+        lj.username AS last_activity_user,
+        lj.document_name AS last_activity_document,
+        lj.job_id AS last_activity_job_id,
+        lj.client_host AS last_activity_client_host
       FROM printers p
       LEFT JOIN departments d ON p.department_id = d.id
+      LEFT JOIN LATERAL (
+        SELECT j.completed_at, j.username, j.document_name, j.job_id, j.client_host
+        FROM printer_print_jobs j
+        WHERE j.printer_id = p.id
+        ORDER BY j.completed_at DESC NULLS LAST, j.id DESC
+        LIMIT 1
+      ) lj ON true
       ${where}
       ORDER BY p.name
     `, params);

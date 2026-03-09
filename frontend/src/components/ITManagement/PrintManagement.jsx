@@ -190,6 +190,19 @@ const formatDate = (value, lang) => {
   });
 };
 
+const formatDateTime = (value, lang) => {
+  if (!value) return "-";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "-";
+  return d.toLocaleString(lang === "ar" ? "ar-EG" : "en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
+
 const formatNumber = (value) => Number(value || 0).toLocaleString();
 
 const formatMoney = (value, currency = "EGP") => {
@@ -607,9 +620,11 @@ const PrintManagement = () => {
     [printers, livePrinterIds],
   );
 
-  const handleDownloadReport = async (format) => {
+  const handleDownloadReport = async (format, filters = null) => {
     try {
-      const res = await authFetch(`${API_URL}/print-management/reports/${format}`);
+      const query = new URLSearchParams(filters || {});
+      const suffix = query.toString() ? `?${query.toString()}` : "";
+      const res = await authFetch(`${API_URL}/print-management/reports/${format}${suffix}`);
       if (!res.ok) {
         const error = await res.json().catch(() => ({}));
         throw new Error(error.error || "Export failed");
@@ -1383,6 +1398,7 @@ const PrintManagement = () => {
                   <th>{t("print.status")}</th>
                   <th>{t("print.location")}</th>
                   <th>IP</th>
+                  <th>{t("print.last_activity", "Last Activity")}</th>
                   <th>{t("print.total_pages")}</th>
                   <th>{t("print.actions")}</th>
                 </tr>
@@ -1405,6 +1421,15 @@ const PrintManagement = () => {
                     </td>
                     <td>{printer.location || "-"}</td>
                     <td>{printer.ip_address || "-"}</td>
+                    <td style={{ whiteSpace: "normal", minWidth: 210 }}>
+                      <div>{formatDateTime(printer.last_activity_at, lang)}</div>
+                      {printer.last_activity_user && (
+                        <div style={{ color: "#6b7280", fontSize: "0.73rem" }}>
+                          {printer.last_activity_user}
+                          {printer.last_activity_client_host ? ` · ${printer.last_activity_client_host}` : ""}
+                        </div>
+                      )}
+                    </td>
                     <td>{formatNumber(printer.total_pages_printed)}</td>
                     <td>
                       <div className="printx-actions">
@@ -1741,10 +1766,14 @@ const PrintManagement = () => {
                       <thead>
                         <tr>
                           <th>{t("print.printer_name")}</th>
+                          <th>{t("print.job_id", "Job ID")}</th>
                           <th>{t("print.user")}</th>
+                          <th>{t("print.device", "Device")}</th>
                           <th>{t("print.document")}</th>
+                          <th>{t("print.copies", "Copies")}</th>
                           <th>{t("print.pages")}</th>
                           <th>{t("print.color_pages")}</th>
+                          <th>{t("print.status", "Status")}</th>
                           <th>{t("print.completed_at")}</th>
                         </tr>
                       </thead>
@@ -1752,11 +1781,15 @@ const PrintManagement = () => {
                         {jobList.map((job) => (
                           <tr key={job.id}>
                             <td>{job.printer_name || "-"}</td>
+                            <td>{job.job_id || "-"}</td>
                             <td>{job.username || "-"}</td>
+                            <td>{job.client_host || "-"}</td>
                             <td>{job.document_name || "-"}</td>
+                            <td>{formatNumber(job.copies || 1)}</td>
                             <td>{formatNumber(job.pages)}</td>
                             <td>{formatNumber(job.color_pages)}</td>
-                            <td>{formatDate(job.completed_at, lang)}</td>
+                            <td>{job.job_status || "-"}</td>
+                            <td>{formatDateTime(job.completed_at, lang)}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -2212,6 +2245,21 @@ const PrintManagement = () => {
             </button>
             <button className="printx-btn-soft" onClick={() => handleDownloadReport("pdf")}>
               <FiDownload /> {t("print.export_pdf")}
+            </button>
+            <button
+              className="printx-btn-soft"
+              onClick={() => {
+                const start = new Date();
+                start.setHours(0, 0, 0, 0);
+                const end = new Date();
+                end.setHours(23, 59, 59, 999);
+                handleDownloadReport("excel", {
+                  from: start.toISOString(),
+                  to: end.toISOString(),
+                });
+              }}
+            >
+              <FiFileText /> {t("print.daily_report", "Daily Report")}
             </button>
             {primaryActionLabel && (
               <button className="printx-btn" onClick={openCreateModal}>

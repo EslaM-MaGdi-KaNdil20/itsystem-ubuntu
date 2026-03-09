@@ -9,9 +9,13 @@ const logger = require('./logger');
 const OIDs = {
   sysDescr:           '1.3.6.1.2.1.1.1.0',
   sysName:            '1.3.6.1.2.1.1.5.0',
+  hrDeviceDescr:      '1.3.6.1.2.1.25.3.2.1.3.1',
   hrDeviceStatus:     '1.3.6.1.2.1.25.3.5.1.1.1',  // printer device status
   hrPrinterStatus:    '1.3.6.1.2.1.25.3.5.1.2.1',  // printer status (index .1)
   hrPrinterDetectedErrorState: '1.3.6.1.2.1.25.3.5.1.3.1',
+  // General printer identity (RFC 3805)
+  prtGeneralPrinterName: '1.3.6.1.2.1.43.5.1.1.16.1',
+  prtGeneralSerialNumber:'1.3.6.1.2.1.43.5.1.1.17.1',
   // Page counter (life count)
   prtMarkerLifeCount: '1.3.6.1.2.1.43.10.2.1.4.1.1',
   // Supply levels — these are table entries, we'll walk them
@@ -92,6 +96,57 @@ function parseErrorState(buffer) {
   return errors;
 }
 
+function toText(v) {
+  if (v == null) return null;
+  const s = String(v).trim();
+  return s || null;
+}
+
+function cleanIdentityText(v) {
+  const s = toText(v);
+  if (!s) return null;
+  if (['unknown', 'n/a', 'na', '-', '--'].includes(s.toLowerCase())) return null;
+  return s.replace(/\s+/g, ' ').trim();
+}
+
+function detectBrand(value) {
+  const s = (value || '').toLowerCase();
+  if (!s) return null;
+  const brands = [
+    'hewlett-packard', 'hp', 'canon', 'epson', 'brother', 'xerox', 'ricoh',
+    'kyocera', 'lexmark', 'sharp', 'samsung', 'konica', 'pantum', 'zebra',
+    'toshiba', 'oki', 'dell',
+  ];
+  const found = brands.find((b) => new RegExp(`\\b${b.replace('-', '[- ]?')}\\b`, 'i').test(s));
+  if (!found) return null;
+  if (found === 'hewlett-packard') return 'HP';
+  if (found === 'hp') return 'HP';
+  return found.charAt(0).toUpperCase() + found.slice(1);
+}
+
+function guessModelAndBrand({ hrDeviceDescr, sysDescr, printerName, sysName }) {
+  const sources = [hrDeviceDescr, sysDescr, printerName, sysName]
+    .map(cleanIdentityText)
+    .filter(Boolean);
+  if (!sources.length) return { model: null, brand: null };
+
+  const blacklist = ['ethernet', 'tcp/ip', 'snmp', 'jetdirect', 'firmware', 'controller', 'network card'];
+  const preferred = sources.find((s) => !blacklist.some((w) => s.toLowerCase().includes(w))) || sources[0];
+
+  let model = preferred.split(/[;,]/)[0].trim();
+  if (!model || model.length < 3) model = null;
+
+  const brand = detectBrand(preferred) || detectBrand(sysDescr) || detectBrand(printerName) || null;
+  if (model && brand) {
+    const brandRe = new RegExp(`^${brand.replace('-', '[- ]?')}\\s+`, 'i');
+    model = model.replace(brandRe, '').trim() || model;
+  }
+
+  if (model && model.length > 120) model = model.slice(0, 120).trim();
+  if (brand && brand.length > 60) return { model, brand: brand.slice(0, 60).trim() };
+  return { model, brand };
+}
+
 /**
  * Create SNMP session
  */
@@ -154,9 +209,12 @@ async function pollPrinter(ip, community = 'public', version = 'v2c', port = 161
     const basic = await snmpGet(session, [
       OIDs.sysDescr,
       OIDs.sysName,
+      OIDs.hrDeviceDescr,
       OIDs.hrDeviceStatus,
       OIDs.hrPrinterStatus,
       OIDs.hrPrinterDetectedErrorState,
+      OIDs.prtGeneralPrinterName,
+      OIDs.prtGeneralSerialNumber,
       OIDs.prtMarkerLifeCount,
     ]).catch(() => ({}));
 
@@ -164,6 +222,15 @@ async function pollPrinter(ip, community = 'public', version = 'v2c', port = 161
     const printerStatusCode = basic[OIDs.hrPrinterStatus];
     const errorStateBuf = basic[OIDs.hrPrinterDetectedErrorState];
     const lifeCount = basic[OIDs.prtMarkerLifeCount];
+    const hrDeviceDescr = cleanIdentityText(basic[OIDs.hrDeviceDescr]);
+    const snmpPrinterName = cleanIdentityText(basic[OIDs.prtGeneralPrinterName]) || cleanIdentityText(basic[OIDs.sysName]);
+    const serialNumber = cleanIdentityText(basic[OIDs.prtGeneralSerialNumber]);
+    const identity = guessModelAndBrand({
+      hrDeviceDescr,
+      sysDescr: cleanIdentityText(basic[OIDs.sysDescr]),
+      printerName: snmpPrinterName,
+      sysName: cleanIdentityText(basic[OIDs.sysName]),
+    });
 
     const deviceStatus = HR_STATUS_MAP[deviceStatusCode] || 'unknown';
     const printerStatus = HR_PRINTER_STATUS_MAP[printerStatusCode] || 'unknown';
@@ -260,6 +327,10 @@ async function pollPrinter(ip, community = 'public', version = 'v2c', port = 161
       page_count: typeof lifeCount === 'number' ? lifeCount : null,
       sys_descr: basic[OIDs.sysDescr] ? basic[OIDs.sysDescr].toString() : null,
       sys_name:  basic[OIDs.sysName]  ? basic[OIDs.sysName].toString()  : null,
+      snmp_printer_name: snmpPrinterName,
+      serial_number: serialNumber,
+      model_guess: identity.model,
+      brand_guess: identity.brand,
       supplies: meaningfulSupplies,
       polled_at: new Date().toISOString(),
     };

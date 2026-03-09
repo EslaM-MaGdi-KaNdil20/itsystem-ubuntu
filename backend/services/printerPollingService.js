@@ -22,6 +22,53 @@ let lastHistorySnap = 0;
 // Track printers we already alerted on to avoid duplicate notifications
 const alertedPrinters = new Set();
 
+function cleanIdentity(value, max = 255) {
+  if (value == null) return null;
+  const s = String(value).replace(/\s+/g, ' ').trim();
+  if (!s) return null;
+  if (['unknown', 'n/a', 'na', '-', '--'].includes(s.toLowerCase())) return null;
+  return s.slice(0, max);
+}
+
+async function updatePrinterIdentityFromSnmp(printerId, data) {
+  try {
+    const model = cleanIdentity(data?.model_guess, 255);
+    const brand = cleanIdentity(data?.brand_guess, 100);
+    const serial = cleanIdentity(data?.serial_number, 100);
+
+    if (!model && !brand && !serial) return;
+
+    await pool.query(`
+      UPDATE printers
+      SET
+        model = CASE
+          WHEN (model IS NULL OR btrim(model) = '' OR model ILIKE 'unknown%') AND $2 IS NOT NULL
+            THEN $2
+          ELSE model
+        END,
+        brand = CASE
+          WHEN (brand IS NULL OR btrim(brand) = '' OR brand ILIKE 'unknown%') AND $3 IS NOT NULL
+            THEN $3
+          ELSE brand
+        END,
+        serial_number = CASE
+          WHEN (serial_number IS NULL OR btrim(serial_number) = '' OR serial_number ILIKE 'unknown%') AND $4 IS NOT NULL
+            THEN $4
+          ELSE serial_number
+        END,
+        updated_at = NOW()
+      WHERE id = $1
+        AND (
+          ((model IS NULL OR btrim(model) = '' OR model ILIKE 'unknown%') AND $2 IS NOT NULL)
+          OR ((brand IS NULL OR btrim(brand) = '' OR brand ILIKE 'unknown%') AND $3 IS NOT NULL)
+          OR ((serial_number IS NULL OR btrim(serial_number) = '' OR serial_number ILIKE 'unknown%') AND $4 IS NOT NULL)
+        )
+    `, [printerId, model, brand, serial]).catch(() => {});
+  } catch (_) {
+    // no-op
+  }
+}
+
 /**
  * Poll all SNMP-enabled printers and upsert live status
  */
@@ -107,6 +154,9 @@ async function pollAllPrinters() {
         UPDATE printer_snmp_config SET last_error = NULL, updated_at = NOW()
         WHERE printer_id = $1
       `, [cfg.printer_id]).catch(() => {});
+
+      // Fill missing identity data (model/brand/serial) from SNMP
+      await updatePrinterIdentityFromSnmp(cfg.printer_id, data);
 
       // History snapshot
       if (doHistory) {
@@ -271,9 +321,9 @@ async function fetchAllPrintJobs() {
           // Insert only if job_id not already stored
           await pool.query(`
             INSERT INTO printer_print_jobs
-              (printer_id, job_id, username, document_name, pages, color_pages, bw_pages, job_status, started_at, completed_at, source)
-            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
-            ON CONFLICT DO NOTHING
+              (printer_id, job_id, username, document_name, pages, color_pages, bw_pages, copies, sides, color_mode, client_host, job_status, started_at, completed_at, source)
+            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+            ON CONFLICT (printer_id, job_id) WHERE job_id IS NOT NULL DO NOTHING
           `, [
             cfg.printer_id,
             job.job_id ? String(job.job_id) : null,
@@ -282,6 +332,10 @@ async function fetchAllPrintJobs() {
             job.pages,
             job.color_pages,
             job.bw_pages,
+            job.copies || 1,
+            job.sides || null,
+            job.color_mode || null,
+            job.client_host || null,
             job.job_status,
             job.started_at,
             job.completed_at,

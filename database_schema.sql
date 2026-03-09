@@ -4991,6 +4991,10 @@ CREATE TABLE IF NOT EXISTS public.printer_print_jobs (
     pages INTEGER DEFAULT 0,
     color_pages INTEGER DEFAULT 0,
     bw_pages INTEGER DEFAULT 0,
+    copies INTEGER DEFAULT 1,
+    sides VARCHAR(50),
+    color_mode VARCHAR(50),
+    client_host VARCHAR(255),
     job_status VARCHAR(50) DEFAULT 'completed',
     started_at TIMESTAMP,
     completed_at TIMESTAMP,
@@ -5007,6 +5011,8 @@ CREATE INDEX IF NOT EXISTS idx_status_history_recorded ON public.printer_status_
 CREATE INDEX IF NOT EXISTS idx_print_jobs_printer ON public.printer_print_jobs(printer_id);
 CREATE INDEX IF NOT EXISTS idx_print_jobs_username ON public.printer_print_jobs(username);
 CREATE INDEX IF NOT EXISTS idx_print_jobs_completed ON public.printer_print_jobs(completed_at);
+CREATE INDEX IF NOT EXISTS idx_print_jobs_client_host ON public.printer_print_jobs(client_host);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_print_jobs_printer_job_id ON public.printer_print_jobs(printer_id, job_id) WHERE job_id IS NOT NULL;
 
 -- ══════════════════════════════════════════════════════════════
 -- Advanced Print Management (Phase 19)
@@ -5082,4 +5088,3 @@ CREATE INDEX IF NOT EXISTS idx_print_policies_active ON public.print_policies(is
 --
 -- PostgreSQL database dump complete
 --
-
