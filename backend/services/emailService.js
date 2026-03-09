@@ -14,6 +14,14 @@ const transporter = nodemailer.createTransport({
   socketTimeout: 10000, // 10 seconds
 });
 
+const escapeHtml = (value = '') =>
+  String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
 // Send subscription expiration alert
 const sendSubscriptionAlert = async (subscription) => {
   try {
@@ -317,6 +325,108 @@ const sendServerHealthAlert = async (alert, serverName, recipients) => {
   }
 };
 
+// Send account credentials email to new users
+const sendAccountCredentialsEmail = async ({
+  to,
+  fullName,
+  username,
+  email,
+  password,
+  role,
+  portalUrl,
+  createdByName,
+}) => {
+  try {
+    if (!to) throw new Error('No recipient email provided');
+
+    const roleMap = {
+      super_admin: 'Super Admin',
+      admin: 'Admin',
+      support: 'Support',
+      user: 'User',
+    };
+    const roleLabel = roleMap[role] || role || 'User';
+
+    const safeFullName = escapeHtml(fullName || 'User');
+    const safeUsername = escapeHtml(username || email || '');
+    const safeEmail = escapeHtml(email || to);
+    const safePassword = escapeHtml(password || '');
+    const safePortalUrl = escapeHtml(portalUrl || '#');
+    const safeCreatedBy = escapeHtml(createdByName || 'IT Management');
+
+    const mailOptions = {
+      from: `"IT Management" <${process.env.EMAIL_USER}>`,
+      to,
+      subject: 'Welcome to IT Management - Account Details',
+      html: `
+        <!DOCTYPE html>
+        <html dir="ltr" lang="en">
+        <head>
+          <meta charset="UTF-8" />
+          <style>
+            body { margin: 0; padding: 24px; background: #f3f6fb; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; color: #1f2937; }
+            .card { max-width: 680px; margin: 0 auto; background: #ffffff; border-radius: 14px; overflow: hidden; box-shadow: 0 8px 30px rgba(15, 23, 42, 0.12); }
+            .header { background: linear-gradient(135deg, #0f4c81, #1d7bc1); color: #fff; padding: 28px 30px; }
+            .header h1 { margin: 0 0 6px; font-size: 24px; }
+            .header p { margin: 0; opacity: 0.9; font-size: 14px; }
+            .content { padding: 28px 30px; }
+            .title { margin: 0 0 12px; font-size: 20px; color: #0f172a; }
+            .subtitle { margin: 0 0 20px; color: #475569; font-size: 14px; }
+            .grid { border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; }
+            .row { display: flex; border-bottom: 1px solid #e5e7eb; }
+            .row:last-child { border-bottom: none; }
+            .label { width: 38%; background: #f8fafc; padding: 12px 14px; font-weight: 600; color: #334155; font-size: 13px; }
+            .value { width: 62%; padding: 12px 14px; font-size: 13px; color: #0f172a; word-break: break-word; }
+            .password { font-weight: 700; color: #b91c1c; letter-spacing: 0.4px; }
+            .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #e0f2fe; color: #075985; font-weight: 600; font-size: 12px; }
+            .actions { margin-top: 22px; text-align: center; }
+            .btn { display: inline-block; padding: 11px 20px; background: #0f4c81; color: #fff !important; text-decoration: none; border-radius: 9px; font-weight: 600; font-size: 14px; }
+            .note { margin-top: 18px; font-size: 12px; color: #64748b; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; padding: 12px 14px; }
+            .footer { background: #f8fafc; padding: 16px 30px; font-size: 12px; color: #64748b; border-top: 1px solid #e5e7eb; }
+          </style>
+        </head>
+        <body>
+          <div class="card">
+            <div class="header">
+              <h1>IT Management</h1>
+              <p>Your account has been created successfully</p>
+            </div>
+            <div class="content">
+              <h2 class="title">Hello ${safeFullName},</h2>
+              <p class="subtitle">Your access details are ready. Please keep them secure.</p>
+              <div class="grid">
+                <div class="row"><div class="label">Full Name</div><div class="value">${safeFullName}</div></div>
+                <div class="row"><div class="label">Username</div><div class="value">${safeUsername}</div></div>
+                <div class="row"><div class="label">Email</div><div class="value">${safeEmail}</div></div>
+                <div class="row"><div class="label">Role</div><div class="value"><span class="badge">${escapeHtml(roleLabel)}</span></div></div>
+                <div class="row"><div class="label">Temporary Password</div><div class="value password">${safePassword}</div></div>
+                <div class="row"><div class="label">Created By</div><div class="value">${safeCreatedBy}</div></div>
+              </div>
+              <div class="actions">
+                <a class="btn" href="${safePortalUrl}">Open IT Management</a>
+              </div>
+              <div class="note">
+                Security note: Please log in and change your password immediately after first sign-in.
+              </div>
+            </div>
+            <div class="footer">
+              Sent automatically by IT Management at ${new Date().toLocaleString('en-US')}.
+            </div>
+          </div>
+        </body>
+        </html>
+      `,
+    };
+
+    const info = await transporter.sendMail(mailOptions);
+    console.log(`✅ Account credentials email sent to ${to} — ${info.messageId}`);
+    return info;
+  } catch (error) {
+    console.error('❌ Error sending account credentials email:', error.message);
+    throw error;
+  }
+};
+
 // Test email connection
 const testConnection = async () => {
   try {
@@ -333,5 +443,6 @@ module.exports = {
   sendSubscriptionAlert,
   sendADComputerErrorAlert,
   sendServerHealthAlert,
+  sendAccountCredentialsEmail,
   testConnection,
 };

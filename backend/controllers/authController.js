@@ -7,6 +7,7 @@ const fs = require('fs');
 const { logActivity, ACTIONS, ENTITIES } = require('./activityLogController');
 const adController = require('./adController');
 const logger = require('../utils/logger');
+const { sendAccountCredentialsEmail } = require('../services/emailService');
 
 // Cookie configuration for JWT httpOnly cookie
 const cookieOptions = {
@@ -37,6 +38,12 @@ const uploadAvatarMiddleware = multer({
     else cb(new Error('صيغة الصورة غير مدعومة'));
   }
 });
+
+const resolvePortalUrl = (req) =>
+  process.env.FRONTEND_URL ||
+  process.env.APP_URL ||
+  req.get('origin') ||
+  `${req.protocol}://${req.get('host')}`;
 
 const login = async (req, res) => {
   try {
@@ -466,9 +473,28 @@ const initialSetup = async (req, res) => {
       [email.trim(), username.trim(), hashedPassword, full_name || username.trim()]
     );
 
+    const createdUser = result.rows[0];
+    let emailSent = false;
+    try {
+      await sendAccountCredentialsEmail({
+        to: createdUser.email,
+        fullName: createdUser.full_name,
+        username: createdUser.username || createdUser.email,
+        email: createdUser.email,
+        password,
+        role: createdUser.role,
+        portalUrl: resolvePortalUrl(req),
+        createdByName: 'Initial Setup',
+      });
+      emailSent = true;
+    } catch (emailError) {
+      logger.error('Initial setup email send failed:', emailError.message || emailError);
+    }
+
     res.status(201).json({
       success: true,
       message: 'تم إعداد النظام بنجاح — سجل دخولك الآن',
+      email_sent: emailSent,
     });
   } catch (error) {
     logger.error('Initial setup error:', error);

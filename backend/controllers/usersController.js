@@ -2,6 +2,7 @@ const pool = require('../config/database');
 const bcrypt = require('bcrypt');
 const { paginate, paginatedResponse } = require('../utils/paginate');
 const logger = require('../utils/logger');
+const { sendAccountCredentialsEmail } = require('../services/emailService');
 
 // Default empty permissions — all false
 const DEFAULT_PERMISSIONS = {
@@ -34,6 +35,12 @@ const DEFAULT_PERMISSIONS = {
 };
 
 exports.DEFAULT_PERMISSIONS = DEFAULT_PERMISSIONS;
+
+const resolvePortalUrl = (req) =>
+  process.env.FRONTEND_URL ||
+  process.env.APP_URL ||
+  req.get('origin') ||
+  `${req.protocol}://${req.get('host')}`;
 
 // GET all users (except passwords)
 exports.getAll = async (req, res) => {
@@ -100,7 +107,26 @@ exports.create = async (req, res) => {
        RETURNING id, email, full_name, role, phone, is_active, permissions, username, force_password_change, created_at`,
       [email, hashed, full_name, role, phone || null, JSON.stringify(perms), username || null]
     );
-    res.status(201).json(result.rows[0]);
+
+    const createdUser = result.rows[0];
+    let emailSent = false;
+    try {
+      await sendAccountCredentialsEmail({
+        to: createdUser.email,
+        fullName: createdUser.full_name,
+        username: createdUser.username || createdUser.email,
+        email: createdUser.email,
+        password,
+        role: createdUser.role,
+        portalUrl: resolvePortalUrl(req),
+        createdByName: req.user?.full_name || req.user?.email || 'System Admin',
+      });
+      emailSent = true;
+    } catch (emailError) {
+      logger.error('Create user email send failed:', emailError.message || emailError);
+    }
+
+    res.status(201).json({ ...createdUser, email_sent: emailSent });
   } catch (err) {
     logger.error(err);
     res.status(500).json({ error: 'حدث خطأ في إنشاء المستخدم' });

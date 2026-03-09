@@ -20,7 +20,7 @@ const HEADER_SECTIONS = {
   '/it/network-ips':'it', '/it/email-accounts':'it', '/it/user-guides':'support',
   '/it/proxmox':'monitoring', '/wireless':'monitoring', '/email-broadcast':'support', '/licenses':'it',
   '/voip':'it',
-  '/print-management':'it',
+  '/print-management':'monitoring',
   '/active-directory':'ad', '/ad-computers':'ad',
   '/tickets':'support', '/tasks':'support', '/activity-logs':'support',
   '/settings':'system', '/users':'system', '/profile':'system',
@@ -239,7 +239,7 @@ export default function Layout({ children }) {
           )}
 
           {/* ═══ IT Management ═══ */}
-          {canAny('it_subscriptions_view','it_servers_view','it_password_vault_view','it_network_ips_view','it_email_accounts_view','licenses_view','voip_view','print_management_view') && (
+          {canAny('it_subscriptions_view','it_servers_view','it_password_vault_view','it_network_ips_view','it_email_accounts_view','licenses_view','voip_view') && (
             <SectionGroup icon={SectionITIcon} label={t('nav.it_section')} isOpen={itOpen} onToggle={() => setItOpen(!itOpen)} color="violet" isActiveSection={HEADER_SECTIONS[location.pathname] === 'it'} sidebarOpen={sidebarOpen} darkMode={darkMode} onCollapsedClick={() => navigate('/it/subscriptions')}>
               {can('it_subscriptions_view') && <NavItem icon={ITManagementIcon} label={t('nav.subscriptions')} active={isActive('/it/subscriptions')} onClick={() => navigate('/it/subscriptions')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               {can('it_servers_view') && <NavItem icon={ServerIcon} label={t('nav.servers')} active={isActive('/it/servers')} onClick={() => navigate('/it/servers')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
@@ -248,15 +248,15 @@ export default function Layout({ children }) {
               {can('it_email_accounts_view') && <NavItem icon={EmailIcon} label={t('nav.email_accounts')} active={isActive('/it/email-accounts')} onClick={() => navigate('/it/email-accounts')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               {can('licenses_view') && <NavItem icon={LicenseIcon} label={t('nav.licenses')} active={isActive('/licenses')} onClick={() => navigate('/licenses')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               {can('voip_view') && <NavItem icon={PhoneIcon} label={t('nav.voip')} active={isActive('/voip')} onClick={() => navigate('/voip')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
-              {can('print_management_view') && <NavItem icon={PrinterNavIcon} label={t('nav.print_management')} active={isActive('/print-management')} onClick={() => navigate('/print-management')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
             </SectionGroup>
           )}
 
           {/* ═══ Monitoring ═══ */}
-          {canAny('proxmox_view', 'omada_view') && (
+          {canAny('proxmox_view', 'omada_view', 'print_management_view') && (
             <SectionGroup icon={SectionMonitoringIcon} label={t('nav.monitor_section')} isOpen={monitoringOpen} onToggle={() => setMonitoringOpen(!monitoringOpen)} color="teal" isActiveSection={HEADER_SECTIONS[location.pathname] === 'monitoring'} sidebarOpen={sidebarOpen} darkMode={darkMode} onCollapsedClick={() => navigate('/it/proxmox')}>
               {can('proxmox_view') && <NavItem icon={ProxmoxIcon} label={t('nav.proxmox')} active={isActive('/it/proxmox')} onClick={() => navigate('/it/proxmox')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               {can('omada_view') && <NavItem icon={WifiNavIcon} label={t('nav.wireless')} active={isActive('/wireless')} onClick={() => navigate('/wireless')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
+              {can('print_management_view') && <NavItem icon={PrinterNavIcon} label={t('nav.print_management')} active={isActive('/print-management')} onClick={() => navigate('/print-management')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
             </SectionGroup>
           )}
 
