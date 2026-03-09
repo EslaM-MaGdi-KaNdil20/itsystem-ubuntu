@@ -20,10 +20,11 @@ const OIDs = {
   prtMarkerLifeCount: '1.3.6.1.2.1.43.10.2.1.4.1.1',
   // Supply levels — these are table entries, we'll walk them
   prtMarkerSuppliesEntry:      '1.3.6.1.2.1.43.11.1.1',
-  prtMarkerSuppliesDescr:      '1.3.6.1.2.1.43.11.1.1.6.1',   // walk this
-  prtMarkerSuppliesLevel:      '1.3.6.1.2.1.43.11.1.1.9.1',   // walk this
-  prtMarkerSuppliesMaxCapacity:'1.3.6.1.2.1.43.11.1.1.8.1',   // walk this
-  prtMarkerSuppliesType:       '1.3.6.1.2.1.43.11.1.1.4.1',   // walk this
+  // Important: walk base column OID (without fixed index ".1")
+  prtMarkerSuppliesDescr:      '1.3.6.1.2.1.43.11.1.1.6',   // description
+  prtMarkerSuppliesLevel:      '1.3.6.1.2.1.43.11.1.1.9',   // current level
+  prtMarkerSuppliesMaxCapacity:'1.3.6.1.2.1.43.11.1.1.8',   // max capacity
+  prtMarkerSuppliesType:       '1.3.6.1.2.1.43.11.1.1.4',   // supply type
   // Alert table
   prtAlertCode:       '1.3.6.1.2.1.43.18.1.1.7.1',
   prtAlertDescr:      '1.3.6.1.2.1.43.18.1.1.9.1',
@@ -94,6 +95,37 @@ function parseErrorState(buffer) {
     }
   }
   return errors;
+}
+
+function oidIndexSuffix(rootOid, fullOid) {
+  if (!rootOid || !fullOid) return null;
+  const prefix = `${rootOid}.`;
+  if (!String(fullOid).startsWith(prefix)) return null;
+  return String(fullOid).slice(prefix.length);
+}
+
+function normalizeSupplyPercent(rawLevel, rawMax) {
+  const level = typeof rawLevel === 'number' ? rawLevel : null;
+  const max = typeof rawMax === 'number' ? rawMax : null;
+
+  // RFC 3805 sentinels
+  if (level === -3) return { pct: 100, known: true }; // full/at capacity
+  if (level === -2) return { pct: 0, known: false };  // unknown
+
+  if (level == null) return { pct: 0, known: false };
+
+  // Normal case: valid max capacity
+  if (max != null && max > 0 && max < 1000000000) {
+    const pct = Math.min(Math.max(Math.round((level / max) * 100), 0), 100);
+    return { pct, known: true };
+  }
+
+  // Fallback used by many printers: level itself is already percentage
+  if (level >= 0 && level <= 100) {
+    return { pct: Math.round(level), known: true };
+  }
+
+  return { pct: 0, known: false };
 }
 
 function toText(v) {
@@ -269,24 +301,42 @@ async function pollPrinter(ip, community = 'public', version = 'v2c', port = 161
       snmpWalk(session, OIDs.prtMarkerSuppliesType),
     ]);
 
-    const supplies = [];
-    for (let i = 0; i < descrVbs.length; i++) {
-      const rawDescr = descrVbs[i]?.value;
-      const rawLevel = levelVbs[i]?.value;
-      const rawMax   = maxVbs[i]?.value;
-      const rawType  = typeVbs[i]?.value;
+    const descrMap = new Map();
+    const levelMap = new Map();
+    const maxMap = new Map();
+    const typeMap = new Map();
 
-      const maxVal = typeof rawMax === 'number' ? rawMax : 100;
-      let pct = 0;
-      if (typeof rawLevel === 'number' && maxVal > 0) {
-        if (rawLevel === -3) {
-          pct = 100; // -3 means "at capacity" per RFC
-        } else if (rawLevel === -2) {
-          pct = 0; // unknown
-        } else {
-          pct = Math.min(Math.max(Math.round((rawLevel / maxVal) * 100), 0), 100);
-        }
-      }
+    for (const vb of descrVbs) {
+      const key = oidIndexSuffix(OIDs.prtMarkerSuppliesDescr, vb.oid);
+      if (key) descrMap.set(key, vb.value);
+    }
+    for (const vb of levelVbs) {
+      const key = oidIndexSuffix(OIDs.prtMarkerSuppliesLevel, vb.oid);
+      if (key) levelMap.set(key, vb.value);
+    }
+    for (const vb of maxVbs) {
+      const key = oidIndexSuffix(OIDs.prtMarkerSuppliesMaxCapacity, vb.oid);
+      if (key) maxMap.set(key, vb.value);
+    }
+    for (const vb of typeVbs) {
+      const key = oidIndexSuffix(OIDs.prtMarkerSuppliesType, vb.oid);
+      if (key) typeMap.set(key, vb.value);
+    }
+
+    const keys = new Set([
+      ...descrMap.keys(),
+      ...levelMap.keys(),
+      ...maxMap.keys(),
+      ...typeMap.keys(),
+    ]);
+
+    const supplies = [];
+    for (const key of keys) {
+      const rawDescr = descrMap.get(key);
+      const rawLevel = levelMap.get(key);
+      const rawMax = maxMap.get(key);
+      const rawType = typeMap.get(key);
+      const normalized = normalizeSupplyPercent(rawLevel, rawMax);
 
       // Detect color from description
       const descrStr = rawDescr ? rawDescr.toString().toLowerCase() : '';
@@ -303,12 +353,13 @@ async function pollPrinter(ip, community = 'public', version = 'v2c', port = 161
                          typeNum === 25 ? 'maintenance_kit' : 'toner';
 
       supplies.push({
-        description: rawDescr ? rawDescr.toString() : `Supply ${i + 1}`,
+        description: rawDescr ? rawDescr.toString() : `Supply ${key}`,
         color,
         type: supplyType,
-        level_pct: pct,
+        level_pct: normalized.pct,
+        level_known: normalized.known,
         level_raw: typeof rawLevel === 'number' ? rawLevel : null,
-        max_raw: maxVal,
+        max_raw: typeof rawMax === 'number' ? rawMax : null,
       });
     }
 

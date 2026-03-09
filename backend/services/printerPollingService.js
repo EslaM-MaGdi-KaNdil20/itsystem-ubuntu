@@ -226,6 +226,7 @@ async function checkAndNotify(cfg, data) {
     // Toner alerts
     const supplies = data.supplies || [];
     for (const supply of supplies) {
+      if (supply?.level_known === false) continue;
       const tonerKey = `toner_${pid}_${supply.color}`;
       if (supply.level_pct <= 5 && !alertedPrinters.has(tonerKey + '_empty')) {
         alertedPrinters.add(tonerKey + '_empty');
