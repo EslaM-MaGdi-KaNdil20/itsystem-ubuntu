@@ -2184,7 +2184,7 @@ const PrintManagement = () => {
               <thead>
                 <tr>
                   <th>{t("print.ticket_number")}</th>
-                  <th>{t("print.title")}</th>
+                  <th>{t("print.col_title")}</th>
                   <th>{t("print.printer")}</th>
                   <th>{t("print.status")}</th>
                   <th>{t("print.priority")}</th>

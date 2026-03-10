@@ -1,0 +1,1836 @@
+diff --git a/frontend/src/components/ITManagement/PrintManagement.jsx b/frontend/src/components/ITManagement/PrintManagement.jsx
+index 50fc1ea..220c5b6 100644
+--- a/frontend/src/components/ITManagement/PrintManagement.jsx
++++ b/frontend/src/components/ITManagement/PrintManagement.jsx
+@@ -44,7 +44,7 @@ import { API_URL, handleAuthError } from "../../utils/api";
+ import { useLang } from "../../contexts/LanguageContext";
+ import { usePermissions } from "../../hooks/usePermissions";
+ import PageHeader from "../PageHeader";
+-import "./PrintManagement.css";
++
+ 
+ const CHART_COLORS = [
+   "#0f62fe",
+@@ -226,23 +226,23 @@ const formatMoney = (value, currency = "EGP") => {
+ const Modal = ({ open, title, onClose, children, footer }) => {
+   if (!open) return null;
+   return (
+-    <div className="printx-modal-backdrop" onClick={onClose}>
++    <div  onClick={onClose}>
+       <motion.div
+         initial={{ opacity: 0, y: 20, scale: 0.98 }}
+         animate={{ opacity: 1, y: 0, scale: 1 }}
+         exit={{ opacity: 0, y: 20, scale: 0.98 }}
+         transition={{ duration: 0.2 }}
+-        className="printx-modal"
++        
+         onClick={(e) => e.stopPropagation()}
+       >
+-        <div className="printx-modal-head">
+-          <h3 className="printx-modal-title">{title}</h3>
+-          <button className="printx-action-btn" onClick={onClose}>
++        <div >
++          <h3 >{title}</h3>
++          <button  onClick={onClose}>
+             ✕
+           </button>
+         </div>
+-        <div className="printx-modal-body">{children}</div>
+-        {footer ? <div className="printx-modal-foot">{footer}</div> : null}
++        <div >{children}</div>
++        {footer ? <div >{footer}</div> : null}
+       </motion.div>
+     </div>
+   );
+@@ -1215,11 +1215,11 @@ const PrintManagement = () => {
+   const renderLoadingOrEmpty = (isLoading, hasItems, emptyText) => {
+     if (isLoading) {
+       return (
+-        <div className="printx-empty">{t("common.loading", "Loading...")}</div>
++        <div >{t("common.loading", "Loading...")}</div>
+       );
+     }
+     if (!hasItems) {
+-      return <div className="printx-empty">{emptyText}</div>;
++      return <div >{emptyText}</div>;
+     }
+     return null;
+   };
+@@ -1236,36 +1236,36 @@ const PrintManagement = () => {
+ 
+     return (
+       <>
+-        <div className="printx-grid-cards">
++        <div >
+           {dashboardCards.map((card) => (
+-            <article className="printx-kpi" key={card.key}>
+-              <p className="printx-kpi-label">{card.label}</p>
+-              <p className="printx-kpi-value">{card.value}</p>
++            <article  key={card.key}>
++              <p >{card.label}</p>
++              <p >{card.value}</p>
+               {typeof card.trend === "number" ? (
+                 <p
+-                  className={`printx-kpi-trend ${card.trend >= 0 ? "up" : "down"}`}
++                  className={` ${card.trend >= 0 ? "up" : "down"}`}
+                 >
+                   {card.trend >= 0 ? "+" : ""}
+                   {card.trend}% {t("print.dash_vs_last")}
+                 </p>
+               ) : (
+-                <p className="printx-kpi-trend">&nbsp;</p>
++                <p >&nbsp;</p>
+               )}
+             </article>
+           ))}
+         </div>
+ 
+-        <div className="printx-row-2">
+-          <section className="printx-panel">
+-            <header className="printx-panel-head">
++        <div >
++          <section >
++            <header >
+               <div>
+-                <h3 className="printx-panel-title">
++                <h3 >
+                   <FiPrinter /> {t("print.dash_fleet_health")}
+                 </h3>
+-                <p className="printx-panel-sub">{t("print.total_printers")}</p>
++                <p >{t("print.total_printers")}</p>
+               </div>
+             </header>
+-            <div className="printx-panel-body" style={{ height: 280 }}>
++            <div  style={{ height: 280 }}>
+               <ResponsiveContainer width="100%" height="100%">
+                 <PieChart>
+                   <Pie
+@@ -1300,16 +1300,16 @@ const PrintManagement = () => {
+             </div>
+           </section>
+ 
+-          <section className="printx-panel">
+-            <header className="printx-panel-head">
++          <section >
++            <header >
+               <div>
+-                <h3 className="printx-panel-title">
++                <h3 >
+                   <FiBarChart2 /> {t("print.dash_top_depts")}
+                 </h3>
+-                <p className="printx-panel-sub">{t("print.cost_by_dept")}</p>
++                <p >{t("print.cost_by_dept")}</p>
+               </div>
+             </header>
+-            <div className="printx-panel-body" style={{ height: 280 }}>
++            <div  style={{ height: 280 }}>
+               <ResponsiveContainer width="100%" height="100%">
+                 <BarChart
+                   data={(execSummary?.top_departments || []).map((row) => ({
+@@ -1328,22 +1328,22 @@ const PrintManagement = () => {
+           </section>
+         </div>
+ 
+-        <div className="printx-row-2">
+-          <section className="printx-panel">
+-            <header className="printx-panel-head">
++        <div >
++          <section >
++            <header >
+               <div>
+-                <h3 className="printx-panel-title">
++                <h3 >
+                   <FiAlertTriangle /> {t("print.dash_low_supplies")}
+                 </h3>
+               </div>
+             </header>
+-            <div className="printx-panel-body">
++            <div >
+               {execSummary?.low_supplies?.length ? (
+-                <div className="printx-metrics-list">
++                <div >
+                   {execSummary.low_supplies.slice(0, 8).map((item, idx) => (
+                     <div
+                       key={`${item.printer_id}-${item.color}-${idx}`}
+-                      className="printx-metric"
++                      
+                     >
+                       <span>
+                         <strong>{item.printer_name}</strong> - {item.color}
+@@ -1353,26 +1353,26 @@ const PrintManagement = () => {
+                   ))}
+                 </div>
+               ) : (
+-                <div className="printx-empty">
++                <div >
+                   {t("print.dash_all_supplies_ok")}
+                 </div>
+               )}
+             </div>
+           </section>
+ 
+-          <section className="printx-panel">
+-            <header className="printx-panel-head">
++          <section >
++            <header >
+               <div>
+-                <h3 className="printx-panel-title">
++                <h3 >
+                   <FiClock /> {t("print.dash_unused_printers")}
+                 </h3>
+               </div>
+             </header>
+-            <div className="printx-panel-body">
++            <div >
+               {execSummary?.unused_printers?.length ? (
+-                <div className="printx-metrics-list">
++                <div >
+                   {execSummary.unused_printers.map((item, idx) => (
+-                    <div key={`${item.name}-${idx}`} className="printx-metric">
++                    <div key={`${item.name}-${idx}`} >
+                       <span>
+                         <strong>{item.name}</strong>{" "}
+                         {item.department_name
+@@ -1384,7 +1384,7 @@ const PrintManagement = () => {
+                   ))}
+                 </div>
+               ) : (
+-                <div className="printx-empty">{t("print.dash_all_used")}</div>
++                <div >{t("print.dash_all_used")}</div>
+               )}
+             </div>
+           </section>
+@@ -1402,7 +1402,7 @@ const PrintManagement = () => {
+ 
+     return (
+       <>
+-        <div className="printx-controls">
++        <div >
+           <div style={{ position: "relative" }}>
+             <FiSearch
+               style={{
+@@ -1413,7 +1413,7 @@ const PrintManagement = () => {
+               }}
+             />
+             <input
+-              className="printx-field"
++              
+               style={{ paddingInlineStart: 36 }}
+               value={search}
+               onChange={(e) => setSearch(e.target.value)}
+@@ -1421,7 +1421,7 @@ const PrintManagement = () => {
+             />
+           </div>
+           <select
+-            className="printx-select"
++            
+             value={filterStatus}
+             onChange={(e) => setFilterStatus(e.target.value)}
+           >
+@@ -1431,7 +1431,7 @@ const PrintManagement = () => {
+             <option value="retired">{t("print.status_retired")}</option>
+           </select>
+           <select
+-            className="printx-select"
++            
+             value={filterType}
+             onChange={(e) => setFilterType(e.target.value)}
+           >
+@@ -1443,14 +1443,14 @@ const PrintManagement = () => {
+               {t("print.type_multifunction")}
+             </option>
+           </select>
+-          <button className="printx-btn-soft" onClick={() => fetchPrinters()}>
++          <button  onClick={() => fetchPrinters()}>
+             <FiRefreshCw /> {t("print.refresh")}
+           </button>
+         </div>
+ 
+         {empty || (
+-          <div className="printx-table-wrap">
+-            <table className="printx-table">
++          <div >
++            <table >
+               <thead>
+                 <tr>
+                   <th>{t("print.name")}</th>
+@@ -1477,7 +1477,7 @@ const PrintManagement = () => {
+                     <td>{printer.type || "-"}</td>
+                     <td>
+                       <span
+-                        className={`printx-chip ${statusToChip(printer.status)}`}
++                        className={` ${statusToChip(printer.status)}`}
+                       >
+                         {printer.status || "-"}
+                       </span>
+@@ -1499,9 +1499,9 @@ const PrintManagement = () => {
+                     </td>
+                     <td>{formatNumber(printer.total_pages_printed)}</td>
+                     <td>
+-                      <div className="printx-actions">
++                      <div >
+                         <button
+-                          className="printx-action-btn"
++                          
+                           onClick={() => openSnmpModal(printer)}
+                           title={t("print.snmp_settings")}
+                         >
+@@ -1510,14 +1510,14 @@ const PrintManagement = () => {
+                         {canManage && (
+                           <>
+                             <button
+-                              className="printx-action-btn"
++                              
+                               onClick={() => openEditPrinter(printer)}
+                               title={t("print.edit")}
+                             >
+                               <FiEdit2 />
+                             </button>
+                             <button
+-                              className="printx-action-btn danger"
++                              className=" danger"
+                               onClick={() => handleDeletePrinter(printer.id)}
+                               title={t("print.delete")}
+                             >
+@@ -1547,8 +1547,8 @@ const PrintManagement = () => {
+     return (
+       <>
+         {empty || (
+-          <div className="printx-table-wrap">
+-            <table className="printx-table">
++          <div >
++            <table >
+               <thead>
+                 <tr>
+                   <th>{t("print.printer")}</th>
+@@ -1569,7 +1569,7 @@ const PrintManagement = () => {
+                     <td>{supply.color || "-"}</td>
+                     <td>{supply.model_number || "-"}</td>
+                     <td>
+-                      <div className="printx-progress" style={{ width: 110 }}>
++                      <div  style={{ width: 110 }}>
+                         <span
+                           style={{
+                             width: `${Math.max(0, Math.min(Number(supply.current_level || 0), 100))}%`,
+@@ -1582,7 +1582,7 @@ const PrintManagement = () => {
+                     </td>
+                     <td>
+                       <span
+-                        className={`printx-chip ${statusToChip(supply.status)}`}
++                        className={` ${statusToChip(supply.status)}`}
+                       >
+                         {supply.status}
+                       </span>
+@@ -1591,18 +1591,18 @@ const PrintManagement = () => {
+                       {supply.cost ? formatMoney(supply.cost, "EGP") : "-"}
+                     </td>
+                     <td>
+-                      <div className="printx-actions">
++                      <div >
+                         {canManage && (
+                           <>
+                             <button
+-                              className="printx-action-btn"
++                              
+                               onClick={() => openEditSupply(supply)}
+                               title={t("print.edit")}
+                             >
+                               <FiEdit2 />
+                             </button>
+                             <button
+-                              className="printx-action-btn danger"
++                              className=" danger"
+                               onClick={() => handleDeleteSupply(supply.id)}
+                               title={t("print.delete")}
+                             >
+@@ -1632,8 +1632,8 @@ const PrintManagement = () => {
+     return (
+       <>
+         {empty || (
+-          <div className="printx-table-wrap">
+-            <table className="printx-table">
++          <div >
++            <table >
+               <thead>
+                 <tr>
+                   <th>{t("print.department")}</th>
+@@ -1651,7 +1651,7 @@ const PrintManagement = () => {
+                     <td>{quota.department_name}</td>
+                     <td>{formatNumber(quota.monthly_limit)}</td>
+                     <td>
+-                      <div className="printx-progress" style={{ width: 140 }}>
++                      <div  style={{ width: 140 }}>
+                         <span
+                           style={{
+                             width: `${Math.min(Number(quota.usage_percent || 0), 100)}%`,
+@@ -1664,7 +1664,7 @@ const PrintManagement = () => {
+                       </div>
+                     </td>
+                     <td>
+-                      <div className="printx-progress" style={{ width: 140 }}>
++                      <div  style={{ width: 140 }}>
+                         <span
+                           style={{
+                             width: `${Math.min(Number(quota.color_usage_percent || 0), 100)}%`,
+@@ -1679,23 +1679,23 @@ const PrintManagement = () => {
+                     <td>{quota.alert_threshold}%</td>
+                     <td>
+                       <span
+-                        className={`printx-chip ${statusToChip(quota.status)}`}
++                        className={` ${statusToChip(quota.status)}`}
+                       >
+                         {quota.status}
+                       </span>
+                     </td>
+                     <td>
+                       {canManage ? (
+-                        <div className="printx-actions">
++                        <div >
+                           <button
+-                            className="printx-action-btn"
++                            
+                             onClick={() => openEditQuota(quota)}
+                             title={t("print.edit")}
+                           >
+                             <FiEdit2 />
+                           </button>
+                           <button
+-                            className="printx-action-btn danger"
++                            className=" danger"
+                             onClick={() => handleDeleteQuota(quota.id)}
+                             title={t("print.delete")}
+                           >
+@@ -1725,20 +1725,20 @@ const PrintManagement = () => {
+ 
+     return (
+       <>
+-        <p className="printx-note">{t("print.live_subtitle")}</p>
++        <p >{t("print.live_subtitle")}</p>
+         {empty || (
+-          <div className="printx-row-3">
++          <div >
+             {liveStatus.map((item) => {
+               const toners = parseTonerLevels(item.toner_levels);
+               return (
+                 <article
+-                  className="printx-live-card"
++                  
+                   key={`live-${item.printer_id}`}
+                 >
+-                  <div className="printx-live-meta">
++                  <div >
+                     <div>
+-                      <h4 className="printx-live-name">{item.printer_name}</h4>
+-                      <p className="printx-live-sub">
++                      <h4 >{item.printer_name}</h4>
++                      <p >
+                         {item.ip_address || "-"}{" "}
+                         {item.department_name
+                           ? `· ${item.department_name}`
+@@ -1746,26 +1746,26 @@ const PrintManagement = () => {
+                       </p>
+                     </div>
+                     <span
+-                      className={`printx-chip ${item.reachable ? "online" : "offline"}`}
++                      className={` ${item.reachable ? "online" : "offline"}`}
+                     >
+                       {item.reachable ? t("print.online") : t("print.offline")}
+                     </span>
+                   </div>
+ 
+-                  <div className="printx-metric">
++                  <div >
+                     <span>{t("print.pages_total")}</span>
+                     <strong>{formatNumber(item.page_count)}</strong>
+                   </div>
+ 
+                   {toners.length ? (
+-                    <div className="printx-metrics-list">
++                    <div >
+                       {toners.slice(0, 4).map((toner, idx) => (
+                         <div
+-                          className="printx-toner-row"
++                          
+                           key={`${item.printer_id}-${idx}`}
+                         >
+                           <span>{toner.color || toner.type || "-"}</span>
+-                          <div className="printx-progress">
++                          <div >
+                             <span
+                               style={{
+                                 width: `${Math.max(0, Math.min(Number(toner.level_pct || 0), 100))}%`,
+@@ -1777,13 +1777,13 @@ const PrintManagement = () => {
+                       ))}
+                     </div>
+                   ) : (
+-                    <div className="printx-empty">
++                    <div >
+                       {t("print.no_toner_data")}
+                     </div>
+                   )}
+ 
+                   <button
+-                    className="printx-btn-soft"
++                    
+                     onClick={() => openSnmpModal(item)}
+                   >
+                     <FiSettings /> {t("print.snmp_settings")}
+@@ -1795,16 +1795,16 @@ const PrintManagement = () => {
+         )}
+ 
+         {unmonitoredPrinters.length > 0 && (
+-          <section className="printx-panel" style={{ marginTop: 12 }}>
+-            <header className="printx-panel-head">
+-              <h3 className="printx-panel-title">
++          <section  style={{ marginTop: 12 }}>
++            <header >
++              <h3 >
+                 <FiAlertTriangle /> {t("print.unmonitored_printers")}
+               </h3>
+             </header>
+-            <div className="printx-panel-body">
+-              <div className="printx-mini-grid">
++            <div >
++              <div >
+                 {unmonitoredPrinters.slice(0, 12).map((p) => (
+-                  <div className="printx-live-card" key={`nmon-${p.id}`}>
++                  <div  key={`nmon-${p.id}`}>
+                     <div>
+                       <strong>{p.name}</strong>
+                       <div style={{ fontSize: "0.74rem", color: "#5d6a7f" }}>
+@@ -1812,7 +1812,7 @@ const PrintManagement = () => {
+                       </div>
+                     </div>
+                     <button
+-                      className="printx-btn-soft"
++                      
+                       onClick={() => openSnmpModal(p)}
+                     >
+                       <FiWifi /> {t("print.setup_snmp")}
+@@ -1837,15 +1837,15 @@ const PrintManagement = () => {
+     return (
+       <>
+         {empty || (
+-          <div className="printx-sections">
+-            <div className="printx-row-2">
+-              <section className="printx-panel">
+-                <header className="printx-panel-head">
+-                  <h3 className="printx-panel-title">
++          <div >
++            <div >
++              <section >
++                <header >
++                  <h3 >
+                     <FiUsers /> {t("print.top_users")}
+                   </h3>
+                 </header>
+-                <div className="printx-panel-body" style={{ height: 300 }}>
++                <div  style={{ height: 300 }}>
+                   <ResponsiveContainer width="100%" height="100%">
+                     <BarChart
+                       data={(jobStats?.top_users || []).map((u) => ({
+@@ -1867,13 +1867,13 @@ const PrintManagement = () => {
+                 </div>
+               </section>
+ 
+-              <section className="printx-panel">
+-                <header className="printx-panel-head">
+-                  <h3 className="printx-panel-title">
++              <section >
++                <header >
++                  <h3 >
+                     <FiBarChart2 /> {t("print.daily_trend")}
+                   </h3>
+                 </header>
+-                <div className="printx-panel-body" style={{ height: 300 }}>
++                <div  style={{ height: 300 }}>
+                   <ResponsiveContainer width="100%" height="100%">
+                     <LineChart
+                       data={[...(jobStats?.daily_trend || [])]
+@@ -1900,16 +1900,16 @@ const PrintManagement = () => {
+               </section>
+             </div>
+ 
+-            <section className="printx-panel">
+-              <header className="printx-panel-head">
+-                <h3 className="printx-panel-title">
++            <section >
++              <header >
++                <h3 >
+                   <FiList /> {t("print.recent_jobs")}
+                 </h3>
+               </header>
+-              <div className="printx-panel-body">
++              <div >
+                 {jobList.length ? (
+-                  <div className="printx-table-wrap">
+-                    <table className="printx-table">
++                  <div >
++                    <table >
+                       <thead>
+                         <tr>
+                           <th>{t("print.printer_name")}</th>
+@@ -1943,7 +1943,7 @@ const PrintManagement = () => {
+                     </table>
+                   </div>
+                 ) : (
+-                  <div className="printx-empty">{t("print.no_analytics")}</div>
++                  <div >{t("print.no_analytics")}</div>
+                 )}
+               </div>
+             </section>
+@@ -1964,14 +1964,14 @@ const PrintManagement = () => {
+ 
+     return (
+       <>
+-        <div className="printx-head-actions" style={{ marginBottom: 12 }}>
++        <div  style={{ marginBottom: 12 }}>
+           {canManage && (
+             <>
+-              <button className="printx-btn" onClick={() => setModal("cost")}>
++              <button  onClick={() => setModal("cost")}>
+                 <FiDollarSign /> {t("print.set_cost")}
+               </button>
+               <button
+-                className="printx-btn-soft"
++                
+                 onClick={() => setModal("budget")}
+               >
+                 <FiLayers /> {t("print.set_budget")}
+@@ -1981,15 +1981,15 @@ const PrintManagement = () => {
+         </div>
+ 
+         {empty || (
+-          <div className="printx-sections">
+-            <div className="printx-row-2">
+-              <section className="printx-panel">
+-                <header className="printx-panel-head">
+-                  <h3 className="printx-panel-title">
++          <div >
++            <div >
++              <section >
++                <header >
++                  <h3 >
+                     {t("print.cost_by_dept")}
+                   </h3>
+                 </header>
+-                <div className="printx-panel-body" style={{ height: 280 }}>
++                <div  style={{ height: 280 }}>
+                   <ResponsiveContainer width="100%" height="100%">
+                     <BarChart
+                       data={costByDept.slice(0, 12).map((item) => ({
+@@ -2011,13 +2011,13 @@ const PrintManagement = () => {
+                 </div>
+               </section>
+ 
+-              <section className="printx-panel">
+-                <header className="printx-panel-head">
+-                  <h3 className="printx-panel-title">
++              <section >
++                <header >
++                  <h3 >
+                     {t("print.cost_by_user")}
+                   </h3>
+                 </header>
+-                <div className="printx-panel-body" style={{ height: 280 }}>
++                <div  style={{ height: 280 }}>
+                   <ResponsiveContainer width="100%" height="100%">
+                     <BarChart
+                       data={costByUser.slice(0, 12).map((item) => ({
+@@ -2040,16 +2040,16 @@ const PrintManagement = () => {
+               </section>
+             </div>
+ 
+-            <section className="printx-panel">
+-              <header className="printx-panel-head">
+-                <h3 className="printx-panel-title">
++            <section >
++              <header >
++                <h3 >
+                   {t("print.dept_budgets")}
+                 </h3>
+               </header>
+-              <div className="printx-panel-body">
++              <div >
+                 {deptBudgets.length ? (
+-                  <div className="printx-table-wrap">
+-                    <table className="printx-table">
++                  <div >
++                    <table >
+                       <thead>
+                         <tr>
+                           <th>{t("print.department")}</th>
+@@ -2075,7 +2075,7 @@ const PrintManagement = () => {
+                               )}
+                             </td>
+                             <td style={{ minWidth: 180 }}>
+-                              <div className="printx-progress">
++                              <div >
+                                 <span
+                                   style={{
+                                     width: `${Math.min(Number(budget.usage_percent || 0), 100)}%`,
+@@ -2094,7 +2094,7 @@ const PrintManagement = () => {
+                     </table>
+                   </div>
+                 ) : (
+-                  <div className="printx-empty">{t("print.no_cost_data")}</div>
++                  <div >{t("print.no_cost_data")}</div>
+                 )}
+               </div>
+             </section>
+@@ -2114,17 +2114,17 @@ const PrintManagement = () => {
+     return (
+       <>
+         {empty || (
+-          <div className="printx-sections">
+-            <section className="printx-panel">
+-              <header className="printx-panel-head">
+-                <h3 className="printx-panel-title">
++          <div >
++            <section >
++              <header >
++                <h3 >
+                   {t("print.due_maintenances")}
+                 </h3>
+               </header>
+-              <div className="printx-panel-body">
++              <div >
+                 {dueMaintenances.length ? (
+-                  <div className="printx-table-wrap">
+-                    <table className="printx-table">
++                  <div >
++                    <table >
+                       <thead>
+                         <tr>
+                           <th>{t("print.printer")}</th>
+@@ -2144,7 +2144,7 @@ const PrintManagement = () => {
+                             <td>{item.vendor_name || "-"}</td>
+                             <td>
+                               <span
+-                                className={`printx-chip ${statusToChip(item.urgency)}`}
++                                className={` ${statusToChip(item.urgency)}`}
+                               >
+                                 {item.urgency}
+                               </span>
+@@ -2152,7 +2152,7 @@ const PrintManagement = () => {
+                             {canManage && (
+                               <td>
+                                 <button
+-                                  className="printx-btn-soft"
++                                  
+                                   onClick={() =>
+                                     handleCompleteSchedule(item.id)
+                                   }
+@@ -2167,21 +2167,21 @@ const PrintManagement = () => {
+                     </table>
+                   </div>
+                 ) : (
+-                  <div className="printx-empty">{t("print.no_schedules")}</div>
++                  <div >{t("print.no_schedules")}</div>
+                 )}
+               </div>
+             </section>
+ 
+-            <section className="printx-panel">
+-              <header className="printx-panel-head">
+-                <h3 className="printx-panel-title">
++            <section >
++              <header >
++                <h3 >
+                   {t("print.tab_maintenance")}
+                 </h3>
+               </header>
+-              <div className="printx-panel-body">
++              <div >
+                 {maintenanceSchedules.length ? (
+-                  <div className="printx-table-wrap">
+-                    <table className="printx-table">
++                  <div >
++                    <table >
+                       <thead>
+                         <tr>
+                           <th>{t("print.printer")}</th>
+@@ -2205,7 +2205,7 @@ const PrintManagement = () => {
+                             <td>{item.vendor_name || "-"}</td>
+                             <td>
+                               <span
+-                                className={`printx-chip ${statusToChip(item.is_active ? "active" : "inactive")}`}
++                                className={` ${statusToChip(item.is_active ? "active" : "inactive")}`}
+                               >
+                                 {item.is_active
+                                   ? t("print.active")
+@@ -2214,15 +2214,15 @@ const PrintManagement = () => {
+                             </td>
+                             {canManage && (
+                               <td>
+-                                <div className="printx-actions">
++                                <div >
+                                   <button
+-                                    className="printx-action-btn"
++                                    
+                                     onClick={() => openEditSchedule(item)}
+                                   >
+                                     <FiEdit2 />
+                                   </button>
+                                   <button
+-                                    className="printx-action-btn danger"
++                                    className=" danger"
+                                     onClick={() =>
+                                       handleDeleteSchedule(item.id)
+                                     }
+@@ -2238,7 +2238,7 @@ const PrintManagement = () => {
+                     </table>
+                   </div>
+                 ) : (
+-                  <div className="printx-empty">{t("print.no_schedules")}</div>
++                  <div >{t("print.no_schedules")}</div>
+                 )}
+               </div>
+             </section>
+@@ -2258,17 +2258,17 @@ const PrintManagement = () => {
+     return (
+       <>
+         {empty || (
+-          <div className="printx-sections">
+-            <section className="printx-panel">
+-              <header className="printx-panel-head">
+-                <h3 className="printx-panel-title">
++          <div >
++            <section >
++              <header >
++                <h3 >
+                   {t("print.tab_policies")}
+                 </h3>
+               </header>
+-              <div className="printx-panel-body">
++              <div >
+                 {printPolicies.length ? (
+-                  <div className="printx-table-wrap">
+-                    <table className="printx-table">
++                  <div >
++                    <table >
+                       <thead>
+                         <tr>
+                           <th>{t("print.policy_name")}</th>
+@@ -2295,7 +2295,7 @@ const PrintManagement = () => {
+                             <td>{policy.duplex_required ? "Yes" : "No"}</td>
+                             <td>
+                               <span
+-                                className={`printx-chip ${statusToChip(policy.is_active ? "active" : "inactive")}`}
++                                className={` ${statusToChip(policy.is_active ? "active" : "inactive")}`}
+                               >
+                                 {policy.is_active
+                                   ? t("print.active")
+@@ -2304,15 +2304,15 @@ const PrintManagement = () => {
+                             </td>
+                             {canManage && (
+                               <td>
+-                                <div className="printx-actions">
++                                <div >
+                                   <button
+-                                    className="printx-action-btn"
++                                    
+                                     onClick={() => openEditPolicy(policy)}
+                                   >
+                                     <FiEdit2 />
+                                   </button>
+                                   <button
+-                                    className="printx-action-btn danger"
++                                    className=" danger"
+                                     onClick={() =>
+                                       handleDeletePolicy(policy.id)
+                                     }
+@@ -2328,19 +2328,19 @@ const PrintManagement = () => {
+                     </table>
+                   </div>
+                 ) : (
+-                  <div className="printx-empty">{t("print.no_policies")}</div>
++                  <div >{t("print.no_policies")}</div>
+                 )}
+               </div>
+             </section>
+ 
+-            <section className="printx-panel">
+-              <header className="printx-panel-head">
+-                <h3 className="printx-panel-title">{t("print.violations")}</h3>
++            <section >
++              <header >
++                <h3 >{t("print.violations")}</h3>
+               </header>
+-              <div className="printx-panel-body">
++              <div >
+                 {policyViolations.length ? (
+-                  <div className="printx-table-wrap">
+-                    <table className="printx-table">
++                  <div >
++                    <table >
+                       <thead>
+                         <tr>
+                           <th>{t("print.policy")}</th>
+@@ -2368,7 +2368,7 @@ const PrintManagement = () => {
+                     </table>
+                   </div>
+                 ) : (
+-                  <div className="printx-empty">{t("print.no_data_yet")}</div>
++                  <div >{t("print.no_data_yet")}</div>
+                 )}
+               </div>
+             </section>
+@@ -2388,8 +2388,8 @@ const PrintManagement = () => {
+     return (
+       <>
+         {empty || (
+-          <div className="printx-table-wrap">
+-            <table className="printx-table">
++          <div >
++            <table >
+               <thead>
+                 <tr>
+                   <th>{t("print.ticket_number")}</th>
+@@ -2408,7 +2408,7 @@ const PrintManagement = () => {
+                     <td>{ticket.printer_name || "-"}</td>
+                     <td>
+                       <span
+-                        className={`printx-chip ${statusToChip(ticket.status)}`}
++                        className={` ${statusToChip(ticket.status)}`}
+                       >
+                         {ticket.status}
+                       </span>
+@@ -2441,36 +2441,36 @@ const PrintManagement = () => {
+ 
+   return (
+     <div
+-      className="printx-shell"
++      
+       data-tab={activeTab}
+       dir={lang === "ar" ? "rtl" : "ltr"}
+     >
+       <Toaster position="top-center" toastOptions={{ duration: 3000 }} />
+ 
+-      <div className="printx-wrap">
++      <div >
+         <PageHeader
+           title={t("print.title")}
+           subtitle={t("print.subtitle")}
+           icon={<FiPrinter className="w-7 h-7" />}
+         >
+-          <div className="printx-head-actions printx-head-actions--page">
+-            <button className="printx-btn-soft" onClick={refreshAll}>
++          <div >
++            <button  onClick={refreshAll}>
+               <FiRefreshCw /> {t("print.refresh")}
+             </button>
+             <button
+-              className="printx-btn-soft"
++              
+               onClick={() => handleDownloadReport("excel")}
+             >
+               <FiDownload /> {t("print.export_excel")}
+             </button>
+             <button
+-              className="printx-btn-soft"
++              
+               onClick={() => handleDownloadReport("pdf")}
+             >
+               <FiDownload /> {t("print.export_pdf")}
+             </button>
+             <button
+-              className="printx-btn-soft"
++              
+               onClick={() => {
+                 const start = new Date();
+                 start.setHours(0, 0, 0, 0);
+@@ -2485,30 +2485,30 @@ const PrintManagement = () => {
+               <FiFileText /> {t("print.daily_report", "Daily Report")}
+             </button>
+             {primaryActionLabel && (
+-              <button className="printx-btn" onClick={openCreateModal}>
++              <button  onClick={openCreateModal}>
+                 <FiPlus /> {primaryActionLabel}
+               </button>
+             )}
+           </div>
+         </PageHeader>
+ 
+-        <div className="printx-overview-grid">
++        <div >
+           {overviewCards.map((card, idx) => {
+             const Icon = card.icon;
+             return (
+               <motion.article
+                 key={card.key}
+-                className={`printx-overview-card printx-overview-card--${card.tone}`}
++                className={` ${card.tone}`}
+                 initial={{ opacity: 0, y: 12 }}
+                 animate={{ opacity: 1, y: 0 }}
+                 transition={{ delay: idx * 0.06 }}
+               >
+-                <div className="printx-overview-meta">
+-                  <p className="printx-overview-value">{card.value}</p>
+-                  <p className="printx-overview-label">{card.label}</p>
+-                  <p className="printx-overview-sub">{card.sub}</p>
++                <div >
++                  <p >{card.value}</p>
++                  <p >{card.label}</p>
++                  <p >{card.sub}</p>
+                 </div>
+-                <div className="printx-overview-icon">
++                <div >
+                   <Icon />
+                 </div>
+               </motion.article>
+@@ -2516,14 +2516,14 @@ const PrintManagement = () => {
+           })}
+         </div>
+ 
+-        <div className="printx-stage">
+-          <div className="printx-tabs">
++        <div >
++          <div >
+             {tabs.map((tab) => {
+               const Icon = tab.icon;
+               return (
+                 <button
+                   key={tab.id}
+-                  className={`printx-tab ${activeTab === tab.id ? "active" : ""}`}
++                  className={` ${activeTab === tab.id ? "active" : ""}`}
+                   onClick={() => setActiveTab(tab.id)}
+                 >
+                   <Icon />
+@@ -2531,7 +2531,7 @@ const PrintManagement = () => {
+                   {activeTab === tab.id && (
+                     <motion.div
+                       layoutId="printxTabIndicator"
+-                      className="printx-tab-indicator"
++                      
+                     />
+                   )}
+                 </button>
+@@ -2540,14 +2540,14 @@ const PrintManagement = () => {
+           </div>
+ 
+           {activeTabMeta && (
+-            <section className="printx-panel printx-tab-intro">
+-              <div className="printx-panel-head">
++            <section >
++              <div >
+                 <div>
+-                  <h3 className="printx-panel-title">
++                  <h3 >
+                     {ActiveTabIcon ? <ActiveTabIcon /> : null}{" "}
+                     {activeTabMeta.label}
+                   </h3>
+-                  <p className="printx-panel-sub">
++                  <p >
+                     {activeTab === "dashboard" && t("print.desc_dashboard")}
+                     {activeTab === "printers" && t("print.desc_printers")}
+                     {activeTab === "supplies" && t("print.desc_supplies")}
+@@ -2564,11 +2564,11 @@ const PrintManagement = () => {
+             </section>
+           )}
+ 
+-          <div className="printx-stage-content">
++          <div >
+             <AnimatePresence mode="wait">
+               <motion.section
+                 key={activeTab}
+-                className="printx-sections"
++                
+                 initial={{ opacity: 0, y: 10 }}
+                 animate={{ opacity: 1, y: 0 }}
+                 exit={{ opacity: 0, y: -10 }}
+@@ -2589,20 +2589,20 @@ const PrintManagement = () => {
+         onClose={() => setModal(null)}
+         footer={
+           <>
+-            <button className="printx-btn-soft" onClick={() => setModal(null)}>
++            <button  onClick={() => setModal(null)}>
+               {t("print.cancel")}
+             </button>
+-            <button className="printx-btn" onClick={handleSavePrinter}>
++            <button  onClick={handleSavePrinter}>
+               {editingPrinter ? t("print.save_changes") : t("print.save")}
+             </button>
+           </>
+         }
+       >
+-        <div className="printx-modal-grid">
++        <div >
+           <div>
+-            <p className="printx-label">{t("print.name")}</p>
++            <p >{t("print.name")}</p>
+             <input
+-              className="printx-field"
++              
+               value={printerForm.name}
+               onChange={(e) =>
+                 setPrinterForm((prev) => ({ ...prev, name: e.target.value }))
+@@ -2610,9 +2610,9 @@ const PrintManagement = () => {
+             />
+           </div>
+           <div>
+-            <p className="printx-label">{t("print.department")}</p>
++            <p >{t("print.department")}</p>
+             <select
+-              className="printx-select"
++              
+               value={printerForm.department_id}
+               onChange={(e) =>
+                 setPrinterForm((prev) => ({
+@@ -2631,9 +2631,9 @@ const PrintManagement = () => {
+           </div>
+ 
+           <div>
+-            <p className="printx-label">{t("print.brand")}</p>
++            <p >{t("print.brand")}</p>
+             <input
+-              className="printx-field"
++              
+               value={printerForm.brand}
+               onChange={(e) =>
+                 setPrinterForm((prev) => ({ ...prev, brand: e.target.value }))
+@@ -2641,9 +2641,9 @@ const PrintManagement = () => {
+             />
+           </div>
+           <div>
+-            <p className="printx-label">{t("print.model")}</p>
++            <p >{t("print.model")}</p>
+             <input
+-              className="printx-field"
++              
+               value={printerForm.model}
+               onChange={(e) =>
+                 setPrinterForm((prev) => ({ ...prev, model: e.target.value }))
+@@ -2652,9 +2652,9 @@ const PrintManagement = () => {
+           </div>
+ 
+           <div>
+-            <p className="printx-label">{t("print.serial")}</p>
++            <p >{t("print.serial")}</p>
+             <input
+-              className="printx-field"
++              
+               value={printerForm.serial_number}
+               onChange={(e) =>
+                 setPrinterForm((prev) => ({
+@@ -2665,9 +2665,9 @@ const PrintManagement = () => {
+             />
+           </div>
+           <div>
+-            <p className="printx-label">IP</p>
++            <p >IP</p>
+             <input
+-              className="printx-field"
++              
+               value={printerForm.ip_address}
+               onChange={(e) =>
+                 setPrinterForm((prev) => ({
+@@ -2679,9 +2679,9 @@ const PrintManagement = () => {
+           </div>
+ 
+           <div>
+-            <p className="printx-label">{t("print.type")}</p>
++            <p >{t("print.type")}</p>
+             <select
+-              className="printx-select"
++              
+               value={printerForm.type}
+               onChange={(e) =>
+                 setPrinterForm((prev) => ({ ...prev, type: e.target.value }))
+@@ -2697,9 +2697,9 @@ const PrintManagement = () => {
+             </select>
+           </div>
+           <div>
+-            <p className="printx-label">{t("print.connection")}</p>
++            <p >{t("print.connection")}</p>
+             <select
+-              className="printx-select"
++              
+               value={printerForm.connection_type}
+               onChange={(e) =>
+                 setPrinterForm((prev) => ({
+@@ -2715,9 +2715,9 @@ const PrintManagement = () => {
+           </div>
+ 
+           <div>
+-            <p className="printx-label">{t("print.status")}</p>
++            <p >{t("print.status")}</p>
+             <select
+-              className="printx-select"
++              
+               value={printerForm.status}
+               onChange={(e) =>
+                 setPrinterForm((prev) => ({ ...prev, status: e.target.value }))
+@@ -2731,9 +2731,9 @@ const PrintManagement = () => {
+             </select>
+           </div>
+           <div>
+-            <p className="printx-label">{t("print.location")}</p>
++            <p >{t("print.location")}</p>
+             <input
+-              className="printx-field"
++              
+               value={printerForm.location}
+               onChange={(e) =>
+                 setPrinterForm((prev) => ({
+@@ -2745,9 +2745,9 @@ const PrintManagement = () => {
+           </div>
+ 
+           <div>
+-            <p className="printx-label">{t("print.purchase_date")}</p>
++            <p >{t("print.purchase_date")}</p>
+             <input
+-              className="printx-field"
++              
+               type="date"
+               value={printerForm.purchase_date}
+               onChange={(e) =>
+@@ -2759,9 +2759,9 @@ const PrintManagement = () => {
+             />
+           </div>
+           <div>
+-            <p className="printx-label">{t("print.warranty_end")}</p>
++            <p >{t("print.warranty_end")}</p>
+             <input
+-              className="printx-field"
++              
+               type="date"
+               value={printerForm.warranty_end}
+               onChange={(e) =>
+@@ -2774,9 +2774,9 @@ const PrintManagement = () => {
+           </div>
+ 
+           <div>
+-            <p className="printx-label">Duty Cycle</p>
++            <p >Duty Cycle</p>
+             <input
+-              className="printx-field"
++              
+               type="number"
+               value={printerForm.monthly_duty_cycle}
+               onChange={(e) =>
+@@ -2787,7 +2787,7 @@ const PrintManagement = () => {
+               }
+             />
+           </div>
+-          <div className="printx-check" style={{ paddingTop: 28 }}>
++          <div  style={{ paddingTop: 28 }}>
+             <input
+               type="checkbox"
+               checked={printerForm.color_support}
+@@ -2802,9 +2802,9 @@ const PrintManagement = () => {
+           </div>
+ 
+           <div className="full">
+-            <p className="printx-label">{t("print.notes")}</p>
++            <p >{t("print.notes")}</p>
+             <textarea
+-              className="printx-textarea"
++              
+               value={printerForm.notes}
+               onChange={(e) =>
+                 setPrinterForm((prev) => ({ ...prev, notes: e.target.value }))
+@@ -2820,20 +2820,20 @@ const PrintManagement = () => {
+         onClose={() => setModal(null)}
+         footer={
+           <>
+-            <button className="printx-btn-soft" onClick={() => setModal(null)}>
++            <button  onClick={() => setModal(null)}>
+               {t("print.cancel")}
+             </button>
+-            <button className="printx-btn" onClick={handleSaveSupply}>
++            <button  onClick={handleSaveSupply}>
+               {t("print.save")}
+             </button>
+           </>
+         }
+       >
+-        <div className="printx-modal-grid">
++        <div >
+           <div>
+-            <p className="printx-label">{t("print.printer")}</p>
++            <p >{t("print.printer")}</p>
+             <select
+-              className="printx-select"
++              
+               value={supplyForm.printer_id}
+               onChange={(e) =>
+                 setSupplyForm((prev) => ({
+@@ -2851,9 +2851,9 @@ const PrintManagement = () => {
+             </select>
+           </div>
+           <div>
+-            <p className="printx-label">{t("print.supply_type")}</p>
++            <p >{t("print.supply_type")}</p>
+             <select
+-              className="printx-select"
++              
+               value={supplyForm.supply_type}
+               onChange={(e) =>
+                 setSupplyForm((prev) => ({
+@@ -2873,9 +2873,9 @@ const PrintManagement = () => {
+           </div>
+ 
+           <div>
+-            <p className="printx-label">{t("print.color")}</p>
++            <p >{t("print.color")}</p>
+             <select
+-              className="printx-select"
++              
+               value={supplyForm.color}
+               onChange={(e) =>
+                 setSupplyForm((prev) => ({ ...prev, color: e.target.value }))
+@@ -2888,9 +2888,9 @@ const PrintManagement = () => {
+             </select>
+           </div>
+           <div>
+-            <p className="printx-label">{t("print.model_number")}</p>
++            <p >{t("print.model_number")}</p>
+             <input
+-              className="printx-field"
++              
+               value={supplyForm.model_number}
+               onChange={(e) =>
+                 setSupplyForm((prev) => ({
+@@ -2902,9 +2902,9 @@ const PrintManagement = () => {
+           </div>
+ 
+           <div>
+-            <p className="printx-label">{t("print.level")}</p>
++            <p >{t("print.level")}</p>
+             <input
+-              className="printx-field"
++              
+               type="number"
+               min="0"
+               max="100"
+@@ -2918,9 +2918,9 @@ const PrintManagement = () => {
+             />
+           </div>
+           <div>
+-            <p className="printx-label">{t("print.status")}</p>
++            <p >{t("print.status")}</p>
+             <select
+-              className="printx-select"
++              
+               value={supplyForm.status}
+               onChange={(e) =>
+                 setSupplyForm((prev) => ({ ...prev, status: e.target.value }))
+@@ -2935,9 +2935,9 @@ const PrintManagement = () => {
+           </div>
+ 
+           <div>
+-            <p className="printx-label">{t("print.cost")}</p>
++            <p >{t("print.cost")}</p>
+             <input
+-              className="printx-field"
++              
+               type="number"
+               step="0.01"
+               value={supplyForm.cost}
+@@ -2947,9 +2947,9 @@ const PrintManagement = () => {
+             />
+           </div>
+           <div>
+-            <p className="printx-label">Installed</p>
++            <p >Installed</p>
+             <input
+-              className="printx-field"
++              
+               type="date"
+               value={supplyForm.installed_at}
+               onChange={(e) =>
+@@ -2962,9 +2962,9 @@ const PrintManagement = () => {
+           </div>
+ 
+           <div className="full">
+-            <p className="printx-label">{t("print.notes")}</p>
++            <p >{t("print.notes")}</p>
+             <textarea
+-              className="printx-textarea"
++              
+               value={supplyForm.notes}
+               onChange={(e) =>
+                 setSupplyForm((prev) => ({ ...prev, notes: e.target.value }))
+@@ -2980,20 +2980,20 @@ const PrintManagement = () => {
+         onClose={() => setModal(null)}
+         footer={
+           <>
+-            <button className="printx-btn-soft" onClick={() => setModal(null)}>
++            <button  onClick={() => setModal(null)}>
+               {t("print.cancel")}
+             </button>
+-            <button className="printx-btn" onClick={handleSaveQuota}>
++            <button  onClick={handleSaveQuota}>
+               {t("print.save")}
+             </button>
+           </>
+         }
+       >
+-        <div className="printx-modal-grid">
++        <div >
+           <div className="full">
+-            <p className="printx-label">{t("print.department")}</p>
++            <p >{t("print.department")}</p>
+             <select
+-              className="printx-select"
++              
+               value={quotaForm.department_id}
+               onChange={(e) =>
+                 setQuotaForm((prev) => ({
+@@ -3012,9 +3012,9 @@ const PrintManagement = () => {
+           </div>
+ 
+           <div>
+-            <p className="printx-label">{t("print.monthly_limit")}</p>
++            <p >{t("print.monthly_limit")}</p>
+             <input
+-              className="printx-field"
++              
+               type="number"
+               value={quotaForm.monthly_limit}
+               onChange={(e) =>
+@@ -3026,9 +3026,9 @@ const PrintManagement = () => {
+             />
+           </div>
+           <div>
+-            <p className="printx-label">{t("print.color_limit")}</p>
++            <p >{t("print.color_limit")}</p>
+             <input
+-              className="printx-field"
++              
+               type="number"
+               value={quotaForm.color_limit}
+               onChange={(e) =>
+@@ -3041,9 +3041,9 @@ const PrintManagement = () => {
+           </div>
+ 
+           <div>
+-            <p className="printx-label">{t("print.alert_threshold")}</p>
++            <p >{t("print.alert_threshold")}</p>
+             <input
+-              className="printx-field"
++              
+               type="number"
+               min="0"
+               max="100"
+@@ -3057,9 +3057,9 @@ const PrintManagement = () => {
+             />
+           </div>
+           <div>
+-            <p className="printx-label">{t("print.status")}</p>
++            <p >{t("print.status")}</p>
+             <select
+-              className="printx-select"
++              
+               value={quotaForm.status}
+               onChange={(e) =>
+                 setQuotaForm((prev) => ({ ...prev, status: e.target.value }))
+@@ -3079,20 +3079,20 @@ const PrintManagement = () => {
+         onClose={() => setModal(null)}
+         footer={
+           <>
+-            <button className="printx-btn-soft" onClick={() => setModal(null)}>
++            <button  onClick={() => setModal(null)}>
+               {t("print.cancel")}
+             </button>
+-            <button className="printx-btn" onClick={handleSaveCostSettings}>
++            <button  onClick={handleSaveCostSettings}>
+               {t("print.save")}
+             </button>
+           </>
+         }
+       >
+-        <div className="printx-modal-grid">
++        <div >
+           <div className="full">
+-            <p className="printx-label">{t("print.select_printer")}</p>
++            <p >{t("print.select_printer")}</p>
+             <select
+-              className="printx-select"
++              
+               value={costForm.printer_id}
+               onChange={(e) =>
+                 setCostForm((prev) => ({ ...prev, printer_id: e.target.value }))
+@@ -3108,9 +3108,9 @@ const PrintManagement = () => {
+           </div>
+ 
+           <div>
+-            <p className="printx-label">{t("print.bw_cost_page")}</p>
++            <p >{t("print.bw_cost_page")}</p>
+             <input
+-              className="printx-field"
++              
+               type="number"
+               step="0.01"
+               value={costForm.bw_cost_per_page}
+@@ -3123,9 +3123,9 @@ const PrintManagement = () => {
+             />
+           </div>
+           <div>
+-            <p className="printx-label">{t("print.color_cost_page")}</p>
++            <p >{t("print.color_cost_page")}</p>
+             <input
+-              className="printx-field"
++              
+               type="number"
+               step="0.01"
+               value={costForm.color_cost_per_page}
+@@ -3146,20 +3146,20 @@ const PrintManagement = () => {
+         onClose={() => setModal(null)}
+         footer={
+           <>
+-            <button className="printx-btn-soft" onClick={() => setModal(null)}>
++            <button  onClick={() => setModal(null)}>
+               {t("print.cancel")}
+             </button>
+-            <button className="printx-btn" onClick={handleSaveBudget}>
++            <button  onClick={handleSaveBudget}>
+               {t("print.save")}
+             </button>
+           </>
+         }
+       >
+-        <div className="printx-modal-grid">
++        <div >
+           <div>
+-            <p className="printx-label">{t("print.department")}</p>
++            <p >{t("print.department")}</p>
+             <select
+-              className="printx-select"
++              
+               value={budgetForm.department_id}
+               onChange={(e) =>
+                 setBudgetForm((prev) => ({
+@@ -3177,9 +3177,9 @@ const PrintManagement = () => {
+             </select>
+           </div>
+           <div>
+-            <p className="printx-label">{t("print.monthly_budget")}</p>
++            <p >{t("print.monthly_budget")}</p>
+             <input
+-              className="printx-field"
++              
+               type="number"
+               step="0.01"
+               value={budgetForm.monthly_budget}
+@@ -3202,20 +3202,20 @@ const PrintManagement = () => {
+         onClose={() => setModal(null)}
+         footer={
+           <>
+-            <button className="printx-btn-soft" onClick={() => setModal(null)}>
++            <button  onClick={() => setModal(null)}>
+               {t("print.cancel")}
+             </button>
+-            <button className="printx-btn" onClick={handleSaveSchedule}>
++            <button  onClick={handleSaveSchedule}>
+               {t("print.save")}
+             </button>
+           </>
+         }
+       >
+-        <div className="printx-modal-grid">
++        <div >
+           <div>
+-            <p className="printx-label">{t("print.printer")}</p>
++            <p >{t("print.printer")}</p>
+             <select
+-              className="printx-select"
++              
+               value={scheduleForm.printer_id}
+               onChange={(e) =>
+                 setScheduleForm((prev) => ({
+@@ -3233,9 +3233,9 @@ const PrintManagement = () => {
+             </select>
+           </div>
+           <div>
+-            <p className="printx-label">{t("print.maint_type")}</p>
++            <p >{t("print.maint_type")}</p>
+             <select
+-              className="printx-select"
++              
+               value={scheduleForm.maintenance_type}
+               onChange={(e) =>
+                 setScheduleForm((prev) => ({
+@@ -3255,9 +3255,9 @@ const PrintManagement = () => {
+           </div>
+ 
+           <div>
+-            <p className="printx-label">{t("print.interval_days")}</p>
++            <p >{t("print.interval_days")}</p>
+             <input
+-              className="printx-field"
++              
+               type="number"
+               value={scheduleForm.interval_days}
+               onChange={(e) =>
+@@ -3269,9 +3269,9 @@ const PrintManagement = () => {
+             />
+           </div>
+           <div>
+-            <p className="printx-label">{t("print.interval_pages")}</p>
++            <p >{t("print.interval_pages")}</p>
+             <input
+-              className="printx-field"
++              
+               type="number"
+               value={scheduleForm.interval_pages}
+               onChange={(e) =>
+@@ -3284,9 +3284,9 @@ const PrintManagement = () => {
+           </div>
+ 
+           <div>
+-            <p className="printx-label">{t("print.vendor")}</p>
++            <p >{t("print.vendor")}</p>
+             <select
+-              className="printx-select"
++              
+               value={scheduleForm.vendor_id}
+               onChange={(e) =>
+                 setScheduleForm((prev) => ({
+@@ -3303,7 +3303,7 @@ const PrintManagement = () => {
+               ))}
+             </select>
+           </div>
+-          <div className="printx-check" style={{ paddingTop: 28 }}>
++          <div  style={{ paddingTop: 28 }}>
+             <input
+               type="checkbox"
+               checked={scheduleForm.is_active}
+@@ -3318,9 +3318,9 @@ const PrintManagement = () => {
+           </div>
+ 
+           <div className="full">
+-            <p className="printx-label">{t("print.notes")}</p>
++            <p >{t("print.notes")}</p>
+             <textarea
+-              className="printx-textarea"
++              
+               value={scheduleForm.notes}
+               onChange={(e) =>
+                 setScheduleForm((prev) => ({ ...prev, notes: e.target.value }))
+@@ -3336,20 +3336,20 @@ const PrintManagement = () => {
+         onClose={() => setModal(null)}
+         footer={
+           <>
+-            <button className="printx-btn-soft" onClick={() => setModal(null)}>
++            <button  onClick={() => setModal(null)}>
+               {t("print.cancel")}
+             </button>
+-            <button className="printx-btn" onClick={handleSavePolicy}>
++            <button  onClick={handleSavePolicy}>
+               {t("print.save")}
+             </button>
+           </>
+         }
+       >
+-        <div className="printx-modal-grid">
++        <div >
+           <div className="full">
+-            <p className="printx-label">{t("print.policy_name")}</p>
++            <p >{t("print.policy_name")}</p>
+             <input
+-              className="printx-field"
++              
+               value={policyForm.name}
+               onChange={(e) =>
+                 setPolicyForm((prev) => ({ ...prev, name: e.target.value }))
+@@ -3358,9 +3358,9 @@ const PrintManagement = () => {
+           </div>
+ 
+           <div>
+-            <p className="printx-label">{t("print.department")}</p>
++            <p >{t("print.department")}</p>
+             <select
+-              className="printx-select"
++              
+               value={policyForm.department_id}
+               onChange={(e) =>
+                 setPolicyForm((prev) => ({
+@@ -3379,9 +3379,9 @@ const PrintManagement = () => {
+           </div>
+ 
+           <div>
+-            <p className="printx-label">{t("print.user_pattern")}</p>
++            <p >{t("print.user_pattern")}</p>
+             <input
+-              className="printx-field"
++              
+               value={policyForm.user_pattern}
+               onChange={(e) =>
+                 setPolicyForm((prev) => ({
+@@ -3393,9 +3393,9 @@ const PrintManagement = () => {
+           </div>
+ 
+           <div>
+-            <p className="printx-label">{t("print.daily_limit")}</p>
++            <p >{t("print.daily_limit")}</p>
+             <input
+-              className="printx-field"
++              
+               type="number"
+               value={policyForm.daily_page_limit}
+               onChange={(e) =>
+@@ -3407,9 +3407,9 @@ const PrintManagement = () => {
+             />
+           </div>
+           <div>
+-            <p className="printx-label">{t("print.monthly_limit")}</p>
++            <p >{t("print.monthly_limit")}</p>
+             <input
+-              className="printx-field"
++              
+               type="number"
+               value={policyForm.monthly_page_limit}
+               onChange={(e) =>
+@@ -3422,9 +3422,9 @@ const PrintManagement = () => {
+           </div>
+ 
+           <div>
+-            <p className="printx-label">{t("print.hours_start")}</p>
++            <p >{t("print.hours_start")}</p>
+             <input
+-              className="printx-field"
++              
+               type="time"
+               value={policyForm.allowed_hours_start}
+               onChange={(e) =>
+@@ -3436,9 +3436,9 @@ const PrintManagement = () => {
+             />
+           </div>
+           <div>
+-            <p className="printx-label">{t("print.hours_end")}</p>
++            <p >{t("print.hours_end")}</p>
+             <input
+-              className="printx-field"
++              
+               type="time"
+               value={policyForm.allowed_hours_end}
+               onChange={(e) =>
+@@ -3450,7 +3450,7 @@ const PrintManagement = () => {
+             />
+           </div>
+ 
+-          <div className="printx-check">
++          <div >
+             <input
+               type="checkbox"
+               checked={policyForm.color_allowed}
+@@ -3463,7 +3463,7 @@ const PrintManagement = () => {
+             />
+             {t("print.allow_color")}
+           </div>
+-          <div className="printx-check">
++          <div >
+             <input
+               type="checkbox"
+               checked={policyForm.duplex_required}
+@@ -3477,7 +3477,7 @@ const PrintManagement = () => {
+             {t("print.require_duplex")}
+           </div>
+ 
+-          <div className="printx-check">
++          <div >
+             <input
+               type="checkbox"
+               checked={policyForm.is_active}
+@@ -3504,30 +3504,30 @@ const PrintManagement = () => {
+         footer={
+           <>
+             <button
+-              className="printx-btn-soft"
++              
+               onClick={handleTestSnmp}
+               disabled={snmpTesting}
+             >
+               <FiActivity /> {t("print.test_connection")}
+             </button>
+             {canManage && (
+-              <button className="printx-btn" onClick={handleSaveSnmp}>
++              <button  onClick={handleSaveSnmp}>
+                 {t("print.save")}
+               </button>
+             )}
+           </>
+         }
+       >
+-        <p className="printx-note" style={{ marginBottom: 12 }}>
++        <p  style={{ marginBottom: 12 }}>
+           {snmpPrinter?.name || snmpPrinter?.printer_name || t("print.printer")}{" "}
+           - {snmpPrinter?.ip_address || "-"}
+         </p>
+ 
+-        <div className="printx-modal-grid">
++        <div >
+           <div>
+-            <p className="printx-label">Community</p>
++            <p >Community</p>
+             <input
+-              className="printx-field"
++              
+               value={snmpForm.community}
+               onChange={(e) =>
+                 setSnmpForm((prev) => ({ ...prev, community: e.target.value }))
+@@ -3535,9 +3535,9 @@ const PrintManagement = () => {
+             />
+           </div>
+           <div>
+-            <p className="printx-label">SNMP Version</p>
++            <p >SNMP Version</p>
+             <select
+-              className="printx-select"
++              
+               value={snmpForm.snmp_version}
+               onChange={(e) =>
+                 setSnmpForm((prev) => ({
+@@ -3552,9 +3552,9 @@ const PrintManagement = () => {
+           </div>
+ 
+           <div>
+-            <p className="printx-label">Port</p>
++            <p >Port</p>
+             <input
+-              className="printx-field"
++              
+               type="number"
+               value={snmpForm.port}
+               onChange={(e) =>
+@@ -3563,9 +3563,9 @@ const PrintManagement = () => {
+             />
+           </div>
+           <div>
+-            <p className="printx-label">IPP Port</p>
++            <p >IPP Port</p>
+             <input
+-              className="printx-field"
++              
+               type="number"
+               value={snmpForm.ipp_port}
+               onChange={(e) =>
+@@ -3574,7 +3574,7 @@ const PrintManagement = () => {
+             />
+           </div>
+ 
+-          <div className="printx-check">
++          <div >
+             <input
+               type="checkbox"
+               checked={snmpForm.enabled}
+@@ -3584,7 +3584,7 @@ const PrintManagement = () => {
+             />
+             {t("print.monitoring_enabled")}
+           </div>
+-          <div className="printx-check">
++          <div >
+             <input
+               type="checkbox"
+               checked={snmpForm.ipp_enabled}
+@@ -3600,7 +3600,7 @@ const PrintManagement = () => {
+         </div>
+ 
+         {snmpTestResult && (
+-          <div className="printx-note" style={{ marginTop: 14 }}>
++          <div  style={{ marginTop: 14 }}>
+             {snmpTestResult.error
+               ? snmpTestResult.error
+               : JSON.stringify(

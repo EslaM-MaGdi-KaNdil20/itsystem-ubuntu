@@ -141,47 +141,65 @@ html[dir="rtl"] .printx-shell,
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+  align-items: center;
 }
 
 .printx-head-actions--page {
   justify-content: flex-end;
 }
 
+/* ── Base button ── */
 .printx-btn,
 .printx-btn-soft,
 .printx-btn-danger {
-  border: 0;
-  border-radius: 12px;
-  font-size: 0.79rem;
+  border: none;
+  border-radius: 10px;
+  font-size: 0.78rem;
   font-weight: 600;
-  padding: 10px 15px;
+  padding: 8px 14px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.18s ease;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
 }
 
+/* ── Primary (teal gradient) ── */
 .printx-btn {
-  background: linear-gradient(135deg, #14b8a6, #059669);
+  background: linear-gradient(135deg, #0d9488, #059669);
   color: #fff;
-  box-shadow: 0 10px 20px rgba(20, 184, 166, 0.24);
+  box-shadow: 0 4px 14px rgba(13, 148, 136, 0.30);
 }
-
 .printx-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 14px 24px rgba(20, 184, 166, 0.3);
+  box-shadow: 0 8px 20px rgba(13, 148, 136, 0.38);
+  filter: brightness(1.06);
+}
+.printx-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 8px rgba(13, 148, 136, 0.25);
 }
 
+/* ── Soft (ghost / secondary) ── */
 .printx-btn-soft {
-  background: #fff;
-  color: #4b5563;
-  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #374151;
+  border: 1px solid #d1d5db;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
-
 .printx-btn-soft:hover {
-  background: #f8fafc;
+  background: #f0fdf4;
+  border-color: #6ee7b7;
+  color: #065f46;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.14);
+  transform: translateY(-1px);
+}
+.printx-btn-soft:active {
+  transform: translateY(0);
+  background: #ecfdf5;
 }
 
 .printx-overview-grid {

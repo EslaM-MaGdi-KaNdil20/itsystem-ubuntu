@@ -4160,7 +4160,7 @@ const en = {
     no_incidents: 'No printer tickets currently',
     no_incidents_hint: 'Tickets are created automatically when printer issues are detected',
     ticket_number: 'Ticket #',
-    title: 'Title',
+    col_title: 'Title',
     priority: 'Priority',
     date: 'Date',
 

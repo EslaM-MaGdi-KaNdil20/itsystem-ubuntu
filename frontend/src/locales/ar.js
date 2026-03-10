@@ -4128,7 +4128,7 @@ const ar = {
     no_incidents: 'لا توجد تذاكر طابعات حالياً',
     no_incidents_hint: 'يتم إنشاء التذاكر تلقائياً عند حدوث أعطال في الطابعات',
     ticket_number: 'رقم التذكرة',
-    title: 'العنوان',
+    col_title: 'العنوان',
     priority: 'الأولوية',
     date: 'التاريخ',
 
