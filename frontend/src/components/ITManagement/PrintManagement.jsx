@@ -1625,6 +1625,19 @@ const PrintManagement = () => {
           <div className="printx-row-3">
             {liveStatus.map((item) => {
               const toners = parseTonerLevels(item.toner_levels);
+              const displayToners = [...toners]
+                .filter((t) => !(String(t?.description || "").toLowerCase().includes("waste")))
+                .sort((a, b) => {
+                  const typeRank = (t) => (["toner", "ink", "inkcartridge", "tonercartridge"].includes(String(t?.type || "").toLowerCase()) ? 0 : 1);
+                  const colorRank = { black: 0, cyan: 1, magenta: 2, yellow: 3 };
+                  const tr = typeRank(a) - typeRank(b);
+                  if (tr !== 0) return tr;
+                  const ca = colorRank[String(a?.color || "").toLowerCase()] ?? 9;
+                  const cb = colorRank[String(b?.color || "").toLowerCase()] ?? 9;
+                  if (ca !== cb) return ca - cb;
+                  return String(a?.description || "").localeCompare(String(b?.description || ""));
+                })
+                .slice(0, 4);
               return (
                 <article className="printx-live-card" key={`live-${item.printer_id}`}>
                   <div className="printx-live-meta">
@@ -1644,17 +1657,21 @@ const PrintManagement = () => {
                     <strong>{formatNumber(item.page_count)}</strong>
                   </div>
 
-                  {toners.length ? (
+                  {displayToners.length ? (
                     <div className="printx-metrics-list">
-                      {toners.slice(0, 4).map((toner, idx) => (
-                        <div className="printx-toner-row" key={`${item.printer_id}-${idx}`}>
-                          <span>{toner.color || toner.type || "-"}</span>
-                          <div className="printx-progress">
-                            <span style={{ width: `${Math.max(0, Math.min(Number(toner.level_pct || 0), 100))}%` }} />
+                      {displayToners.map((toner, idx) => {
+                        const levelKnown = toner.level_known !== false && toner.level_pct !== null && toner.level_pct !== undefined;
+                        const levelPct = levelKnown ? Math.max(0, Math.min(Number(toner.level_pct || 0), 100)) : 0;
+                        return (
+                          <div className="printx-toner-row" key={`${item.printer_id}-${idx}`}>
+                            <span>{toner.color || toner.type || "-"}</span>
+                            <div className="printx-progress">
+                              <span style={{ width: `${levelPct}%` }} />
+                            </div>
+                            <span>{levelKnown ? `${levelPct}%` : t("print.level_unknown", "غير معروف")}</span>
                           </div>
-                          <span>{toner.level_pct || 0}%</span>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   ) : (
                     <div className="printx-empty">{t("print.no_toner_data")}</div>

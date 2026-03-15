@@ -104,13 +104,28 @@ function oidIndexSuffix(rootOid, fullOid) {
   return String(fullOid).slice(prefix.length);
 }
 
+function toNumberOrNull(value) {
+  if (typeof value === 'number') return value;
+  if (Buffer.isBuffer(value)) {
+    const s = value.toString().trim();
+    if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
+    return null;
+  }
+  if (typeof value === 'string') {
+    const s = value.trim();
+    if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
+    return null;
+  }
+  return null;
+}
+
 function normalizeSupplyPercent(rawLevel, rawMax) {
-  const level = typeof rawLevel === 'number' ? rawLevel : null;
-  const max = typeof rawMax === 'number' ? rawMax : null;
+  const level = toNumberOrNull(rawLevel);
+  const max = toNumberOrNull(rawMax);
 
   // RFC 3805 sentinels
   if (level === -3) return { pct: 100, known: true }; // full/at capacity
-  if (level === -2) return { pct: 0, known: false };  // unknown
+  if (level === -2 || level === -1) return { pct: 0, known: false }; // unknown/other
 
   if (level == null) return { pct: 0, known: false };
 
@@ -126,6 +141,21 @@ function normalizeSupplyPercent(rawLevel, rawMax) {
   }
 
   return { pct: 0, known: false };
+}
+
+function detectSupplyColor(rawDescr) {
+  const raw = rawDescr ? rawDescr.toString() : '';
+  const s = raw.toLowerCase();
+  if (!s) return 'black';
+  const tokens = s.replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/).filter(Boolean);
+  const hasToken = (list) => list.some((t) => tokens.includes(t));
+
+  if (s.includes('cyan') || hasToken(['c', 'cy', 'cya'])) return 'cyan';
+  if (s.includes('magenta') || hasToken(['m', 'mag'])) return 'magenta';
+  if (s.includes('yellow') || s.includes('yel') || hasToken(['y'])) return 'yellow';
+  if (s.includes('black') || s.includes('blk') || s.includes('bk') || hasToken(['k'])) return 'black';
+  if (s.includes('grey') || s.includes('gray')) return 'black';
+  return 'black';
 }
 
 function toText(v) {
@@ -339,12 +369,7 @@ async function pollPrinter(ip, community = 'public', version = 'v2c', port = 161
       const normalized = normalizeSupplyPercent(rawLevel, rawMax);
 
       // Detect color from description
-      const descrStr = rawDescr ? rawDescr.toString().toLowerCase() : '';
-      let color = 'black';
-      if (descrStr.includes('cyan'))    color = 'cyan';
-      else if (descrStr.includes('magenta') || descrStr.includes('mag')) color = 'magenta';
-      else if (descrStr.includes('yellow') || descrStr.includes('yel')) color = 'yellow';
-      else if (descrStr.includes('black') || descrStr.includes('blk')) color = 'black';
+      const color = detectSupplyColor(rawDescr);
 
       const typeNum = typeof rawType === 'number' ? rawType : 0;
       const supplyType = typeNum === 3 || typeNum === 22 ? 'toner' :
