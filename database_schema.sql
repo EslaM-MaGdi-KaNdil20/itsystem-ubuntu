@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict FypwGKJOFlRwZNJraWNGB6UMcYPYpcHFATzyroKcExNeLaTiFJVtDRpUDOSpTli
+\restrict gnelVUM5wkdRQEYHM3aJMUeXUlvZvkXLhvCJnGiEOLJW5CS22240FB0Z62dttZ9
 
 -- Dumped from database version 16.13 (Ubuntu 16.13-0ubuntu0.24.04.1)
 -- Dumped by pg_dump version 16.13 (Ubuntu 16.13-0ubuntu0.24.04.1)
@@ -3621,7 +3621,8 @@ CREATE TABLE public.voip_extensions (
     raw_data jsonb,
     last_synced_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
-    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    presence_status character varying(50)
 );
 
 
@@ -6598,5 +6599,5 @@ ALTER TABLE ONLY public.zk_employee_map
 -- PostgreSQL database dump complete
 --
 
-\unrestrict FypwGKJOFlRwZNJraWNGB6UMcYPYpcHFATzyroKcExNeLaTiFJVtDRpUDOSpTli
+\unrestrict gnelVUM5wkdRQEYHM3aJMUeXUlvZvkXLhvCJnGiEOLJW5CS22240FB0Z62dttZ9
 

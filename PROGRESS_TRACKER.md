@@ -1025,7 +1025,8 @@
 | 20. إعادة تصميم + إصلاحات SNMP | 4 | 4 | 0 | 100% ✅ |
 | 21. دعم ثنائي اللغة لـ Print Management | 1 | 1 | 0 | 100% ✅ |
 | 22. إعادة تصميم Network IPs + AD Integration | 3 | 3 | 0 | 100% ✅ |
-| **الإجمالي** | **86** | **83** | **3** | **97%** |
+| 23. إعادة تصميم VoIP + Grandstream UCM API | 4 | 4 | 0 | 100% ✅ |
+| **الإجمالي** | **90** | **87** | **3** | **97%** |
 
 ---
 
@@ -1527,3 +1528,60 @@
 - **تاريخ الإنجاز:** 2 أبريل 2026
 - **الوصف:** إضافة ~60 مفتاح ترجمة في namespace `networkIPs.*` للغتين
 - **الملفات:** `frontend/src/locales/ar.js` + `frontend/src/locales/en.js`
+
+---
+
+## ✅ المرحلة 23: إعادة تصميم VoIP + تطوير Grandstream UCM API (2 أبريل 2026)
+
+### 23.1 ✅ إصلاح Grandstream UCM API (POST /api format)
+- **الحالة:** مكتمل ✅
+- **تاريخ الإنجاز:** 2 أبريل 2026
+- **الوصف:** الـ API القديم كان يستخدم `GET /cgi` خاطئ — أعدنا الكتابة لـ `POST /api` الجديد حسب التوثيق الرسمي
+- **التفاصيل:**
+  - **`backend/controllers/voipController.js`** (إعادة كتابة كاملة للـ API layer):
+    - `callUcmApi()`: تحويل من GET query-string → POST JSON body `{"request": {..., "cookie": ucmCookie}}`
+    - `ucmLogin()`: Challenge-Response auth — `MD5(challenge + password)` مع `version:"1.0"` + `url` field مطلوب في الـ login
+    - `startCookieRefresh()` / `stopCookieRefresh()`: auto-refresh كل 8 دقائق (الـ session تنتهي بعد 10 دقائق)
+    - `syncExtensions()`: إضافة `startCookieRefresh()` بعد login + تفعيل `options` field في `listAccount`
+    - حقول جديدة من الـ API: `presence_status` (Idle/InUse/Busy/Ringing/Unavailable) + `addr` → `ip_address` (strip port)
+    - معالجة خطأ lockout (status -121) مع رسالة واضحة
+  - **`backend/config/initVoIP.js`**:
+    - إضافة `ALTER TABLE voip_extensions ADD COLUMN IF NOT EXISTS presence_status VARCHAR(50)` (migration آمن)
+  - **DB**: عمود `presence_status VARCHAR(50)` في جدول `voip_extensions`
+
+### 23.2 ✅ إعادة تصميم احترافي لصفحة VoIP (Glass-card Dashboard)
+- **الحالة:** مكتمل ✅
+- **تاريخ الإنجاز:** 2 أبريل 2026
+- **الوصف:** إعادة بناء كاملة لـ `VoIP.jsx` بتصميم glass-card احترافي مع KPIs وبطاقات امتدادات
+- **التفاصيل:**
+  - **`frontend/src/components/ITManagement/VoIP.jsx`** (إعادة كتابة كاملة):
+    - **6 KPI Cards** (glass-card): الإجمالي / نشط / غير نشط / مرتبط بموظف / غير مرتبط / الأقسام
+    - **ExtCard component**: رقم الامتداد بخط mono كبير + اسم + presence badge ملوّن + قسم + IP + نوع + موظف مرتبط / hover → أزرار Link + Delete
+    - **Presence status config**: Idle (أخضر) / InUse+Busy (أحمر) / Ringing (كهرماني + animate-ping) / Unavailable (رمادي)
+    - **Donut PieChart** (Recharts): مرتبط vs غير مرتبط
+    - **Horizontal BarChart** (Recharts): توزيع بالأقسام
+    - **Sidebar**: PBX connection card + الشارتات
+    - **Modals** احترافية: Config + Link Employee + Sync Logs + Delete Confirm
+    - **Lockout banner** مع زرار Unlock
+
+### 23.3 ✅ تحويل الصفحة إلى نظام 3 تابات
+- **الحالة:** مكتمل ✅
+- **تاريخ الإنجاز:** 2 أبريل 2026
+- **الوصف:** الصفحة كانت طويلة جداً — تم تقسيمها لـ 3 تابات مستقلة لتحسين تجربة المستخدم
+- **التفاصيل:**
+  - **Tab 1 — Overview**: KPIs + PBX status + الشارتات
+  - **Tab 2 — Extensions**: البحث + الفلاتر + Department pills + عرض كارد/جدول toggle
+  - **Tab 3 — Sync Logs**: سجل المزامنات (كان modal أصبح صفحة مستقلة)
+  - أزرار Sync وSettings مثبتة دائماً في شريط التابات بغض النظر عن التاب النشط
+  - Framer Motion transitions بين التابات
+
+### 23.4 ✅ تثرية صفحة Overview بمحتوى تحليلي متقدم
+- **الحالة:** مكتمل ✅
+- **تاريخ الإنجاز:** 2 أبريل 2026
+- **الوصف:** إضافة 4 عناصر جديدة لصفحة Overview لعرض بيانات تحليلية شاملة
+- **التفاصيل:**
+  - **Circular Progress Bars** (SVG): نسبة الربط بالموظفين % + نسبة الامتدادات النشطة %
+  - **Presence Distribution Donut**: توزيع حالات الاتصال اللحظية (Idle/InUse/Busy/Ringing/Unavailable) مع legend ملوّن
+  - **Sync History Bar Chart**: آخر 10 مزامنات (synced count + errors) من `voip_sync_logs`
+  - **Unlinked Extensions Table**: جدول بالامتدادات غير المرتبطة مع زرار Link مباشر + dept + presence — لو الكل مرتبط تظهر رسالة خضراء
+  - `fetchLogs()` أصبح يُستدعى في الـ `load()` الأولي (مش بس عند فتح تاب Logs)
