@@ -6,10 +6,10 @@ const logger = require('../utils/logger');
 exports.getStats = async (req, res) => {
   try {
     const printers = await pool.query(`
-      SELECT 
+      SELECT
         COUNT(*)::int AS total,
         COUNT(*) FILTER (WHERE status = 'active')::int AS active,
-        COUNT(*) FILTER (WHERE status = 'maintenance')::int AS in_maintenance,
+        COUNT(*) FILTER (WHERE status = 'maintenance')::int AS maintenance,
         COUNT(*) FILTER (WHERE status = 'retired')::int AS retired,
         COUNT(*) FILTER (WHERE color_support = true)::int AS color_printers,
         COALESCE(SUM(total_pages_printed), 0)::bigint AS total_pages
@@ -23,10 +23,10 @@ exports.getStats = async (req, res) => {
         COUNT(*) FILTER (WHERE status = 'empty')::int AS empty
       FROM printer_supplies
     `);
-    const byType = await pool.query(`SELECT type, COUNT(*)::int AS count FROM printers GROUP BY type ORDER BY count DESC`);
+    const byType = await pool.query(`SELECT type AS printer_type, COUNT(*)::int AS count FROM printers GROUP BY type ORDER BY count DESC`);
     const byDept = await pool.query(`
-      SELECT d.name AS department, COUNT(p.id)::int AS count 
-      FROM printers p LEFT JOIN departments d ON p.department_id = d.id 
+      SELECT d.name AS department_name, COUNT(p.id)::int AS count
+      FROM printers p LEFT JOIN departments d ON p.department_id = d.id
       GROUP BY d.name ORDER BY count DESC
     `);
     const quotaAlerts = await pool.query(`
@@ -35,9 +35,14 @@ exports.getStats = async (req, res) => {
       WHERE pq.status = 'active' AND pq.current_usage >= (pq.monthly_limit * pq.alert_threshold / 100)
       ORDER BY (pq.current_usage::float / NULLIF(pq.monthly_limit, 0)) DESC
     `);
+    const supRow = supplies.rows[0] || {};
     res.json({
       ...printers.rows[0],
-      supplies: supplies.rows[0],
+      total_supplies: supRow.total || 0,
+      low_supplies: supRow.low || 0,
+      critical_supplies: supRow.critical || 0,
+      empty_supplies: supRow.empty || 0,
+      supplies: supRow,
       by_type: byType.rows,
       by_department: byDept.rows,
       quota_alerts: quotaAlerts.rows
@@ -442,7 +447,9 @@ exports.getPrintJobStats = async (req, res) => {
 exports.saveSnmpConfig = async (req, res) => {
   try {
     const { id } = req.params;
-    const { community = 'public', snmp_version = 'v2c', port = 161, ipp_enabled = false, ipp_port = 631, enabled = true } = req.body;
+    const { community = 'public', snmp_version: rawVer = 'v2c', port = 161, ipp_enabled = false, ipp_port = 631, enabled = true } = req.body;
+    // Normalize: "2c" → "v2c", "1" → "v1"
+    const snmp_version = rawVer.startsWith('v') ? rawVer : `v${rawVer}`;
 
     // Validate printer exists
     const { rows: p } = await pool.query(`SELECT id FROM printers WHERE id = $1`, [id]);
@@ -520,6 +527,18 @@ exports.testSnmpConnection = async (req, res) => {
     logger.error('testSnmpConnection error:', err);
     res.status(500).json({ error: 'حدث خطأ في اختبار الاتصال' });
   }
+};
+
+// Same as testSnmpConnection but takes printer_id from body (used by LiveMonitoringTab)
+exports.testSnmpConnectionByBody = async (req, res) => {
+  req.params = { id: req.body.printer_id };
+  return exports.testSnmpConnection(req, res);
+};
+
+// Same as saveSnmpConfig but takes printer_id from body
+exports.saveSnmpConfigByBody = async (req, res) => {
+  req.params = { id: req.body.printer_id };
+  return exports.saveSnmpConfig(req, res);
 };
 
 // ─── Cost Settings (Phase 19.1) ─────────────────────

@@ -748,7 +748,7 @@ html[dir="rtl"] .printx-shell,
 .printx-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  z-index: 50;
   background: rgba(7, 18, 34, 0.48);
   backdrop-filter: blur(4px);
   display: grid;
@@ -903,4 +903,327 @@ html[dir="rtl"] .printx-shell,
   .printx-head-actions--page {
     justify-content: stretch;
   }
+}
+
+/* =========================================
+   MODERN PROFESSIONAL RESKIN OVERRIDES
+   ========================================= */
+
+.printx-shell {
+  --printx-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025);
+  --printx-shadow-hover: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  --printx-radius: 16px;
+  --printx-radius-sm: 8px;
+  --printx-panel-strong: #ffffff;
+  --printx-line: rgba(203, 213, 225, 0.6);
+  font-family: inherit;
+}
+
+/* Dark Mode Extractor */
+html.dark .printx-shell,
+body.dark .printx-shell,
+.dark .printx-shell {
+  --printx-bg: #0f172a;
+  --printx-ink: #f1f5f9;
+  --printx-muted: #94a3b8;
+  --printx-panel: rgba(30, 41, 59, 0.7);
+  --printx-panel-strong: #1e293b;
+  --printx-line: rgba(255, 255, 255, 0.1);
+  --printx-brand-soft: rgba(59, 130, 246, 0.15);
+  --printx-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.4);
+  --printx-shadow-hover: 0 20px 25px -5px rgba(0, 0, 0, 0.6);
+}
+
+/* Glass & Structure Overrides */
+.printx-panel, .printx-kpi {
+  border-radius: var(--printx-radius) !important;
+  box-shadow: var(--printx-shadow) !important;
+  border: 1px solid var(--printx-line) !important;
+  background: var(--printx-panel-strong) !important;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.printx-kpi:hover {
+  transform: translateY(-5px) !important;
+  box-shadow: var(--printx-shadow-hover) !important;
+}
+
+.printx-kpi::before {
+  border-radius: var(--printx-radius) 0 0 var(--printx-radius) !important;
+  width: 6px !important;
+}
+
+.printx-tabs {
+  background: var(--printx-line) !important;
+  padding: 6px !important;
+  border-radius: calc(var(--printx-radius-sm) + 4px) !important;
+  border: none !important;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.05) !important;
+  display: inline-flex !important;
+}
+
+.printx-tab {
+  border-radius: var(--printx-radius-sm) !important;
+  font-weight: 600 !important;
+  transition: all 0.2s ease-in-out !important;
+}
+
+.printx-tab.active {
+  background: var(--printx-panel-strong) !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1) !important;
+  color: var(--printx-brand) !important;
+}
+
+.printx-tab:not(.active):hover {
+  background: rgba(255, 255, 255, 0.2) !important;
+}
+
+.printx-btn {
+  border-radius: var(--printx-radius-sm) !important;
+  font-weight: 600 !important;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05) !important;
+  transition: all 0.25s ease !important;
+}
+
+.printx-btn:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.1) !important;
+}
+
+.printx-table-wrapper {
+  border-radius: var(--printx-radius) !important;
+  box-shadow: var(--printx-shadow) !important;
+  border: 1px solid var(--printx-line) !important;
+  overflow: hidden !important;
+}
+
+.printx-table th {
+  background: var(--printx-bg) !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.5px !important;
+  font-size: 0.85rem !important;
+}
+
+.printx-table tr {
+  transition: background-color 0.2s ease !important;
+}
+
+.printx-table tr:hover td {
+  background: var(--printx-brand-soft) !important;
+}
+
+.printx-modal {
+  border-radius: var(--printx-radius) !important;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.3) !important;
+  border: 1px solid var(--printx-line) !important;
+}
+
+.printx-title {
+  background: linear-gradient(135deg, var(--printx-brand), var(--printx-accent));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 800 !important;
+}
+
+/* Beautiful scrollbars for panels */
+.printx-panel-body::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.printx-panel-body::-webkit-scrollbar-thumb {
+  background: var(--printx-line);
+  border-radius: 4px;
+}
+.printx-panel-body::-webkit-scrollbar-thumb:hover {
+  background: var(--printx-muted);
+}
+
+/* =========================================
+   STUNNING KPI CARDS REDESIGN
+   ========================================= */
+
+.printx-grid-cards .printx-kpi {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--printx-line) !important;
+  isolation: isolate;
+  background: var(--printx-panel-strong) !important;
+  padding: 28px 24px !important;
+}
+
+/* Remove the old side border */
+.printx-kpi::before { 
+  display: none !important; 
+}
+
+/* Beautiful abstract glowing orb top-right */
+.printx-grid-cards .printx-kpi::after {
+  content: "";
+  position: absolute;
+  top: -30px;
+  right: -30px;
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  filter: blur(35px);
+  z-index: -1;
+  opacity: 0.15;
+  transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html[dir="rtl"] .printx-grid-cards .printx-kpi::after,
+.printx-shell[dir="rtl"] .printx-grid-cards .printx-kpi::after {
+  right: auto;
+  left: -30px;
+}
+
+.printx-grid-cards .printx-kpi:hover::after {
+  transform: scale(1.6);
+  opacity: 0.3;
+}
+
+.dark .printx-grid-cards .printx-kpi::after {
+  opacity: 0.25;
+}
+.dark .printx-grid-cards .printx-kpi:hover::after {
+  opacity: 0.4;
+}
+
+/* Style the values to be bolder */
+.printx-kpi-value {
+  font-size: 2.5rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -1px;
+}
+
+/* Card 1: Blue / Printers */
+.printx-grid-cards .printx-kpi:nth-child(1)::after { background: #3b82f6; }
+.printx-grid-cards .printx-kpi:nth-child(1):hover {
+  border-color: rgba(59, 130, 246, 0.4) !important;
+  box-shadow: 0 10px 30px -5px rgba(59, 130, 246, 0.2) !important;
+}
+.printx-grid-cards .printx-kpi:nth-child(1) .printx-kpi-value { color: #2563eb !important; }
+.dark .printx-grid-cards .printx-kpi:nth-child(1) .printx-kpi-value { color: #60a5fa !important; }
+
+/* Card 2: Emerald / Active */
+.printx-grid-cards .printx-kpi:nth-child(2)::after { background: #10b981; }
+.printx-grid-cards .printx-kpi:nth-child(2):hover {
+  border-color: rgba(16, 185, 129, 0.4) !important;
+  box-shadow: 0 10px 30px -5px rgba(16, 185, 129, 0.2) !important;
+}
+.printx-grid-cards .printx-kpi:nth-child(2) .printx-kpi-value { color: #059669 !important; }
+.dark .printx-grid-cards .printx-kpi:nth-child(2) .printx-kpi-value { color: #34d399 !important; }
+
+/* Card 3: Amber / Warnings */
+.printx-grid-cards .printx-kpi:nth-child(3)::after { background: #f59e0b; }
+.printx-grid-cards .printx-kpi:nth-child(3):hover {
+  border-color: rgba(245, 158, 11, 0.4) !important;
+  box-shadow: 0 10px 30px -5px rgba(245, 158, 11, 0.2) !important;
+}
+.printx-grid-cards .printx-kpi:nth-child(3) .printx-kpi-value { color: #d97706 !important; }
+.dark .printx-grid-cards .printx-kpi:nth-child(3) .printx-kpi-value { color: #fbbf24 !important; }
+
+/* Card 4: Purple / Jobs */
+.printx-grid-cards .printx-kpi:nth-child(4)::after { background: #8b5cf6; }
+.printx-grid-cards .printx-kpi:nth-child(4):hover {
+  border-color: rgba(139, 92, 246, 0.4) !important;
+  box-shadow: 0 10px 30px -5px rgba(139, 92, 246, 0.2) !important;
+}
+.printx-grid-cards .printx-kpi:nth-child(4) .printx-kpi-value { color: #7c3aed !important; }
+.dark .printx-grid-cards .printx-kpi:nth-child(4) .printx-kpi-value { color: #a78bfa !important; }
+
+
+/* =========================================
+
+/* =========================================
+
+/* =========================================
+
+/* =========================================
+
+/* =========================================
+   WIDE & SLEEK UNDERLINE TABS
+   ========================================= */
+
+/* The main container: completely transparent, bottom subtle line */
+.printx-tabs {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+  border-bottom: 2px solid var(--printx-line) !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  display: flex !important;
+  width: 100%;
+  margin-bottom: 35px !important;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* Base style for tabs: WIDE width, clean text, no background */
+.printx-tab {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  flex: 1 !important; /* Forces all tabs to share the full width equally */
+  text-align: center !important;
+  justify-content: center !important;
+  padding: 18px 10px !important; /* Generous height for breathing room */
+  margin: 0 !important;
+  margin-bottom: -2px !important; /* Perfect overlap with the container bottom border */
+  border: none !important;
+  color: var(--printx-muted) !important;
+  font-weight: 700 !important;
+  font-size: 15.5px !important;
+  transition: color 0.2s ease !important;
+  position: relative;
+}
+
+/* Hovering inactive tabs: darker text */
+.printx-tab:not(.active):hover {
+  background: transparent !important;
+  color: var(--printx-ink) !important;
+  transform: none !important; /* No jumping */
+}
+
+/* Active tab style */
+.printx-tab.active {
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--printx-brand) !important;
+  transform: none !important;
+}
+
+/* The chic colored line exactly the width of the tab */
+.printx-tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background-color: var(--printx-brand);
+  border-radius: 4px 4px 0 0;
+  box-shadow: 0 -2px 8px rgba(59, 130, 246, 0.4);
+}
+
+/* Dark Mode handling */
+.dark .printx-tabs {
+  border-bottom: 2px solid rgba(255, 255, 255, 0.1) !important;
+}
+.dark .printx-tab:not(.active):hover {
+  color: #f8fafc !important;
+}
+.dark .printx-tab.active {
+  color: #60a5fa !important;
+}
+.dark .printx-tab.active::after {
+  background-color: #60a5fa;
+  box-shadow: 0 -2px 8px rgba(96, 165, 250, 0.3);
+}
+
+/* Hide scrollbar completely */
+.printx-tabs::-webkit-scrollbar {
+  display: none !important;
 }

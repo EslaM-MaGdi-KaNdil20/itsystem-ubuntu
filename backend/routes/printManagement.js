@@ -11,12 +11,9 @@ router.use(requirePermission('print_management_view'));
 // Stats
 router.get('/stats', ctrl.getStats);
 
-// Printers CRUD
+// Printers CRUD (Collection routes)
 router.get('/', ctrl.getAll);
-router.get('/:id', validateId, ctrl.getById);
 router.post('/', requirePermission('print_management_manage'), ctrl.create);
-router.put('/:id', requirePermission('print_management_manage'), validateId, ctrl.update);
-router.delete('/:id', requirePermission('print_management_manage'), validateId, ctrl.remove);
 
 // Supplies
 router.get('/supplies/all', ctrl.getSupplies);
@@ -39,7 +36,9 @@ router.get('/monitoring/live-status/:id',  validateId, ctrl.getLiveStatusById);
 router.get('/monitoring/jobs',             ctrl.getPrintJobs);
 router.get('/monitoring/jobs/stats',       ctrl.getPrintJobStats);
 router.post('/monitoring/snmp-config/:id', requirePermission('print_management_manage'), validateId, ctrl.saveSnmpConfig);
+router.post('/monitoring/snmp-config',     requirePermission('print_management_manage'), ctrl.saveSnmpConfigByBody);
 router.post('/monitoring/test-snmp/:id',   requirePermission('print_management_manage'), validateId, ctrl.testSnmpConnection);
+router.post('/monitoring/snmp-test',       requirePermission('print_management_manage'), ctrl.testSnmpConnectionByBody);
 
 // Cost Management (Phase 19.1)
 router.get('/cost/settings',              ctrl.getCostSettings);
@@ -71,5 +70,12 @@ router.delete('/policies/:id',            requirePermission('print_management_ma
 
 // Printer Incidents (Phase 19.4)
 router.get('/tickets',                    ctrl.getPrinterTickets);
+
+// ============================================
+// PUT CATCH-ALL ROUTER PARAMS AT THE BOTTOM
+// ============================================
+router.get('/:id', validateId, ctrl.getById);
+router.put('/:id', requirePermission('print_management_manage'), validateId, ctrl.update);
+router.delete('/:id', requirePermission('print_management_manage'), validateId, ctrl.remove);
 
 module.exports = router;

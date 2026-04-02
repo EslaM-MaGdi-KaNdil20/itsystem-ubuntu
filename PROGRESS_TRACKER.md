@@ -1022,7 +1022,8 @@
 | 17. إدارة الطابعات (Print Management) | 1 | 1 | 0 | 100% ✅ |
 | 18. مراقبة الطابعات (SNMP Monitoring) | 4 | 4 | 0 | 100% ✅ |
 | 19. تطوير إدارة الطباعة المتقدمة | 6 | 6 | 0 | 100% ✅ |
-| **الإجمالي** | **78** | **75** | **3** | **96%** |
+| 20. إعادة تصميم + إصلاحات SNMP | 4 | 4 | 0 | 100% ✅ |
+| **الإجمالي** | **82** | **79** | **3** | **96%** |
 
 ---
 
@@ -1226,6 +1227,7 @@
 | 8 مارس 2026 | — | **المرحلة 16.4:** داشبورد WiFi عالمي — 8 تابات (Dashboard + Analytics + APs + Clients + SSID + Alerts + Unknown + Lookup) + 7 API endpoints جديدة (`history-stats`, `ap-detail/:mac`, `alerts`, `ssid-analytics`, `health-score`, `unknown-devices`, `roaming/:mac`) + Health Gauge (نقاط صحة الشبكة 0-100) + تحليلات تاريخية (AreaChart/BarChart مع recharts) + تنبيهات ذكية (APs معطلة + CPU/MEM عالي + إشارة ضعيفة) + تحليل SSID (PieChart + كروت) + أجهزة مجهولة + تتبع التجوال (Roaming) + AP Detail Modal + عداد Auto-Refresh + ~40 مفتاح ترجمة AR/EN |
 | 8 مارس 2026 | — | **المرحلة 16.5:** تحسينات داشبورد WiFi — تاب Device Insights (4 شارتات: Band/OS/WiFi Standard/Device Categories) + مقارنة نقاط الوصول (Compare APs — اختيار 2-5 APs مع جدول مقارنة 11 معيار) + تصدير CSV/JSON + Pagination للأجهزة + أعمدة جديدة (OS + Band) في جدول Clients + Radio Settings في AP Detail Modal (Channel/TxPower/RadioMode لكل نطاق) + مزامنة paginated بـ while loop + 3 API endpoints جديدة (`device-insights`, `compare-aps`, `export`) + 9 أعمدة جديدة في `omada_aps` (channel_2g/5g, tx_power_2g/5g, radio_mode_2g/5g, led_setting, mesh_role, uplink_mac) + 8 أعمدة في `omada_clients` (os, device_type, device_category, band, wifi_mode, channel, radio_id, vlan_id) + 4 أعمدة في `omada_client_history` (os, band, wifi_mode, channel) + 3 indexes جديدة + 22 مفتاح ترجمة AR/EN |
 | 8 مارس 2026 | `b7de3c6` | **المرحلة 18:** مراقبة الطابعات الشبكية — مكتملة ✅ (SNMP polling + IPP jobs + Live Monitor tab + Analytics tab) |
+| 2 أبريل 2026 | — | **المرحلة 20:** إعادة تصميم PrintDashboard كامل (10 تابات + TypeScript + Glass UI) + دعم Kyocera Private MIB لمستويات الحبر الحقيقية + إصلاح routes SNMP Config/Test + إصلاح NaN warnings + إصلاح snmp_version check constraint |
 | 8 مارس 2026 | — | **المرحلة 17:** إدارة الطابعات (Print Management - Feature #12) — 4 جداول DB جديدة (`printers`, `printer_supplies`, `print_quotas`, `printer_maintenance_log`) + 6 indexes + `printManagementController.js` (15 endpoint: CRUD طابعات + مستلزمات + حصص + صيانة + إحصائيات) + `printManagement.js` routes (13 مسار) + `initPrintManagement.js` + `PrintManagement.jsx` (3 تابات: طابعات + مستلزمات + حصص + تفاصيل + صيانة) + أيقونة طابعة في الشريط الجانبي + ~100 مفتاح ترجمة AR/EN |
 
 ---
@@ -1388,3 +1390,76 @@
     - إعادة تصميم الصفحة بنمط أقرب لـ Wireless Dashboard
     - تحسين شكل التابات لتكون هادئة ومودرن
     - نقل رابط `Print Management` من قسم IT إلى قسم `Monitoring` في الـSidebar
+
+---
+
+## ✅ المرحلة 20: إعادة تصميم PrintDashboard + إصلاحات SNMP (2 أبريل 2026)
+
+### 20.1 ✅ إعادة تصميم كامل لواجهة Print Management
+- **الحالة:** مكتمل ✅
+- **تاريخ الإنجاز:** 2 أبريل 2026
+- **الوصف:** إعادة بناء كاملة لواجهة Print Management كـ PrintDashboard بـ 10 تابات مع تصميم glass-card حديث
+- **التفاصيل:**
+  - **هيكل جديد:** `PrintManagement.jsx` → re-export لـ `./PrintDashboard/App`
+  - **`PrintDashboard/` directory جديد:**
+    - `App.tsx` — الشِل الرئيسي مع 10 تابات + KPIs عالمية + `fetchJson()` helper
+    - `types.ts` — TypeScript interfaces مشتركة لكل الأنواع
+    - **10 تابات:**
+      1. `DashboardTab.tsx` — ملخص تنفيذي + KPIs + Fleet Status + Charts
+      2. `LiveMonitoringTab.tsx` — حالة SNMP حية + مستويات الحبر + إعدادات SNMP
+      3. `PrintersTab.tsx` — CRUD كامل + بحث/فلترة + modal
+      4. `SuppliesTab.tsx` — إدارة المستلزمات مع شريط مستوى
+      5. `AnalyticsTab.tsx` — إحصائيات مهام الطباعة + ترند يومي + ألوان vs أبيض
+      6. `CostsTab.tsx` — إعدادات التكاليف + ميزانيات الأقسام + charts
+      7. `QuotasTab.tsx` — حصص الطباعة CRUD مع progress bars
+      8. `MaintenanceTab.tsx` — جداول صيانة + تنبيهات مستحقة/متأخرة
+      9. `PoliciesTab.tsx` — سياسات الطباعة + جدول مخالفات
+      10. `IncidentsTab.tsx` — تذاكر طابعات مولّدة تلقائياً
+    - `components/ui/` — Radix/shadcn UI primitives (badge, button, dialog, etc.)
+  - **تصميم glass-card:** `rounded-2xl bg-white dark:bg-slate-800/40 border border-slate-200 dark:border-white/5 backdrop-blur-xl`
+  - **أيقونات:** lucide-react (مع `Wrench` بدل `Tool`)
+  - كل تاب يدير بياناته بنفسه (not centralized) مع `refreshKey` prop للتنسيق
+
+### 20.2 ✅ دعم Kyocera Private MIB لمستويات الحبر الحقيقية
+- **الحالة:** مكتمل ✅
+- **تاريخ الإنجاز:** 2 أبريل 2026
+- **الوصف:** إضافة قراءة Kyocera Private MIB لكشف مستويات الحبر الحقيقية بدل `-2` (unknown)
+- **التفاصيل:**
+  - **`backend/utils/snmpClient.js`:**
+    - إضافة OIDs جديدة: `kyoceraTonerRemaining` (`1.3.6.1.4.1.1347.43.5.4.1.3`) + `kyoceraTonerMaxRef` (`1.3.6.1.4.1.1347.43.5.1.1.38`)
+    - إضافة قراءة **Colorant Table** (`43.12.1.1.4`) لأسماء الألوان الصحيحة (cyan, magenta, yellow, black)
+    - إضافة **Supply Class mapping** (`43.11.1.1.3`) لربط كل كارتريدج بلونه
+    - fallback ذكي: لو الـ standard MIB يرجع `-2` → يقرأ من Kyocera private MIB ويحسب النسبة (val/max * 100)
+    - لو القيمة الخاصة واحدة فقط لطابعة ألوان → يوزعها على كل الألوان
+  - **النتيجة الفعلية:**
+    - **WE (Kyocera TASKalfa 3051ci):** cyan 80%, magenta 80%, yellow 80%, black 80% (raw: 800/999)
+    - **Quesira (Kyocera ECOSYS M3540idn):** black 67% (raw: 667/999)
+  - **ملاحظة:** firmware الـ TASKalfa 3051ci يرجع رقم واحد لكل الألوان — limitation في الطابعة
+
+### 20.3 ✅ إصلاح routes الـ SNMP Config (Frontend ↔ Backend mismatch)
+- **الحالة:** مكتمل ✅
+- **تاريخ الإنجاز:** 2 أبريل 2026
+- **الوصف:** إصلاح عدم تطابق مسارات API بين الفرونت والباك إند
+- **التفاصيل:**
+  - **المشكلة:** الفرونت يستدعي `POST /monitoring/snmp-config` و `POST /monitoring/snmp-test` (بدون `:id`)، بينما الباك إند مسجل `/monitoring/snmp-config/:id` و `/monitoring/test-snmp/:id`
+  - **الحل:**
+    - `backend/routes/printManagement.js` — إضافة routes جديدة بدون `:id` تأخذ `printer_id` من body
+    - `backend/controllers/printManagementController.js` — `testSnmpConnectionByBody()` + `saveSnmpConfigByBody()` wrappers
+  - **إصلاح `snmp_version` check constraint:**
+    - الفرونت كان يبعت `"2c"` بدل `"v2c"` → يخالف `snmp_version_check` constraint في DB
+    - إصلاح الفرونت: `<option value="v1">` و `<option value="v2c">` + defaults `"v2c"`
+    - إضافة normalization في الباك إند: `"2c"` → `"v2c"` تلقائياً
+
+### 20.4 ✅ إصلاح NaN warnings في DashboardTab
+- **الحالة:** مكتمل ✅
+- **تاريخ الإنجاز:** 2 أبريل 2026
+- **الوصف:** إصلاح React NaN warnings وعدم تطابق أسماء الحقول بين API و Frontend
+- **التفاصيل:**
+  - **`backend/controllers/printManagementController.js` (getStats):**
+    - `in_maintenance` → `maintenance` (ليتطابق مع الفرونت)
+    - `type` → `printer_type` في `by_type` query
+    - `department` → `department_name` في `by_department` query
+    - flatten `supplies` object: إضافة `total_supplies`, `low_supplies`, `critical_supplies`, `empty_supplies` في top-level
+  - **`DashboardTab.tsx`:**
+    - `active_users` → `String()` لمنع NaN
+    - `cost` → `Number()` لمنع NaN من `.toFixed(2)`

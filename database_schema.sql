@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict QnboedD7pi4ZTYs4KrPgIFRiBs1kKfGY0rHcgeGtalIP2ekEyUqCGw9k6k9l9FP
+\restrict SCJFX2Jh5jdWFW27ihGlF2ISZZykfVS1YJnWb02ggEV8TTXrTsLszjUYCRUkdgB
 
 -- Dumped from database version 16.13 (Ubuntu 16.13-0ubuntu0.24.04.1)
 -- Dumped by pg_dump version 16.13 (Ubuntu 16.13-0ubuntu0.24.04.1)
@@ -23,7 +23,7 @@ SET default_tablespace = '';
 SET default_table_access_method = heap;
 
 --
--- Name: accessories; Type: TABLE; Schema: public; Owner: -
+-- Name: accessories; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.accessories (
@@ -41,8 +41,10 @@ CREATE TABLE public.accessories (
 );
 
 
+ALTER TABLE public.accessories OWNER TO postgres;
+
 --
--- Name: accessories_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: accessories_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.accessories_id_seq
@@ -54,15 +56,17 @@ CREATE SEQUENCE public.accessories_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.accessories_id_seq OWNER TO postgres;
+
 --
--- Name: accessories_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: accessories_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.accessories_id_seq OWNED BY public.accessories.id;
 
 
 --
--- Name: accessory_assignments; Type: TABLE; Schema: public; Owner: -
+-- Name: accessory_assignments; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.accessory_assignments (
@@ -84,8 +88,10 @@ CREATE TABLE public.accessory_assignments (
 );
 
 
+ALTER TABLE public.accessory_assignments OWNER TO postgres;
+
 --
--- Name: accessory_assignments_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: accessory_assignments_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.accessory_assignments_id_seq
@@ -97,15 +103,17 @@ CREATE SEQUENCE public.accessory_assignments_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.accessory_assignments_id_seq OWNER TO postgres;
+
 --
--- Name: accessory_assignments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: accessory_assignments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.accessory_assignments_id_seq OWNED BY public.accessory_assignments.id;
 
 
 --
--- Name: accessory_stock_movements; Type: TABLE; Schema: public; Owner: -
+-- Name: accessory_stock_movements; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.accessory_stock_movements (
@@ -118,12 +126,14 @@ CREATE TABLE public.accessory_stock_movements (
     notes text,
     created_by character varying(255),
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT movement_type_check CHECK (((movement_type)::text = ANY ((ARRAY['in'::character varying, 'out'::character varying, 'adjustment'::character varying, 'return'::character varying])::text[])))
+    CONSTRAINT movement_type_check CHECK (((movement_type)::text = ANY (ARRAY[('in'::character varying)::text, ('out'::character varying)::text, ('adjustment'::character varying)::text, ('return'::character varying)::text])))
 );
 
 
+ALTER TABLE public.accessory_stock_movements OWNER TO postgres;
+
 --
--- Name: accessory_stock_movements_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: accessory_stock_movements_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.accessory_stock_movements_id_seq
@@ -135,15 +145,17 @@ CREATE SEQUENCE public.accessory_stock_movements_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.accessory_stock_movements_id_seq OWNER TO postgres;
+
 --
--- Name: accessory_stock_movements_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: accessory_stock_movements_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.accessory_stock_movements_id_seq OWNED BY public.accessory_stock_movements.id;
 
 
 --
--- Name: activity_logs; Type: TABLE; Schema: public; Owner: -
+-- Name: activity_logs; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.activity_logs (
@@ -161,8 +173,10 @@ CREATE TABLE public.activity_logs (
 );
 
 
+ALTER TABLE public.activity_logs OWNER TO postgres;
+
 --
--- Name: activity_logs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: activity_logs_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.activity_logs_id_seq
@@ -174,15 +188,17 @@ CREATE SEQUENCE public.activity_logs_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.activity_logs_id_seq OWNER TO postgres;
+
 --
--- Name: activity_logs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: activity_logs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.activity_logs_id_seq OWNED BY public.activity_logs.id;
 
 
 --
--- Name: ad_alert_settings; Type: TABLE; Schema: public; Owner: -
+-- Name: ad_alert_settings; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.ad_alert_settings (
@@ -202,8 +218,10 @@ CREATE TABLE public.ad_alert_settings (
 );
 
 
+ALTER TABLE public.ad_alert_settings OWNER TO postgres;
+
 --
--- Name: ad_alert_settings_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: ad_alert_settings_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.ad_alert_settings_id_seq
@@ -215,15 +233,17 @@ CREATE SEQUENCE public.ad_alert_settings_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.ad_alert_settings_id_seq OWNER TO postgres;
+
 --
--- Name: ad_alert_settings_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: ad_alert_settings_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.ad_alert_settings_id_seq OWNED BY public.ad_alert_settings.id;
 
 
 --
--- Name: ad_computer_errors; Type: TABLE; Schema: public; Owner: -
+-- Name: ad_computer_errors; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.ad_computer_errors (
@@ -243,8 +263,10 @@ CREATE TABLE public.ad_computer_errors (
 );
 
 
+ALTER TABLE public.ad_computer_errors OWNER TO postgres;
+
 --
--- Name: ad_computer_errors_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: ad_computer_errors_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.ad_computer_errors_id_seq
@@ -256,15 +278,17 @@ CREATE SEQUENCE public.ad_computer_errors_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.ad_computer_errors_id_seq OWNER TO postgres;
+
 --
--- Name: ad_computer_errors_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: ad_computer_errors_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.ad_computer_errors_id_seq OWNED BY public.ad_computer_errors.id;
 
 
 --
--- Name: ad_computers; Type: TABLE; Schema: public; Owner: -
+-- Name: ad_computers; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.ad_computers (
@@ -277,8 +301,10 @@ CREATE TABLE public.ad_computers (
 );
 
 
+ALTER TABLE public.ad_computers OWNER TO postgres;
+
 --
--- Name: ad_computers_cache; Type: TABLE; Schema: public; Owner: -
+-- Name: ad_computers_cache; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.ad_computers_cache (
@@ -317,8 +343,10 @@ CREATE TABLE public.ad_computers_cache (
 );
 
 
+ALTER TABLE public.ad_computers_cache OWNER TO postgres;
+
 --
--- Name: ad_computers_cache_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: ad_computers_cache_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.ad_computers_cache_id_seq
@@ -330,15 +358,17 @@ CREATE SEQUENCE public.ad_computers_cache_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.ad_computers_cache_id_seq OWNER TO postgres;
+
 --
--- Name: ad_computers_cache_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: ad_computers_cache_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.ad_computers_cache_id_seq OWNED BY public.ad_computers_cache.id;
 
 
 --
--- Name: ad_computers_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: ad_computers_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.ad_computers_id_seq
@@ -350,15 +380,17 @@ CREATE SEQUENCE public.ad_computers_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.ad_computers_id_seq OWNER TO postgres;
+
 --
--- Name: ad_computers_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: ad_computers_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.ad_computers_id_seq OWNED BY public.ad_computers.id;
 
 
 --
--- Name: ad_config; Type: TABLE; Schema: public; Owner: -
+-- Name: ad_config; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.ad_config (
@@ -388,8 +420,10 @@ CREATE TABLE public.ad_config (
 );
 
 
+ALTER TABLE public.ad_config OWNER TO postgres;
+
 --
--- Name: ad_config_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: ad_config_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.ad_config_id_seq
@@ -401,15 +435,17 @@ CREATE SEQUENCE public.ad_config_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.ad_config_id_seq OWNER TO postgres;
+
 --
--- Name: ad_config_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: ad_config_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.ad_config_id_seq OWNED BY public.ad_config.id;
 
 
 --
--- Name: ad_groups_ous; Type: TABLE; Schema: public; Owner: -
+-- Name: ad_groups_ous; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.ad_groups_ous (
@@ -430,8 +466,10 @@ CREATE TABLE public.ad_groups_ous (
 );
 
 
+ALTER TABLE public.ad_groups_ous OWNER TO postgres;
+
 --
--- Name: ad_groups_ous_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: ad_groups_ous_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.ad_groups_ous_id_seq
@@ -443,15 +481,17 @@ CREATE SEQUENCE public.ad_groups_ous_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.ad_groups_ous_id_seq OWNER TO postgres;
+
 --
--- Name: ad_groups_ous_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: ad_groups_ous_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.ad_groups_ous_id_seq OWNED BY public.ad_groups_ous.id;
 
 
 --
--- Name: ad_sync_logs; Type: TABLE; Schema: public; Owner: -
+-- Name: ad_sync_logs; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.ad_sync_logs (
@@ -469,8 +509,10 @@ CREATE TABLE public.ad_sync_logs (
 );
 
 
+ALTER TABLE public.ad_sync_logs OWNER TO postgres;
+
 --
--- Name: ad_sync_logs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: ad_sync_logs_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.ad_sync_logs_id_seq
@@ -482,15 +524,17 @@ CREATE SEQUENCE public.ad_sync_logs_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.ad_sync_logs_id_seq OWNER TO postgres;
+
 --
--- Name: ad_sync_logs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: ad_sync_logs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.ad_sync_logs_id_seq OWNED BY public.ad_sync_logs.id;
 
 
 --
--- Name: ad_users; Type: TABLE; Schema: public; Owner: -
+-- Name: ad_users; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.ad_users (
@@ -525,8 +569,10 @@ CREATE TABLE public.ad_users (
 );
 
 
+ALTER TABLE public.ad_users OWNER TO postgres;
+
 --
--- Name: ad_users_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: ad_users_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.ad_users_id_seq
@@ -538,15 +584,17 @@ CREATE SEQUENCE public.ad_users_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.ad_users_id_seq OWNER TO postgres;
+
 --
--- Name: ad_users_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: ad_users_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.ad_users_id_seq OWNED BY public.ad_users.id;
 
 
 --
--- Name: agent_keys; Type: TABLE; Schema: public; Owner: -
+-- Name: agent_keys; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.agent_keys (
@@ -562,8 +610,10 @@ CREATE TABLE public.agent_keys (
 );
 
 
+ALTER TABLE public.agent_keys OWNER TO postgres;
+
 --
--- Name: agent_keys_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: agent_keys_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.agent_keys_id_seq
@@ -575,15 +625,17 @@ CREATE SEQUENCE public.agent_keys_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.agent_keys_id_seq OWNER TO postgres;
+
 --
--- Name: agent_keys_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: agent_keys_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.agent_keys_id_seq OWNED BY public.agent_keys.id;
 
 
 --
--- Name: assignment_accessories; Type: TABLE; Schema: public; Owner: -
+-- Name: assignment_accessories; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.assignment_accessories (
@@ -601,8 +653,10 @@ CREATE TABLE public.assignment_accessories (
 );
 
 
+ALTER TABLE public.assignment_accessories OWNER TO postgres;
+
 --
--- Name: assignment_accessories_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: assignment_accessories_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.assignment_accessories_id_seq
@@ -614,15 +668,17 @@ CREATE SEQUENCE public.assignment_accessories_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.assignment_accessories_id_seq OWNER TO postgres;
+
 --
--- Name: assignment_accessories_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: assignment_accessories_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.assignment_accessories_id_seq OWNED BY public.assignment_accessories.id;
 
 
 --
--- Name: attendance_records; Type: TABLE; Schema: public; Owner: -
+-- Name: attendance_records; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.attendance_records (
@@ -637,8 +693,10 @@ CREATE TABLE public.attendance_records (
 );
 
 
+ALTER TABLE public.attendance_records OWNER TO postgres;
+
 --
--- Name: attendance_records_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: attendance_records_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.attendance_records_id_seq
@@ -650,15 +708,17 @@ CREATE SEQUENCE public.attendance_records_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.attendance_records_id_seq OWNER TO postgres;
+
 --
--- Name: attendance_records_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: attendance_records_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.attendance_records_id_seq OWNED BY public.attendance_records.id;
 
 
 --
--- Name: categories; Type: TABLE; Schema: public; Owner: -
+-- Name: categories; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.categories (
@@ -669,8 +729,10 @@ CREATE TABLE public.categories (
 );
 
 
+ALTER TABLE public.categories OWNER TO postgres;
+
 --
--- Name: categories_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: categories_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.categories_id_seq
@@ -682,15 +744,17 @@ CREATE SEQUENCE public.categories_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.categories_id_seq OWNER TO postgres;
+
 --
--- Name: categories_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: categories_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.categories_id_seq OWNED BY public.categories.id;
 
 
 --
--- Name: departments; Type: TABLE; Schema: public; Owner: -
+-- Name: departments; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.departments (
@@ -710,8 +774,10 @@ CREATE TABLE public.departments (
 );
 
 
+ALTER TABLE public.departments OWNER TO postgres;
+
 --
--- Name: departments_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: departments_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.departments_id_seq
@@ -723,15 +789,57 @@ CREATE SEQUENCE public.departments_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.departments_id_seq OWNER TO postgres;
+
 --
--- Name: departments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: departments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.departments_id_seq OWNED BY public.departments.id;
 
 
 --
--- Name: device_assignments; Type: TABLE; Schema: public; Owner: -
+-- Name: dept_print_budgets; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.dept_print_budgets (
+    id integer NOT NULL,
+    department_id integer,
+    monthly_budget numeric(12,2) DEFAULT 0 NOT NULL,
+    period_month date DEFAULT date_trunc('month'::text, (CURRENT_DATE)::timestamp with time zone) NOT NULL,
+    spent numeric(12,2) DEFAULT 0,
+    currency character varying(10) DEFAULT 'EGP'::character varying,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+
+ALTER TABLE public.dept_print_budgets OWNER TO postgres;
+
+--
+-- Name: dept_print_budgets_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.dept_print_budgets_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.dept_print_budgets_id_seq OWNER TO postgres;
+
+--
+-- Name: dept_print_budgets_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.dept_print_budgets_id_seq OWNED BY public.dept_print_budgets.id;
+
+
+--
+-- Name: device_assignments; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.device_assignments (
@@ -752,8 +860,10 @@ CREATE TABLE public.device_assignments (
 );
 
 
+ALTER TABLE public.device_assignments OWNER TO postgres;
+
 --
--- Name: device_assignments_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: device_assignments_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.device_assignments_id_seq
@@ -765,15 +875,17 @@ CREATE SEQUENCE public.device_assignments_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.device_assignments_id_seq OWNER TO postgres;
+
 --
--- Name: device_assignments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: device_assignments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.device_assignments_id_seq OWNED BY public.device_assignments.id;
 
 
 --
--- Name: device_types; Type: TABLE; Schema: public; Owner: -
+-- Name: device_types; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.device_types (
@@ -785,8 +897,10 @@ CREATE TABLE public.device_types (
 );
 
 
+ALTER TABLE public.device_types OWNER TO postgres;
+
 --
--- Name: device_types_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: device_types_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.device_types_id_seq
@@ -798,15 +912,17 @@ CREATE SEQUENCE public.device_types_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.device_types_id_seq OWNER TO postgres;
+
 --
--- Name: device_types_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: device_types_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.device_types_id_seq OWNED BY public.device_types.id;
 
 
 --
--- Name: devices; Type: TABLE; Schema: public; Owner: -
+-- Name: devices; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.devices (
@@ -833,12 +949,14 @@ CREATE TABLE public.devices (
     is_active boolean DEFAULT true,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
     updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT status_check CHECK (((status)::text = ANY ((ARRAY['available'::character varying, 'assigned'::character varying, 'maintenance'::character varying, 'retired'::character varying, 'disposed'::character varying])::text[])))
+    CONSTRAINT status_check CHECK (((status)::text = ANY (ARRAY[('available'::character varying)::text, ('assigned'::character varying)::text, ('maintenance'::character varying)::text, ('retired'::character varying)::text, ('disposed'::character varying)::text])))
 );
 
 
+ALTER TABLE public.devices OWNER TO postgres;
+
 --
--- Name: devices_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: devices_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.devices_id_seq
@@ -850,15 +968,17 @@ CREATE SEQUENCE public.devices_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.devices_id_seq OWNER TO postgres;
+
 --
--- Name: devices_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: devices_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.devices_id_seq OWNED BY public.devices.id;
 
 
 --
--- Name: email_accounts; Type: TABLE; Schema: public; Owner: -
+-- Name: email_accounts; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.email_accounts (
@@ -883,8 +1003,10 @@ CREATE TABLE public.email_accounts (
 );
 
 
+ALTER TABLE public.email_accounts OWNER TO postgres;
+
 --
--- Name: email_accounts_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: email_accounts_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.email_accounts_id_seq
@@ -896,15 +1018,17 @@ CREATE SEQUENCE public.email_accounts_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.email_accounts_id_seq OWNER TO postgres;
+
 --
--- Name: email_accounts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: email_accounts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.email_accounts_id_seq OWNED BY public.email_accounts.id;
 
 
 --
--- Name: email_broadcasts; Type: TABLE; Schema: public; Owner: -
+-- Name: email_broadcasts; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.email_broadcasts (
@@ -920,8 +1044,10 @@ CREATE TABLE public.email_broadcasts (
 );
 
 
+ALTER TABLE public.email_broadcasts OWNER TO postgres;
+
 --
--- Name: email_broadcasts_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: email_broadcasts_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.email_broadcasts_id_seq
@@ -933,15 +1059,17 @@ CREATE SEQUENCE public.email_broadcasts_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.email_broadcasts_id_seq OWNER TO postgres;
+
 --
--- Name: email_broadcasts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: email_broadcasts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.email_broadcasts_id_seq OWNED BY public.email_broadcasts.id;
 
 
 --
--- Name: employees; Type: TABLE; Schema: public; Owner: -
+-- Name: employees; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.employees (
@@ -963,8 +1091,10 @@ CREATE TABLE public.employees (
 );
 
 
+ALTER TABLE public.employees OWNER TO postgres;
+
 --
--- Name: employees_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: employees_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.employees_id_seq
@@ -976,15 +1106,17 @@ CREATE SEQUENCE public.employees_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.employees_id_seq OWNER TO postgres;
+
 --
--- Name: employees_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: employees_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.employees_id_seq OWNED BY public.employees.id;
 
 
 --
--- Name: guide_steps; Type: TABLE; Schema: public; Owner: -
+-- Name: guide_steps; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.guide_steps (
@@ -999,8 +1131,10 @@ CREATE TABLE public.guide_steps (
 );
 
 
+ALTER TABLE public.guide_steps OWNER TO postgres;
+
 --
--- Name: guide_steps_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: guide_steps_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.guide_steps_id_seq
@@ -1012,15 +1146,17 @@ CREATE SEQUENCE public.guide_steps_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.guide_steps_id_seq OWNER TO postgres;
+
 --
--- Name: guide_steps_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: guide_steps_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.guide_steps_id_seq OWNED BY public.guide_steps.id;
 
 
 --
--- Name: hosting_config; Type: TABLE; Schema: public; Owner: -
+-- Name: hosting_config; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.hosting_config (
@@ -1047,8 +1183,10 @@ CREATE TABLE public.hosting_config (
 );
 
 
+ALTER TABLE public.hosting_config OWNER TO postgres;
+
 --
--- Name: hosting_config_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: hosting_config_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.hosting_config_id_seq
@@ -1060,15 +1198,17 @@ CREATE SEQUENCE public.hosting_config_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.hosting_config_id_seq OWNER TO postgres;
+
 --
--- Name: hosting_config_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: hosting_config_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.hosting_config_id_seq OWNED BY public.hosting_config.id;
 
 
 --
--- Name: hosting_sync_logs; Type: TABLE; Schema: public; Owner: -
+-- Name: hosting_sync_logs; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.hosting_sync_logs (
@@ -1085,8 +1225,10 @@ CREATE TABLE public.hosting_sync_logs (
 );
 
 
+ALTER TABLE public.hosting_sync_logs OWNER TO postgres;
+
 --
--- Name: hosting_sync_logs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: hosting_sync_logs_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.hosting_sync_logs_id_seq
@@ -1098,15 +1240,17 @@ CREATE SEQUENCE public.hosting_sync_logs_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.hosting_sync_logs_id_seq OWNER TO postgres;
+
 --
--- Name: hosting_sync_logs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: hosting_sync_logs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.hosting_sync_logs_id_seq OWNED BY public.hosting_sync_logs.id;
 
 
 --
--- Name: it_access_logs; Type: TABLE; Schema: public; Owner: -
+-- Name: it_access_logs; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.it_access_logs (
@@ -1121,8 +1265,10 @@ CREATE TABLE public.it_access_logs (
 );
 
 
+ALTER TABLE public.it_access_logs OWNER TO postgres;
+
 --
--- Name: it_access_logs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: it_access_logs_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.it_access_logs_id_seq
@@ -1134,15 +1280,17 @@ CREATE SEQUENCE public.it_access_logs_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.it_access_logs_id_seq OWNER TO postgres;
+
 --
--- Name: it_access_logs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: it_access_logs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.it_access_logs_id_seq OWNED BY public.it_access_logs.id;
 
 
 --
--- Name: license_assignments; Type: TABLE; Schema: public; Owner: -
+-- Name: license_assignments; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.license_assignments (
@@ -1161,8 +1309,10 @@ CREATE TABLE public.license_assignments (
 );
 
 
+ALTER TABLE public.license_assignments OWNER TO postgres;
+
 --
--- Name: license_assignments_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: license_assignments_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.license_assignments_id_seq
@@ -1174,15 +1324,17 @@ CREATE SEQUENCE public.license_assignments_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.license_assignments_id_seq OWNER TO postgres;
+
 --
--- Name: license_assignments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: license_assignments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.license_assignments_id_seq OWNED BY public.license_assignments.id;
 
 
 --
--- Name: licenses; Type: TABLE; Schema: public; Owner: -
+-- Name: licenses; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.licenses (
@@ -1201,13 +1353,15 @@ CREATE TABLE public.licenses (
     notes text,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
     updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT key_type_check CHECK (((key_type)::text = ANY ((ARRAY['oem'::character varying, 'volume'::character varying, 'subscription'::character varying, 'perpetual'::character varying])::text[]))),
-    CONSTRAINT license_type_check CHECK (((type)::text = ANY ((ARRAY['windows'::character varying, 'office'::character varying, 'server'::character varying, 'antivirus'::character varying, 'cad'::character varying, 'erp'::character varying, 'other'::character varying])::text[])))
+    CONSTRAINT key_type_check CHECK (((key_type)::text = ANY (ARRAY[('oem'::character varying)::text, ('volume'::character varying)::text, ('subscription'::character varying)::text, ('perpetual'::character varying)::text]))),
+    CONSTRAINT license_type_check CHECK (((type)::text = ANY (ARRAY[('windows'::character varying)::text, ('office'::character varying)::text, ('server'::character varying)::text, ('antivirus'::character varying)::text, ('cad'::character varying)::text, ('erp'::character varying)::text, ('other'::character varying)::text])))
 );
 
 
+ALTER TABLE public.licenses OWNER TO postgres;
+
 --
--- Name: licenses_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: licenses_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.licenses_id_seq
@@ -1219,15 +1373,17 @@ CREATE SEQUENCE public.licenses_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.licenses_id_seq OWNER TO postgres;
+
 --
--- Name: licenses_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: licenses_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.licenses_id_seq OWNED BY public.licenses.id;
 
 
 --
--- Name: maintenance_records; Type: TABLE; Schema: public; Owner: -
+-- Name: maintenance_records; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.maintenance_records (
@@ -1243,12 +1399,14 @@ CREATE TABLE public.maintenance_records (
     notes text,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
     updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT maintenance_status_check CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'in_progress'::character varying, 'completed'::character varying, 'cancelled'::character varying])::text[])))
+    CONSTRAINT maintenance_status_check CHECK (((status)::text = ANY (ARRAY[('pending'::character varying)::text, ('in_progress'::character varying)::text, ('completed'::character varying)::text, ('cancelled'::character varying)::text])))
 );
 
 
+ALTER TABLE public.maintenance_records OWNER TO postgres;
+
 --
--- Name: maintenance_records_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: maintenance_records_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.maintenance_records_id_seq
@@ -1260,15 +1418,17 @@ CREATE SEQUENCE public.maintenance_records_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.maintenance_records_id_seq OWNER TO postgres;
+
 --
--- Name: maintenance_records_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: maintenance_records_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.maintenance_records_id_seq OWNED BY public.maintenance_records.id;
 
 
 --
--- Name: maintenance_schedules; Type: TABLE; Schema: public; Owner: -
+-- Name: maintenance_schedules; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.maintenance_schedules (
@@ -1289,8 +1449,10 @@ CREATE TABLE public.maintenance_schedules (
 );
 
 
+ALTER TABLE public.maintenance_schedules OWNER TO postgres;
+
 --
--- Name: maintenance_schedules_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: maintenance_schedules_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.maintenance_schedules_id_seq
@@ -1302,15 +1464,17 @@ CREATE SEQUENCE public.maintenance_schedules_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.maintenance_schedules_id_seq OWNER TO postgres;
+
 --
--- Name: maintenance_schedules_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: maintenance_schedules_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.maintenance_schedules_id_seq OWNED BY public.maintenance_schedules.id;
 
 
 --
--- Name: maintenance_types; Type: TABLE; Schema: public; Owner: -
+-- Name: maintenance_types; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.maintenance_types (
@@ -1321,8 +1485,10 @@ CREATE TABLE public.maintenance_types (
 );
 
 
+ALTER TABLE public.maintenance_types OWNER TO postgres;
+
 --
--- Name: maintenance_types_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: maintenance_types_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.maintenance_types_id_seq
@@ -1334,15 +1500,17 @@ CREATE SEQUENCE public.maintenance_types_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.maintenance_types_id_seq OWNER TO postgres;
+
 --
--- Name: maintenance_types_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: maintenance_types_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.maintenance_types_id_seq OWNED BY public.maintenance_types.id;
 
 
 --
--- Name: network_ips; Type: TABLE; Schema: public; Owner: -
+-- Name: network_ips; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.network_ips (
@@ -1362,8 +1530,10 @@ CREATE TABLE public.network_ips (
 );
 
 
+ALTER TABLE public.network_ips OWNER TO postgres;
+
 --
--- Name: network_ips_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: network_ips_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.network_ips_id_seq
@@ -1375,15 +1545,59 @@ CREATE SEQUENCE public.network_ips_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.network_ips_id_seq OWNER TO postgres;
+
 --
--- Name: network_ips_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: network_ips_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.network_ips_id_seq OWNED BY public.network_ips.id;
 
 
 --
--- Name: notifications; Type: TABLE; Schema: public; Owner: -
+-- Name: notification_preferences; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.notification_preferences (
+    id integer NOT NULL,
+    license_expiry boolean DEFAULT true,
+    warranty_expiry boolean DEFAULT true,
+    contract_expiry boolean DEFAULT true,
+    sla_breach boolean DEFAULT true,
+    server_health boolean DEFAULT true,
+    email_quota boolean DEFAULT true,
+    expiry_days_before integer DEFAULT 30,
+    created_at timestamp with time zone DEFAULT now(),
+    updated_at timestamp with time zone DEFAULT now()
+);
+
+
+ALTER TABLE public.notification_preferences OWNER TO postgres;
+
+--
+-- Name: notification_preferences_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.notification_preferences_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.notification_preferences_id_seq OWNER TO postgres;
+
+--
+-- Name: notification_preferences_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.notification_preferences_id_seq OWNED BY public.notification_preferences.id;
+
+
+--
+-- Name: notifications; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.notifications (
@@ -1399,8 +1613,10 @@ CREATE TABLE public.notifications (
 );
 
 
+ALTER TABLE public.notifications OWNER TO postgres;
+
 --
--- Name: notifications_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: notifications_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.notifications_id_seq
@@ -1412,15 +1628,17 @@ CREATE SEQUENCE public.notifications_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.notifications_id_seq OWNER TO postgres;
+
 --
--- Name: notifications_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: notifications_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.notifications_id_seq OWNED BY public.notifications.id;
 
 
 --
--- Name: offboarding_checklists; Type: TABLE; Schema: public; Owner: -
+-- Name: offboarding_checklists; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.offboarding_checklists (
@@ -1439,8 +1657,10 @@ CREATE TABLE public.offboarding_checklists (
 );
 
 
+ALTER TABLE public.offboarding_checklists OWNER TO postgres;
+
 --
--- Name: offboarding_checklists_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: offboarding_checklists_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.offboarding_checklists_id_seq
@@ -1452,15 +1672,17 @@ CREATE SEQUENCE public.offboarding_checklists_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.offboarding_checklists_id_seq OWNER TO postgres;
+
 --
--- Name: offboarding_checklists_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: offboarding_checklists_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.offboarding_checklists_id_seq OWNED BY public.offboarding_checklists.id;
 
 
 --
--- Name: offboarding_items; Type: TABLE; Schema: public; Owner: -
+-- Name: offboarding_items; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.offboarding_items (
@@ -1480,8 +1702,10 @@ CREATE TABLE public.offboarding_items (
 );
 
 
+ALTER TABLE public.offboarding_items OWNER TO postgres;
+
 --
--- Name: offboarding_items_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: offboarding_items_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.offboarding_items_id_seq
@@ -1493,15 +1717,231 @@ CREATE SEQUENCE public.offboarding_items_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.offboarding_items_id_seq OWNER TO postgres;
+
 --
--- Name: offboarding_items_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: offboarding_items_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.offboarding_items_id_seq OWNED BY public.offboarding_items.id;
 
 
 --
--- Name: onboarding_requests; Type: TABLE; Schema: public; Owner: -
+-- Name: omada_aps; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.omada_aps (
+    id integer NOT NULL,
+    mac character varying(50) NOT NULL,
+    name character varying(255),
+    ip_address character varying(50),
+    model character varying(100),
+    firmware character varying(100),
+    status integer DEFAULT 0,
+    clients_count integer DEFAULT 0,
+    uptime bigint DEFAULT 0,
+    tx_bytes bigint DEFAULT 0,
+    rx_bytes bigint DEFAULT 0,
+    cpu_used integer DEFAULT 0,
+    mem_used integer DEFAULT 0,
+    site_id character varying(255),
+    site_name character varying(255),
+    channel_2g integer,
+    channel_5g integer,
+    tx_power_2g integer,
+    tx_power_5g integer,
+    radio_mode_2g character varying(50),
+    radio_mode_5g character varying(50),
+    led_setting integer,
+    mesh_role character varying(50),
+    uplink_mac character varying(50),
+    last_seen_at timestamp with time zone,
+    synced_at timestamp with time zone DEFAULT now()
+);
+
+
+ALTER TABLE public.omada_aps OWNER TO postgres;
+
+--
+-- Name: omada_aps_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.omada_aps_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.omada_aps_id_seq OWNER TO postgres;
+
+--
+-- Name: omada_aps_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.omada_aps_id_seq OWNED BY public.omada_aps.id;
+
+
+--
+-- Name: omada_client_history; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.omada_client_history (
+    id integer NOT NULL,
+    mac character varying(50) NOT NULL,
+    hostname character varying(255),
+    ip_address character varying(50),
+    ssid character varying(255),
+    ap_mac character varying(50),
+    ap_name character varying(255),
+    signal_level integer DEFAULT 0,
+    rx_rate bigint DEFAULT 0,
+    tx_rate bigint DEFAULT 0,
+    traffic_down bigint DEFAULT 0,
+    traffic_up bigint DEFAULT 0,
+    site_id character varying(255),
+    site_name character varying(255),
+    os character varying(100),
+    band character varying(20),
+    wifi_mode character varying(50),
+    channel integer,
+    seen_at timestamp with time zone DEFAULT now()
+);
+
+
+ALTER TABLE public.omada_client_history OWNER TO postgres;
+
+--
+-- Name: omada_client_history_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.omada_client_history_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.omada_client_history_id_seq OWNER TO postgres;
+
+--
+-- Name: omada_client_history_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.omada_client_history_id_seq OWNED BY public.omada_client_history.id;
+
+
+--
+-- Name: omada_clients; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.omada_clients (
+    id integer NOT NULL,
+    mac character varying(50) NOT NULL,
+    hostname character varying(255),
+    ip_address character varying(50),
+    ssid character varying(255),
+    ap_mac character varying(50),
+    ap_name character varying(255),
+    signal_level integer DEFAULT 0,
+    signal_rank integer DEFAULT 0,
+    rx_rate bigint DEFAULT 0,
+    tx_rate bigint DEFAULT 0,
+    traffic_down bigint DEFAULT 0,
+    traffic_up bigint DEFAULT 0,
+    uptime bigint DEFAULT 0,
+    active boolean DEFAULT true,
+    site_id character varying(255),
+    site_name character varying(255),
+    last_seen_at timestamp with time zone DEFAULT now(),
+    os character varying(100),
+    device_type character varying(100),
+    device_category character varying(100),
+    band character varying(20),
+    wifi_mode character varying(50),
+    channel integer,
+    radio_id integer,
+    vlan_id integer,
+    synced_at timestamp with time zone DEFAULT now()
+);
+
+
+ALTER TABLE public.omada_clients OWNER TO postgres;
+
+--
+-- Name: omada_clients_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.omada_clients_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.omada_clients_id_seq OWNER TO postgres;
+
+--
+-- Name: omada_clients_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.omada_clients_id_seq OWNED BY public.omada_clients.id;
+
+
+--
+-- Name: omada_config; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.omada_config (
+    id integer NOT NULL,
+    controller_url character varying(500) NOT NULL,
+    omadac_id character varying(255),
+    client_id character varying(255),
+    client_secret text,
+    username character varying(255),
+    password text,
+    site_name character varying(255) DEFAULT 'Default'::character varying,
+    site_id character varying(255),
+    is_active boolean DEFAULT true,
+    last_sync_at timestamp with time zone,
+    last_sync_status character varying(50),
+    created_at timestamp with time zone DEFAULT now(),
+    updated_at timestamp with time zone DEFAULT now()
+);
+
+
+ALTER TABLE public.omada_config OWNER TO postgres;
+
+--
+-- Name: omada_config_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.omada_config_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.omada_config_id_seq OWNER TO postgres;
+
+--
+-- Name: omada_config_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.omada_config_id_seq OWNED BY public.omada_config.id;
+
+
+--
+-- Name: onboarding_requests; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.onboarding_requests (
@@ -1518,8 +1958,10 @@ CREATE TABLE public.onboarding_requests (
 );
 
 
+ALTER TABLE public.onboarding_requests OWNER TO postgres;
+
 --
--- Name: onboarding_requests_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: onboarding_requests_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.onboarding_requests_id_seq
@@ -1531,15 +1973,17 @@ CREATE SEQUENCE public.onboarding_requests_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.onboarding_requests_id_seq OWNER TO postgres;
+
 --
--- Name: onboarding_requests_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: onboarding_requests_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.onboarding_requests_id_seq OWNED BY public.onboarding_requests.id;
 
 
 --
--- Name: onboarding_settings; Type: TABLE; Schema: public; Owner: -
+-- Name: onboarding_settings; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.onboarding_settings (
@@ -1555,8 +1999,10 @@ CREATE TABLE public.onboarding_settings (
 );
 
 
+ALTER TABLE public.onboarding_settings OWNER TO postgres;
+
 --
--- Name: onboarding_settings_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: onboarding_settings_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.onboarding_settings_id_seq
@@ -1568,15 +2014,17 @@ CREATE SEQUENCE public.onboarding_settings_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.onboarding_settings_id_seq OWNER TO postgres;
+
 --
--- Name: onboarding_settings_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: onboarding_settings_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.onboarding_settings_id_seq OWNED BY public.onboarding_settings.id;
 
 
 --
--- Name: onboarding_templates; Type: TABLE; Schema: public; Owner: -
+-- Name: onboarding_templates; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.onboarding_templates (
@@ -1593,8 +2041,10 @@ CREATE TABLE public.onboarding_templates (
 );
 
 
+ALTER TABLE public.onboarding_templates OWNER TO postgres;
+
 --
--- Name: onboarding_templates_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: onboarding_templates_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.onboarding_templates_id_seq
@@ -1606,15 +2056,17 @@ CREATE SEQUENCE public.onboarding_templates_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.onboarding_templates_id_seq OWNER TO postgres;
+
 --
--- Name: onboarding_templates_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: onboarding_templates_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.onboarding_templates_id_seq OWNED BY public.onboarding_templates.id;
 
 
 --
--- Name: password_vault; Type: TABLE; Schema: public; Owner: -
+-- Name: password_vault; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.password_vault (
@@ -1634,8 +2086,10 @@ CREATE TABLE public.password_vault (
 );
 
 
+ALTER TABLE public.password_vault OWNER TO postgres;
+
 --
--- Name: password_vault_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: password_vault_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.password_vault_id_seq
@@ -1647,15 +2101,515 @@ CREATE SEQUENCE public.password_vault_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.password_vault_id_seq OWNER TO postgres;
+
 --
--- Name: password_vault_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: password_vault_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.password_vault_id_seq OWNED BY public.password_vault.id;
 
 
 --
--- Name: products; Type: TABLE; Schema: public; Owner: -
+-- Name: print_policies; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.print_policies (
+    id integer NOT NULL,
+    name character varying(200) NOT NULL,
+    department_id integer,
+    user_pattern character varying(200),
+    color_allowed boolean DEFAULT true,
+    duplex_required boolean DEFAULT false,
+    daily_page_limit integer,
+    monthly_page_limit integer,
+    allowed_hours_start time without time zone,
+    allowed_hours_end time without time zone,
+    is_active boolean DEFAULT true,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+
+ALTER TABLE public.print_policies OWNER TO postgres;
+
+--
+-- Name: print_policies_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.print_policies_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.print_policies_id_seq OWNER TO postgres;
+
+--
+-- Name: print_policies_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.print_policies_id_seq OWNED BY public.print_policies.id;
+
+
+--
+-- Name: print_quotas; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.print_quotas (
+    id integer NOT NULL,
+    department_id integer NOT NULL,
+    monthly_limit integer DEFAULT 1000,
+    current_usage integer DEFAULT 0,
+    color_limit integer DEFAULT 200,
+    color_usage integer DEFAULT 0,
+    period_start date,
+    period_end date,
+    status character varying(50) DEFAULT 'active'::character varying,
+    alert_threshold integer DEFAULT 80,
+    created_at timestamp without time zone DEFAULT now(),
+    updated_at timestamp without time zone DEFAULT now(),
+    CONSTRAINT print_quotas_status_check CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'exceeded'::character varying, 'disabled'::character varying])::text[])))
+);
+
+
+ALTER TABLE public.print_quotas OWNER TO postgres;
+
+--
+-- Name: print_quotas_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.print_quotas_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.print_quotas_id_seq OWNER TO postgres;
+
+--
+-- Name: print_quotas_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.print_quotas_id_seq OWNED BY public.print_quotas.id;
+
+
+--
+-- Name: printer_cost_settings; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.printer_cost_settings (
+    id integer NOT NULL,
+    printer_id integer,
+    bw_cost_per_page numeric(10,4) DEFAULT 0.05 NOT NULL,
+    color_cost_per_page numeric(10,4) DEFAULT 0.25 NOT NULL,
+    currency character varying(10) DEFAULT 'EGP'::character varying,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+
+ALTER TABLE public.printer_cost_settings OWNER TO postgres;
+
+--
+-- Name: printer_cost_settings_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.printer_cost_settings_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.printer_cost_settings_id_seq OWNER TO postgres;
+
+--
+-- Name: printer_cost_settings_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.printer_cost_settings_id_seq OWNED BY public.printer_cost_settings.id;
+
+
+--
+-- Name: printer_live_status; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.printer_live_status (
+    id integer NOT NULL,
+    printer_id integer,
+    reachable boolean DEFAULT false,
+    status character varying(30) DEFAULT 'unknown'::character varying,
+    status_detail text,
+    printer_status character varying(30),
+    error_states jsonb DEFAULT '[]'::jsonb,
+    toner_levels jsonb DEFAULT '[]'::jsonb,
+    page_count integer,
+    sys_descr text,
+    sys_name character varying(255),
+    raw_data jsonb,
+    polled_at timestamp without time zone,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+
+ALTER TABLE public.printer_live_status OWNER TO postgres;
+
+--
+-- Name: printer_live_status_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.printer_live_status_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.printer_live_status_id_seq OWNER TO postgres;
+
+--
+-- Name: printer_live_status_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.printer_live_status_id_seq OWNED BY public.printer_live_status.id;
+
+
+--
+-- Name: printer_maintenance_log; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.printer_maintenance_log (
+    id integer NOT NULL,
+    printer_id integer NOT NULL,
+    maintenance_type character varying(100) NOT NULL,
+    description text,
+    performed_by character varying(255),
+    cost numeric(10,2),
+    performed_at timestamp without time zone DEFAULT now(),
+    next_maintenance date,
+    created_at timestamp without time zone DEFAULT now(),
+    updated_at timestamp without time zone DEFAULT now()
+);
+
+
+ALTER TABLE public.printer_maintenance_log OWNER TO postgres;
+
+--
+-- Name: printer_maintenance_log_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.printer_maintenance_log_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.printer_maintenance_log_id_seq OWNER TO postgres;
+
+--
+-- Name: printer_maintenance_log_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.printer_maintenance_log_id_seq OWNED BY public.printer_maintenance_log.id;
+
+
+--
+-- Name: printer_maintenance_schedule; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.printer_maintenance_schedule (
+    id integer NOT NULL,
+    printer_id integer NOT NULL,
+    maintenance_type character varying(100) NOT NULL,
+    interval_days integer,
+    interval_pages integer,
+    last_performed timestamp without time zone,
+    next_due timestamp without time zone,
+    vendor_id integer,
+    notes text,
+    is_active boolean DEFAULT true,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+
+ALTER TABLE public.printer_maintenance_schedule OWNER TO postgres;
+
+--
+-- Name: printer_maintenance_schedule_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.printer_maintenance_schedule_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.printer_maintenance_schedule_id_seq OWNER TO postgres;
+
+--
+-- Name: printer_maintenance_schedule_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.printer_maintenance_schedule_id_seq OWNED BY public.printer_maintenance_schedule.id;
+
+
+--
+-- Name: printer_print_jobs; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.printer_print_jobs (
+    id integer NOT NULL,
+    printer_id integer,
+    job_id character varying(100),
+    username character varying(255),
+    document_name text,
+    pages integer DEFAULT 0,
+    color_pages integer DEFAULT 0,
+    bw_pages integer DEFAULT 0,
+    job_status character varying(50) DEFAULT 'completed'::character varying,
+    started_at timestamp without time zone,
+    completed_at timestamp without time zone,
+    source character varying(30) DEFAULT 'ipp'::character varying,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    copies integer DEFAULT 1,
+    sides character varying(50),
+    color_mode character varying(50),
+    client_host character varying(255),
+    CONSTRAINT job_source_check CHECK (((source)::text = ANY ((ARRAY['ipp'::character varying, 'print_server'::character varying, 'manual'::character varying])::text[])))
+);
+
+
+ALTER TABLE public.printer_print_jobs OWNER TO postgres;
+
+--
+-- Name: printer_print_jobs_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.printer_print_jobs_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.printer_print_jobs_id_seq OWNER TO postgres;
+
+--
+-- Name: printer_print_jobs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.printer_print_jobs_id_seq OWNED BY public.printer_print_jobs.id;
+
+
+--
+-- Name: printer_snmp_config; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.printer_snmp_config (
+    id integer NOT NULL,
+    printer_id integer,
+    community character varying(100) DEFAULT 'public'::character varying NOT NULL,
+    snmp_version character varying(10) DEFAULT 'v2c'::character varying NOT NULL,
+    port integer DEFAULT 161,
+    ipp_enabled boolean DEFAULT true,
+    ipp_port integer DEFAULT 631,
+    enabled boolean DEFAULT true,
+    last_error text,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT snmp_version_check CHECK (((snmp_version)::text = ANY ((ARRAY['v1'::character varying, 'v2c'::character varying])::text[])))
+);
+
+
+ALTER TABLE public.printer_snmp_config OWNER TO postgres;
+
+--
+-- Name: printer_snmp_config_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.printer_snmp_config_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.printer_snmp_config_id_seq OWNER TO postgres;
+
+--
+-- Name: printer_snmp_config_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.printer_snmp_config_id_seq OWNED BY public.printer_snmp_config.id;
+
+
+--
+-- Name: printer_status_history; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.printer_status_history (
+    id integer NOT NULL,
+    printer_id integer,
+    status character varying(30),
+    reachable boolean,
+    toner_levels jsonb DEFAULT '[]'::jsonb,
+    page_count integer,
+    error_code text,
+    recorded_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+
+ALTER TABLE public.printer_status_history OWNER TO postgres;
+
+--
+-- Name: printer_status_history_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.printer_status_history_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.printer_status_history_id_seq OWNER TO postgres;
+
+--
+-- Name: printer_status_history_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.printer_status_history_id_seq OWNED BY public.printer_status_history.id;
+
+
+--
+-- Name: printer_supplies; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.printer_supplies (
+    id integer NOT NULL,
+    printer_id integer NOT NULL,
+    supply_type character varying(50) NOT NULL,
+    color character varying(50) DEFAULT 'black'::character varying,
+    model_number character varying(255),
+    current_level integer DEFAULT 100,
+    status character varying(50) DEFAULT 'ok'::character varying,
+    installed_at timestamp without time zone,
+    expected_yield integer,
+    pages_printed_since integer DEFAULT 0,
+    cost numeric(10,2),
+    notes text,
+    created_at timestamp without time zone DEFAULT now(),
+    updated_at timestamp without time zone DEFAULT now(),
+    CONSTRAINT printer_supplies_status_check CHECK (((status)::text = ANY ((ARRAY['ok'::character varying, 'low'::character varying, 'critical'::character varying, 'empty'::character varying, 'replaced'::character varying])::text[]))),
+    CONSTRAINT printer_supplies_supply_type_check CHECK (((supply_type)::text = ANY ((ARRAY['toner'::character varying, 'ink'::character varying, 'drum'::character varying, 'fuser'::character varying, 'maintenance_kit'::character varying])::text[])))
+);
+
+
+ALTER TABLE public.printer_supplies OWNER TO postgres;
+
+--
+-- Name: printer_supplies_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.printer_supplies_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.printer_supplies_id_seq OWNER TO postgres;
+
+--
+-- Name: printer_supplies_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.printer_supplies_id_seq OWNED BY public.printer_supplies.id;
+
+
+--
+-- Name: printers; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.printers (
+    id integer NOT NULL,
+    name character varying(255) NOT NULL,
+    model character varying(255),
+    brand character varying(255),
+    serial_number character varying(255),
+    ip_address character varying(45),
+    location character varying(255),
+    department_id integer,
+    type character varying(50) DEFAULT 'laser'::character varying,
+    color_support boolean DEFAULT false,
+    connection_type character varying(50) DEFAULT 'network'::character varying,
+    status character varying(50) DEFAULT 'active'::character varying,
+    purchase_date date,
+    warranty_end date,
+    total_pages_printed integer DEFAULT 0,
+    monthly_duty_cycle integer,
+    notes text,
+    created_at timestamp without time zone DEFAULT now(),
+    updated_at timestamp without time zone DEFAULT now(),
+    CONSTRAINT printers_connection_type_check CHECK (((connection_type)::text = ANY ((ARRAY['network'::character varying, 'usb'::character varying, 'wireless'::character varying, 'bluetooth'::character varying])::text[]))),
+    CONSTRAINT printers_status_check CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'inactive'::character varying, 'maintenance'::character varying, 'retired'::character varying])::text[]))),
+    CONSTRAINT printers_type_check CHECK (((type)::text = ANY ((ARRAY['laser'::character varying, 'inkjet'::character varying, 'thermal'::character varying, 'dot_matrix'::character varying, 'multifunction'::character varying])::text[])))
+);
+
+
+ALTER TABLE public.printers OWNER TO postgres;
+
+--
+-- Name: printers_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.printers_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.printers_id_seq OWNER TO postgres;
+
+--
+-- Name: printers_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.printers_id_seq OWNED BY public.printers.id;
+
+
+--
+-- Name: products; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.products (
@@ -1676,8 +2630,10 @@ CREATE TABLE public.products (
 );
 
 
+ALTER TABLE public.products OWNER TO postgres;
+
 --
--- Name: products_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: products_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.products_id_seq
@@ -1689,15 +2645,17 @@ CREATE SEQUENCE public.products_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.products_id_seq OWNER TO postgres;
+
 --
--- Name: products_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: products_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.products_id_seq OWNED BY public.products.id;
 
 
 --
--- Name: proxmox_alerts; Type: TABLE; Schema: public; Owner: -
+-- Name: proxmox_alerts; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.proxmox_alerts (
@@ -1716,8 +2674,10 @@ CREATE TABLE public.proxmox_alerts (
 );
 
 
+ALTER TABLE public.proxmox_alerts OWNER TO postgres;
+
 --
--- Name: proxmox_alerts_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: proxmox_alerts_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.proxmox_alerts_id_seq
@@ -1729,15 +2689,17 @@ CREATE SEQUENCE public.proxmox_alerts_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.proxmox_alerts_id_seq OWNER TO postgres;
+
 --
--- Name: proxmox_alerts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: proxmox_alerts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.proxmox_alerts_id_seq OWNED BY public.proxmox_alerts.id;
 
 
 --
--- Name: proxmox_config; Type: TABLE; Schema: public; Owner: -
+-- Name: proxmox_config; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.proxmox_config (
@@ -1756,8 +2718,10 @@ CREATE TABLE public.proxmox_config (
 );
 
 
+ALTER TABLE public.proxmox_config OWNER TO postgres;
+
 --
--- Name: proxmox_config_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: proxmox_config_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.proxmox_config_id_seq
@@ -1769,15 +2733,17 @@ CREATE SEQUENCE public.proxmox_config_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.proxmox_config_id_seq OWNER TO postgres;
+
 --
--- Name: proxmox_config_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: proxmox_config_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.proxmox_config_id_seq OWNED BY public.proxmox_config.id;
 
 
 --
--- Name: proxmox_snapshots; Type: TABLE; Schema: public; Owner: -
+-- Name: proxmox_snapshots; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.proxmox_snapshots (
@@ -1789,8 +2755,10 @@ CREATE TABLE public.proxmox_snapshots (
 );
 
 
+ALTER TABLE public.proxmox_snapshots OWNER TO postgres;
+
 --
--- Name: proxmox_snapshots_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: proxmox_snapshots_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.proxmox_snapshots_id_seq
@@ -1802,15 +2770,17 @@ CREATE SEQUENCE public.proxmox_snapshots_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.proxmox_snapshots_id_seq OWNER TO postgres;
+
 --
--- Name: proxmox_snapshots_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: proxmox_snapshots_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.proxmox_snapshots_id_seq OWNED BY public.proxmox_snapshots.id;
 
 
 --
--- Name: proxmox_thresholds; Type: TABLE; Schema: public; Owner: -
+-- Name: proxmox_thresholds; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.proxmox_thresholds (
@@ -1824,8 +2794,10 @@ CREATE TABLE public.proxmox_thresholds (
 );
 
 
+ALTER TABLE public.proxmox_thresholds OWNER TO postgres;
+
 --
--- Name: proxmox_thresholds_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: proxmox_thresholds_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.proxmox_thresholds_id_seq
@@ -1837,15 +2809,58 @@ CREATE SEQUENCE public.proxmox_thresholds_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.proxmox_thresholds_id_seq OWNER TO postgres;
+
 --
--- Name: proxmox_thresholds_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: proxmox_thresholds_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.proxmox_thresholds_id_seq OWNED BY public.proxmox_thresholds.id;
 
 
 --
--- Name: server_health_alerts; Type: TABLE; Schema: public; Owner: -
+-- Name: security_settings; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.security_settings (
+    id integer NOT NULL,
+    min_password_length integer DEFAULT 8,
+    require_uppercase boolean DEFAULT true,
+    require_numbers boolean DEFAULT true,
+    require_special_chars boolean DEFAULT false,
+    session_timeout_minutes integer DEFAULT 480,
+    max_login_attempts integer DEFAULT 5,
+    created_at timestamp with time zone DEFAULT now(),
+    updated_at timestamp with time zone DEFAULT now()
+);
+
+
+ALTER TABLE public.security_settings OWNER TO postgres;
+
+--
+-- Name: security_settings_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.security_settings_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.security_settings_id_seq OWNER TO postgres;
+
+--
+-- Name: security_settings_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.security_settings_id_seq OWNED BY public.security_settings.id;
+
+
+--
+-- Name: server_health_alerts; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.server_health_alerts (
@@ -1866,8 +2881,10 @@ CREATE TABLE public.server_health_alerts (
 );
 
 
+ALTER TABLE public.server_health_alerts OWNER TO postgres;
+
 --
--- Name: server_health_alerts_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: server_health_alerts_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.server_health_alerts_id_seq
@@ -1879,15 +2896,17 @@ CREATE SEQUENCE public.server_health_alerts_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.server_health_alerts_id_seq OWNER TO postgres;
+
 --
--- Name: server_health_alerts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: server_health_alerts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.server_health_alerts_id_seq OWNED BY public.server_health_alerts.id;
 
 
 --
--- Name: server_health_snapshots; Type: TABLE; Schema: public; Owner: -
+-- Name: server_health_snapshots; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.server_health_snapshots (
@@ -1907,8 +2926,10 @@ CREATE TABLE public.server_health_snapshots (
 );
 
 
+ALTER TABLE public.server_health_snapshots OWNER TO postgres;
+
 --
--- Name: server_health_snapshots_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: server_health_snapshots_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.server_health_snapshots_id_seq
@@ -1920,15 +2941,17 @@ CREATE SEQUENCE public.server_health_snapshots_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.server_health_snapshots_id_seq OWNER TO postgres;
+
 --
--- Name: server_health_snapshots_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: server_health_snapshots_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.server_health_snapshots_id_seq OWNED BY public.server_health_snapshots.id;
 
 
 --
--- Name: server_remote_access_logs; Type: TABLE; Schema: public; Owner: -
+-- Name: server_remote_access_logs; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.server_remote_access_logs (
@@ -1947,8 +2970,10 @@ CREATE TABLE public.server_remote_access_logs (
 );
 
 
+ALTER TABLE public.server_remote_access_logs OWNER TO postgres;
+
 --
--- Name: server_remote_access_logs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: server_remote_access_logs_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.server_remote_access_logs_id_seq
@@ -1960,15 +2985,17 @@ CREATE SEQUENCE public.server_remote_access_logs_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.server_remote_access_logs_id_seq OWNER TO postgres;
+
 --
--- Name: server_remote_access_logs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: server_remote_access_logs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.server_remote_access_logs_id_seq OWNED BY public.server_remote_access_logs.id;
 
 
 --
--- Name: servers; Type: TABLE; Schema: public; Owner: -
+-- Name: servers; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.servers (
@@ -1997,8 +3024,10 @@ CREATE TABLE public.servers (
 );
 
 
+ALTER TABLE public.servers OWNER TO postgres;
+
 --
--- Name: servers_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: servers_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.servers_id_seq
@@ -2010,15 +3039,17 @@ CREATE SEQUENCE public.servers_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.servers_id_seq OWNER TO postgres;
+
 --
--- Name: servers_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: servers_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.servers_id_seq OWNED BY public.servers.id;
 
 
 --
--- Name: sla_breaches; Type: TABLE; Schema: public; Owner: -
+-- Name: sla_breaches; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.sla_breaches (
@@ -2035,8 +3066,10 @@ CREATE TABLE public.sla_breaches (
 );
 
 
+ALTER TABLE public.sla_breaches OWNER TO postgres;
+
 --
--- Name: sla_breaches_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: sla_breaches_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.sla_breaches_id_seq
@@ -2048,15 +3081,17 @@ CREATE SEQUENCE public.sla_breaches_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.sla_breaches_id_seq OWNER TO postgres;
+
 --
--- Name: sla_breaches_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: sla_breaches_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.sla_breaches_id_seq OWNED BY public.sla_breaches.id;
 
 
 --
--- Name: sla_policies; Type: TABLE; Schema: public; Owner: -
+-- Name: sla_policies; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.sla_policies (
@@ -2074,8 +3109,10 @@ CREATE TABLE public.sla_policies (
 );
 
 
+ALTER TABLE public.sla_policies OWNER TO postgres;
+
 --
--- Name: sla_policies_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: sla_policies_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.sla_policies_id_seq
@@ -2087,15 +3124,17 @@ CREATE SEQUENCE public.sla_policies_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.sla_policies_id_seq OWNER TO postgres;
+
 --
--- Name: sla_policies_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: sla_policies_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.sla_policies_id_seq OWNED BY public.sla_policies.id;
 
 
 --
--- Name: stock_movements; Type: TABLE; Schema: public; Owner: -
+-- Name: stock_movements; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.stock_movements (
@@ -2107,12 +3146,14 @@ CREATE TABLE public.stock_movements (
     notes text,
     user_id integer,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT stock_movements_movement_type_check CHECK (((movement_type)::text = ANY ((ARRAY['in'::character varying, 'out'::character varying])::text[])))
+    CONSTRAINT stock_movements_movement_type_check CHECK (((movement_type)::text = ANY (ARRAY[('in'::character varying)::text, ('out'::character varying)::text])))
 );
 
 
+ALTER TABLE public.stock_movements OWNER TO postgres;
+
 --
--- Name: stock_movements_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: stock_movements_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.stock_movements_id_seq
@@ -2124,15 +3165,17 @@ CREATE SEQUENCE public.stock_movements_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.stock_movements_id_seq OWNER TO postgres;
+
 --
--- Name: stock_movements_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: stock_movements_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.stock_movements_id_seq OWNED BY public.stock_movements.id;
 
 
 --
--- Name: subscriptions; Type: TABLE; Schema: public; Owner: -
+-- Name: subscriptions; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.subscriptions (
@@ -2155,8 +3198,10 @@ CREATE TABLE public.subscriptions (
 );
 
 
+ALTER TABLE public.subscriptions OWNER TO postgres;
+
 --
--- Name: subscriptions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: subscriptions_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.subscriptions_id_seq
@@ -2168,15 +3213,17 @@ CREATE SEQUENCE public.subscriptions_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.subscriptions_id_seq OWNER TO postgres;
+
 --
--- Name: subscriptions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: subscriptions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.subscriptions_id_seq OWNED BY public.subscriptions.id;
 
 
 --
--- Name: task_comments; Type: TABLE; Schema: public; Owner: -
+-- Name: task_comments; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.task_comments (
@@ -2188,8 +3235,10 @@ CREATE TABLE public.task_comments (
 );
 
 
+ALTER TABLE public.task_comments OWNER TO postgres;
+
 --
--- Name: task_comments_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: task_comments_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.task_comments_id_seq
@@ -2201,15 +3250,17 @@ CREATE SEQUENCE public.task_comments_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.task_comments_id_seq OWNER TO postgres;
+
 --
--- Name: task_comments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: task_comments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.task_comments_id_seq OWNED BY public.task_comments.id;
 
 
 --
--- Name: tasks; Type: TABLE; Schema: public; Owner: -
+-- Name: tasks; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.tasks (
@@ -2226,13 +3277,15 @@ CREATE TABLE public.tasks (
     related_id integer,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
     updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT tasks_priority_check CHECK (((priority)::text = ANY ((ARRAY['low'::character varying, 'medium'::character varying, 'high'::character varying, 'urgent'::character varying])::text[]))),
-    CONSTRAINT tasks_status_check CHECK (((status)::text = ANY ((ARRAY['todo'::character varying, 'in_progress'::character varying, 'review'::character varying, 'done'::character varying])::text[])))
+    CONSTRAINT tasks_priority_check CHECK (((priority)::text = ANY (ARRAY[('low'::character varying)::text, ('medium'::character varying)::text, ('high'::character varying)::text, ('urgent'::character varying)::text]))),
+    CONSTRAINT tasks_status_check CHECK (((status)::text = ANY (ARRAY[('todo'::character varying)::text, ('in_progress'::character varying)::text, ('review'::character varying)::text, ('done'::character varying)::text])))
 );
 
 
+ALTER TABLE public.tasks OWNER TO postgres;
+
 --
--- Name: tasks_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: tasks_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.tasks_id_seq
@@ -2244,15 +3297,17 @@ CREATE SEQUENCE public.tasks_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.tasks_id_seq OWNER TO postgres;
+
 --
--- Name: tasks_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: tasks_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.tasks_id_seq OWNED BY public.tasks.id;
 
 
 --
--- Name: ticket_comments; Type: TABLE; Schema: public; Owner: -
+-- Name: ticket_comments; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.ticket_comments (
@@ -2266,8 +3321,10 @@ CREATE TABLE public.ticket_comments (
 );
 
 
+ALTER TABLE public.ticket_comments OWNER TO postgres;
+
 --
--- Name: ticket_comments_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: ticket_comments_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.ticket_comments_id_seq
@@ -2279,15 +3336,17 @@ CREATE SEQUENCE public.ticket_comments_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.ticket_comments_id_seq OWNER TO postgres;
+
 --
--- Name: ticket_comments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: ticket_comments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.ticket_comments_id_seq OWNED BY public.ticket_comments.id;
 
 
 --
--- Name: tickets; Type: TABLE; Schema: public; Owner: -
+-- Name: tickets; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.tickets (
@@ -2323,8 +3382,10 @@ CREATE TABLE public.tickets (
 );
 
 
+ALTER TABLE public.tickets OWNER TO postgres;
+
 --
--- Name: tickets_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: tickets_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.tickets_id_seq
@@ -2336,15 +3397,17 @@ CREATE SEQUENCE public.tickets_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.tickets_id_seq OWNER TO postgres;
+
 --
--- Name: tickets_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: tickets_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.tickets_id_seq OWNED BY public.tickets.id;
 
 
 --
--- Name: user_guides; Type: TABLE; Schema: public; Owner: -
+-- Name: user_guides; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.user_guides (
@@ -2358,8 +3421,10 @@ CREATE TABLE public.user_guides (
 );
 
 
+ALTER TABLE public.user_guides OWNER TO postgres;
+
 --
--- Name: user_guides_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: user_guides_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.user_guides_id_seq
@@ -2371,15 +3436,17 @@ CREATE SEQUENCE public.user_guides_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.user_guides_id_seq OWNER TO postgres;
+
 --
--- Name: user_guides_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: user_guides_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.user_guides_id_seq OWNED BY public.user_guides.id;
 
 
 --
--- Name: users; Type: TABLE; Schema: public; Owner: -
+-- Name: users; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.users (
@@ -2396,12 +3463,16 @@ CREATE TABLE public.users (
     is_active boolean DEFAULT true,
     ad_guid character varying(255),
     is_ad_user boolean DEFAULT false,
-    ad_username character varying(255)
+    ad_username character varying(255),
+    username character varying(100),
+    force_password_change boolean DEFAULT false
 );
 
 
+ALTER TABLE public.users OWNER TO postgres;
+
 --
--- Name: users_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: users_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.users_id_seq
@@ -2413,15 +3484,67 @@ CREATE SEQUENCE public.users_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.users_id_seq OWNER TO postgres;
+
 --
--- Name: users_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: users_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
 
 
 --
--- Name: voip_config; Type: TABLE; Schema: public; Owner: -
+-- Name: vendors; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.vendors (
+    id integer NOT NULL,
+    name character varying(255) NOT NULL,
+    contact_person character varying(255),
+    email character varying(255),
+    phone character varying(100),
+    address text,
+    website character varying(500),
+    category character varying(50) DEFAULT 'other'::character varying NOT NULL,
+    contract_start date,
+    contract_end date,
+    contract_value numeric(12,2),
+    payment_terms character varying(100),
+    status character varying(20) DEFAULT 'active'::character varying NOT NULL,
+    notes text,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT vendor_category_check CHECK (((category)::text = ANY ((ARRAY['hardware'::character varying, 'software'::character varying, 'services'::character varying, 'networking'::character varying, 'cloud'::character varying, 'telecom'::character varying, 'other'::character varying])::text[]))),
+    CONSTRAINT vendor_status_check CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'inactive'::character varying, 'suspended'::character varying])::text[])))
+);
+
+
+ALTER TABLE public.vendors OWNER TO postgres;
+
+--
+-- Name: vendors_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.vendors_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.vendors_id_seq OWNER TO postgres;
+
+--
+-- Name: vendors_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.vendors_id_seq OWNED BY public.vendors.id;
+
+
+--
+-- Name: voip_config; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.voip_config (
@@ -2444,8 +3567,10 @@ CREATE TABLE public.voip_config (
 );
 
 
+ALTER TABLE public.voip_config OWNER TO postgres;
+
 --
--- Name: voip_config_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: voip_config_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.voip_config_id_seq
@@ -2457,15 +3582,17 @@ CREATE SEQUENCE public.voip_config_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.voip_config_id_seq OWNER TO postgres;
+
 --
--- Name: voip_config_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: voip_config_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.voip_config_id_seq OWNED BY public.voip_config.id;
 
 
 --
--- Name: voip_extensions; Type: TABLE; Schema: public; Owner: -
+-- Name: voip_extensions; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.voip_extensions (
@@ -2490,8 +3617,10 @@ CREATE TABLE public.voip_extensions (
 );
 
 
+ALTER TABLE public.voip_extensions OWNER TO postgres;
+
 --
--- Name: voip_extensions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: voip_extensions_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.voip_extensions_id_seq
@@ -2503,15 +3632,17 @@ CREATE SEQUENCE public.voip_extensions_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.voip_extensions_id_seq OWNER TO postgres;
+
 --
--- Name: voip_extensions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: voip_extensions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.voip_extensions_id_seq OWNED BY public.voip_extensions.id;
 
 
 --
--- Name: voip_sync_logs; Type: TABLE; Schema: public; Owner: -
+-- Name: voip_sync_logs; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.voip_sync_logs (
@@ -2528,8 +3659,10 @@ CREATE TABLE public.voip_sync_logs (
 );
 
 
+ALTER TABLE public.voip_sync_logs OWNER TO postgres;
+
 --
--- Name: voip_sync_logs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: voip_sync_logs_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.voip_sync_logs_id_seq
@@ -2541,15 +3674,17 @@ CREATE SEQUENCE public.voip_sync_logs_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.voip_sync_logs_id_seq OWNER TO postgres;
+
 --
--- Name: voip_sync_logs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: voip_sync_logs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.voip_sync_logs_id_seq OWNED BY public.voip_sync_logs.id;
 
 
 --
--- Name: zk_devices; Type: TABLE; Schema: public; Owner: -
+-- Name: zk_devices; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.zk_devices (
@@ -2565,8 +3700,10 @@ CREATE TABLE public.zk_devices (
 );
 
 
+ALTER TABLE public.zk_devices OWNER TO postgres;
+
 --
--- Name: zk_devices_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: zk_devices_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.zk_devices_id_seq
@@ -2578,15 +3715,17 @@ CREATE SEQUENCE public.zk_devices_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.zk_devices_id_seq OWNER TO postgres;
+
 --
--- Name: zk_devices_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: zk_devices_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.zk_devices_id_seq OWNED BY public.zk_devices.id;
 
 
 --
--- Name: zk_employee_map; Type: TABLE; Schema: public; Owner: -
+-- Name: zk_employee_map; Type: TABLE; Schema: public; Owner: postgres
 --
 
 CREATE TABLE public.zk_employee_map (
@@ -2600,8 +3739,10 @@ CREATE TABLE public.zk_employee_map (
 );
 
 
+ALTER TABLE public.zk_employee_map OWNER TO postgres;
+
 --
--- Name: zk_employee_map_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+-- Name: zk_employee_map_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
 --
 
 CREATE SEQUENCE public.zk_employee_map_id_seq
@@ -2613,463 +3754,598 @@ CREATE SEQUENCE public.zk_employee_map_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.zk_employee_map_id_seq OWNER TO postgres;
+
 --
--- Name: zk_employee_map_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+-- Name: zk_employee_map_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
 ALTER SEQUENCE public.zk_employee_map_id_seq OWNED BY public.zk_employee_map.id;
 
 
 --
--- Name: accessories id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: accessories id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.accessories ALTER COLUMN id SET DEFAULT nextval('public.accessories_id_seq'::regclass);
 
 
 --
--- Name: accessory_assignments id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: accessory_assignments id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.accessory_assignments ALTER COLUMN id SET DEFAULT nextval('public.accessory_assignments_id_seq'::regclass);
 
 
 --
--- Name: accessory_stock_movements id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: accessory_stock_movements id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.accessory_stock_movements ALTER COLUMN id SET DEFAULT nextval('public.accessory_stock_movements_id_seq'::regclass);
 
 
 --
--- Name: activity_logs id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: activity_logs id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.activity_logs ALTER COLUMN id SET DEFAULT nextval('public.activity_logs_id_seq'::regclass);
 
 
 --
--- Name: ad_alert_settings id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: ad_alert_settings id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.ad_alert_settings ALTER COLUMN id SET DEFAULT nextval('public.ad_alert_settings_id_seq'::regclass);
 
 
 --
--- Name: ad_computer_errors id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: ad_computer_errors id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.ad_computer_errors ALTER COLUMN id SET DEFAULT nextval('public.ad_computer_errors_id_seq'::regclass);
 
 
 --
--- Name: ad_computers id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: ad_computers id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.ad_computers ALTER COLUMN id SET DEFAULT nextval('public.ad_computers_id_seq'::regclass);
 
 
 --
--- Name: ad_computers_cache id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: ad_computers_cache id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.ad_computers_cache ALTER COLUMN id SET DEFAULT nextval('public.ad_computers_cache_id_seq'::regclass);
 
 
 --
--- Name: ad_config id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: ad_config id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.ad_config ALTER COLUMN id SET DEFAULT nextval('public.ad_config_id_seq'::regclass);
 
 
 --
--- Name: ad_groups_ous id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: ad_groups_ous id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.ad_groups_ous ALTER COLUMN id SET DEFAULT nextval('public.ad_groups_ous_id_seq'::regclass);
 
 
 --
--- Name: ad_sync_logs id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: ad_sync_logs id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.ad_sync_logs ALTER COLUMN id SET DEFAULT nextval('public.ad_sync_logs_id_seq'::regclass);
 
 
 --
--- Name: ad_users id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: ad_users id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.ad_users ALTER COLUMN id SET DEFAULT nextval('public.ad_users_id_seq'::regclass);
 
 
 --
--- Name: agent_keys id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: agent_keys id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.agent_keys ALTER COLUMN id SET DEFAULT nextval('public.agent_keys_id_seq'::regclass);
 
 
 --
--- Name: assignment_accessories id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: assignment_accessories id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.assignment_accessories ALTER COLUMN id SET DEFAULT nextval('public.assignment_accessories_id_seq'::regclass);
 
 
 --
--- Name: attendance_records id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: attendance_records id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.attendance_records ALTER COLUMN id SET DEFAULT nextval('public.attendance_records_id_seq'::regclass);
 
 
 --
--- Name: categories id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: categories id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.categories ALTER COLUMN id SET DEFAULT nextval('public.categories_id_seq'::regclass);
 
 
 --
--- Name: departments id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: departments id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.departments ALTER COLUMN id SET DEFAULT nextval('public.departments_id_seq'::regclass);
 
 
 --
--- Name: device_assignments id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: dept_print_budgets id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.dept_print_budgets ALTER COLUMN id SET DEFAULT nextval('public.dept_print_budgets_id_seq'::regclass);
+
+
+--
+-- Name: device_assignments id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.device_assignments ALTER COLUMN id SET DEFAULT nextval('public.device_assignments_id_seq'::regclass);
 
 
 --
--- Name: device_types id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: device_types id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.device_types ALTER COLUMN id SET DEFAULT nextval('public.device_types_id_seq'::regclass);
 
 
 --
--- Name: devices id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: devices id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.devices ALTER COLUMN id SET DEFAULT nextval('public.devices_id_seq'::regclass);
 
 
 --
--- Name: email_accounts id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: email_accounts id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.email_accounts ALTER COLUMN id SET DEFAULT nextval('public.email_accounts_id_seq'::regclass);
 
 
 --
--- Name: email_broadcasts id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: email_broadcasts id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.email_broadcasts ALTER COLUMN id SET DEFAULT nextval('public.email_broadcasts_id_seq'::regclass);
 
 
 --
--- Name: employees id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: employees id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.employees ALTER COLUMN id SET DEFAULT nextval('public.employees_id_seq'::regclass);
 
 
 --
--- Name: guide_steps id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: guide_steps id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.guide_steps ALTER COLUMN id SET DEFAULT nextval('public.guide_steps_id_seq'::regclass);
 
 
 --
--- Name: hosting_config id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: hosting_config id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.hosting_config ALTER COLUMN id SET DEFAULT nextval('public.hosting_config_id_seq'::regclass);
 
 
 --
--- Name: hosting_sync_logs id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: hosting_sync_logs id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.hosting_sync_logs ALTER COLUMN id SET DEFAULT nextval('public.hosting_sync_logs_id_seq'::regclass);
 
 
 --
--- Name: it_access_logs id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: it_access_logs id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.it_access_logs ALTER COLUMN id SET DEFAULT nextval('public.it_access_logs_id_seq'::regclass);
 
 
 --
--- Name: license_assignments id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: license_assignments id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.license_assignments ALTER COLUMN id SET DEFAULT nextval('public.license_assignments_id_seq'::regclass);
 
 
 --
--- Name: licenses id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: licenses id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.licenses ALTER COLUMN id SET DEFAULT nextval('public.licenses_id_seq'::regclass);
 
 
 --
--- Name: maintenance_records id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: maintenance_records id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.maintenance_records ALTER COLUMN id SET DEFAULT nextval('public.maintenance_records_id_seq'::regclass);
 
 
 --
--- Name: maintenance_schedules id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: maintenance_schedules id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.maintenance_schedules ALTER COLUMN id SET DEFAULT nextval('public.maintenance_schedules_id_seq'::regclass);
 
 
 --
--- Name: maintenance_types id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: maintenance_types id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.maintenance_types ALTER COLUMN id SET DEFAULT nextval('public.maintenance_types_id_seq'::regclass);
 
 
 --
--- Name: network_ips id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: network_ips id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.network_ips ALTER COLUMN id SET DEFAULT nextval('public.network_ips_id_seq'::regclass);
 
 
 --
--- Name: notifications id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: notification_preferences id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.notification_preferences ALTER COLUMN id SET DEFAULT nextval('public.notification_preferences_id_seq'::regclass);
+
+
+--
+-- Name: notifications id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.notifications ALTER COLUMN id SET DEFAULT nextval('public.notifications_id_seq'::regclass);
 
 
 --
--- Name: offboarding_checklists id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: offboarding_checklists id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.offboarding_checklists ALTER COLUMN id SET DEFAULT nextval('public.offboarding_checklists_id_seq'::regclass);
 
 
 --
--- Name: offboarding_items id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: offboarding_items id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.offboarding_items ALTER COLUMN id SET DEFAULT nextval('public.offboarding_items_id_seq'::regclass);
 
 
 --
--- Name: onboarding_requests id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: omada_aps id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.omada_aps ALTER COLUMN id SET DEFAULT nextval('public.omada_aps_id_seq'::regclass);
+
+
+--
+-- Name: omada_client_history id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.omada_client_history ALTER COLUMN id SET DEFAULT nextval('public.omada_client_history_id_seq'::regclass);
+
+
+--
+-- Name: omada_clients id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.omada_clients ALTER COLUMN id SET DEFAULT nextval('public.omada_clients_id_seq'::regclass);
+
+
+--
+-- Name: omada_config id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.omada_config ALTER COLUMN id SET DEFAULT nextval('public.omada_config_id_seq'::regclass);
+
+
+--
+-- Name: onboarding_requests id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.onboarding_requests ALTER COLUMN id SET DEFAULT nextval('public.onboarding_requests_id_seq'::regclass);
 
 
 --
--- Name: onboarding_settings id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: onboarding_settings id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.onboarding_settings ALTER COLUMN id SET DEFAULT nextval('public.onboarding_settings_id_seq'::regclass);
 
 
 --
--- Name: onboarding_templates id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: onboarding_templates id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.onboarding_templates ALTER COLUMN id SET DEFAULT nextval('public.onboarding_templates_id_seq'::regclass);
 
 
 --
--- Name: password_vault id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: password_vault id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.password_vault ALTER COLUMN id SET DEFAULT nextval('public.password_vault_id_seq'::regclass);
 
 
 --
--- Name: products id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: print_policies id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.print_policies ALTER COLUMN id SET DEFAULT nextval('public.print_policies_id_seq'::regclass);
+
+
+--
+-- Name: print_quotas id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.print_quotas ALTER COLUMN id SET DEFAULT nextval('public.print_quotas_id_seq'::regclass);
+
+
+--
+-- Name: printer_cost_settings id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printer_cost_settings ALTER COLUMN id SET DEFAULT nextval('public.printer_cost_settings_id_seq'::regclass);
+
+
+--
+-- Name: printer_live_status id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printer_live_status ALTER COLUMN id SET DEFAULT nextval('public.printer_live_status_id_seq'::regclass);
+
+
+--
+-- Name: printer_maintenance_log id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printer_maintenance_log ALTER COLUMN id SET DEFAULT nextval('public.printer_maintenance_log_id_seq'::regclass);
+
+
+--
+-- Name: printer_maintenance_schedule id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printer_maintenance_schedule ALTER COLUMN id SET DEFAULT nextval('public.printer_maintenance_schedule_id_seq'::regclass);
+
+
+--
+-- Name: printer_print_jobs id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printer_print_jobs ALTER COLUMN id SET DEFAULT nextval('public.printer_print_jobs_id_seq'::regclass);
+
+
+--
+-- Name: printer_snmp_config id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printer_snmp_config ALTER COLUMN id SET DEFAULT nextval('public.printer_snmp_config_id_seq'::regclass);
+
+
+--
+-- Name: printer_status_history id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printer_status_history ALTER COLUMN id SET DEFAULT nextval('public.printer_status_history_id_seq'::regclass);
+
+
+--
+-- Name: printer_supplies id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printer_supplies ALTER COLUMN id SET DEFAULT nextval('public.printer_supplies_id_seq'::regclass);
+
+
+--
+-- Name: printers id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printers ALTER COLUMN id SET DEFAULT nextval('public.printers_id_seq'::regclass);
+
+
+--
+-- Name: products id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.products ALTER COLUMN id SET DEFAULT nextval('public.products_id_seq'::regclass);
 
 
 --
--- Name: proxmox_alerts id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: proxmox_alerts id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.proxmox_alerts ALTER COLUMN id SET DEFAULT nextval('public.proxmox_alerts_id_seq'::regclass);
 
 
 --
--- Name: proxmox_config id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: proxmox_config id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.proxmox_config ALTER COLUMN id SET DEFAULT nextval('public.proxmox_config_id_seq'::regclass);
 
 
 --
--- Name: proxmox_snapshots id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: proxmox_snapshots id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.proxmox_snapshots ALTER COLUMN id SET DEFAULT nextval('public.proxmox_snapshots_id_seq'::regclass);
 
 
 --
--- Name: proxmox_thresholds id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: proxmox_thresholds id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.proxmox_thresholds ALTER COLUMN id SET DEFAULT nextval('public.proxmox_thresholds_id_seq'::regclass);
 
 
 --
--- Name: server_health_alerts id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: security_settings id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.security_settings ALTER COLUMN id SET DEFAULT nextval('public.security_settings_id_seq'::regclass);
+
+
+--
+-- Name: server_health_alerts id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.server_health_alerts ALTER COLUMN id SET DEFAULT nextval('public.server_health_alerts_id_seq'::regclass);
 
 
 --
--- Name: server_health_snapshots id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: server_health_snapshots id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.server_health_snapshots ALTER COLUMN id SET DEFAULT nextval('public.server_health_snapshots_id_seq'::regclass);
 
 
 --
--- Name: server_remote_access_logs id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: server_remote_access_logs id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.server_remote_access_logs ALTER COLUMN id SET DEFAULT nextval('public.server_remote_access_logs_id_seq'::regclass);
 
 
 --
--- Name: servers id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: servers id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.servers ALTER COLUMN id SET DEFAULT nextval('public.servers_id_seq'::regclass);
 
 
 --
--- Name: sla_breaches id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: sla_breaches id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.sla_breaches ALTER COLUMN id SET DEFAULT nextval('public.sla_breaches_id_seq'::regclass);
 
 
 --
--- Name: sla_policies id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: sla_policies id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.sla_policies ALTER COLUMN id SET DEFAULT nextval('public.sla_policies_id_seq'::regclass);
 
 
 --
--- Name: stock_movements id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: stock_movements id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.stock_movements ALTER COLUMN id SET DEFAULT nextval('public.stock_movements_id_seq'::regclass);
 
 
 --
--- Name: subscriptions id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: subscriptions id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.subscriptions ALTER COLUMN id SET DEFAULT nextval('public.subscriptions_id_seq'::regclass);
 
 
 --
--- Name: task_comments id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: task_comments id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.task_comments ALTER COLUMN id SET DEFAULT nextval('public.task_comments_id_seq'::regclass);
 
 
 --
--- Name: tasks id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: tasks id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.tasks ALTER COLUMN id SET DEFAULT nextval('public.tasks_id_seq'::regclass);
 
 
 --
--- Name: ticket_comments id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: ticket_comments id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.ticket_comments ALTER COLUMN id SET DEFAULT nextval('public.ticket_comments_id_seq'::regclass);
 
 
 --
--- Name: tickets id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: tickets id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.tickets ALTER COLUMN id SET DEFAULT nextval('public.tickets_id_seq'::regclass);
 
 
 --
--- Name: user_guides id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: user_guides id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.user_guides ALTER COLUMN id SET DEFAULT nextval('public.user_guides_id_seq'::regclass);
 
 
 --
--- Name: users id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: users id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_id_seq'::regclass);
 
 
 --
--- Name: voip_config id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: vendors id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.vendors ALTER COLUMN id SET DEFAULT nextval('public.vendors_id_seq'::regclass);
+
+
+--
+-- Name: voip_config id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.voip_config ALTER COLUMN id SET DEFAULT nextval('public.voip_config_id_seq'::regclass);
 
 
 --
--- Name: voip_extensions id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: voip_extensions id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.voip_extensions ALTER COLUMN id SET DEFAULT nextval('public.voip_extensions_id_seq'::regclass);
 
 
 --
--- Name: voip_sync_logs id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: voip_sync_logs id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.voip_sync_logs ALTER COLUMN id SET DEFAULT nextval('public.voip_sync_logs_id_seq'::regclass);
 
 
 --
--- Name: zk_devices id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: zk_devices id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.zk_devices ALTER COLUMN id SET DEFAULT nextval('public.zk_devices_id_seq'::regclass);
 
 
 --
--- Name: zk_employee_map id; Type: DEFAULT; Schema: public; Owner: -
+-- Name: zk_employee_map id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.zk_employee_map ALTER COLUMN id SET DEFAULT nextval('public.zk_employee_map_id_seq'::regclass);
 
 
 --
--- Name: accessories accessories_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: accessories accessories_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.accessories
@@ -3077,7 +4353,7 @@ ALTER TABLE ONLY public.accessories
 
 
 --
--- Name: accessory_assignments accessory_assignments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: accessory_assignments accessory_assignments_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.accessory_assignments
@@ -3085,7 +4361,7 @@ ALTER TABLE ONLY public.accessory_assignments
 
 
 --
--- Name: accessory_stock_movements accessory_stock_movements_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: accessory_stock_movements accessory_stock_movements_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.accessory_stock_movements
@@ -3093,7 +4369,7 @@ ALTER TABLE ONLY public.accessory_stock_movements
 
 
 --
--- Name: activity_logs activity_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: activity_logs activity_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.activity_logs
@@ -3101,7 +4377,7 @@ ALTER TABLE ONLY public.activity_logs
 
 
 --
--- Name: ad_alert_settings ad_alert_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: ad_alert_settings ad_alert_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.ad_alert_settings
@@ -3109,7 +4385,7 @@ ALTER TABLE ONLY public.ad_alert_settings
 
 
 --
--- Name: ad_computer_errors ad_computer_errors_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: ad_computer_errors ad_computer_errors_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.ad_computer_errors
@@ -3117,7 +4393,7 @@ ALTER TABLE ONLY public.ad_computer_errors
 
 
 --
--- Name: ad_computers_cache ad_computers_cache_computer_name_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: ad_computers_cache ad_computers_cache_computer_name_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.ad_computers_cache
@@ -3125,7 +4401,7 @@ ALTER TABLE ONLY public.ad_computers_cache
 
 
 --
--- Name: ad_computers_cache ad_computers_cache_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: ad_computers_cache ad_computers_cache_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.ad_computers_cache
@@ -3133,7 +4409,7 @@ ALTER TABLE ONLY public.ad_computers_cache
 
 
 --
--- Name: ad_computers ad_computers_computer_name_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: ad_computers ad_computers_computer_name_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.ad_computers
@@ -3141,7 +4417,7 @@ ALTER TABLE ONLY public.ad_computers
 
 
 --
--- Name: ad_computers ad_computers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: ad_computers ad_computers_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.ad_computers
@@ -3149,7 +4425,7 @@ ALTER TABLE ONLY public.ad_computers
 
 
 --
--- Name: ad_config ad_config_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: ad_config ad_config_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.ad_config
@@ -3157,7 +4433,7 @@ ALTER TABLE ONLY public.ad_config
 
 
 --
--- Name: ad_groups_ous ad_groups_ous_distinguished_name_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: ad_groups_ous ad_groups_ous_distinguished_name_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.ad_groups_ous
@@ -3165,7 +4441,7 @@ ALTER TABLE ONLY public.ad_groups_ous
 
 
 --
--- Name: ad_groups_ous ad_groups_ous_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: ad_groups_ous ad_groups_ous_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.ad_groups_ous
@@ -3173,7 +4449,7 @@ ALTER TABLE ONLY public.ad_groups_ous
 
 
 --
--- Name: ad_sync_logs ad_sync_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: ad_sync_logs ad_sync_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.ad_sync_logs
@@ -3181,7 +4457,7 @@ ALTER TABLE ONLY public.ad_sync_logs
 
 
 --
--- Name: ad_users ad_users_ad_guid_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: ad_users ad_users_ad_guid_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.ad_users
@@ -3189,7 +4465,7 @@ ALTER TABLE ONLY public.ad_users
 
 
 --
--- Name: ad_users ad_users_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: ad_users ad_users_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.ad_users
@@ -3197,7 +4473,7 @@ ALTER TABLE ONLY public.ad_users
 
 
 --
--- Name: agent_keys agent_keys_key_hash_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: agent_keys agent_keys_key_hash_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.agent_keys
@@ -3205,7 +4481,7 @@ ALTER TABLE ONLY public.agent_keys
 
 
 --
--- Name: agent_keys agent_keys_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: agent_keys agent_keys_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.agent_keys
@@ -3213,7 +4489,7 @@ ALTER TABLE ONLY public.agent_keys
 
 
 --
--- Name: assignment_accessories assignment_accessories_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: assignment_accessories assignment_accessories_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.assignment_accessories
@@ -3221,7 +4497,7 @@ ALTER TABLE ONLY public.assignment_accessories
 
 
 --
--- Name: attendance_records attendance_records_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: attendance_records attendance_records_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.attendance_records
@@ -3229,7 +4505,7 @@ ALTER TABLE ONLY public.attendance_records
 
 
 --
--- Name: attendance_records attendance_records_zk_user_id_timestamp_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: attendance_records attendance_records_zk_user_id_timestamp_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.attendance_records
@@ -3237,7 +4513,7 @@ ALTER TABLE ONLY public.attendance_records
 
 
 --
--- Name: categories categories_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: categories categories_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.categories
@@ -3245,7 +4521,7 @@ ALTER TABLE ONLY public.categories
 
 
 --
--- Name: departments departments_code_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: departments departments_code_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.departments
@@ -3253,7 +4529,7 @@ ALTER TABLE ONLY public.departments
 
 
 --
--- Name: departments departments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: departments departments_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.departments
@@ -3261,7 +4537,23 @@ ALTER TABLE ONLY public.departments
 
 
 --
--- Name: device_assignments device_assignments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: dept_print_budgets dept_print_budgets_department_id_period_month_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.dept_print_budgets
+    ADD CONSTRAINT dept_print_budgets_department_id_period_month_key UNIQUE (department_id, period_month);
+
+
+--
+-- Name: dept_print_budgets dept_print_budgets_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.dept_print_budgets
+    ADD CONSTRAINT dept_print_budgets_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: device_assignments device_assignments_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.device_assignments
@@ -3269,7 +4561,7 @@ ALTER TABLE ONLY public.device_assignments
 
 
 --
--- Name: device_types device_types_name_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: device_types device_types_name_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.device_types
@@ -3277,7 +4569,7 @@ ALTER TABLE ONLY public.device_types
 
 
 --
--- Name: device_types device_types_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: device_types device_types_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.device_types
@@ -3285,7 +4577,7 @@ ALTER TABLE ONLY public.device_types
 
 
 --
--- Name: devices devices_asset_tag_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: devices devices_asset_tag_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.devices
@@ -3293,7 +4585,7 @@ ALTER TABLE ONLY public.devices
 
 
 --
--- Name: devices devices_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: devices devices_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.devices
@@ -3301,7 +4593,7 @@ ALTER TABLE ONLY public.devices
 
 
 --
--- Name: email_accounts email_accounts_email_address_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: email_accounts email_accounts_email_address_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.email_accounts
@@ -3309,7 +4601,7 @@ ALTER TABLE ONLY public.email_accounts
 
 
 --
--- Name: email_accounts email_accounts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: email_accounts email_accounts_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.email_accounts
@@ -3317,7 +4609,7 @@ ALTER TABLE ONLY public.email_accounts
 
 
 --
--- Name: email_broadcasts email_broadcasts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: email_broadcasts email_broadcasts_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.email_broadcasts
@@ -3325,7 +4617,7 @@ ALTER TABLE ONLY public.email_broadcasts
 
 
 --
--- Name: employees employees_employee_code_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: employees employees_employee_code_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.employees
@@ -3333,7 +4625,7 @@ ALTER TABLE ONLY public.employees
 
 
 --
--- Name: employees employees_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: employees employees_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.employees
@@ -3341,7 +4633,7 @@ ALTER TABLE ONLY public.employees
 
 
 --
--- Name: guide_steps guide_steps_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: guide_steps guide_steps_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.guide_steps
@@ -3349,7 +4641,7 @@ ALTER TABLE ONLY public.guide_steps
 
 
 --
--- Name: hosting_config hosting_config_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: hosting_config hosting_config_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.hosting_config
@@ -3357,7 +4649,7 @@ ALTER TABLE ONLY public.hosting_config
 
 
 --
--- Name: hosting_sync_logs hosting_sync_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: hosting_sync_logs hosting_sync_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.hosting_sync_logs
@@ -3365,7 +4657,7 @@ ALTER TABLE ONLY public.hosting_sync_logs
 
 
 --
--- Name: it_access_logs it_access_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: it_access_logs it_access_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.it_access_logs
@@ -3373,7 +4665,7 @@ ALTER TABLE ONLY public.it_access_logs
 
 
 --
--- Name: license_assignments license_assignments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: license_assignments license_assignments_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.license_assignments
@@ -3381,7 +4673,7 @@ ALTER TABLE ONLY public.license_assignments
 
 
 --
--- Name: licenses licenses_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: licenses licenses_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.licenses
@@ -3389,7 +4681,7 @@ ALTER TABLE ONLY public.licenses
 
 
 --
--- Name: maintenance_records maintenance_records_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: maintenance_records maintenance_records_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.maintenance_records
@@ -3397,7 +4689,7 @@ ALTER TABLE ONLY public.maintenance_records
 
 
 --
--- Name: maintenance_schedules maintenance_schedules_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: maintenance_schedules maintenance_schedules_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.maintenance_schedules
@@ -3405,7 +4697,7 @@ ALTER TABLE ONLY public.maintenance_schedules
 
 
 --
--- Name: maintenance_types maintenance_types_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: maintenance_types maintenance_types_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.maintenance_types
@@ -3413,7 +4705,7 @@ ALTER TABLE ONLY public.maintenance_types
 
 
 --
--- Name: network_ips network_ips_ip_address_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: network_ips network_ips_ip_address_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.network_ips
@@ -3421,7 +4713,7 @@ ALTER TABLE ONLY public.network_ips
 
 
 --
--- Name: network_ips network_ips_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: network_ips network_ips_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.network_ips
@@ -3429,7 +4721,15 @@ ALTER TABLE ONLY public.network_ips
 
 
 --
--- Name: notifications notifications_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: notification_preferences notification_preferences_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.notification_preferences
+    ADD CONSTRAINT notification_preferences_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: notifications notifications_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.notifications
@@ -3437,7 +4737,7 @@ ALTER TABLE ONLY public.notifications
 
 
 --
--- Name: offboarding_checklists offboarding_checklists_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: offboarding_checklists offboarding_checklists_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.offboarding_checklists
@@ -3445,7 +4745,7 @@ ALTER TABLE ONLY public.offboarding_checklists
 
 
 --
--- Name: offboarding_items offboarding_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: offboarding_items offboarding_items_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.offboarding_items
@@ -3453,7 +4753,55 @@ ALTER TABLE ONLY public.offboarding_items
 
 
 --
--- Name: onboarding_requests onboarding_requests_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: omada_aps omada_aps_mac_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.omada_aps
+    ADD CONSTRAINT omada_aps_mac_key UNIQUE (mac);
+
+
+--
+-- Name: omada_aps omada_aps_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.omada_aps
+    ADD CONSTRAINT omada_aps_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: omada_client_history omada_client_history_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.omada_client_history
+    ADD CONSTRAINT omada_client_history_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: omada_clients omada_clients_mac_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.omada_clients
+    ADD CONSTRAINT omada_clients_mac_key UNIQUE (mac);
+
+
+--
+-- Name: omada_clients omada_clients_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.omada_clients
+    ADD CONSTRAINT omada_clients_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: omada_config omada_config_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.omada_config
+    ADD CONSTRAINT omada_config_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: onboarding_requests onboarding_requests_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.onboarding_requests
@@ -3461,7 +4809,7 @@ ALTER TABLE ONLY public.onboarding_requests
 
 
 --
--- Name: onboarding_settings onboarding_settings_key_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: onboarding_settings onboarding_settings_key_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.onboarding_settings
@@ -3469,7 +4817,7 @@ ALTER TABLE ONLY public.onboarding_settings
 
 
 --
--- Name: onboarding_settings onboarding_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: onboarding_settings onboarding_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.onboarding_settings
@@ -3477,7 +4825,7 @@ ALTER TABLE ONLY public.onboarding_settings
 
 
 --
--- Name: onboarding_templates onboarding_templates_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: onboarding_templates onboarding_templates_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.onboarding_templates
@@ -3485,7 +4833,7 @@ ALTER TABLE ONLY public.onboarding_templates
 
 
 --
--- Name: password_vault password_vault_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: password_vault password_vault_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.password_vault
@@ -3493,7 +4841,119 @@ ALTER TABLE ONLY public.password_vault
 
 
 --
--- Name: products products_code_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: print_policies print_policies_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.print_policies
+    ADD CONSTRAINT print_policies_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: print_quotas print_quotas_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.print_quotas
+    ADD CONSTRAINT print_quotas_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: printer_cost_settings printer_cost_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printer_cost_settings
+    ADD CONSTRAINT printer_cost_settings_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: printer_cost_settings printer_cost_settings_printer_id_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printer_cost_settings
+    ADD CONSTRAINT printer_cost_settings_printer_id_key UNIQUE (printer_id);
+
+
+--
+-- Name: printer_live_status printer_live_status_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printer_live_status
+    ADD CONSTRAINT printer_live_status_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: printer_live_status printer_live_status_printer_id_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printer_live_status
+    ADD CONSTRAINT printer_live_status_printer_id_key UNIQUE (printer_id);
+
+
+--
+-- Name: printer_maintenance_log printer_maintenance_log_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printer_maintenance_log
+    ADD CONSTRAINT printer_maintenance_log_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: printer_maintenance_schedule printer_maintenance_schedule_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printer_maintenance_schedule
+    ADD CONSTRAINT printer_maintenance_schedule_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: printer_print_jobs printer_print_jobs_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printer_print_jobs
+    ADD CONSTRAINT printer_print_jobs_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: printer_snmp_config printer_snmp_config_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printer_snmp_config
+    ADD CONSTRAINT printer_snmp_config_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: printer_snmp_config printer_snmp_config_printer_id_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printer_snmp_config
+    ADD CONSTRAINT printer_snmp_config_printer_id_key UNIQUE (printer_id);
+
+
+--
+-- Name: printer_status_history printer_status_history_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printer_status_history
+    ADD CONSTRAINT printer_status_history_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: printer_supplies printer_supplies_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printer_supplies
+    ADD CONSTRAINT printer_supplies_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: printers printers_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printers
+    ADD CONSTRAINT printers_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: products products_code_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.products
@@ -3501,7 +4961,7 @@ ALTER TABLE ONLY public.products
 
 
 --
--- Name: products products_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: products products_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.products
@@ -3509,7 +4969,7 @@ ALTER TABLE ONLY public.products
 
 
 --
--- Name: proxmox_alerts proxmox_alerts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: proxmox_alerts proxmox_alerts_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.proxmox_alerts
@@ -3517,7 +4977,7 @@ ALTER TABLE ONLY public.proxmox_alerts
 
 
 --
--- Name: proxmox_config proxmox_config_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: proxmox_config proxmox_config_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.proxmox_config
@@ -3525,7 +4985,7 @@ ALTER TABLE ONLY public.proxmox_config
 
 
 --
--- Name: proxmox_snapshots proxmox_snapshots_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: proxmox_snapshots proxmox_snapshots_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.proxmox_snapshots
@@ -3533,7 +4993,7 @@ ALTER TABLE ONLY public.proxmox_snapshots
 
 
 --
--- Name: proxmox_thresholds proxmox_thresholds_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: proxmox_thresholds proxmox_thresholds_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.proxmox_thresholds
@@ -3541,7 +5001,15 @@ ALTER TABLE ONLY public.proxmox_thresholds
 
 
 --
--- Name: server_health_alerts server_health_alerts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: security_settings security_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.security_settings
+    ADD CONSTRAINT security_settings_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: server_health_alerts server_health_alerts_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.server_health_alerts
@@ -3549,7 +5017,7 @@ ALTER TABLE ONLY public.server_health_alerts
 
 
 --
--- Name: server_health_snapshots server_health_snapshots_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: server_health_snapshots server_health_snapshots_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.server_health_snapshots
@@ -3557,7 +5025,7 @@ ALTER TABLE ONLY public.server_health_snapshots
 
 
 --
--- Name: server_remote_access_logs server_remote_access_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: server_remote_access_logs server_remote_access_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.server_remote_access_logs
@@ -3565,7 +5033,7 @@ ALTER TABLE ONLY public.server_remote_access_logs
 
 
 --
--- Name: servers servers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: servers servers_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.servers
@@ -3573,7 +5041,7 @@ ALTER TABLE ONLY public.servers
 
 
 --
--- Name: sla_breaches sla_breaches_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: sla_breaches sla_breaches_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.sla_breaches
@@ -3581,7 +5049,7 @@ ALTER TABLE ONLY public.sla_breaches
 
 
 --
--- Name: sla_policies sla_policies_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: sla_policies sla_policies_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.sla_policies
@@ -3589,7 +5057,7 @@ ALTER TABLE ONLY public.sla_policies
 
 
 --
--- Name: stock_movements stock_movements_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: stock_movements stock_movements_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.stock_movements
@@ -3597,7 +5065,7 @@ ALTER TABLE ONLY public.stock_movements
 
 
 --
--- Name: subscriptions subscriptions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: subscriptions subscriptions_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.subscriptions
@@ -3605,7 +5073,7 @@ ALTER TABLE ONLY public.subscriptions
 
 
 --
--- Name: task_comments task_comments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: task_comments task_comments_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.task_comments
@@ -3613,7 +5081,7 @@ ALTER TABLE ONLY public.task_comments
 
 
 --
--- Name: tasks tasks_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: tasks tasks_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.tasks
@@ -3621,7 +5089,7 @@ ALTER TABLE ONLY public.tasks
 
 
 --
--- Name: ticket_comments ticket_comments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: ticket_comments ticket_comments_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.ticket_comments
@@ -3629,7 +5097,7 @@ ALTER TABLE ONLY public.ticket_comments
 
 
 --
--- Name: tickets tickets_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: tickets tickets_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.tickets
@@ -3637,7 +5105,7 @@ ALTER TABLE ONLY public.tickets
 
 
 --
--- Name: tickets tickets_ticket_number_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: tickets tickets_ticket_number_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.tickets
@@ -3645,7 +5113,7 @@ ALTER TABLE ONLY public.tickets
 
 
 --
--- Name: sla_policies unique_priority_policy; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: sla_policies unique_priority_policy; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.sla_policies
@@ -3653,7 +5121,7 @@ ALTER TABLE ONLY public.sla_policies
 
 
 --
--- Name: user_guides user_guides_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: user_guides user_guides_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.user_guides
@@ -3661,7 +5129,7 @@ ALTER TABLE ONLY public.user_guides
 
 
 --
--- Name: users users_email_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: users users_email_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.users
@@ -3669,7 +5137,7 @@ ALTER TABLE ONLY public.users
 
 
 --
--- Name: users users_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: users users_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.users
@@ -3677,7 +5145,15 @@ ALTER TABLE ONLY public.users
 
 
 --
--- Name: voip_config voip_config_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: vendors vendors_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.vendors
+    ADD CONSTRAINT vendors_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: voip_config voip_config_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.voip_config
@@ -3685,7 +5161,7 @@ ALTER TABLE ONLY public.voip_config
 
 
 --
--- Name: voip_extensions voip_extensions_extension_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: voip_extensions voip_extensions_extension_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.voip_extensions
@@ -3693,7 +5169,7 @@ ALTER TABLE ONLY public.voip_extensions
 
 
 --
--- Name: voip_extensions voip_extensions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: voip_extensions voip_extensions_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.voip_extensions
@@ -3701,7 +5177,7 @@ ALTER TABLE ONLY public.voip_extensions
 
 
 --
--- Name: voip_sync_logs voip_sync_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: voip_sync_logs voip_sync_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.voip_sync_logs
@@ -3709,7 +5185,7 @@ ALTER TABLE ONLY public.voip_sync_logs
 
 
 --
--- Name: zk_devices zk_devices_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: zk_devices zk_devices_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.zk_devices
@@ -3717,7 +5193,7 @@ ALTER TABLE ONLY public.zk_devices
 
 
 --
--- Name: zk_employee_map zk_employee_map_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: zk_employee_map zk_employee_map_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.zk_employee_map
@@ -3725,7 +5201,7 @@ ALTER TABLE ONLY public.zk_employee_map
 
 
 --
--- Name: zk_employee_map zk_employee_map_zk_user_id_device_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: zk_employee_map zk_employee_map_zk_user_id_device_id_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.zk_employee_map
@@ -3733,462 +5209,756 @@ ALTER TABLE ONLY public.zk_employee_map
 
 
 --
--- Name: idx_activity_logs_created_at; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_activity_logs_created_at; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_activity_logs_created_at ON public.activity_logs USING btree (created_at DESC);
 
 
 --
--- Name: idx_activity_logs_entity; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_activity_logs_entity; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_activity_logs_entity ON public.activity_logs USING btree (entity_type, entity_id);
 
 
 --
--- Name: idx_activity_logs_user; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_activity_logs_user; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_activity_logs_user ON public.activity_logs USING btree (user_id);
 
 
 --
--- Name: idx_ad_computers_employee; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_ad_computers_employee; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_ad_computers_employee ON public.ad_computers USING btree (assigned_employee_id) WHERE (assigned_employee_id IS NOT NULL);
 
 
 --
--- Name: idx_ad_errors_computer; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_ad_errors_computer; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_ad_errors_computer ON public.ad_computer_errors USING btree (computer_name);
 
 
 --
--- Name: idx_ad_errors_created; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_ad_errors_created; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_ad_errors_created ON public.ad_computer_errors USING btree (created_at DESC);
 
 
 --
--- Name: idx_ad_errors_resolved; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_ad_errors_resolved; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_ad_errors_resolved ON public.ad_computer_errors USING btree (is_resolved);
 
 
 --
--- Name: idx_ad_users_sam_unique; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_ad_users_sam_unique; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE UNIQUE INDEX idx_ad_users_sam_unique ON public.ad_users USING btree (sam_account_name);
 
 
 --
--- Name: idx_assignments_current; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_assignments_current; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_assignments_current ON public.device_assignments USING btree (is_current);
 
 
 --
--- Name: idx_assignments_device; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_assignments_device; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_assignments_device ON public.device_assignments USING btree (device_id);
 
 
 --
--- Name: idx_assignments_device_current; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_assignments_device_current; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_assignments_device_current ON public.device_assignments USING btree (device_id, is_current);
 
 
 --
--- Name: idx_assignments_employee; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_assignments_employee; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_assignments_employee ON public.device_assignments USING btree (employee_id);
 
 
 --
--- Name: idx_assignments_employee_current; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_assignments_employee_current; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_assignments_employee_current ON public.device_assignments USING btree (employee_id, is_current);
 
 
 --
--- Name: idx_attendance_employee; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_attendance_employee; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_attendance_employee ON public.attendance_records USING btree (employee_id);
 
 
 --
--- Name: idx_attendance_timestamp; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_attendance_timestamp; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_attendance_timestamp ON public.attendance_records USING btree ("timestamp");
 
 
 --
--- Name: idx_attendance_zk_user; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_attendance_zk_user; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_attendance_zk_user ON public.attendance_records USING btree (zk_user_id);
 
 
 --
--- Name: idx_devices_active; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_dept_budgets_dept; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_dept_budgets_dept ON public.dept_print_budgets USING btree (department_id);
+
+
+--
+-- Name: idx_dept_budgets_month; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_dept_budgets_month ON public.dept_print_budgets USING btree (period_month);
+
+
+--
+-- Name: idx_devices_active; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_devices_active ON public.devices USING btree (is_active);
 
 
 --
--- Name: idx_devices_created; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_devices_created; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_devices_created ON public.devices USING btree (created_at);
 
 
 --
--- Name: idx_devices_serial; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_devices_serial; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_devices_serial ON public.devices USING btree (serial_number);
 
 
 --
--- Name: idx_devices_status; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_devices_status; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_devices_status ON public.devices USING btree (status);
 
 
 --
--- Name: idx_devices_type; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_devices_type; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_devices_type ON public.devices USING btree (device_type_id);
 
 
 --
--- Name: idx_devices_warranty; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_devices_warranty; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_devices_warranty ON public.devices USING btree (warranty_end) WHERE (warranty_end IS NOT NULL);
 
 
 --
--- Name: idx_email_accounts_domain; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_email_accounts_domain; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_email_accounts_domain ON public.email_accounts USING btree (domain);
 
 
 --
--- Name: idx_email_accounts_status; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_email_accounts_status; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_email_accounts_status ON public.email_accounts USING btree (status);
 
 
 --
--- Name: idx_employees_active; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_employees_active; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_employees_active ON public.employees USING btree (is_active);
 
 
 --
--- Name: idx_employees_created; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_employees_created; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_employees_created ON public.employees USING btree (created_at);
 
 
 --
--- Name: idx_employees_dept; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_employees_dept; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_employees_dept ON public.employees USING btree (department_id);
 
 
 --
--- Name: idx_employees_email; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_employees_email; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_employees_email ON public.employees USING btree (email) WHERE (email IS NOT NULL);
 
 
 --
--- Name: idx_employees_name; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_employees_name; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_employees_name ON public.employees USING btree (full_name);
 
 
 --
--- Name: idx_health_alerts_server; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_health_alerts_server; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_health_alerts_server ON public.server_health_alerts USING btree (server_id, is_resolved, created_at DESC);
 
 
 --
--- Name: idx_health_alerts_unread; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_health_alerts_unread; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_health_alerts_unread ON public.server_health_alerts USING btree (is_read, is_resolved);
 
 
 --
--- Name: idx_health_server_time; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_health_server_time; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_health_server_time ON public.server_health_snapshots USING btree (server_id, recorded_at DESC);
 
 
 --
--- Name: idx_licenses_expiry; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_licenses_expiry; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_licenses_expiry ON public.licenses USING btree (expiry_date) WHERE (expiry_date IS NOT NULL);
 
 
 --
--- Name: idx_licenses_vendor; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_licenses_vendor; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_licenses_vendor ON public.licenses USING btree (vendor);
 
 
 --
--- Name: idx_maint_sched_active; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_live_status_printer; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_live_status_printer ON public.printer_live_status USING btree (printer_id);
+
+
+--
+-- Name: idx_maint_sched_active; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_maint_sched_active ON public.maintenance_schedules USING btree (is_active);
 
 
 --
--- Name: idx_maint_sched_next; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_maint_sched_next; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_maint_sched_next ON public.maintenance_schedules USING btree (next_due);
 
 
 --
--- Name: idx_maintenance_created; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_maint_schedule_due; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_maint_schedule_due ON public.printer_maintenance_schedule USING btree (next_due);
+
+
+--
+-- Name: idx_maint_schedule_printer; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_maint_schedule_printer ON public.printer_maintenance_schedule USING btree (printer_id);
+
+
+--
+-- Name: idx_maintenance_created; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_maintenance_created ON public.maintenance_records USING btree (created_at);
 
 
 --
--- Name: idx_maintenance_device; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_maintenance_device; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_maintenance_device ON public.maintenance_records USING btree (device_id);
 
 
 --
--- Name: idx_maintenance_start; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_maintenance_start; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_maintenance_start ON public.maintenance_records USING btree (start_date);
 
 
 --
--- Name: idx_maintenance_status; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_maintenance_status; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_maintenance_status ON public.maintenance_records USING btree (status);
 
 
 --
--- Name: idx_network_ips_status; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_network_ips_status; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_network_ips_status ON public.network_ips USING btree (status);
 
 
 --
--- Name: idx_network_ips_subnet; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_network_ips_subnet; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_network_ips_subnet ON public.network_ips USING btree (subnet_mask);
 
 
 --
--- Name: idx_notifications_is_read; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_notifications_is_read; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_notifications_is_read ON public.notifications USING btree (is_read);
 
 
 --
--- Name: idx_notifications_type; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_notifications_type; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_notifications_type ON public.notifications USING btree (type);
 
 
 --
--- Name: idx_offboarding_employee; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_offboarding_employee; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_offboarding_employee ON public.offboarding_checklists USING btree (employee_id);
 
 
 --
--- Name: idx_offboarding_items_checklist; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_offboarding_items_checklist; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_offboarding_items_checklist ON public.offboarding_items USING btree (checklist_id);
 
 
 --
--- Name: idx_onboarding_requests_employee; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_omada_aps_site; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_omada_aps_site ON public.omada_aps USING btree (site_id);
+
+
+--
+-- Name: idx_omada_aps_status; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_omada_aps_status ON public.omada_aps USING btree (status);
+
+
+--
+-- Name: idx_omada_clients_active; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_omada_clients_active ON public.omada_clients USING btree (active);
+
+
+--
+-- Name: idx_omada_clients_ap; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_omada_clients_ap ON public.omada_clients USING btree (ap_mac);
+
+
+--
+-- Name: idx_omada_clients_band; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_omada_clients_band ON public.omada_clients USING btree (band);
+
+
+--
+-- Name: idx_omada_clients_os; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_omada_clients_os ON public.omada_clients USING btree (os);
+
+
+--
+-- Name: idx_omada_clients_site; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_omada_clients_site ON public.omada_clients USING btree (site_id);
+
+
+--
+-- Name: idx_omada_clients_wifi; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_omada_clients_wifi ON public.omada_clients USING btree (wifi_mode);
+
+
+--
+-- Name: idx_omada_history_ap; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_omada_history_ap ON public.omada_client_history USING btree (ap_mac);
+
+
+--
+-- Name: idx_omada_history_mac; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_omada_history_mac ON public.omada_client_history USING btree (mac);
+
+
+--
+-- Name: idx_omada_history_seen; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_omada_history_seen ON public.omada_client_history USING btree (seen_at);
+
+
+--
+-- Name: idx_onboarding_requests_employee; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_onboarding_requests_employee ON public.onboarding_requests USING btree (employee_id);
 
 
 --
--- Name: idx_products_category; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_print_jobs_client_host; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_print_jobs_client_host ON public.printer_print_jobs USING btree (client_host);
+
+
+--
+-- Name: idx_print_jobs_completed; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_print_jobs_completed ON public.printer_print_jobs USING btree (completed_at);
+
+
+--
+-- Name: idx_print_jobs_completed_at; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_print_jobs_completed_at ON public.printer_print_jobs USING btree (completed_at);
+
+
+--
+-- Name: idx_print_jobs_printer; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_print_jobs_printer ON public.printer_print_jobs USING btree (printer_id);
+
+
+--
+-- Name: idx_print_jobs_printer_id; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_print_jobs_printer_id ON public.printer_print_jobs USING btree (printer_id);
+
+
+--
+-- Name: idx_print_jobs_username; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_print_jobs_username ON public.printer_print_jobs USING btree (username);
+
+
+--
+-- Name: idx_print_policies_active; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_print_policies_active ON public.print_policies USING btree (is_active);
+
+
+--
+-- Name: idx_print_policies_dept; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_print_policies_dept ON public.print_policies USING btree (department_id);
+
+
+--
+-- Name: idx_print_quotas_department; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_print_quotas_department ON public.print_quotas USING btree (department_id);
+
+
+--
+-- Name: idx_print_quotas_dept; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_print_quotas_dept ON public.print_quotas USING btree (department_id);
+
+
+--
+-- Name: idx_printer_cost_printer; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_printer_cost_printer ON public.printer_cost_settings USING btree (printer_id);
+
+
+--
+-- Name: idx_printer_history_printer_id; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_printer_history_printer_id ON public.printer_status_history USING btree (printer_id);
+
+
+--
+-- Name: idx_printer_history_recorded_at; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_printer_history_recorded_at ON public.printer_status_history USING btree (recorded_at);
+
+
+--
+-- Name: idx_printer_live_printer_id; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_printer_live_printer_id ON public.printer_live_status USING btree (printer_id);
+
+
+--
+-- Name: idx_printer_maint_printer; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_printer_maint_printer ON public.printer_maintenance_log USING btree (printer_id);
+
+
+--
+-- Name: idx_printer_maintenance_printer; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_printer_maintenance_printer ON public.printer_maintenance_log USING btree (printer_id);
+
+
+--
+-- Name: idx_printer_supplies_printer; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_printer_supplies_printer ON public.printer_supplies USING btree (printer_id);
+
+
+--
+-- Name: idx_printer_supplies_status; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_printer_supplies_status ON public.printer_supplies USING btree (status);
+
+
+--
+-- Name: idx_printers_department; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_printers_department ON public.printers USING btree (department_id);
+
+
+--
+-- Name: idx_printers_dept; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_printers_dept ON public.printers USING btree (department_id);
+
+
+--
+-- Name: idx_printers_status; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_printers_status ON public.printers USING btree (status);
+
+
+--
+-- Name: idx_products_category; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_products_category ON public.products USING btree (category_id);
 
 
 --
--- Name: idx_products_low_stock; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_products_low_stock; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_products_low_stock ON public.products USING btree (current_stock, min_stock_alert);
 
 
 --
--- Name: idx_servers_status; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_servers_status; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_servers_status ON public.servers USING btree (status);
 
 
 --
--- Name: idx_subscriptions_active_end; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_snmp_config_printer; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_snmp_config_printer ON public.printer_snmp_config USING btree (printer_id);
+
+
+--
+-- Name: idx_status_history_printer; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_status_history_printer ON public.printer_status_history USING btree (printer_id);
+
+
+--
+-- Name: idx_status_history_recorded; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_status_history_recorded ON public.printer_status_history USING btree (recorded_at);
+
+
+--
+-- Name: idx_subscriptions_active_end; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_subscriptions_active_end ON public.subscriptions USING btree (status, end_date) WHERE ((status)::text = 'active'::text);
 
 
 --
--- Name: idx_subscriptions_end; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_subscriptions_end; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_subscriptions_end ON public.subscriptions USING btree (end_date);
 
 
 --
--- Name: idx_subscriptions_status; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_subscriptions_status; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_subscriptions_status ON public.subscriptions USING btree (status);
 
 
 --
--- Name: idx_tasks_assigned; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_tasks_assigned; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_tasks_assigned ON public.tasks USING btree (assigned_to);
 
 
 --
--- Name: idx_tasks_due; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_tasks_due; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_tasks_due ON public.tasks USING btree (due_date) WHERE ((status)::text <> 'done'::text);
 
 
 --
--- Name: idx_tasks_status; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_tasks_status; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_tasks_status ON public.tasks USING btree (status);
 
 
 --
--- Name: idx_ticket_comments_ticket; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_ticket_comments_ticket; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_ticket_comments_ticket ON public.ticket_comments USING btree (ticket_id);
 
 
 --
--- Name: idx_tickets_assigned; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_tickets_assigned; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_tickets_assigned ON public.tickets USING btree (assigned_to);
 
 
 --
--- Name: idx_tickets_created; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_tickets_created; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_tickets_created ON public.tickets USING btree (created_at);
 
 
 --
--- Name: idx_tickets_priority; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_tickets_priority; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_tickets_priority ON public.tickets USING btree (priority);
 
 
 --
--- Name: idx_tickets_requester; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_tickets_requester; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_tickets_requester ON public.tickets USING btree (requester_id);
 
 
 --
--- Name: idx_tickets_sla_deadlines; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_tickets_sla_deadlines; Type: INDEX; Schema: public; Owner: postgres
 --
 
-CREATE INDEX idx_tickets_sla_deadlines ON public.tickets USING btree (response_deadline, resolution_deadline) WHERE ((status)::text <> ALL ((ARRAY['resolved'::character varying, 'closed'::character varying])::text[]));
+CREATE INDEX idx_tickets_sla_deadlines ON public.tickets USING btree (response_deadline, resolution_deadline) WHERE ((status)::text <> ALL (ARRAY[('resolved'::character varying)::text, ('closed'::character varying)::text]));
 
 
 --
--- Name: idx_tickets_status; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_tickets_status; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_tickets_status ON public.tickets USING btree (status);
 
 
 --
--- Name: idx_tickets_status_priority; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_tickets_status_priority; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_tickets_status_priority ON public.tickets USING btree (status, priority);
 
 
 --
--- Name: idx_vault_category; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_vault_category; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX idx_vault_category ON public.password_vault USING btree (category);
 
 
 --
--- Name: accessory_assignments accessory_assignments_accessory_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: uq_print_jobs_printer_job_id; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE UNIQUE INDEX uq_print_jobs_printer_job_id ON public.printer_print_jobs USING btree (printer_id, job_id) WHERE (job_id IS NOT NULL);
+
+
+--
+-- Name: users_username_unique; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE UNIQUE INDEX users_username_unique ON public.users USING btree (username) WHERE (username IS NOT NULL);
+
+
+--
+-- Name: accessory_assignments accessory_assignments_accessory_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.accessory_assignments
@@ -4196,7 +5966,7 @@ ALTER TABLE ONLY public.accessory_assignments
 
 
 --
--- Name: accessory_assignments accessory_assignments_employee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: accessory_assignments accessory_assignments_employee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.accessory_assignments
@@ -4204,7 +5974,7 @@ ALTER TABLE ONLY public.accessory_assignments
 
 
 --
--- Name: accessory_stock_movements accessory_stock_movements_accessory_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: accessory_stock_movements accessory_stock_movements_accessory_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.accessory_stock_movements
@@ -4212,7 +5982,7 @@ ALTER TABLE ONLY public.accessory_stock_movements
 
 
 --
--- Name: activity_logs activity_logs_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: activity_logs activity_logs_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.activity_logs
@@ -4220,7 +5990,7 @@ ALTER TABLE ONLY public.activity_logs
 
 
 --
--- Name: ad_computers ad_computers_assigned_employee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: ad_computers ad_computers_assigned_employee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.ad_computers
@@ -4228,7 +5998,7 @@ ALTER TABLE ONLY public.ad_computers
 
 
 --
--- Name: ad_groups_ous ad_groups_ous_local_department_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: ad_groups_ous ad_groups_ous_local_department_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.ad_groups_ous
@@ -4236,7 +6006,7 @@ ALTER TABLE ONLY public.ad_groups_ous
 
 
 --
--- Name: ad_users ad_users_local_employee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: ad_users ad_users_local_employee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.ad_users
@@ -4244,7 +6014,7 @@ ALTER TABLE ONLY public.ad_users
 
 
 --
--- Name: ad_users ad_users_local_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: ad_users ad_users_local_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.ad_users
@@ -4252,7 +6022,7 @@ ALTER TABLE ONLY public.ad_users
 
 
 --
--- Name: agent_keys agent_keys_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: agent_keys agent_keys_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.agent_keys
@@ -4260,7 +6030,7 @@ ALTER TABLE ONLY public.agent_keys
 
 
 --
--- Name: assignment_accessories assignment_accessories_accessory_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: assignment_accessories assignment_accessories_accessory_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.assignment_accessories
@@ -4268,7 +6038,7 @@ ALTER TABLE ONLY public.assignment_accessories
 
 
 --
--- Name: assignment_accessories assignment_accessories_assignment_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: assignment_accessories assignment_accessories_assignment_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.assignment_accessories
@@ -4276,7 +6046,7 @@ ALTER TABLE ONLY public.assignment_accessories
 
 
 --
--- Name: attendance_records attendance_records_device_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: attendance_records attendance_records_device_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.attendance_records
@@ -4284,7 +6054,7 @@ ALTER TABLE ONLY public.attendance_records
 
 
 --
--- Name: attendance_records attendance_records_employee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: attendance_records attendance_records_employee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.attendance_records
@@ -4292,7 +6062,15 @@ ALTER TABLE ONLY public.attendance_records
 
 
 --
--- Name: device_assignments device_assignments_device_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: dept_print_budgets dept_print_budgets_department_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.dept_print_budgets
+    ADD CONSTRAINT dept_print_budgets_department_id_fkey FOREIGN KEY (department_id) REFERENCES public.departments(id) ON DELETE CASCADE;
+
+
+--
+-- Name: device_assignments device_assignments_device_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.device_assignments
@@ -4300,7 +6078,7 @@ ALTER TABLE ONLY public.device_assignments
 
 
 --
--- Name: device_assignments device_assignments_employee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: device_assignments device_assignments_employee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.device_assignments
@@ -4308,7 +6086,7 @@ ALTER TABLE ONLY public.device_assignments
 
 
 --
--- Name: devices devices_device_type_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: devices devices_device_type_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.devices
@@ -4316,7 +6094,7 @@ ALTER TABLE ONLY public.devices
 
 
 --
--- Name: email_accounts email_accounts_employee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: email_accounts email_accounts_employee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.email_accounts
@@ -4324,7 +6102,7 @@ ALTER TABLE ONLY public.email_accounts
 
 
 --
--- Name: employees employees_department_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: employees employees_department_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.employees
@@ -4332,7 +6110,7 @@ ALTER TABLE ONLY public.employees
 
 
 --
--- Name: guide_steps guide_steps_guide_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: guide_steps guide_steps_guide_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.guide_steps
@@ -4340,7 +6118,7 @@ ALTER TABLE ONLY public.guide_steps
 
 
 --
--- Name: license_assignments license_assignments_device_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: license_assignments license_assignments_device_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.license_assignments
@@ -4348,7 +6126,7 @@ ALTER TABLE ONLY public.license_assignments
 
 
 --
--- Name: license_assignments license_assignments_employee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: license_assignments license_assignments_employee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.license_assignments
@@ -4356,7 +6134,7 @@ ALTER TABLE ONLY public.license_assignments
 
 
 --
--- Name: license_assignments license_assignments_license_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: license_assignments license_assignments_license_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.license_assignments
@@ -4364,7 +6142,7 @@ ALTER TABLE ONLY public.license_assignments
 
 
 --
--- Name: maintenance_records maintenance_records_device_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: maintenance_records maintenance_records_device_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.maintenance_records
@@ -4372,7 +6150,7 @@ ALTER TABLE ONLY public.maintenance_records
 
 
 --
--- Name: maintenance_schedules maintenance_schedules_assigned_to_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: maintenance_schedules maintenance_schedules_assigned_to_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.maintenance_schedules
@@ -4380,7 +6158,7 @@ ALTER TABLE ONLY public.maintenance_schedules
 
 
 --
--- Name: maintenance_schedules maintenance_schedules_device_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: maintenance_schedules maintenance_schedules_device_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.maintenance_schedules
@@ -4388,7 +6166,7 @@ ALTER TABLE ONLY public.maintenance_schedules
 
 
 --
--- Name: notifications notifications_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: notifications notifications_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.notifications
@@ -4396,7 +6174,7 @@ ALTER TABLE ONLY public.notifications
 
 
 --
--- Name: offboarding_checklists offboarding_checklists_employee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: offboarding_checklists offboarding_checklists_employee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.offboarding_checklists
@@ -4404,7 +6182,7 @@ ALTER TABLE ONLY public.offboarding_checklists
 
 
 --
--- Name: offboarding_checklists offboarding_checklists_initiated_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: offboarding_checklists offboarding_checklists_initiated_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.offboarding_checklists
@@ -4412,7 +6190,7 @@ ALTER TABLE ONLY public.offboarding_checklists
 
 
 --
--- Name: offboarding_items offboarding_items_checklist_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: offboarding_items offboarding_items_checklist_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.offboarding_items
@@ -4420,7 +6198,7 @@ ALTER TABLE ONLY public.offboarding_items
 
 
 --
--- Name: offboarding_items offboarding_items_completed_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: offboarding_items offboarding_items_completed_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.offboarding_items
@@ -4428,7 +6206,7 @@ ALTER TABLE ONLY public.offboarding_items
 
 
 --
--- Name: onboarding_requests onboarding_requests_employee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: onboarding_requests onboarding_requests_employee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.onboarding_requests
@@ -4436,7 +6214,7 @@ ALTER TABLE ONLY public.onboarding_requests
 
 
 --
--- Name: onboarding_templates onboarding_templates_department_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: onboarding_templates onboarding_templates_department_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.onboarding_templates
@@ -4444,7 +6222,103 @@ ALTER TABLE ONLY public.onboarding_templates
 
 
 --
--- Name: products products_category_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: print_policies print_policies_department_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.print_policies
+    ADD CONSTRAINT print_policies_department_id_fkey FOREIGN KEY (department_id) REFERENCES public.departments(id) ON DELETE SET NULL;
+
+
+--
+-- Name: print_quotas print_quotas_department_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.print_quotas
+    ADD CONSTRAINT print_quotas_department_id_fkey FOREIGN KEY (department_id) REFERENCES public.departments(id) ON DELETE CASCADE;
+
+
+--
+-- Name: printer_cost_settings printer_cost_settings_printer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printer_cost_settings
+    ADD CONSTRAINT printer_cost_settings_printer_id_fkey FOREIGN KEY (printer_id) REFERENCES public.printers(id) ON DELETE CASCADE;
+
+
+--
+-- Name: printer_live_status printer_live_status_printer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printer_live_status
+    ADD CONSTRAINT printer_live_status_printer_id_fkey FOREIGN KEY (printer_id) REFERENCES public.printers(id) ON DELETE CASCADE;
+
+
+--
+-- Name: printer_maintenance_log printer_maintenance_log_printer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printer_maintenance_log
+    ADD CONSTRAINT printer_maintenance_log_printer_id_fkey FOREIGN KEY (printer_id) REFERENCES public.printers(id) ON DELETE CASCADE;
+
+
+--
+-- Name: printer_maintenance_schedule printer_maintenance_schedule_printer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printer_maintenance_schedule
+    ADD CONSTRAINT printer_maintenance_schedule_printer_id_fkey FOREIGN KEY (printer_id) REFERENCES public.printers(id) ON DELETE CASCADE;
+
+
+--
+-- Name: printer_maintenance_schedule printer_maintenance_schedule_vendor_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printer_maintenance_schedule
+    ADD CONSTRAINT printer_maintenance_schedule_vendor_id_fkey FOREIGN KEY (vendor_id) REFERENCES public.vendors(id) ON DELETE SET NULL;
+
+
+--
+-- Name: printer_print_jobs printer_print_jobs_printer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printer_print_jobs
+    ADD CONSTRAINT printer_print_jobs_printer_id_fkey FOREIGN KEY (printer_id) REFERENCES public.printers(id) ON DELETE CASCADE;
+
+
+--
+-- Name: printer_snmp_config printer_snmp_config_printer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printer_snmp_config
+    ADD CONSTRAINT printer_snmp_config_printer_id_fkey FOREIGN KEY (printer_id) REFERENCES public.printers(id) ON DELETE CASCADE;
+
+
+--
+-- Name: printer_status_history printer_status_history_printer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printer_status_history
+    ADD CONSTRAINT printer_status_history_printer_id_fkey FOREIGN KEY (printer_id) REFERENCES public.printers(id) ON DELETE CASCADE;
+
+
+--
+-- Name: printer_supplies printer_supplies_printer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printer_supplies
+    ADD CONSTRAINT printer_supplies_printer_id_fkey FOREIGN KEY (printer_id) REFERENCES public.printers(id) ON DELETE CASCADE;
+
+
+--
+-- Name: printers printers_department_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.printers
+    ADD CONSTRAINT printers_department_id_fkey FOREIGN KEY (department_id) REFERENCES public.departments(id) ON DELETE SET NULL;
+
+
+--
+-- Name: products products_category_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.products
@@ -4452,7 +6326,7 @@ ALTER TABLE ONLY public.products
 
 
 --
--- Name: proxmox_alerts proxmox_alerts_config_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: proxmox_alerts proxmox_alerts_config_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.proxmox_alerts
@@ -4460,7 +6334,7 @@ ALTER TABLE ONLY public.proxmox_alerts
 
 
 --
--- Name: proxmox_config proxmox_config_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: proxmox_config proxmox_config_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.proxmox_config
@@ -4468,7 +6342,7 @@ ALTER TABLE ONLY public.proxmox_config
 
 
 --
--- Name: proxmox_snapshots proxmox_snapshots_config_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: proxmox_snapshots proxmox_snapshots_config_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.proxmox_snapshots
@@ -4476,7 +6350,7 @@ ALTER TABLE ONLY public.proxmox_snapshots
 
 
 --
--- Name: proxmox_thresholds proxmox_thresholds_config_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: proxmox_thresholds proxmox_thresholds_config_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.proxmox_thresholds
@@ -4484,7 +6358,7 @@ ALTER TABLE ONLY public.proxmox_thresholds
 
 
 --
--- Name: server_health_alerts server_health_alerts_server_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: server_health_alerts server_health_alerts_server_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.server_health_alerts
@@ -4492,7 +6366,7 @@ ALTER TABLE ONLY public.server_health_alerts
 
 
 --
--- Name: server_health_snapshots server_health_snapshots_server_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: server_health_snapshots server_health_snapshots_server_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.server_health_snapshots
@@ -4500,7 +6374,7 @@ ALTER TABLE ONLY public.server_health_snapshots
 
 
 --
--- Name: server_remote_access_logs server_remote_access_logs_server_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: server_remote_access_logs server_remote_access_logs_server_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.server_remote_access_logs
@@ -4508,7 +6382,7 @@ ALTER TABLE ONLY public.server_remote_access_logs
 
 
 --
--- Name: sla_breaches sla_breaches_escalated_to_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: sla_breaches sla_breaches_escalated_to_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.sla_breaches
@@ -4516,7 +6390,7 @@ ALTER TABLE ONLY public.sla_breaches
 
 
 --
--- Name: sla_breaches sla_breaches_policy_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: sla_breaches sla_breaches_policy_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.sla_breaches
@@ -4524,7 +6398,7 @@ ALTER TABLE ONLY public.sla_breaches
 
 
 --
--- Name: sla_breaches sla_breaches_ticket_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: sla_breaches sla_breaches_ticket_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.sla_breaches
@@ -4532,7 +6406,7 @@ ALTER TABLE ONLY public.sla_breaches
 
 
 --
--- Name: sla_policies sla_policies_escalation_to_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: sla_policies sla_policies_escalation_to_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.sla_policies
@@ -4540,7 +6414,7 @@ ALTER TABLE ONLY public.sla_policies
 
 
 --
--- Name: stock_movements stock_movements_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: stock_movements stock_movements_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.stock_movements
@@ -4548,7 +6422,7 @@ ALTER TABLE ONLY public.stock_movements
 
 
 --
--- Name: stock_movements stock_movements_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: stock_movements stock_movements_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.stock_movements
@@ -4556,7 +6430,7 @@ ALTER TABLE ONLY public.stock_movements
 
 
 --
--- Name: task_comments task_comments_task_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: task_comments task_comments_task_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.task_comments
@@ -4564,7 +6438,7 @@ ALTER TABLE ONLY public.task_comments
 
 
 --
--- Name: task_comments task_comments_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: task_comments task_comments_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.task_comments
@@ -4572,7 +6446,7 @@ ALTER TABLE ONLY public.task_comments
 
 
 --
--- Name: tasks tasks_assigned_to_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: tasks tasks_assigned_to_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.tasks
@@ -4580,7 +6454,7 @@ ALTER TABLE ONLY public.tasks
 
 
 --
--- Name: tasks tasks_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: tasks tasks_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.tasks
@@ -4588,7 +6462,7 @@ ALTER TABLE ONLY public.tasks
 
 
 --
--- Name: ticket_comments ticket_comments_ticket_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: ticket_comments ticket_comments_ticket_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.ticket_comments
@@ -4596,7 +6470,7 @@ ALTER TABLE ONLY public.ticket_comments
 
 
 --
--- Name: ticket_comments ticket_comments_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: ticket_comments ticket_comments_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.ticket_comments
@@ -4604,7 +6478,7 @@ ALTER TABLE ONLY public.ticket_comments
 
 
 --
--- Name: tickets tickets_assigned_to_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: tickets tickets_assigned_to_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.tickets
@@ -4612,7 +6486,7 @@ ALTER TABLE ONLY public.tickets
 
 
 --
--- Name: tickets tickets_device_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: tickets tickets_device_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.tickets
@@ -4620,7 +6494,7 @@ ALTER TABLE ONLY public.tickets
 
 
 --
--- Name: tickets tickets_escalated_to_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: tickets tickets_escalated_to_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.tickets
@@ -4628,7 +6502,7 @@ ALTER TABLE ONLY public.tickets
 
 
 --
--- Name: tickets tickets_requester_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: tickets tickets_requester_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.tickets
@@ -4636,7 +6510,7 @@ ALTER TABLE ONLY public.tickets
 
 
 --
--- Name: tickets tickets_sla_policy_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: tickets tickets_sla_policy_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.tickets
@@ -4644,7 +6518,7 @@ ALTER TABLE ONLY public.tickets
 
 
 --
--- Name: voip_extensions voip_extensions_employee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: voip_extensions voip_extensions_employee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.voip_extensions
@@ -4652,7 +6526,7 @@ ALTER TABLE ONLY public.voip_extensions
 
 
 --
--- Name: zk_employee_map zk_employee_map_device_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: zk_employee_map zk_employee_map_device_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.zk_employee_map
@@ -4660,431 +6534,16 @@ ALTER TABLE ONLY public.zk_employee_map
 
 
 --
--- Name: zk_employee_map zk_employee_map_employee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+-- Name: zk_employee_map zk_employee_map_employee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.zk_employee_map
     ADD CONSTRAINT zk_employee_map_employee_id_fkey FOREIGN KEY (employee_id) REFERENCES public.employees(id);
 
 
--- ─────────────────────────────────────────────────────────────────────────────
--- Omada Wireless Controller Integration (Phase 16.1 + 16.2)
--- Added: 7-8 March 2026
--- ─────────────────────────────────────────────────────────────────────────────
-
-CREATE TABLE IF NOT EXISTS public.omada_config (
-    id SERIAL PRIMARY KEY,
-    controller_url VARCHAR(500) NOT NULL,
-    omadac_id VARCHAR(255),
-    client_id VARCHAR(255),
-    client_secret TEXT,
-    username VARCHAR(255),
-    password TEXT,
-    site_name VARCHAR(255) DEFAULT 'Default',
-    site_id VARCHAR(255),
-    is_active BOOLEAN DEFAULT true,
-    last_sync_at TIMESTAMPTZ,
-    last_sync_status VARCHAR(50),
-    created_at TIMESTAMPTZ DEFAULT NOW(),
-    updated_at TIMESTAMPTZ DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS public.omada_aps (
-    id SERIAL PRIMARY KEY,
-    mac VARCHAR(50) UNIQUE NOT NULL,
-    name VARCHAR(255),
-    ip_address VARCHAR(50),
-    model VARCHAR(100),
-    firmware VARCHAR(100),
-    status INTEGER DEFAULT 0,
-    clients_count INTEGER DEFAULT 0,
-    uptime BIGINT DEFAULT 0,
-    tx_bytes BIGINT DEFAULT 0,
-    rx_bytes BIGINT DEFAULT 0,
-    cpu_used INTEGER DEFAULT 0,
-    mem_used INTEGER DEFAULT 0,
-    site_id VARCHAR(255),
-    site_name VARCHAR(255),
-    channel_2g INTEGER,
-    channel_5g INTEGER,
-    tx_power_2g INTEGER,
-    tx_power_5g INTEGER,
-    radio_mode_2g VARCHAR(50),
-    radio_mode_5g VARCHAR(50),
-    led_setting INTEGER,
-    mesh_role VARCHAR(50),
-    uplink_mac VARCHAR(50),
-    last_seen_at TIMESTAMPTZ,
-    synced_at TIMESTAMPTZ DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS public.omada_clients (
-    id SERIAL PRIMARY KEY,
-    mac VARCHAR(50) NOT NULL,
-    hostname VARCHAR(255),
-    ip_address VARCHAR(50),
-    ssid VARCHAR(255),
-    ap_mac VARCHAR(50),
-    ap_name VARCHAR(255),
-    signal_level INTEGER DEFAULT 0,
-    signal_rank INTEGER DEFAULT 0,
-    rx_rate BIGINT DEFAULT 0,
-    tx_rate BIGINT DEFAULT 0,
-    traffic_down BIGINT DEFAULT 0,
-    traffic_up BIGINT DEFAULT 0,
-    uptime BIGINT DEFAULT 0,
-    active BOOLEAN DEFAULT true,
-    site_id VARCHAR(255),
-    site_name VARCHAR(255),
-    last_seen_at TIMESTAMPTZ DEFAULT NOW(),
-    os VARCHAR(100),
-    device_type VARCHAR(100),
-    device_category VARCHAR(100),
-    band VARCHAR(20),
-    wifi_mode VARCHAR(50),
-    channel INTEGER,
-    radio_id INTEGER,
-    vlan_id INTEGER,
-    synced_at TIMESTAMPTZ DEFAULT NOW(),
-    UNIQUE(mac)
-);
-
--- ─────────────────────────────────────────────────────────────────────────────
--- Omada Client Connection History (Phase 16.3)
--- Snapshot per sync — auto-cleanup after 30 days
--- Added: 8 March 2026
--- ─────────────────────────────────────────────────────────────────────────────
-
-CREATE TABLE IF NOT EXISTS public.omada_client_history (
-    id SERIAL PRIMARY KEY,
-    mac VARCHAR(50) NOT NULL,
-    hostname VARCHAR(255),
-    ip_address VARCHAR(50),
-    ssid VARCHAR(255),
-    ap_mac VARCHAR(50),
-    ap_name VARCHAR(255),
-    signal_level INTEGER DEFAULT 0,
-    rx_rate BIGINT DEFAULT 0,
-    tx_rate BIGINT DEFAULT 0,
-    traffic_down BIGINT DEFAULT 0,
-    traffic_up BIGINT DEFAULT 0,
-    site_id VARCHAR(255),
-    site_name VARCHAR(255),
-    os VARCHAR(100),
-    band VARCHAR(20),
-    wifi_mode VARCHAR(50),
-    channel INTEGER,
-    seen_at TIMESTAMPTZ DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_omada_aps_status ON public.omada_aps(status);
-CREATE INDEX IF NOT EXISTS idx_omada_aps_site ON public.omada_aps(site_id);
-CREATE INDEX IF NOT EXISTS idx_omada_clients_ap ON public.omada_clients(ap_mac);
-CREATE INDEX IF NOT EXISTS idx_omada_clients_active ON public.omada_clients(active);
-CREATE INDEX IF NOT EXISTS idx_omada_clients_site ON public.omada_clients(site_id);
-CREATE INDEX IF NOT EXISTS idx_omada_history_mac ON public.omada_client_history(mac);
-CREATE INDEX IF NOT EXISTS idx_omada_history_seen ON public.omada_client_history(seen_at);
-CREATE INDEX IF NOT EXISTS idx_omada_history_ap ON public.omada_client_history(ap_mac);
-CREATE INDEX IF NOT EXISTS idx_omada_clients_band ON public.omada_clients(band);
-CREATE INDEX IF NOT EXISTS idx_omada_clients_os ON public.omada_clients(os);
-CREATE INDEX IF NOT EXISTS idx_omada_clients_wifi ON public.omada_clients(wifi_mode);
-
-
---
--- Print Management tables (Feature #12)
---
-
--- Name: printers; Type: TABLE; Schema: public; Owner: -
-CREATE TABLE IF NOT EXISTS public.printers (
-    id SERIAL PRIMARY KEY,
-    name VARCHAR(255) NOT NULL,
-    model VARCHAR(255),
-    brand VARCHAR(255),
-    serial_number VARCHAR(255),
-    ip_address VARCHAR(45),
-    location VARCHAR(255),
-    department_id INTEGER REFERENCES public.departments(id) ON DELETE SET NULL,
-    type VARCHAR(50) DEFAULT 'laser' CHECK (type IN ('laser','inkjet','thermal','dot_matrix','multifunction')),
-    color_support BOOLEAN DEFAULT false,
-    connection_type VARCHAR(50) DEFAULT 'network' CHECK (connection_type IN ('network','usb','wireless','bluetooth')),
-    status VARCHAR(50) DEFAULT 'active' CHECK (status IN ('active','inactive','maintenance','retired')),
-    purchase_date DATE,
-    warranty_end DATE,
-    total_pages_printed INTEGER DEFAULT 0,
-    monthly_duty_cycle INTEGER,
-    notes TEXT,
-    created_at TIMESTAMP DEFAULT NOW(),
-    updated_at TIMESTAMP DEFAULT NOW()
-);
-
--- Name: printer_supplies; Type: TABLE; Schema: public; Owner: -
-CREATE TABLE IF NOT EXISTS public.printer_supplies (
-    id SERIAL PRIMARY KEY,
-    printer_id INTEGER NOT NULL REFERENCES public.printers(id) ON DELETE CASCADE,
-    supply_type VARCHAR(50) NOT NULL CHECK (supply_type IN ('toner','ink','drum','fuser','maintenance_kit')),
-    color VARCHAR(50) DEFAULT 'black',
-    model_number VARCHAR(255),
-    current_level INTEGER DEFAULT 100,
-    status VARCHAR(50) DEFAULT 'ok' CHECK (status IN ('ok','low','critical','empty','replaced')),
-    installed_at TIMESTAMP,
-    expected_yield INTEGER,
-    pages_printed_since INTEGER DEFAULT 0,
-    cost DECIMAL(10,2),
-    notes TEXT,
-    created_at TIMESTAMP DEFAULT NOW(),
-    updated_at TIMESTAMP DEFAULT NOW()
-);
-
--- Name: print_quotas; Type: TABLE; Schema: public; Owner: -
-CREATE TABLE IF NOT EXISTS public.print_quotas (
-    id SERIAL PRIMARY KEY,
-    department_id INTEGER NOT NULL REFERENCES public.departments(id) ON DELETE CASCADE,
-    monthly_limit INTEGER DEFAULT 1000,
-    current_usage INTEGER DEFAULT 0,
-    color_limit INTEGER DEFAULT 200,
-    color_usage INTEGER DEFAULT 0,
-    period_start DATE,
-    period_end DATE,
-    status VARCHAR(50) DEFAULT 'active' CHECK (status IN ('active','exceeded','disabled')),
-    alert_threshold INTEGER DEFAULT 80,
-    created_at TIMESTAMP DEFAULT NOW(),
-    updated_at TIMESTAMP DEFAULT NOW()
-);
-
--- Name: printer_maintenance_log; Type: TABLE; Schema: public; Owner: -
-CREATE TABLE IF NOT EXISTS public.printer_maintenance_log (
-    id SERIAL PRIMARY KEY,
-    printer_id INTEGER NOT NULL REFERENCES public.printers(id) ON DELETE CASCADE,
-    maintenance_type VARCHAR(100) NOT NULL,
-    description TEXT,
-    performed_by VARCHAR(255),
-    cost DECIMAL(10,2),
-    performed_at TIMESTAMP DEFAULT NOW(),
-    next_maintenance DATE,
-    created_at TIMESTAMP DEFAULT NOW(),
-    updated_at TIMESTAMP DEFAULT NOW()
-);
-
--- Print Management Indexes
-CREATE INDEX IF NOT EXISTS idx_printers_status ON public.printers(status);
-CREATE INDEX IF NOT EXISTS idx_printers_department ON public.printers(department_id);
-CREATE INDEX IF NOT EXISTS idx_printer_supplies_printer ON public.printer_supplies(printer_id);
-CREATE INDEX IF NOT EXISTS idx_printer_supplies_status ON public.printer_supplies(status);
-CREATE INDEX IF NOT EXISTS idx_print_quotas_department ON public.print_quotas(department_id);
-CREATE INDEX IF NOT EXISTS idx_printer_maintenance_printer ON public.printer_maintenance_log(printer_id);
-
--- ══════════════════════════════════════════════════════════════
--- Vendor Management (Phase 12)
--- ══════════════════════════════════════════════════════════════
-
--- Name: vendors; Type: TABLE; Schema: public; Owner: -
-CREATE TABLE IF NOT EXISTS public.vendors (
-    id SERIAL PRIMARY KEY,
-    name VARCHAR(255) NOT NULL,
-    contact_person VARCHAR(255),
-    email VARCHAR(255),
-    phone VARCHAR(100),
-    address TEXT,
-    website VARCHAR(500),
-    category VARCHAR(50) NOT NULL DEFAULT 'other',
-    contract_start DATE,
-    contract_end DATE,
-    contract_value NUMERIC(12,2),
-    payment_terms VARCHAR(100),
-    status VARCHAR(20) NOT NULL DEFAULT 'active',
-    notes TEXT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT vendor_category_check CHECK (category IN ('hardware','software','services','networking','cloud','telecom','other')),
-    CONSTRAINT vendor_status_check CHECK (status IN ('active','inactive','suspended'))
-);
-
--- ══════════════════════════════════════════════════════════════
--- System Settings (Phase 13)
--- ══════════════════════════════════════════════════════════════
-
--- Name: notification_preferences; Type: TABLE; Schema: public; Owner: -
-CREATE TABLE IF NOT EXISTS public.notification_preferences (
-    id SERIAL PRIMARY KEY,
-    license_expiry BOOLEAN DEFAULT true,
-    warranty_expiry BOOLEAN DEFAULT true,
-    contract_expiry BOOLEAN DEFAULT true,
-    sla_breach BOOLEAN DEFAULT true,
-    server_health BOOLEAN DEFAULT true,
-    email_quota BOOLEAN DEFAULT true,
-    expiry_days_before INTEGER DEFAULT 30,
-    created_at TIMESTAMPTZ DEFAULT NOW(),
-    updated_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- Name: security_settings; Type: TABLE; Schema: public; Owner: -
-CREATE TABLE IF NOT EXISTS public.security_settings (
-    id SERIAL PRIMARY KEY,
-    min_password_length INTEGER DEFAULT 8,
-    require_uppercase BOOLEAN DEFAULT true,
-    require_numbers BOOLEAN DEFAULT true,
-    require_special_chars BOOLEAN DEFAULT false,
-    session_timeout_minutes INTEGER DEFAULT 480,
-    max_login_attempts INTEGER DEFAULT 5,
-    created_at TIMESTAMPTZ DEFAULT NOW(),
-    updated_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- ══════════════════════════════════════════════════════════════
--- Printer SNMP Monitoring (Phase 18)
--- ══════════════════════════════════════════════════════════════
-
--- Name: printer_snmp_config; Type: TABLE; Schema: public; Owner: -
-CREATE TABLE IF NOT EXISTS public.printer_snmp_config (
-    id SERIAL PRIMARY KEY,
-    printer_id INTEGER REFERENCES public.printers(id) ON DELETE CASCADE UNIQUE,
-    community VARCHAR(100) NOT NULL DEFAULT 'public',
-    snmp_version VARCHAR(10) NOT NULL DEFAULT 'v2c',
-    port INTEGER DEFAULT 161,
-    ipp_enabled BOOLEAN DEFAULT true,
-    ipp_port INTEGER DEFAULT 631,
-    enabled BOOLEAN DEFAULT true,
-    last_error TEXT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT snmp_version_check CHECK (snmp_version IN ('v1','v2c'))
-);
-
--- Name: printer_live_status; Type: TABLE; Schema: public; Owner: -
-CREATE TABLE IF NOT EXISTS public.printer_live_status (
-    id SERIAL PRIMARY KEY,
-    printer_id INTEGER REFERENCES public.printers(id) ON DELETE CASCADE UNIQUE,
-    reachable BOOLEAN DEFAULT false,
-    status VARCHAR(30) DEFAULT 'unknown',
-    status_detail TEXT,
-    printer_status VARCHAR(30),
-    error_states JSONB DEFAULT '[]',
-    toner_levels JSONB DEFAULT '[]',
-    page_count INTEGER,
-    sys_descr TEXT,
-    sys_name VARCHAR(255),
-    raw_data JSONB,
-    polled_at TIMESTAMP,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
--- Name: printer_status_history; Type: TABLE; Schema: public; Owner: -
-CREATE TABLE IF NOT EXISTS public.printer_status_history (
-    id SERIAL PRIMARY KEY,
-    printer_id INTEGER REFERENCES public.printers(id) ON DELETE CASCADE,
-    status VARCHAR(30),
-    reachable BOOLEAN,
-    toner_levels JSONB DEFAULT '[]',
-    page_count INTEGER,
-    error_code TEXT,
-    recorded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
--- Name: printer_print_jobs; Type: TABLE; Schema: public; Owner: -
-CREATE TABLE IF NOT EXISTS public.printer_print_jobs (
-    id SERIAL PRIMARY KEY,
-    printer_id INTEGER REFERENCES public.printers(id) ON DELETE CASCADE,
-    job_id VARCHAR(100),
-    username VARCHAR(255),
-    document_name TEXT,
-    pages INTEGER DEFAULT 0,
-    color_pages INTEGER DEFAULT 0,
-    bw_pages INTEGER DEFAULT 0,
-    copies INTEGER DEFAULT 1,
-    sides VARCHAR(50),
-    color_mode VARCHAR(50),
-    client_host VARCHAR(255),
-    job_status VARCHAR(50) DEFAULT 'completed',
-    started_at TIMESTAMP,
-    completed_at TIMESTAMP,
-    source VARCHAR(30) DEFAULT 'ipp',
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT job_source_check CHECK (source IN ('ipp','print_server','manual'))
-);
-
--- Printer Monitoring Indexes
-CREATE INDEX IF NOT EXISTS idx_snmp_config_printer ON public.printer_snmp_config(printer_id);
-CREATE INDEX IF NOT EXISTS idx_live_status_printer ON public.printer_live_status(printer_id);
-CREATE INDEX IF NOT EXISTS idx_status_history_printer ON public.printer_status_history(printer_id);
-CREATE INDEX IF NOT EXISTS idx_status_history_recorded ON public.printer_status_history(recorded_at);
-CREATE INDEX IF NOT EXISTS idx_print_jobs_printer ON public.printer_print_jobs(printer_id);
-CREATE INDEX IF NOT EXISTS idx_print_jobs_username ON public.printer_print_jobs(username);
-CREATE INDEX IF NOT EXISTS idx_print_jobs_completed ON public.printer_print_jobs(completed_at);
-CREATE INDEX IF NOT EXISTS idx_print_jobs_client_host ON public.printer_print_jobs(client_host);
-CREATE UNIQUE INDEX IF NOT EXISTS uq_print_jobs_printer_job_id ON public.printer_print_jobs(printer_id, job_id) WHERE job_id IS NOT NULL;
-
--- ══════════════════════════════════════════════════════════════
--- Advanced Print Management (Phase 19)
--- ══════════════════════════════════════════════════════════════
-
--- Name: printer_cost_settings; Type: TABLE; Schema: public; Owner: -
-CREATE TABLE IF NOT EXISTS public.printer_cost_settings (
-    id SERIAL PRIMARY KEY,
-    printer_id INTEGER REFERENCES public.printers(id) ON DELETE CASCADE UNIQUE,
-    bw_cost_per_page DECIMAL(10,4) NOT NULL DEFAULT 0.05,
-    color_cost_per_page DECIMAL(10,4) NOT NULL DEFAULT 0.25,
-    currency VARCHAR(10) DEFAULT 'EGP',
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
--- Name: dept_print_budgets; Type: TABLE; Schema: public; Owner: -
-CREATE TABLE IF NOT EXISTS public.dept_print_budgets (
-    id SERIAL PRIMARY KEY,
-    department_id INTEGER REFERENCES public.departments(id) ON DELETE CASCADE,
-    monthly_budget DECIMAL(12,2) NOT NULL DEFAULT 0,
-    period_month DATE NOT NULL DEFAULT date_trunc('month', CURRENT_DATE),
-    spent DECIMAL(12,2) DEFAULT 0,
-    currency VARCHAR(10) DEFAULT 'EGP',
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE(department_id, period_month)
-);
-
--- Name: printer_maintenance_schedule; Type: TABLE; Schema: public; Owner: -
-CREATE TABLE IF NOT EXISTS public.printer_maintenance_schedule (
-    id SERIAL PRIMARY KEY,
-    printer_id INTEGER NOT NULL REFERENCES public.printers(id) ON DELETE CASCADE,
-    maintenance_type VARCHAR(100) NOT NULL,
-    interval_days INTEGER,
-    interval_pages INTEGER,
-    last_performed TIMESTAMP,
-    next_due TIMESTAMP,
-    vendor_id INTEGER REFERENCES public.vendors(id) ON DELETE SET NULL,
-    notes TEXT,
-    is_active BOOLEAN DEFAULT true,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
--- Name: print_policies; Type: TABLE; Schema: public; Owner: -
-CREATE TABLE IF NOT EXISTS public.print_policies (
-    id SERIAL PRIMARY KEY,
-    name VARCHAR(200) NOT NULL,
-    department_id INTEGER REFERENCES public.departments(id) ON DELETE SET NULL,
-    user_pattern VARCHAR(200),
-    color_allowed BOOLEAN DEFAULT true,
-    duplex_required BOOLEAN DEFAULT false,
-    daily_page_limit INTEGER,
-    monthly_page_limit INTEGER,
-    allowed_hours_start TIME,
-    allowed_hours_end TIME,
-    is_active BOOLEAN DEFAULT true,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
--- Advanced Print Management Indexes
-CREATE INDEX IF NOT EXISTS idx_printer_cost_printer ON public.printer_cost_settings(printer_id);
-CREATE INDEX IF NOT EXISTS idx_dept_budgets_dept ON public.dept_print_budgets(department_id);
-CREATE INDEX IF NOT EXISTS idx_dept_budgets_month ON public.dept_print_budgets(period_month);
-CREATE INDEX IF NOT EXISTS idx_maint_schedule_printer ON public.printer_maintenance_schedule(printer_id);
-CREATE INDEX IF NOT EXISTS idx_maint_schedule_due ON public.printer_maintenance_schedule(next_due);
-CREATE INDEX IF NOT EXISTS idx_print_policies_dept ON public.print_policies(department_id);
-CREATE INDEX IF NOT EXISTS idx_print_policies_active ON public.print_policies(is_active);
-
-
 --
 -- PostgreSQL database dump complete
 --
+
+\unrestrict SCJFX2Jh5jdWFW27ihGlF2ISZZykfVS1YJnWb02ggEV8TTXrTsLszjUYCRUkdgB
+

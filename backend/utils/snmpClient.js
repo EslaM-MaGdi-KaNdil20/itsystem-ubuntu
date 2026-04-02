@@ -25,9 +25,15 @@ const OIDs = {
   prtMarkerSuppliesLevel:      '1.3.6.1.2.1.43.11.1.1.9',   // current level
   prtMarkerSuppliesMaxCapacity:'1.3.6.1.2.1.43.11.1.1.8',   // max capacity
   prtMarkerSuppliesType:       '1.3.6.1.2.1.43.11.1.1.4',   // supply type
+  prtMarkerSuppliesClass:      '1.3.6.1.2.1.43.11.1.1.3',   // supply class → maps to colorant index
+  // Colorant table — actual color names
+  prtMarkerColorantValue:      '1.3.6.1.2.1.43.12.1.1.4',   // colorant name (cyan, magenta, yellow, black)
   // Alert table
   prtAlertCode:       '1.3.6.1.2.1.43.18.1.1.7.1',
   prtAlertDescr:      '1.3.6.1.2.1.43.18.1.1.9.1',
+  // Kyocera private MIB — toner remaining capacity (scale ~0–1000)
+  kyoceraTonerRemaining:  '1.3.6.1.4.1.1347.43.5.4.1.3',
+  kyoceraTonerMaxRef:     '1.3.6.1.4.1.1347.43.5.1.1.38', // max capacity reference (usually 999 or 1000)
 };
 
 const HR_STATUS_MAP = {
@@ -124,8 +130,9 @@ function normalizeSupplyPercent(rawLevel, rawMax) {
   const max = toNumberOrNull(rawMax);
 
   // RFC 3805 sentinels
-  if (level === -3) return { pct: 100, known: true }; // full/at capacity
-  if (level === -2 || level === -1) return { pct: 0, known: false }; // unknown/other
+  if (level === -3) return { pct: 100, known: true };  // full/at capacity
+  if (level === -2) return { pct: -2, known: false };   // unknown — supply present but level unknown
+  if (level === -1) return { pct: 0, known: false };    // other/unavailable
 
   if (level == null) return { pct: 0, known: false };
 
@@ -323,18 +330,22 @@ async function pollPrinter(ip, community = 'public', version = 'v2c', port = 161
     if (errorStates.includes('No Toner')) { status = 'warning'; statusDetail = 'No Toner!'; }
     if (errorStates.includes('No Paper')) { status = 'warning'; statusDetail = 'No Paper!'; }
 
-    // Walk supplies
-    const [descrVbs, levelVbs, maxVbs, typeVbs] = await Promise.all([
+    // Walk supplies + colorant table for color names
+    const [descrVbs, levelVbs, maxVbs, typeVbs, classVbs, colorantVbs] = await Promise.all([
       snmpWalk(session, OIDs.prtMarkerSuppliesDescr),
       snmpWalk(session, OIDs.prtMarkerSuppliesLevel),
       snmpWalk(session, OIDs.prtMarkerSuppliesMaxCapacity),
       snmpWalk(session, OIDs.prtMarkerSuppliesType),
+      snmpWalk(session, OIDs.prtMarkerSuppliesClass),
+      snmpWalk(session, OIDs.prtMarkerColorantValue),
     ]);
 
     const descrMap = new Map();
     const levelMap = new Map();
     const maxMap = new Map();
     const typeMap = new Map();
+    const classMap = new Map();
+    const colorantMap = new Map(); // colorant index → color name (e.g. 1 → "cyan")
 
     for (const vb of descrVbs) {
       const key = oidIndexSuffix(OIDs.prtMarkerSuppliesDescr, vb.oid);
@@ -352,6 +363,17 @@ async function pollPrinter(ip, community = 'public', version = 'v2c', port = 161
       const key = oidIndexSuffix(OIDs.prtMarkerSuppliesType, vb.oid);
       if (key) typeMap.set(key, vb.value);
     }
+    for (const vb of classVbs) {
+      const key = oidIndexSuffix(OIDs.prtMarkerSuppliesClass, vb.oid);
+      if (key) classMap.set(key, typeof vb.value === 'number' ? vb.value : null);
+    }
+    for (const vb of colorantVbs) {
+      const key = oidIndexSuffix(OIDs.prtMarkerColorantValue, vb.oid);
+      if (key) {
+        const val = Buffer.isBuffer(vb.value) ? vb.value.toString('utf8').trim() : String(vb.value).trim();
+        if (val) colorantMap.set(key, val);
+      }
+    }
 
     const keys = new Set([
       ...descrMap.keys(),
@@ -368,8 +390,27 @@ async function pollPrinter(ip, community = 'public', version = 'v2c', port = 161
       const rawType = typeMap.get(key);
       const normalized = normalizeSupplyPercent(rawLevel, rawMax);
 
-      // Detect color from description
-      const color = detectSupplyColor(rawDescr);
+      // Detect color: first try description, then colorant table via supply class
+      const descrText = rawDescr ? rawDescr.toString().trim() : '';
+      let color = descrText ? detectSupplyColor(rawDescr) : null;
+
+      // If description-based detection gave nothing useful (or was empty/default), use colorant table
+      if (!color || (color === 'black' && !descrText)) {
+        const classIdx = classMap.get(key);
+        if (classIdx != null && classIdx > 0) {
+          // classIdx maps to colorant table; try matching index across all colorant entries
+          for (const [cKey, cVal] of colorantMap.entries()) {
+            // The last segment of the colorant OID index typically matches the class index
+            const cIdx = parseInt(cKey.split('.').pop(), 10);
+            if (cIdx === classIdx) {
+              color = cVal.toLowerCase();
+              break;
+            }
+          }
+        }
+      }
+
+      if (!color) color = 'black';
 
       const typeNum = typeof rawType === 'number' ? rawType : 0;
       const supplyType = typeNum === 3 || typeNum === 22 ? 'toner' :
@@ -378,7 +419,7 @@ async function pollPrinter(ip, community = 'public', version = 'v2c', port = 161
                          typeNum === 25 ? 'maintenance_kit' : 'toner';
 
       supplies.push({
-        description: rawDescr ? rawDescr.toString() : `Supply ${key}`,
+        description: descrText || `${color} ${supplyType}`,
         color,
         type: supplyType,
         level_pct: normalized.pct,
@@ -392,6 +433,50 @@ async function pollPrinter(ip, community = 'public', version = 'v2c', port = 161
     const meaningfulSupplies = supplies.filter(s =>
       s.type !== 'other' && !(s.description.toLowerCase().includes('waste'))
     ).slice(0, 8);
+
+    // ── Kyocera private MIB fallback for unknown levels ──
+    // If standard MIB returns -2 (unknown), try Kyocera private OIDs for real toner %
+    const hasUnknownToner = meaningfulSupplies.some(s => s.level_pct === -2 && (s.type === 'toner' || s.type === 'ink'));
+    if (hasUnknownToner) {
+      try {
+        const [kyTonerVbs, kyMaxRefVbs] = await Promise.all([
+          snmpWalk(session, OIDs.kyoceraTonerRemaining),
+          snmpWalk(session, OIDs.kyoceraTonerMaxRef),
+        ]);
+
+        // Get max reference (usually 999 or 1000)
+        let kyMaxRef = 1000;
+        for (const vb of kyMaxRefVbs) {
+          const v = typeof vb.value === 'number' ? vb.value : null;
+          if (v != null && v > 0) { kyMaxRef = v; break; }
+        }
+
+        // Collect valid toner readings (skip -2 and waste entries)
+        const kyTonerValues = [];
+        for (const vb of kyTonerVbs) {
+          const v = typeof vb.value === 'number' ? vb.value : null;
+          if (v != null && v >= 0) kyTonerValues.push(v);
+        }
+
+        if (kyTonerValues.length > 0) {
+          // If we have fewer readings than supplies (common: 1 reading for 4 colors),
+          // distribute the single reading across all unknown toner supplies
+          const tonerSupplies = meaningfulSupplies.filter(s => s.level_pct === -2 && (s.type === 'toner' || s.type === 'ink'));
+
+          for (let i = 0; i < tonerSupplies.length; i++) {
+            const kyVal = kyTonerValues[i] ?? kyTonerValues[0]; // fall back to first value
+            const pct = Math.min(Math.max(Math.round((kyVal / kyMaxRef) * 100), 0), 100);
+            tonerSupplies[i].level_pct = pct;
+            tonerSupplies[i].level_known = true;
+            tonerSupplies[i].level_raw = kyVal;
+            tonerSupplies[i].max_raw = kyMaxRef;
+          }
+          logger.info(`Kyocera private MIB: got toner levels [${kyTonerValues.join(', ')}] / ${kyMaxRef} for ${ip}`);
+        }
+      } catch (kyErr) {
+        // Not a Kyocera — ignore silently
+      }
+    }
 
     return {
       reachable: true,

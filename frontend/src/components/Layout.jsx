@@ -322,7 +322,7 @@ export default function Layout({ children }) {
       <div className="flex-1 flex flex-col overflow-hidden relative">
         
         {/* Top Header */}
-        <header className={`h-[4.25rem] backdrop-blur-xl flex items-center justify-between px-4 sm:px-6 sticky top-0 z-30 transition-colors duration-300 ${darkMode ? 'bg-slate-900/70 border-b border-slate-700/40' : 'bg-white/70 border-b border-slate-200/50'}`}>
+        <header className={`h-[4.25rem] backdrop-blur-xl flex items-center justify-between px-4 sm:px-6 sticky top-0 z-[45] transition-colors duration-300 ${darkMode ? 'bg-slate-900/70 border-b border-slate-700/40' : 'bg-white/70 border-b border-slate-200/50'}`}>
           {/* Left side - Page title & date */}
           {(() => {
             const basePath = '/' + location.pathname.split('/').filter(Boolean)[0];
@@ -410,7 +410,7 @@ export default function Layout({ children }) {
               <AnimatePresence>
                 {notifOpen && (
                   <motion.div initial={{ opacity: 0, y: 10, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.95 }} transition={{ duration: 0.15 }}
-                    className={`absolute ${isRTL ? 'left-0' : 'right-0'} mt-3 w-80 sm:w-96 rounded-2xl shadow-2xl border z-50 overflow-hidden ${darkMode ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100'}`} dir={isRTL ? 'rtl' : 'ltr'}>
+                    className={`absolute ${isRTL ? 'left-0' : 'right-0'} mt-3 w-80 sm:w-96 rounded-2xl shadow-2xl border z-[70] overflow-hidden ${darkMode ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100'}`} dir={isRTL ? 'rtl' : 'ltr'}>
                     <div className={`flex items-center justify-between px-4 py-3 border-b ${darkMode ? 'border-slate-700 bg-slate-800/50' : 'border-slate-100 bg-slate-50/50'}`}>
                       <div className="flex items-center gap-2">
                         <span className={`font-bold text-sm ${darkMode ? 'text-slate-200' : 'text-slate-800'}`}>{t('notifications.title')}</span>
