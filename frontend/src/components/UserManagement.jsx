@@ -196,7 +196,18 @@ export default function UserManagement() {
         ? await fetch(`${API_URL}/users/${editUser.id}`, { method:'PUT', credentials: 'include', headers: headers(), body: JSON.stringify(body) })
         : await fetch(`${API_URL}/users`,                 { method:'POST', credentials: 'include', headers: headers(), body: JSON.stringify(body) });
       if (!r.ok) { const d = await r.json(); toast.error(d.error || t('userManagement.error')); return; }
-      toast.success(editUser ? t('userManagement.userUpdated') : t('userManagement.userCreated'));
+      const d = await r.json();
+      if (editUser) {
+        toast.success(t('userManagement.userUpdated'));
+      } else if (d.email_sent) {
+        toast.success(lang === 'ar'
+          ? `✅ تم إنشاء الحساب وإرسال بيانات الدخول لـ ${form.email} ✉️`
+          : `✅ Account created and credentials sent to ${form.email} ✉️`,
+          { duration: 6000 });
+      } else {
+        toast.success(t('userManagement.userCreated'));
+        toast.error(lang === 'ar' ? '⚠️ فشل إرسال إيميل الترحيب — تأكد من إعدادات البريد' : '⚠️ Welcome email failed — check email settings', { duration: 8000 });
+      }
       setShowForm(false);
       fetchUsers();
     } catch { toast.error(t('userManagement.saveError')); }

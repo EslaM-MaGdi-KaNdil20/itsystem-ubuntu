@@ -325,6 +325,22 @@ const sendServerHealthAlert = async (alert, serverName, recipients) => {
   }
 };
 
+// Dedicated transporter for welcome emails (uses WELCOME_EMAIL_FROM if set)
+const welcomeTransporter = (process.env.WELCOME_EMAIL_FROM && process.env.WELCOME_EMAIL_PASSWORD)
+  ? nodemailer.createTransport({
+      host: process.env.EMAIL_HOST || 'smtp.gmail.com',
+      port: parseInt(process.env.EMAIL_PORT) || 587,
+      secure: parseInt(process.env.EMAIL_PORT) === 465,
+      auth: {
+        user: process.env.WELCOME_EMAIL_FROM,
+        pass: process.env.WELCOME_EMAIL_PASSWORD,
+      },
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 10000,
+    })
+  : transporter;
+
 // Send account credentials email to new users
 const sendAccountCredentialsEmail = async ({
   to,
@@ -354,63 +370,70 @@ const sendAccountCredentialsEmail = async ({
     const safePortalUrl = escapeHtml(portalUrl || '#');
     const safeCreatedBy = escapeHtml(createdByName || 'IT Management');
 
+    const senderAddress = process.env.WELCOME_EMAIL_FROM || process.env.EMAIL_USER;
+
     const mailOptions = {
-      from: `"IT Management" <${process.env.EMAIL_USER}>`,
+      from: `"IT Management" <${senderAddress}>`,
       to,
-      subject: 'Welcome to IT Management - Account Details',
+      subject: `مرحباً بك في نظام إدارة تكنولوجيا المعلومات | Welcome to IT Management`,
       html: `
         <!DOCTYPE html>
-        <html dir="ltr" lang="en">
+        <html lang="ar">
         <head>
           <meta charset="UTF-8" />
           <style>
-            body { margin: 0; padding: 24px; background: #f3f6fb; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; color: #1f2937; }
-            .card { max-width: 680px; margin: 0 auto; background: #ffffff; border-radius: 14px; overflow: hidden; box-shadow: 0 8px 30px rgba(15, 23, 42, 0.12); }
-            .header { background: linear-gradient(135deg, #0f4c81, #1d7bc1); color: #fff; padding: 28px 30px; }
-            .header h1 { margin: 0 0 6px; font-size: 24px; }
-            .header p { margin: 0; opacity: 0.9; font-size: 14px; }
-            .content { padding: 28px 30px; }
-            .title { margin: 0 0 12px; font-size: 20px; color: #0f172a; }
-            .subtitle { margin: 0 0 20px; color: #475569; font-size: 14px; }
-            .grid { border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; }
-            .row { display: flex; border-bottom: 1px solid #e5e7eb; }
-            .row:last-child { border-bottom: none; }
-            .label { width: 38%; background: #f8fafc; padding: 12px 14px; font-weight: 600; color: #334155; font-size: 13px; }
-            .value { width: 62%; padding: 12px 14px; font-size: 13px; color: #0f172a; word-break: break-word; }
-            .password { font-weight: 700; color: #b91c1c; letter-spacing: 0.4px; }
-            .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #e0f2fe; color: #075985; font-weight: 600; font-size: 12px; }
-            .actions { margin-top: 22px; text-align: center; }
-            .btn { display: inline-block; padding: 11px 20px; background: #0f4c81; color: #fff !important; text-decoration: none; border-radius: 9px; font-weight: 600; font-size: 14px; }
-            .note { margin-top: 18px; font-size: 12px; color: #64748b; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; padding: 12px 14px; }
-            .footer { background: #f8fafc; padding: 16px 30px; font-size: 12px; color: #64748b; border-top: 1px solid #e5e7eb; }
+            body { margin:0; padding:24px; background:#f3f6fb; font-family:'Segoe UI',Tahoma,Arial,sans-serif; color:#1f2937; }
+            .card { max-width:640px; margin:0 auto; background:#fff; border-radius:16px; overflow:hidden; box-shadow:0 8px 30px rgba(15,23,42,.12); }
+            .header { background:linear-gradient(135deg,#0f4c81,#1d7bc1); color:#fff; padding:30px; text-align:center; }
+            .header h1 { margin:0 0 6px; font-size:26px; letter-spacing:.5px; }
+            .header p  { margin:0; opacity:.85; font-size:14px; }
+            .content { padding:28px 30px; }
+            .greeting-ar { font-size:22px; font-weight:700; color:#0f172a; text-align:right; direction:rtl; margin-bottom:4px; }
+            .greeting-en { font-size:14px; color:#475569; margin-bottom:20px; }
+            .grid { border:1px solid #e5e7eb; border-radius:12px; overflow:hidden; margin-bottom:18px; }
+            .row { display:flex; border-bottom:1px solid #e5e7eb; }
+            .row:last-child { border-bottom:none; }
+            .lbl { width:38%; background:#f8fafc; padding:12px 14px; font-weight:600; color:#334155; font-size:13px; }
+            .val { width:62%; padding:12px 14px; font-size:13px; color:#0f172a; word-break:break-word; }
+            .pwd { font-weight:700; color:#b91c1c; font-size:15px; letter-spacing:1px; background:#fef2f2; padding:2px 6px; border-radius:6px; }
+            .badge { display:inline-block; padding:3px 10px; border-radius:999px; background:#e0f2fe; color:#075985; font-weight:600; font-size:12px; }
+            .btn { display:inline-block; padding:12px 28px; background:#0f4c81; color:#fff !important; text-decoration:none; border-radius:10px; font-weight:700; font-size:14px; margin-top:10px; }
+            .warning-ar { direction:rtl; text-align:right; margin:16px 0 6px; font-size:14px; font-weight:700; color:#92400e; }
+            .warning-en { font-size:12px; color:#92400e; margin-bottom:0; }
+            .note { background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:14px 16px; margin-top:16px; }
+            .footer { background:#f8fafc; padding:16px 30px; font-size:11px; color:#64748b; border-top:1px solid #e5e7eb; text-align:center; }
           </style>
         </head>
         <body>
           <div class="card">
             <div class="header">
-              <h1>IT Management</h1>
-              <p>Your account has been created successfully</p>
+              <h1>🖥️ IT Management</h1>
+              <p>نظام إدارة تكنولوجيا المعلومات — شركة سوبيك</p>
             </div>
             <div class="content">
-              <h2 class="title">Hello ${safeFullName},</h2>
-              <p class="subtitle">Your access details are ready. Please keep them secure.</p>
+              <p class="greeting-ar">أهلاً وسهلاً، ${safeFullName}!</p>
+              <p class="greeting-en">Your system account has been created by ${safeCreatedBy}.</p>
+
               <div class="grid">
-                <div class="row"><div class="label">Full Name</div><div class="value">${safeFullName}</div></div>
-                <div class="row"><div class="label">Username</div><div class="value">${safeUsername}</div></div>
-                <div class="row"><div class="label">Email</div><div class="value">${safeEmail}</div></div>
-                <div class="row"><div class="label">Role</div><div class="value"><span class="badge">${escapeHtml(roleLabel)}</span></div></div>
-                <div class="row"><div class="label">Temporary Password</div><div class="value password">${safePassword}</div></div>
-                <div class="row"><div class="label">Created By</div><div class="value">${safeCreatedBy}</div></div>
+                <div class="row"><div class="lbl">الاسم الكامل / Full Name</div><div class="val">${safeFullName}</div></div>
+                <div class="row"><div class="lbl">البريد الإلكتروني / Email</div><div class="val">${safeEmail}</div></div>
+                <div class="row"><div class="lbl">اسم المستخدم / Username</div><div class="val">${safeUsername}</div></div>
+                <div class="row"><div class="lbl">كلمة المرور / Password</div><div class="val"><span class="pwd">${safePassword}</span></div></div>
+                <div class="row"><div class="lbl">الصلاحية / Role</div><div class="val"><span class="badge">${escapeHtml(roleLabel)}</span></div></div>
               </div>
-              <div class="actions">
-                <a class="btn" href="${safePortalUrl}">Open IT Management</a>
+
+              <div style="text-align:center;">
+                <a class="btn" href="${safePortalUrl}">🔐 تسجيل الدخول للنظام</a>
               </div>
+
               <div class="note">
-                Security note: Please log in and change your password immediately after first sign-in.
+                <p class="warning-ar">⚠️ تنبيه أمني هام — يُرجى الاحتفاظ بهذه المعلومات سرية تماماً</p>
+                <p class="warning-en">⚠️ Security Notice: Keep your credentials strictly confidential. Do not share them with anyone. You will be required to change your password on first login.</p>
               </div>
             </div>
             <div class="footer">
-              Sent automatically by IT Management at ${new Date().toLocaleString('en-US')}.
+              رسالة تلقائية من نظام إدارة تكنولوجيا المعلومات — ${new Date().toLocaleString('ar-EG')}<br/>
+              Automated message from IT Management System
             </div>
           </div>
         </body>
@@ -418,7 +441,7 @@ const sendAccountCredentialsEmail = async ({
       `,
     };
 
-    const info = await transporter.sendMail(mailOptions);
+    const info = await welcomeTransporter.sendMail(mailOptions);
     console.log(`✅ Account credentials email sent to ${to} — ${info.messageId}`);
     return info;
   } catch (error) {
