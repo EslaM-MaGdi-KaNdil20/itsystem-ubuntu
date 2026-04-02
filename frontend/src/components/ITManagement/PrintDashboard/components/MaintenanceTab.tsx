@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { Wrench, Plus, CheckCircle, AlertTriangle, Clock, X, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { fetchJson } from "../App";
+import { useLang } from "../../../../contexts/LanguageContext";
 import { API_URL } from "../../../../utils/api";
 import type { MaintenanceSchedule, Printer, Department } from "../types";
 
@@ -20,6 +21,7 @@ const emptySchedule = (): Partial<MaintenanceSchedule> => ({
 });
 
 export function MaintenanceTab({ printers, refreshKey }: Props) {
+  const { t } = useLang();
   const [schedules, setSchedules] = useState<MaintenanceSchedule[]>([]);
   const [due, setDue] = useState<MaintenanceSchedule[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
@@ -45,7 +47,7 @@ export function MaintenanceTab({ printers, refreshKey }: Props) {
   useEffect(() => { load(); }, [load, refreshKey]);
 
   const handleSave = async () => {
-    if (!form.printer_id) { toast.error("Select a printer"); return; }
+    if (!form.printer_id) { toast.error(t("print.select_printer_error")); return; }
     try {
       await fetchJson("/maintenance-schedules", {
         method: "POST",
@@ -57,7 +59,7 @@ export function MaintenanceTab({ printers, refreshKey }: Props) {
           vendor_id: form.vendor_id ? Number(form.vendor_id) : null,
         }),
       });
-      toast.success("Schedule saved");
+      toast.success(t("print.schedule_saved"));
       setModal(false);
       load();
     } catch (e: any) { toast.error(e.message); }
@@ -66,16 +68,16 @@ export function MaintenanceTab({ printers, refreshKey }: Props) {
   const handleComplete = async (id: number) => {
     try {
       await fetchJson(`/maintenance-schedules/${id}/complete`, { method: "POST" });
-      toast.success("Maintenance marked complete");
+      toast.success(t("print.maint_marked_complete"));
       load();
     } catch (e: any) { toast.error(e.message); }
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm("Delete this schedule?")) return;
+    if (!confirm(t("print.confirm_delete_schedule"))) return;
     try {
       await fetchJson(`/maintenance-schedules/${id}`, { method: "DELETE" });
-      toast.success("Schedule deleted");
+      toast.success(t("print.schedule_deleted"));
       load();
     } catch (e: any) { toast.error(e.message); }
   };
@@ -90,12 +92,12 @@ export function MaintenanceTab({ printers, refreshKey }: Props) {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Maintenance Schedules</h3>
-          <p className="text-sm text-slate-500 dark:text-slate-400">Preventive and corrective maintenance tracking</p>
+          <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{t("print.maint_schedules_title")}</h3>
+          <p className="text-sm text-slate-500 dark:text-slate-400">{t("print.maint_desc")}</p>
         </div>
         <button onClick={() => { setForm(emptySchedule()); setModal(true); }}
           className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition shadow-lg shadow-blue-500/25">
-          <Plus className="w-4 h-4" /> Add Schedule
+          <Plus className="w-4 h-4" /> {t("print.add_schedule")}
         </button>
       </div>
 
@@ -103,18 +105,18 @@ export function MaintenanceTab({ printers, refreshKey }: Props) {
       {due.length > 0 && (
         <div className="rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 p-5">
           <h4 className="font-semibold text-amber-800 dark:text-amber-300 flex items-center gap-2 mb-3">
-            <AlertTriangle className="w-5 h-5" /> Due & Overdue ({due.length})
+            <AlertTriangle className="w-5 h-5" /> {t("print.due_overdue")} ({due.length})
           </h4>
           <div className="space-y-2">
             {due.map(d => (
               <div key={d.id} className="flex items-center justify-between p-3 rounded-xl bg-white dark:bg-slate-800/60">
                 <div>
                   <p className="text-sm font-medium text-slate-900 dark:text-white">{d.printer_name}</p>
-                  <p className="text-xs text-slate-500 capitalize">{d.schedule_type} — Due: {d.next_due ? new Date(d.next_due).toLocaleDateString() : "—"}</p>
+                  <p className="text-xs text-slate-500 capitalize">{d.schedule_type} — {t("print.due_date")}: {d.next_due ? new Date(d.next_due).toLocaleDateString() : "—"}</p>
                 </div>
                 <button onClick={() => handleComplete(d.id)}
                   className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-medium hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition">
-                  <CheckCircle className="w-3.5 h-3.5" /> Complete
+                  <CheckCircle className="w-3.5 h-3.5" /> {t("print.complete")}
                 </button>
               </div>
             ))}
@@ -127,14 +129,18 @@ export function MaintenanceTab({ printers, refreshKey }: Props) {
         {schedules.length === 0 ? (
           <div className="text-center py-16">
             <Wrench className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
-            <p className="text-slate-500">No maintenance schedules</p>
+            <p className="text-slate-500">{t("print.no_schedules")}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-white/5">
-                  {["Printer", "Type", "Interval", "Last Performed", "Next Due", "Vendor", "Actions"].map(h => (
+                  {[
+                    t("print.printer"), t("print.type"), t("print.interval"),
+                    t("print.last_performed"), t("print.next_due"),
+                    t("print.vendor"), t("print.actions"),
+                  ].map(h => (
                     <th key={h} className="text-left px-5 py-3.5 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{h}</th>
                   ))}
                 </tr>
@@ -147,9 +153,9 @@ export function MaintenanceTab({ printers, refreshKey }: Props) {
                       <td className="px-5 py-3.5 text-sm font-medium text-slate-900 dark:text-white">{s.printer_name}</td>
                       <td className="px-5 py-3.5 text-sm text-slate-600 dark:text-slate-300 capitalize">{s.schedule_type}</td>
                       <td className="px-5 py-3.5 text-sm text-slate-600 dark:text-slate-300">
-                        {s.interval_days ? `${s.interval_days} days` : ""}{s.interval_pages ? ` / ${s.interval_pages} pages` : ""}
+                        {s.interval_days ? `${s.interval_days} ${t("print.days")}` : ""}{s.interval_pages ? ` / ${s.interval_pages} ${t("print.pages")}` : ""}
                       </td>
-                      <td className="px-5 py-3.5 text-xs text-slate-500">{s.last_performed_at ? new Date(s.last_performed_at).toLocaleDateString() : "Never"}</td>
+                      <td className="px-5 py-3.5 text-xs text-slate-500">{s.last_performed_at ? new Date(s.last_performed_at).toLocaleDateString() : t("print.never")}</td>
                       <td className="px-5 py-3.5">
                         <span className={`text-xs font-medium ${overdue ? "text-red-500" : "text-slate-600 dark:text-slate-300"}`}>
                           {s.next_due ? new Date(s.next_due).toLocaleDateString() : "—"}
@@ -158,7 +164,7 @@ export function MaintenanceTab({ printers, refreshKey }: Props) {
                       <td className="px-5 py-3.5 text-sm text-slate-600 dark:text-slate-300">{s.vendor_name || "—"}</td>
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-1">
-                          <button onClick={() => handleComplete(s.id)} className="p-1.5 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-500/10 text-emerald-600 transition" title="Mark complete">
+                          <button onClick={() => handleComplete(s.id)} className="p-1.5 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-500/10 text-emerald-600 transition" title={t("print.complete")}>
                             <CheckCircle className="w-4 h-4" />
                           </button>
                           <button onClick={() => handleDelete(s.id)} className="p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-500/10 text-red-500 transition">
@@ -180,56 +186,58 @@ export function MaintenanceTab({ printers, refreshKey }: Props) {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setModal(false)}>
           <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-md mx-4 p-6" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Add Maintenance Schedule</h3>
+              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{t("print.add_maint_schedule")}</h3>
               <button onClick={() => setModal(false)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700"><X className="w-5 h-5" /></button>
             </div>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Printer *</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.printer")} *</label>
                 <select value={form.printer_id || ""} onChange={e => F("printer_id", e.target.value)}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm">
-                  <option value="">Select printer...</option>
+                  <option value="">{t("print.select_printer")}...</option>
                   {printers.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Type</label>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.type")}</label>
                   <select value={form.schedule_type || "preventive"} onChange={e => F("schedule_type", e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm">
-                    <option value="preventive">Preventive</option><option value="corrective">Corrective</option><option value="cleaning">Cleaning</option>
+                    <option value="preventive">{t("print.preventive")}</option>
+                    <option value="corrective">{t("print.corrective")}</option>
+                    <option value="cleaning">{t("print.cleaning")}</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Vendor</label>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.vendor")}</label>
                   <select value={form.vendor_id || ""} onChange={e => F("vendor_id", e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm">
-                    <option value="">None</option>
+                    <option value="">{t("print.none")}</option>
                     {vendors.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
                   </select>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Interval (days)</label>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.interval_days")}</label>
                   <input type="number" value={form.interval_days || ""} onChange={e => F("interval_days", e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Next Due Date</label>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.next_due_date")}</label>
                   <input type="date" value={form.next_due || ""} onChange={e => F("next_due", e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm" />
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Notes</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.notes")}</label>
                 <textarea value={form.notes || ""} onChange={e => F("notes", e.target.value)} rows={2}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm resize-none" />
               </div>
             </div>
             <div className="flex justify-end gap-3 mt-6">
-              <button onClick={() => setModal(false)} className="px-4 py-2 rounded-xl text-sm text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 transition">Cancel</button>
-              <button onClick={handleSave} className="px-6 py-2 rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition shadow-lg shadow-blue-500/25">Save</button>
+              <button onClick={() => setModal(false)} className="px-4 py-2 rounded-xl text-sm text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 transition">{t("print.cancel")}</button>
+              <button onClick={handleSave} className="px-6 py-2 rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition shadow-lg shadow-blue-500/25">{t("print.save")}</button>
             </div>
           </div>
         </div>

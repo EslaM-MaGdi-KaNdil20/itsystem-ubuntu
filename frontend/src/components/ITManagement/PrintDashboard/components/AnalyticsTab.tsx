@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { BarChart2, Users, FileText, Palette } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, AreaChart, Area } from "recharts";
 import { fetchJson, API, authFetch } from "../App";
+import { useLang } from "../../../../contexts/LanguageContext";
 import { API_URL } from "../../../../utils/api";
 import type { JobStats, PrintJob, Department, Printer } from "../types";
 
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export function AnalyticsTab({ refreshKey }: Props) {
+  const { t } = useLang();
   const [stats, setStats] = useState<JobStats | null>(null);
   const [jobs, setJobs] = useState<PrintJob[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,14 +42,14 @@ export function AnalyticsTab({ refreshKey }: Props) {
     return (
       <div className="text-center py-16">
         <BarChart2 className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
-        <p className="text-slate-500">No print jobs tracked yet</p>
+        <p className="text-slate-500">{t("print.no_analytics")}</p>
       </div>
     );
   }
 
   const colorBw = [
-    { name: "Color", value: stats.color_vs_bw?.color || 0, color: "#a855f7" },
-    { name: "B&W", value: stats.color_vs_bw?.bw || 0, color: "#64748b" },
+    { name: t("print.color"), value: stats.color_vs_bw?.color || 0, color: "#a855f7" },
+    { name: t("print.bw_label"), value: stats.color_vs_bw?.bw || 0, color: "#64748b" },
   ].filter(d => d.value > 0);
 
   return (
@@ -55,9 +57,9 @@ export function AnalyticsTab({ refreshKey }: Props) {
       {/* Summary KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
-          { label: "Total Jobs", value: stats.total_jobs?.toLocaleString() || "0", icon: FileText, cls: "text-blue-600 dark:text-blue-400" },
-          { label: "Total Pages", value: stats.total_pages?.toLocaleString() || "0", icon: BarChart2, cls: "text-emerald-600 dark:text-emerald-400" },
-          { label: "Active Users", value: stats.active_users || 0, icon: Users, cls: "text-purple-600 dark:text-purple-400" },
+          { label: t("print.kpi_total_jobs"), value: stats.total_jobs?.toLocaleString() || "0", icon: FileText, cls: "text-blue-600 dark:text-blue-400" },
+          { label: t("print.total_pages"), value: stats.total_pages?.toLocaleString() || "0", icon: BarChart2, cls: "text-emerald-600 dark:text-emerald-400" },
+          { label: t("print.active_users"), value: stats.active_users || 0, icon: Users, cls: "text-purple-600 dark:text-purple-400" },
         ].map(k => (
           <div key={k.label} className="rounded-2xl bg-white dark:bg-slate-800/40 border border-slate-200 dark:border-white/5 p-5 flex items-center gap-4">
             <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-700/30">
@@ -75,8 +77,8 @@ export function AnalyticsTab({ refreshKey }: Props) {
         {/* Daily Trend */}
         {stats.daily_trend && stats.daily_trend.length > 0 && (
           <div className="rounded-2xl bg-white dark:bg-slate-800/40 border border-slate-200 dark:border-white/5 p-6 shadow-sm">
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-1">Daily Print Trend</h3>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">Pages printed per day</p>
+            <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-1">{t("print.daily_trend")}</h3>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">{t("print.pages_per_day")}</p>
             <ResponsiveContainer width="100%" height={280}>
               <AreaChart data={stats.daily_trend}>
                 <defs>
@@ -98,8 +100,8 @@ export function AnalyticsTab({ refreshKey }: Props) {
         {/* Color vs B&W */}
         {colorBw.length > 0 && (
           <div className="rounded-2xl bg-white dark:bg-slate-800/40 border border-slate-200 dark:border-white/5 p-6 shadow-sm">
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-1">Color vs B&W</h3>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">Print job distribution</p>
+            <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-1">{t("print.color_vs_bw")}</h3>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">{t("print.job_distribution")}</p>
             <ResponsiveContainer width="100%" height={240}>
               <PieChart>
                 <Pie data={colorBw} cx="50%" cy="50%" innerRadius={50} outerRadius={90} paddingAngle={3} dataKey="value"
@@ -116,7 +118,7 @@ export function AnalyticsTab({ refreshKey }: Props) {
       {/* Top Users */}
       {stats.top_users && stats.top_users.length > 0 && (
         <div className="rounded-2xl bg-white dark:bg-slate-800/40 border border-slate-200 dark:border-white/5 p-6 shadow-sm">
-          <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">Top Printing Users</h3>
+          <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">{t("print.top_users")}</h3>
           <ResponsiveContainer width="100%" height={Math.max(200, stats.top_users.length * 45)}>
             <BarChart data={stats.top_users} layout="vertical" margin={{ left: 80 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.2)" horizontal={false} />
@@ -133,13 +135,16 @@ export function AnalyticsTab({ refreshKey }: Props) {
       {jobs.length > 0 && (
         <div className="rounded-2xl bg-white dark:bg-slate-800/40 border border-slate-200 dark:border-white/5 backdrop-blur-xl overflow-hidden shadow-sm">
           <div className="p-6 border-b border-slate-200 dark:border-white/5">
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Recent Print Jobs</h3>
+            <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{t("print.recent_jobs")}</h3>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-white/5">
-                  {["User", "Document", "Printer", "Pages", "Color", "Status", "Date"].map(h => (
+                  {[
+                    t("print.user"), t("print.document"), t("print.printer_name"),
+                    t("print.pages"), t("print.color"), t("print.status_col"), t("print.date_col"),
+                  ].map(h => (
                     <th key={h} className="text-left px-5 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{h}</th>
                   ))}
                 </tr>
@@ -154,7 +159,7 @@ export function AnalyticsTab({ refreshKey }: Props) {
                     <td className="px-5 py-3">
                       {j.color_pages > 0 ? (
                         <span className="inline-flex items-center gap-1 text-xs"><Palette className="w-3 h-3 text-purple-500" /> {j.color_pages}</span>
-                      ) : <span className="text-xs text-slate-400">B&W</span>}
+                      ) : <span className="text-xs text-slate-400">{t("print.bw_label")}</span>}
                     </td>
                     <td className="px-5 py-3">
                       <span className={`text-xs font-medium ${j.job_status === "completed" ? "text-emerald-600" : "text-amber-600"}`}>{j.job_status}</span>

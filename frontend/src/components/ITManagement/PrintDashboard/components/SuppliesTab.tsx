@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { Layers, Plus, Edit2, Trash2, X, AlertTriangle } from "lucide-react";
 import toast from "react-hot-toast";
 import { fetchJson } from "../App";
+import { useLang } from "../../../../contexts/LanguageContext";
 import type { Supply, Printer, Department } from "../types";
 
 interface Props {
@@ -17,6 +18,7 @@ const emptySupply = (): Partial<Supply> => ({
 });
 
 export function SuppliesTab({ printers, refreshKey, onDataChange }: Props) {
+  const { t } = useLang();
   const [list, setList] = useState<Supply[]>([]);
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState(false);
@@ -46,15 +48,15 @@ export function SuppliesTab({ printers, refreshKey, onDataChange }: Props) {
   };
 
   const handleSave = async () => {
-    if (!form.printer_id) { toast.error("Select a printer"); return; }
+    if (!form.printer_id) { toast.error(t("print.select_printer_error")); return; }
     try {
       const payload = { ...form, printer_id: Number(form.printer_id), current_level: Number(form.current_level), max_capacity: Number(form.max_capacity) };
       if (editing) {
         await fetchJson(`/supplies/${editing.id}`, { method: "PUT", body: JSON.stringify(payload) });
-        toast.success("Supply updated");
+        toast.success(t("print.supply_updated"));
       } else {
         await fetchJson("/supplies", { method: "POST", body: JSON.stringify(payload) });
-        toast.success("Supply created");
+        toast.success(t("print.supply_created"));
       }
       setModal(false);
       load();
@@ -63,10 +65,10 @@ export function SuppliesTab({ printers, refreshKey, onDataChange }: Props) {
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm("Delete this supply?")) return;
+    if (!confirm(t("print.confirm_delete_supply"))) return;
     try {
       await fetchJson(`/supplies/${id}`, { method: "DELETE" });
-      toast.success("Supply deleted");
+      toast.success(t("print.supply_deleted"));
       load();
       onDataChange();
     } catch (e: any) { toast.error(e.message); }
@@ -91,12 +93,12 @@ export function SuppliesTab({ printers, refreshKey, onDataChange }: Props) {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Printing Supplies</h3>
-          <p className="text-sm text-slate-500 dark:text-slate-400">Toner, ink and paper inventory</p>
+          <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{t("print.supplies_title")}</h3>
+          <p className="text-sm text-slate-500 dark:text-slate-400">{t("print.supplies_subtitle")}</p>
         </div>
         <button onClick={openAdd}
           className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition shadow-lg shadow-blue-500/25">
-          <Plus className="w-4 h-4" /> Add Supply
+          <Plus className="w-4 h-4" /> {t("print.add_supply")}
         </button>
       </div>
 
@@ -106,14 +108,18 @@ export function SuppliesTab({ printers, refreshKey, onDataChange }: Props) {
         ) : list.length === 0 ? (
           <div className="text-center py-16">
             <Layers className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
-            <p className="text-slate-500">No supplies found</p>
+            <p className="text-slate-500">{t("print.no_supplies")}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-white/5">
-                  {["Printer", "Type", "Color", "Level", "Status", "Ordered", "Received", "Actions"].map(h => (
+                  {[
+                    t("print.printer"), t("print.type"), t("print.color"),
+                    t("print.level"), t("print.status"),
+                    t("print.ordered"), t("print.received"), t("print.actions"),
+                  ].map(h => (
                     <th key={h} className="text-left px-5 py-3.5 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{h}</th>
                   ))}
                 </tr>
@@ -156,68 +162,75 @@ export function SuppliesTab({ printers, refreshKey, onDataChange }: Props) {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setModal(false)}>
           <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-md mx-4 p-6" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{editing ? "Edit Supply" : "Add Supply"}</h3>
+              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{editing ? t("print.edit_supply") : t("print.add_supply")}</h3>
               <button onClick={() => setModal(false)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700"><X className="w-5 h-5" /></button>
             </div>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Printer *</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.printer")} *</label>
                 <select value={form.printer_id || ""} onChange={e => F("printer_id", e.target.value)}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm">
-                  <option value="">Select printer...</option>
+                  <option value="">{t("print.select_printer")}...</option>
                   {printers.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Supply Type</label>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.supply_type")}</label>
                   <select value={form.supply_type || "toner"} onChange={e => F("supply_type", e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm">
-                    <option value="toner">Toner</option><option value="ink">Ink</option><option value="drum">Drum</option><option value="paper">Paper</option><option value="other">Other</option>
+                    <option value="toner">{t("print.toner")}</option>
+                    <option value="ink">{t("print.ink")}</option>
+                    <option value="drum">{t("print.drum")}</option>
+                    <option value="paper">{t("print.paper")}</option>
+                    <option value="other">{t("print.other")}</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Color</label>
-                  <input value={form.color_name || ""} onChange={e => F("color_name", e.target.value)} placeholder="Black, Cyan..."
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.color")}</label>
+                  <input value={form.color_name || ""} onChange={e => F("color_name", e.target.value)} placeholder={t("print.color_hint")}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm" />
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Current Level</label>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.current_level")}</label>
                   <input type="number" value={form.current_level || ""} onChange={e => F("current_level", e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Max Capacity</label>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.max_capacity")}</label>
                   <input type="number" value={form.max_capacity || ""} onChange={e => F("max_capacity", e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Status</label>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.status")}</label>
                   <select value={form.status || "ok"} onChange={e => F("status", e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm">
-                    <option value="ok">OK</option><option value="low">Low</option><option value="critical">Critical</option><option value="empty">Empty</option>
+                    <option value="ok">{t("print.supply_ok")}</option>
+                    <option value="low">{t("print.supply_low")}</option>
+                    <option value="critical">{t("print.supply_critical")}</option>
+                    <option value="empty">{t("print.supply_empty")}</option>
                   </select>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Ordered At</label>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.ordered_at")}</label>
                   <input type="date" value={form.ordered_at || ""} onChange={e => F("ordered_at", e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Received At</label>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.received_at")}</label>
                   <input type="date" value={form.received_at || ""} onChange={e => F("received_at", e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm" />
                 </div>
               </div>
             </div>
             <div className="flex justify-end gap-3 mt-6">
-              <button onClick={() => setModal(false)} className="px-4 py-2 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 transition">Cancel</button>
+              <button onClick={() => setModal(false)} className="px-4 py-2 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 transition">{t("print.cancel")}</button>
               <button onClick={handleSave} className="px-6 py-2 rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition shadow-lg shadow-blue-500/25">
-                {editing ? "Update" : "Create"}
+                {editing ? t("print.update") : t("print.create")}
               </button>
             </div>
           </div>

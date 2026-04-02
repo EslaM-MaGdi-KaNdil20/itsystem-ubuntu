@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { Wifi, WifiOff, RefreshCw, Settings, AlertTriangle, CheckCircle } from "lucide-react";
 import toast from "react-hot-toast";
 import { fetchJson, API, authFetch } from "../App";
+import { useLang } from "../../../../contexts/LanguageContext";
 import type { LiveStatus, Printer, Department, SnmpForm } from "../types";
 
 interface Props {
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export function LiveMonitoringTab({ printers, refreshKey }: Props) {
+  const { t } = useLang();
   const [liveData, setLiveData] = useState<LiveStatus[]>([]);
   const [loading, setLoading] = useState(true);
   const [snmpModal, setSnmpModal] = useState<Printer | null>(null);
@@ -30,8 +32,8 @@ export function LiveMonitoringTab({ printers, refreshKey }: Props) {
 
   // Auto-refresh every 30s
   useEffect(() => {
-    const t = setInterval(load, 30000);
-    return () => clearInterval(t);
+    const timer = setInterval(load, 30000);
+    return () => clearInterval(timer);
   }, [load]);
 
   const livePrinterIds = new Set(liveData.map(p => Number(p.printer_id || p.id)));
@@ -57,7 +59,7 @@ export function LiveMonitoringTab({ printers, refreshKey }: Props) {
         method: "POST",
         body: JSON.stringify({ printer_id: snmpModal.id, ...snmpForm }),
       });
-      toast.success("SNMP config saved");
+      toast.success(t("print.snmp_saved"));
       setSnmpModal(null);
       load();
     } catch (e: any) { toast.error(e.message); }
@@ -72,9 +74,9 @@ export function LiveMonitoringTab({ printers, refreshKey }: Props) {
         body: JSON.stringify({ printer_id: snmpModal.id, ip_address: snmpModal.ip_address, ...snmpForm }),
       });
       if (res.snmp?.success || res.ipp?.success) {
-        toast.success("Connection successful!");
+        toast.success(t("print.snmp_ok"));
       } else {
-        toast.error("Connection failed — check IP and SNMP settings");
+        toast.error(t("print.snmp_failed"));
       }
     } catch (e: any) { toast.error(e.message); }
     finally { setTesting(false); }
@@ -106,8 +108,8 @@ export function LiveMonitoringTab({ printers, refreshKey }: Props) {
       {liveData.length === 0 ? (
         <div className="text-center py-16">
           <WifiOff className="w-12 h-12 text-slate-400 mx-auto mb-3" />
-          <p className="text-slate-500 dark:text-slate-400">No monitored printers yet</p>
-          <p className="text-sm text-slate-400 dark:text-slate-500 mt-1">Configure SNMP on a printer to start monitoring</p>
+          <p className="text-slate-500 dark:text-slate-400">{t("print.no_live_data")}</p>
+          <p className="text-sm text-slate-400 dark:text-slate-500 mt-1">{t("print.no_live_hint")}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -159,12 +161,12 @@ export function LiveMonitoringTab({ printers, refreshKey }: Props) {
                   })}
                 </div>
               ) : (
-                <p className="text-xs text-slate-400 italic">No toner data available</p>
+                <p className="text-xs text-slate-400 italic">{t("print.no_toner_data")}</p>
               )}
 
               {/* Polled at */}
               <p className="text-xs text-slate-400 dark:text-slate-500 mt-4">
-                Last polled: {p.polled_at ? new Date(p.polled_at).toLocaleTimeString() : "—"}
+                {t("print.last_polled")} {p.polled_at ? new Date(p.polled_at).toLocaleTimeString() : "—"}
               </p>
             </div>
           ))}
@@ -175,19 +177,19 @@ export function LiveMonitoringTab({ printers, refreshKey }: Props) {
       {unmonitored.length > 0 && (
         <div className="rounded-2xl bg-white dark:bg-slate-800/40 border border-slate-200 dark:border-white/5 backdrop-blur-xl overflow-hidden shadow-sm">
           <div className="p-6 border-b border-slate-200 dark:border-white/5">
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Unmonitored Printers ({unmonitored.length})</h3>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Active printers without SNMP monitoring</p>
+            <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{t("print.unmonitored_printers")} ({unmonitored.length})</h3>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{t("print.unmonitored_desc")}</p>
           </div>
           <div className="divide-y divide-slate-200 dark:divide-white/5">
             {unmonitored.map(p => (
               <div key={p.id} className="flex items-center justify-between px-6 py-3 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
                 <div>
                   <p className="text-sm font-medium text-slate-900 dark:text-white">{p.name}</p>
-                  <p className="text-xs text-slate-500">{p.ip_address || "No IP"} — {p.department_name || "—"}</p>
+                  <p className="text-xs text-slate-500">{p.ip_address || t("print.no_ip")} — {p.department_name || "—"}</p>
                 </div>
                 <button onClick={() => openSnmp(p)} disabled={!p.ip_address}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs font-medium hover:bg-blue-100 dark:hover:bg-blue-500/20 transition disabled:opacity-40">
-                  <Settings className="w-3.5 h-3.5" /> Configure SNMP
+                  <Settings className="w-3.5 h-3.5" /> {t("print.configure_snmp")}
                 </button>
               </div>
             ))}
@@ -199,36 +201,36 @@ export function LiveMonitoringTab({ printers, refreshKey }: Props) {
       {snmpModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setSnmpModal(null)}>
           <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-md mx-4 p-6" onClick={e => e.stopPropagation()}>
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-1">SNMP Configuration</h3>
+            <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-1">{t("print.snmp_settings")}</h3>
             <p className="text-sm text-slate-500 mb-5">{snmpModal.name} — {snmpModal.ip_address}</p>
 
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Community String</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.community_string")}</label>
                 <input value={snmpForm.community} onChange={e => setSnmpForm({...snmpForm, community: e.target.value})}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">SNMP Version</label>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.snmp_version_label")}</label>
                   <select value={snmpForm.snmp_version} onChange={e => setSnmpForm({...snmpForm, snmp_version: e.target.value})}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm">
                     <option value="v1">v1</option><option value="v2c">v2c</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">SNMP Port</label>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.snmp_port_label")}</label>
                   <input type="number" value={snmpForm.snmp_port} onChange={e => setSnmpForm({...snmpForm, snmp_port: Number(e.target.value)})}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm" />
                 </div>
               </div>
               <div className="flex items-center gap-3">
                 <input type="checkbox" checked={snmpForm.ipp_enabled} onChange={e => setSnmpForm({...snmpForm, ipp_enabled: e.target.checked})} className="rounded" />
-                <label className="text-sm text-slate-700 dark:text-slate-300">Enable IPP Monitoring</label>
+                <label className="text-sm text-slate-700 dark:text-slate-300">{t("print.ipp_enabled")}</label>
               </div>
               {snmpForm.ipp_enabled && (
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">IPP Port</label>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.ipp_port_label")}</label>
                   <input type="number" value={snmpForm.ipp_port} onChange={e => setSnmpForm({...snmpForm, ipp_port: Number(e.target.value)})}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm" />
                 </div>
@@ -238,10 +240,10 @@ export function LiveMonitoringTab({ printers, refreshKey }: Props) {
             <div className="flex items-center justify-end gap-3 mt-6">
               <button onClick={testSnmp} disabled={testing}
                 className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-sm font-medium hover:bg-slate-200 dark:hover:bg-slate-600 transition disabled:opacity-50">
-                {testing ? "Testing..." : "Test Connection"}
+                {testing ? t("print.testing_str") : t("print.test_connection")}
               </button>
-              <button onClick={() => setSnmpModal(null)} className="px-4 py-2 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 transition">Cancel</button>
-              <button onClick={saveSnmp} className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition shadow-lg shadow-blue-500/25">Save</button>
+              <button onClick={() => setSnmpModal(null)} className="px-4 py-2 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 transition">{t("print.cancel")}</button>
+              <button onClick={saveSnmp} className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition shadow-lg shadow-blue-500/25">{t("print.save")}</button>
             </div>
           </div>
         </div>

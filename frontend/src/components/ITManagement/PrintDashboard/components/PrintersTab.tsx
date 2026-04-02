@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { Plus, Search, Edit2, Trash2, Printer, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { fetchJson } from "../App";
+import { useLang } from "../../../../contexts/LanguageContext";
 import type { Printer as PrinterType, Department } from "../types";
 
 interface Props {
@@ -18,6 +19,7 @@ const emptyPrinter = (): Partial<PrinterType> => ({
 });
 
 export function PrintersTab({ departments, printers, refreshKey, onDataChange }: Props) {
+  const { t } = useLang();
   const [list, setList] = useState<PrinterType[]>(printers);
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
@@ -60,15 +62,15 @@ export function PrintersTab({ departments, printers, refreshKey, onDataChange }:
   };
 
   const handleSave = async () => {
-    if (!form.name?.trim()) { toast.error("Printer name is required"); return; }
+    if (!form.name?.trim()) { toast.error(t("print.name_required")); return; }
     try {
       const payload = { ...form, department_id: form.department_id ? Number(form.department_id) : null, monthly_duty_cycle: form.monthly_duty_cycle ? Number(form.monthly_duty_cycle) : null };
       if (editing) {
         await fetchJson(`/${editing.id}`, { method: "PUT", body: JSON.stringify(payload) });
-        toast.success("Printer updated");
+        toast.success(t("print.toast_printer_updated"));
       } else {
         await fetchJson("", { method: "POST", body: JSON.stringify(payload) });
-        toast.success("Printer created");
+        toast.success(t("print.toast_printer_created"));
       }
       setModal(false);
       load();
@@ -77,10 +79,10 @@ export function PrintersTab({ departments, printers, refreshKey, onDataChange }:
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm("Delete this printer?")) return;
+    if (!confirm(t("print.confirm_delete_printer"))) return;
     try {
       await fetchJson(`/${id}`, { method: "DELETE" });
-      toast.success("Printer deleted");
+      toast.success(t("print.toast_printer_deleted"));
       load();
       onDataChange();
     } catch (e: any) { toast.error(e.message); }
@@ -100,26 +102,26 @@ export function PrintersTab({ departments, printers, refreshKey, onDataChange }:
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search printers..."
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder={t("print.search_placeholder")}
             className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800/60 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition" />
         </div>
         <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}
           className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800/60 text-sm">
-          <option value="">All Status</option>
-          <option value="active">Active</option>
-          <option value="maintenance">Maintenance</option>
-          <option value="retired">Retired</option>
+          <option value="">{t("print.all_statuses")}</option>
+          <option value="active">{t("print.status_active")}</option>
+          <option value="maintenance">{t("print.status_maintenance")}</option>
+          <option value="retired">{t("print.status_retired")}</option>
         </select>
         <select value={filterType} onChange={e => setFilterType(e.target.value)}
           className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800/60 text-sm">
-          <option value="">All Types</option>
-          <option value="laser">Laser</option>
-          <option value="inkjet">Inkjet</option>
-          <option value="dot_matrix">Dot Matrix</option>
+          <option value="">{t("print.all_types")}</option>
+          <option value="laser">{t("print.type_laser")}</option>
+          <option value="inkjet">{t("print.type_inkjet")}</option>
+          <option value="dot_matrix">{t("print.type_dot_matrix")}</option>
         </select>
         <button onClick={openAdd}
           className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition shadow-lg shadow-blue-500/25">
-          <Plus className="w-4 h-4" /> Add Printer
+          <Plus className="w-4 h-4" /> {t("print.add_printer")}
         </button>
       </div>
 
@@ -130,14 +132,18 @@ export function PrintersTab({ departments, printers, refreshKey, onDataChange }:
         ) : list.length === 0 ? (
           <div className="text-center py-16">
             <Printer className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
-            <p className="text-slate-500">No printers found</p>
+            <p className="text-slate-500">{t("print.no_printers")}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-white/5">
-                  {["Name", "Brand/Model", "IP Address", "Type", "Department", "Status", "Last Activity", "Actions"].map(h => (
+                  {[
+                    t("print.name"), t("print.brand_model"), t("print.ip_address"),
+                    t("print.type"), t("print.department"), t("print.status"),
+                    t("print.last_activity"), t("print.actions"),
+                  ].map(h => (
                     <th key={h} className="text-left px-5 py-3.5 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{h}</th>
                   ))}
                 </tr>
@@ -183,95 +189,99 @@ export function PrintersTab({ departments, printers, refreshKey, onDataChange }:
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setModal(false)}>
           <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-lg mx-4 max-h-[85vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <div className="sticky top-0 bg-white dark:bg-slate-800 p-6 pb-0 z-10 flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{editing ? "Edit Printer" : "Add Printer"}</h3>
+              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{editing ? t("print.edit_printer") : t("print.add_printer")}</h3>
               <button onClick={() => setModal(false)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700"><X className="w-5 h-5" /></button>
             </div>
             <div className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Name *</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.name")} *</label>
                 <input value={form.name || ""} onChange={e => F("name", e.target.value)}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Brand</label>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.brand")}</label>
                   <input value={form.brand || ""} onChange={e => F("brand", e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Model</label>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.model")}</label>
                   <input value={form.model || ""} onChange={e => F("model", e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Serial Number</label>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.serial")}</label>
                   <input value={form.serial_number || ""} onChange={e => F("serial_number", e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">IP Address</label>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.ip_address")}</label>
                   <input value={form.ip_address || ""} onChange={e => F("ip_address", e.target.value)} placeholder="192.168.1.x"
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm" />
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Type</label>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.type")}</label>
                   <select value={form.printer_type || "laser"} onChange={e => F("printer_type", e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm">
-                    <option value="laser">Laser</option><option value="inkjet">Inkjet</option><option value="dot_matrix">Dot Matrix</option>
+                    <option value="laser">{t("print.type_laser")}</option>
+                    <option value="inkjet">{t("print.type_inkjet")}</option>
+                    <option value="dot_matrix">{t("print.type_dot_matrix")}</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Status</label>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.status")}</label>
                   <select value={form.status || "active"} onChange={e => F("status", e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm">
-                    <option value="active">Active</option><option value="maintenance">Maintenance</option><option value="retired">Retired</option>
+                    <option value="active">{t("print.status_active")}</option>
+                    <option value="maintenance">{t("print.status_maintenance")}</option>
+                    <option value="retired">{t("print.status_retired")}</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Department</label>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.department")}</label>
                   <select value={form.department_id || ""} onChange={e => F("department_id", e.target.value || null)}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm">
-                    <option value="">None</option>
+                    <option value="">{t("print.none")}</option>
                     {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
                   </select>
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Location</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.location")}</label>
                 <input value={form.location || ""} onChange={e => F("location", e.target.value)}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm" />
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Duty Cycle</label>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.duty_cycle")}</label>
                   <input type="number" value={form.monthly_duty_cycle || ""} onChange={e => F("monthly_duty_cycle", e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Purchase Date</label>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.purchase_date")}</label>
                   <input type="date" value={form.purchase_date || ""} onChange={e => F("purchase_date", e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Warranty End</label>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.warranty_end")}</label>
                   <input type="date" value={form.warranty_end || ""} onChange={e => F("warranty_end", e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm" />
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Notes</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.notes")}</label>
                 <textarea value={form.notes || ""} onChange={e => F("notes", e.target.value)} rows={2}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm resize-none" />
               </div>
             </div>
             <div className="sticky bottom-0 bg-white dark:bg-slate-800 p-6 pt-0 flex justify-end gap-3">
-              <button onClick={() => setModal(false)} className="px-4 py-2 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 transition">Cancel</button>
+              <button onClick={() => setModal(false)} className="px-4 py-2 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 transition">{t("print.cancel")}</button>
               <button onClick={handleSave} className="px-6 py-2 rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition shadow-lg shadow-blue-500/25">
-                {editing ? "Update" : "Create"}
+                {editing ? t("print.update") : t("print.create")}
               </button>
             </div>
           </div>

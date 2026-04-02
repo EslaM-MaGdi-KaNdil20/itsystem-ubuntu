@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
 import { API_URL, handleAuthError } from "../../../utils/api";
+import { useLang } from "../../../contexts/LanguageContext";
 
 import { DashboardTab }      from "./components/DashboardTab";
 import { LiveMonitoringTab } from "./components/LiveMonitoringTab";
@@ -39,28 +40,29 @@ export async function fetchJson<T = unknown>(path: string, opts: RequestInit = {
 // ────────────────────────────────────────────────────────────
 type TabId = "dashboard"| "printers"| "supplies"| "live"| "analytics"| "costs"| "quotas"| "maintenance"| "policies"| "incidents";
 
-const TABS: { id: TabId; label: string; icon: React.ElementType }[] = [
-  { id: "dashboard",   label: "Dashboard",     icon: Activity },
-  { id: "printers",    label: "Printers",       icon: Printer },
-  { id: "supplies",    label: "Supplies",       icon: Layers },
-  { id: "live",        label: "Live Monitor",   icon: Wifi },
-  { id: "analytics",  label: "Analytics",      icon: BarChart2 },
-  { id: "costs",       label: "Costs",          icon: DollarSign },
-  { id: "quotas",      label: "Quotas",         icon: Filter },
-  { id: "maintenance", label: "Maintenance",    icon: Wrench },
-  { id: "policies",    label: "Policies",       icon: Settings },
-  { id: "incidents",   label: "Incidents",      icon: FileText },
-];
-
 // ────────────────────────────────────────────────────────────
 // Main Component
 // ────────────────────────────────────────────────────────────
 export default function App() {
+  const { t } = useLang();
   const [activeTab, setActiveTab] = useState<TabId>("dashboard");
   const [stats,       setStats]       = useState<PrintStats | null>(null);
   const [printers,    setPrinters]    = useState<PrinterType[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [refreshKey,  setRefreshKey]  = useState(0);
+
+  const TABS: { id: TabId; label: string; icon: React.ElementType }[] = [
+    { id: "dashboard",   label: t("print.tab_dashboard"),   icon: Activity },
+    { id: "printers",    label: t("print.tab_printers"),    icon: Printer },
+    { id: "supplies",    label: t("print.tab_supplies"),    icon: Layers },
+    { id: "live",        label: t("print.tab_live"),        icon: Wifi },
+    { id: "analytics",  label: t("print.tab_analytics"),   icon: BarChart2 },
+    { id: "costs",       label: t("print.tab_costs"),       icon: DollarSign },
+    { id: "quotas",      label: t("print.tab_quotas"),      icon: Filter },
+    { id: "maintenance", label: t("print.tab_maintenance"), icon: Wrench },
+    { id: "policies",    label: t("print.tab_policies"),    icon: Settings },
+    { id: "incidents",   label: t("print.tab_incidents"),   icon: FileText },
+  ];
 
   const loadGlobals = async () => {
     try {
@@ -73,7 +75,7 @@ export default function App() {
       setPrinters(Array.isArray(p) ? p : (p as any).data ?? []);
       setDepartments(Array.isArray(d) ? d : (d as any).data ?? []);
     } catch (e: any) {
-      toast.error(e.message || "Failed to load data");
+      toast.error(e.message || t("print.load_error"));
     }
   };
 
@@ -90,14 +92,14 @@ export default function App() {
   const handleExecReport = async () => {
     try {
       const res = await authFetch(`${API}/reports/excel`);
-      if (!res.ok) throw new Error("Export failed");
+      if (!res.ok) throw new Error(t("print.export_failed"));
       const blob = await res.blob();
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = "print-report.xlsx";
       document.body.appendChild(a); a.click(); a.remove();
     } catch (e: any) {
-      toast.error(e.message || "Export failed");
+      toast.error(e.message || t("print.export_failed"));
     }
   };
 
@@ -113,10 +115,10 @@ export default function App() {
           <div className="flex items-center justify-between gap-4">
             <div>
               <h1 className="text-2xl font-bold bg-gradient-to-r from-blue-600 via-cyan-500 to-teal-500 dark:from-blue-400 dark:via-cyan-400 dark:to-teal-400 bg-clip-text text-transparent">
-                Print Management
+                {t("print.title")}
               </h1>
               <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                Manage printers, supplies, costs and monitoring
+                {t("print.header_subtitle")}
               </p>
             </div>
 
@@ -125,22 +127,22 @@ export default function App() {
               <div className="hidden lg:flex items-center gap-6 text-sm">
                 <div className="text-center">
                   <p className="text-xl font-bold text-slate-900 dark:text-white">{stats.total}</p>
-                  <p className="text-slate-500 dark:text-slate-400">Total</p>
+                  <p className="text-slate-500 dark:text-slate-400">{t("print.kpi_total")}</p>
                 </div>
                 <div className="w-px h-8 bg-slate-200 dark:bg-white/10" />
                 <div className="text-center">
                   <p className="text-xl font-bold text-emerald-600 dark:text-emerald-400">{stats.active}</p>
-                  <p className="text-slate-500 dark:text-slate-400">Active</p>
+                  <p className="text-slate-500 dark:text-slate-400">{t("print.status_active")}</p>
                 </div>
                 <div className="w-px h-8 bg-slate-200 dark:bg-white/10" />
                 <div className="text-center">
                   <p className="text-xl font-bold text-amber-600 dark:text-amber-400">{stats.low_supplies + stats.critical_supplies}</p>
-                  <p className="text-slate-500 dark:text-slate-400">Low Ink</p>
+                  <p className="text-slate-500 dark:text-slate-400">{t("print.kpi_low_ink")}</p>
                 </div>
                 <div className="w-px h-8 bg-slate-200 dark:bg-white/10" />
                 <div className="text-center">
                   <p className="text-xl font-bold text-red-600 dark:text-red-400">{stats.maintenance}</p>
-                  <p className="text-slate-500 dark:text-slate-400">Maintenance</p>
+                  <p className="text-slate-500 dark:text-slate-400">{t("print.in_maintenance")}</p>
                 </div>
               </div>
             )}
@@ -149,15 +151,15 @@ export default function App() {
             <div className="flex items-center gap-2">
               <button onClick={handleAddPrinter}
                 className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-white/10 text-sm font-medium text-slate-700 dark:text-white transition-all shadow-sm">
-                <Plus className="w-4 h-4" /><span>Add Printer</span>
+                <Plus className="w-4 h-4" /><span>{t("print.add_printer")}</span>
               </button>
               <button onClick={handleExecReport}
                 className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-white/10 text-sm font-medium text-slate-700 dark:text-white transition-all shadow-sm">
-                <FileBarChart2 className="w-4 h-4" /><span>Export</span>
+                <FileBarChart2 className="w-4 h-4" /><span>{t("print.btn_export")}</span>
               </button>
               <button onClick={refresh}
                 className="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition-all shadow-lg shadow-blue-500/25">
-                <RefreshCw className="w-4 h-4" /><span>Refresh</span>
+                <RefreshCw className="w-4 h-4" /><span>{t("print.refresh")}</span>
               </button>
             </div>
           </div>

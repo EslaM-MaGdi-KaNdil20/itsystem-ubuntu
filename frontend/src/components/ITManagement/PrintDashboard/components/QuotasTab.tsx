@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { Filter, Plus, Edit2, Trash2, X, AlertTriangle } from "lucide-react";
 import toast from "react-hot-toast";
 import { fetchJson } from "../App";
+import { useLang } from "../../../../contexts/LanguageContext";
 import type { Quota, Printer, Department } from "../types";
 
 interface Props {
@@ -17,6 +18,7 @@ const emptyQuota = (): Partial<Quota> => ({
 });
 
 export function QuotasTab({ departments, refreshKey, onDataChange }: Props) {
+  const { t } = useLang();
   const [list, setList] = useState<Quota[]>([]);
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState(false);
@@ -42,7 +44,7 @@ export function QuotasTab({ departments, refreshKey, onDataChange }: Props) {
   };
 
   const handleSave = async () => {
-    if (!form.department_id && !form.employee_id) { toast.error("Select department or employee"); return; }
+    if (!form.department_id && !form.employee_id) { toast.error(t("print.select_dept_or_employee")); return; }
     try {
       const payload = {
         ...form,
@@ -53,10 +55,10 @@ export function QuotasTab({ departments, refreshKey, onDataChange }: Props) {
       };
       if (editing) {
         await fetchJson(`/quotas/${editing.id}`, { method: "PUT", body: JSON.stringify(payload) });
-        toast.success("Quota updated");
+        toast.success(t("print.quota_updated"));
       } else {
         await fetchJson("/quotas", { method: "POST", body: JSON.stringify(payload) });
-        toast.success("Quota created");
+        toast.success(t("print.quota_created"));
       }
       setModal(false);
       load();
@@ -65,10 +67,10 @@ export function QuotasTab({ departments, refreshKey, onDataChange }: Props) {
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm("Delete this quota?")) return;
+    if (!confirm(t("print.confirm_delete_quota"))) return;
     try {
       await fetchJson(`/quotas/${id}`, { method: "DELETE" });
-      toast.success("Quota deleted");
+      toast.success(t("print.quota_deleted"));
       load();
       onDataChange();
     } catch (e: any) { toast.error(e.message); }
@@ -82,12 +84,12 @@ export function QuotasTab({ departments, refreshKey, onDataChange }: Props) {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Print Quotas</h3>
-          <p className="text-sm text-slate-500 dark:text-slate-400">Manage printing quotas for departments and users</p>
+          <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{t("print.quotas_title")}</h3>
+          <p className="text-sm text-slate-500 dark:text-slate-400">{t("print.quotas_subtitle")}</p>
         </div>
         <button onClick={openAdd}
           className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition shadow-lg shadow-blue-500/25">
-          <Plus className="w-4 h-4" /> Add Quota
+          <Plus className="w-4 h-4" /> {t("print.add_quota")}
         </button>
       </div>
 
@@ -97,14 +99,18 @@ export function QuotasTab({ departments, refreshKey, onDataChange }: Props) {
         ) : list.length === 0 ? (
           <div className="text-center py-16">
             <Filter className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
-            <p className="text-slate-500">No quotas configured</p>
+            <p className="text-slate-500">{t("print.no_quotas_configured")}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-white/5">
-                  {["Department / User", "Quota Type", "Usage", "Limit", "Period Start", "Actions"].map(h => (
+                  {[
+                    t("print.dept_user"), t("print.quota_type_label"),
+                    t("print.usage"), t("print.limit"),
+                    t("print.period_start"), t("print.actions"),
+                  ].map(h => (
                     <th key={h} className="text-left px-5 py-3.5 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{h}</th>
                   ))}
                 </tr>
@@ -117,7 +123,7 @@ export function QuotasTab({ departments, refreshKey, onDataChange }: Props) {
                     <tr key={q.id} className="hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
                       <td className="px-5 py-3.5">
                         <p className="text-sm font-medium text-slate-900 dark:text-white">{q.department_name || q.employee_name || "—"}</p>
-                        <p className="text-xs text-slate-400">{q.department_id ? "Department" : "Employee"}</p>
+                        <p className="text-xs text-slate-400">{q.department_id ? t("print.department") : t("print.employee")}</p>
                       </td>
                       <td className="px-5 py-3.5 text-sm text-slate-600 dark:text-slate-300 capitalize">{q.quota_type?.replace("_", " ")}</td>
                       <td className="px-5 py-3.5">
@@ -150,43 +156,43 @@ export function QuotasTab({ departments, refreshKey, onDataChange }: Props) {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setModal(false)}>
           <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-md mx-4 p-6" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{editing ? "Edit Quota" : "Add Quota"}</h3>
+              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{editing ? t("print.edit_quota") : t("print.add_quota")}</h3>
               <button onClick={() => setModal(false)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700"><X className="w-5 h-5" /></button>
             </div>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Department</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.department")}</label>
                 <select value={form.department_id || ""} onChange={e => F("department_id", e.target.value || undefined)}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm">
-                  <option value="">None (employee-level)</option>
+                  <option value="">{t("print.none_employee_level")}</option>
                   {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
                 </select>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Quota Type</label>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.quota_type_label")}</label>
                   <select value={form.quota_type || "monthly_pages"} onChange={e => F("quota_type", e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm">
-                    <option value="monthly_pages">Monthly Pages</option>
-                    <option value="daily_pages">Daily Pages</option>
+                    <option value="monthly_pages">{t("print.monthly_pages")}</option>
+                    <option value="daily_pages">{t("print.daily_pages")}</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Limit</label>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.limit")}</label>
                   <input type="number" value={form.limit_value || ""} onChange={e => F("limit_value", e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm" />
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Period Start</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t("print.period_start")}</label>
                 <input type="date" value={form.period_start || ""} onChange={e => F("period_start", e.target.value)}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm" />
               </div>
             </div>
             <div className="flex justify-end gap-3 mt-6">
-              <button onClick={() => setModal(false)} className="px-4 py-2 rounded-xl text-sm text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 transition">Cancel</button>
+              <button onClick={() => setModal(false)} className="px-4 py-2 rounded-xl text-sm text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 transition">{t("print.cancel")}</button>
               <button onClick={handleSave} className="px-6 py-2 rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition shadow-lg shadow-blue-500/25">
-                {editing ? "Update" : "Create"}
+                {editing ? t("print.update") : t("print.create")}
               </button>
             </div>
           </div>
