@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
+const path = require('path');
 const { requireAuth } = require('./middleware/auth');
 require('dotenv').config();
 const initDatabase = require('./config/initDb');
@@ -134,10 +135,6 @@ app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/initial-setup', authLimiter);
 
 // Routes
-app.get('/', (req, res) => {
-  res.json({ message: 'IT System API - Server is running!', version: 'v1' });
-});
-
 // API v1 Router
 const v1 = require('express').Router();
 
@@ -203,6 +200,14 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
   customCss: '.swagger-ui .topbar { display: none }',
 }));
 app.get('/api-docs.json', (req, res) => res.json(swaggerSpec));
+
+// ── Serve Frontend (production build) ──
+const frontendDist = path.join(__dirname, '../frontend/dist');
+app.use(express.static(frontendDist));
+app.use((req, res, next) => {
+  if (req.path.startsWith('/api') || req.path.startsWith('/uploads') || req.path.startsWith('/assets')) return next();
+  res.sendFile(path.join(frontendDist, 'index.html'));
+});
 
 // ── Error Handling (MUST be after all routes) ──
 app.use(notFoundHandler);  // 404 for unmatched routes
