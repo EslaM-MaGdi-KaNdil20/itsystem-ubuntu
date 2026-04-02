@@ -7,128 +7,121 @@ const logger = require('../utils/logger');
 
 // ───────────── Grandstream UCM API helper ─────────────
 let ucmCookie = null;
+let ucmCookieTimer = null;  // auto-refresh every 8 min
+let ucmConfig  = null;      // kept for cookie refresh
 
-// UCM6302A uses GET /cgi?action=xxx&param=xxx format
+// UCM New API: POST /api  — body: {"request": {..., "cookie": ucmCookie}}
 function callUcmApi(config, params) {
   return new Promise((resolve, reject) => {
     const protocol = config.use_ssl !== false ? https : http;
-    
-    // Build query string from params
-    const queryString = Object.entries(params)
-      .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
-      .join('&');
-    
+
+    // Cookie goes INSIDE the request body (not HTTP header)
+    const body = JSON.stringify({
+      request: {
+        ...params,
+        ...(ucmCookie ? { cookie: ucmCookie } : {}),
+      },
+    });
+
     const options = {
       hostname: config.server_url,
       port: config.port || 8089,
-      path: `/cgi?${queryString}`,
-      method: 'GET',
+      path: '/api',
+      method: 'POST',
       headers: {
-        ...(ucmCookie ? { Cookie: ucmCookie } : {})
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(body),
       },
       rejectUnauthorized: false,
-      timeout: 30000
+      timeout: 30000,
     };
 
-    logger.debug(`📞 UCM API: GET /cgi?action=${params.action}`);
+    logger.debug(`📞 UCM API: POST /api action=${params.action}`);
 
     const req = protocol.request(options, (res) => {
       let data = '';
-      
-      // Capture set-cookie for session
-      if (res.headers['set-cookie']) {
-        const cookies = res.headers['set-cookie'];
-        ucmCookie = cookies.map(c => c.split(';')[0]).join('; ');
-      }
-
       res.on('data', chunk => (data += chunk));
       res.on('end', () => {
-        try {
-          const parsed = JSON.parse(data);
-          resolve(parsed);
-        } catch (e) {
-          reject(new Error('Invalid response from PBX: ' + data.substring(0, 200)));
-        }
+        try { resolve(JSON.parse(data)); }
+        catch (e) { reject(new Error('Invalid response from UCM: ' + data.substring(0, 200))); }
       });
     });
 
     req.on('error', (err) => {
-      if (err.code === 'ECONNREFUSED') {
-        reject(new Error('Cannot connect to PBX - check address and port'));
-      } else if (err.code === 'ENOTFOUND') {
-        reject(new Error('PBX not found - check the address'));
-      } else if (err.code === 'ETIMEDOUT' || err.code === 'ESOCKETTIMEDOUT') {
-        reject(new Error('Connection timed out'));
-      } else {
-        reject(err);
-      }
+      if      (err.code === 'ECONNREFUSED')                         reject(new Error('Cannot connect to PBX - check address and port'));
+      else if (err.code === 'ENOTFOUND')                            reject(new Error('PBX not found - check the address'));
+      else if (err.code === 'ETIMEDOUT' || err.code === 'ESOCKETTIMEDOUT') reject(new Error('Connection timed out'));
+      else reject(err);
     });
 
-    req.setTimeout(30000, () => {
-      req.destroy();
-      reject(new Error('Connection to PBX timed out'));
-    });
-
+    req.setTimeout(30000, () => { req.destroy(); reject(new Error('Connection to PBX timed out')); });
+    req.write(body);
     req.end();
   });
 }
 
-// Grandstream UCM login with challenge-response
+// ── Auto-refresh cookie every 8 min (session lasts 10 min) ──
+function startCookieRefresh(config) {
+  stopCookieRefresh();
+  ucmConfig = config;
+  ucmCookieTimer = setInterval(async () => {
+    if (!ucmConfig || !ucmCookie) return;
+    try { await ucmLogin(ucmConfig); logger.debug('📞 UCM cookie refreshed'); }
+    catch (e) { logger.error('📞 UCM cookie refresh failed:', e.message); stopCookieRefresh(); }
+  }, 8 * 60 * 1000);
+}
+
+function stopCookieRefresh() {
+  if (ucmCookieTimer) { clearInterval(ucmCookieTimer); ucmCookieTimer = null; }
+}
+
+// ── Challenge-Response Login ──
 async function ucmLogin(config) {
-  // Reset cookie for fresh session
   ucmCookie = null;
 
-  // Step 1: Get challenge
+  // Step 1: challenge
   const challengeResp = await callUcmApi(config, {
     action: 'challenge',
-    user: config.username
+    user: config.username,
+    version: '1.0',
   });
 
-  if (challengeResp.status !== 0 || !challengeResp.response?.challenge) {
-    throw new Error('Failed to get challenge from PBX (status: ' + challengeResp.status + ')');
-  }
+  if (challengeResp.status !== 0 || !challengeResp.response?.challenge)
+    throw new Error('Failed to get challenge from UCM (status: ' + challengeResp.status + ')');
 
   const challenge = challengeResp.response.challenge;
-  logger.debug(`   Challenge received: ${challenge}`);
 
-  // Step 2: Create MD5 token = md5(challenge + password)
-  const token = crypto.createHash('md5')
-    .update(challenge + config.password)
-    .digest('hex');
+  // Step 2: MD5(challenge + password)
+  const token = crypto.createHash('md5').update(challenge + config.password).digest('hex');
 
-  // Step 3: Login with token
+  // Step 3: login — url field required by new API
   const loginResp = await callUcmApi(config, {
     action: 'login',
     user: config.username,
-    token: token
+    token,
+    url: 'http://10.1.0.103:3000',
   });
 
   if (loginResp.status !== 0) {
-    if (loginResp.status === -121) {
-      throw new Error('UCM account locked due to too many failed attempts. Log in to the UCM interface → Security Settings and clear the block for server IP (10.1.0.103), then try again.');
-    }
-    if (loginResp.status === -37) {
-      throw new Error('Incorrect password - check the admin password in UCM settings');
-    }
+    if (loginResp.status === -121)
+      throw new Error('UCM account locked. Clear the block from UCM Security Settings for IP 10.1.0.103 then retry.');
+    if (loginResp.status === -37)
+      throw new Error('Incorrect password - check the UCM API user password');
     throw new Error('Login failed (status: ' + loginResp.status + ')');
   }
 
-  // Store the cookie from login response
-  if (loginResp.response?.cookie) {
-    ucmCookie = `session_id=${loginResp.response.cookie}`;
-  }
+  // Cookie is in response body (not HTTP header)
+  if (loginResp.response?.cookie) ucmCookie = loginResp.response.cookie;
 
-  logger.debug('   ✅ UCM login successful');
+  logger.debug('✅ UCM login OK, cookie: ' + (ucmCookie ? ucmCookie.substring(0, 15) + '…' : 'none'));
   return loginResp;
 }
 
 async function ucmLogout(config) {
-  try {
-    await callUcmApi(config, { action: 'logout' });
-  } catch (e) {
-    // ignore logout errors
-  }
+  stopCookieRefresh();
+  try { await callUcmApi(config, { action: 'logout' }); } catch { /* ignore */ }
   ucmCookie = null;
+  ucmConfig = null;
 }
 
 // ───────────── Get Config ─────────────
@@ -259,10 +252,11 @@ exports.syncExtensions = async (req, res) => {
 
     logger.debug(`\n📞 Syncing extensions from Grandstream UCM: ${config.server_url}`);
 
-    // Login
+    // Login + start cookie auto-refresh
     await ucmLogin(config);
+    startCookieRefresh(config);
 
-    // Fetch all SIP extensions - paginate
+    // Fetch all extensions — paginate with options
     let allExtensions = [];
     let page = 1;
     const pageSize = 100;
@@ -271,10 +265,11 @@ exports.syncExtensions = async (req, res) => {
     while (hasMore) {
       const resp = await callUcmApi(config, {
         action: 'listAccount',
+        options: 'extension,account_type,fullname,status,addr,out_of_service,presence_status',
         item_num: String(pageSize),
         page: String(page),
         sidx: 'extension',
-        sord: 'asc'
+        sord: 'asc',
       });
 
       if (resp.status !== 0) {
@@ -316,6 +311,9 @@ exports.syncExtensions = async (req, res) => {
         const accountType = ext.account_type || ext.type || 'SIP';
         const outOfService = ext.out_of_service || 'no';
         const status = outOfService === 'yes' ? 'inactive' : 'active';
+        // New API fields
+        const presenceStatus = ext.presence_status || ext.status || null; // Idle/InUse/Busy/Ringing/Unavailable
+        const ipAddress = ext.addr ? ext.addr.split(':')[0] : null;       // addr = "192.168.1.x:5060"
 
         // Try auto-link to employee
         let employeeId = null;
@@ -348,21 +346,24 @@ exports.syncExtensions = async (req, res) => {
               caller_id_name = $1, caller_id_number = $2, department = $3,
               email = $4, account_type = $5, status = $6,
               employee_id = COALESCE(employee_id, $7),
-              out_of_service = $8,
-              raw_data = $9,
+              out_of_service = $8, raw_data = $9,
+              presence_status = $10, ip_address = COALESCE($11, ip_address),
               last_synced_at = NOW(), updated_at = NOW()
-            WHERE extension = $10
-          `, [callerIdName, callerIdNumber, department, email, accountType, status, employeeId, outOfService, JSON.stringify(ext), extension]);
+            WHERE extension = $12
+          `, [callerIdName, callerIdNumber, department, email, accountType, status,
+              employeeId, outOfService, JSON.stringify(ext),
+              presenceStatus, ipAddress, extension]);
           updatedCount++;
         } else {
           await pool.query(`
             INSERT INTO voip_extensions (
               extension, caller_id_name, caller_id_number, department,
               email, account_type, status, employee_id, out_of_service,
-              raw_data, last_synced_at
+              presence_status, ip_address, raw_data, last_synced_at
             )
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW())
-          `, [extension, callerIdName, callerIdNumber, department, email, accountType, status, employeeId, outOfService, JSON.stringify(ext)]);
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NOW())
+          `, [extension, callerIdName, callerIdNumber, department, email, accountType,
+              status, employeeId, outOfService, presenceStatus, ipAddress, JSON.stringify(ext)]);
           newCount++;
         }
 

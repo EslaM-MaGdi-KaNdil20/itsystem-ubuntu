@@ -66,6 +66,10 @@ async function initVoIP() {
     `);
 
     console.log('✅ VoIP/PBX tables created/verified');
+
+    // Add presence_status column if missing (new API field)
+    await pool.query(`ALTER TABLE voip_extensions ADD COLUMN IF NOT EXISTS presence_status VARCHAR(50)`);
+
   } catch (error) {
     console.error('❌ Error initializing VoIP tables:', error);
   }
