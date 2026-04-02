@@ -1,465 +1,660 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
+import {
+  PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip,
+  ResponsiveContainer, Legend,
+} from 'recharts';
+import {
+  Phone, PhoneCall, PhoneOff, PhoneMissed, PhoneIncoming,
+  Users, Building2, Link2, Link2Off, RefreshCw, Settings,
+  LayoutGrid, Table2, Search, Shield, Wifi, Server,
+  CheckCircle2, AlertCircle, Clock, Activity, ChevronDown,
+  Trash2, X, Check, History, Unlock,
+} from 'lucide-react';
 import { API_URL, handleAuthError } from '../../utils/api';
 import { useLang } from '../../contexts/LanguageContext';
 import PageHeader from '../PageHeader';
 
+const GLASS = 'rounded-2xl bg-white dark:bg-slate-800/40 border border-slate-200 dark:border-white/5 backdrop-blur-xl';
+const API = `${API_URL}/voip`;
+const authFetch = (url, opts = {}) =>
+  fetch(url, { ...opts, credentials: 'include', headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) } });
+
+// ── Presence config ───────────────────────────────────────────────────────────
+const PRESENCE = {
+  Idle:        { label: 'Idle',        label_ar: 'متاح',       cls: 'bg-emerald-100 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400', dot: 'bg-emerald-500' },
+  InUse:       { label: 'In Use',      label_ar: 'مشغول',      cls: 'bg-red-100 dark:bg-red-500/10 text-red-700 dark:text-red-400',           dot: 'bg-red-500' },
+  Busy:        { label: 'Busy',        label_ar: 'مشغول',      cls: 'bg-red-100 dark:bg-red-500/10 text-red-700 dark:text-red-400',           dot: 'bg-red-500' },
+  Ringing:     { label: 'Ringing',     label_ar: 'يرن',        cls: 'bg-amber-100 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400',   dot: 'bg-amber-500 animate-ping' },
+  Unavailable: { label: 'Unavailable', label_ar: 'غير متاح',  cls: 'bg-slate-100 dark:bg-slate-700/50 text-slate-500',                      dot: 'bg-slate-400' },
+};
+const getPresence = (p) => PRESENCE[p] || PRESENCE.Idle;
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+const DONUT_COLORS = ['#6366f1', '#e2e8f0'];
+const BAR_COLOR    = '#6366f1';
+
+// ── KPI Card ──────────────────────────────────────────────────────────────────
+function KPICard({ label, value, icon: Icon, color, glow, sub }) {
+  return (
+    <div className={`${GLASS} relative overflow-hidden p-5 shadow-sm hover:shadow-md transition-all`}>
+      <div className="absolute -top-8 -right-8 w-24 h-24 rounded-full blur-2xl opacity-20" style={{ background: glow }} />
+      <div className="relative flex items-start justify-between">
+        <div>
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">{label}</p>
+          <p className={`text-3xl font-bold ${color}`}>{value ?? 0}</p>
+          {sub && <p className="text-xs text-slate-400 mt-1">{sub}</p>}
+        </div>
+        <div className={`p-2.5 rounded-xl ${color.replace('text-', 'bg-').replace('-600', '-100').replace('-400', '-500/10')}`}>
+          <Icon className={`w-5 h-5 ${color}`} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Extension Card ────────────────────────────────────────────────────────────
+function ExtCard({ ext, lang, onLink, onDelete }) {
+  const pres = getPresence(ext.presence_status);
+  const isActive = ext.status === 'active';
+  return (
+    <motion.div layout initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
+      className={`${GLASS} p-4 shadow-sm hover:shadow-md transition-all group relative`}>
+      {/* status dot */}
+      <span className={`absolute top-3 right-3 w-2.5 h-2.5 rounded-full ${isActive ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+
+      {/* top row */}
+      <div className="flex items-center gap-3 mb-3">
+        <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${isActive ? 'bg-indigo-100 dark:bg-indigo-500/10' : 'bg-slate-100 dark:bg-slate-700/30'}`}>
+          <Phone className={`w-5 h-5 ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400'}`} />
+        </div>
+        <div className="min-w-0">
+          <p className="font-mono text-xl font-bold text-slate-900 dark:text-white leading-tight">{ext.extension}</p>
+          <p className="text-sm text-slate-600 dark:text-slate-300 truncate">{ext.caller_id_name || '—'}</p>
+        </div>
+      </div>
+
+      {/* presence badge */}
+      {ext.presence_status && (
+        <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium mb-2 ${pres.cls}`}>
+          <span className={`w-1.5 h-1.5 rounded-full ${pres.dot}`} />
+          {lang === 'ar' ? pres.label_ar : pres.label}
+        </span>
+      )}
+
+      {/* meta */}
+      <div className="space-y-1.5 text-xs text-slate-500 dark:text-slate-400">
+        {ext.department && (
+          <div className="flex items-center gap-1.5">
+            <Building2 className="w-3 h-3 shrink-0" />
+            <span className="truncate">{ext.department}</span>
+          </div>
+        )}
+        {ext.ip_address && (
+          <div className="flex items-center gap-1.5">
+            <Wifi className="w-3 h-3 shrink-0" />
+            <span className="font-mono">{ext.ip_address}</span>
+          </div>
+        )}
+        <div className="flex items-center gap-1.5">
+          <Server className="w-3 h-3 shrink-0" />
+          <span>{ext.account_type || 'SIP'}</span>
+        </div>
+      </div>
+
+      {/* employee link */}
+      <div className={`mt-3 pt-3 border-t ${ext.employee_name ? 'border-emerald-100 dark:border-emerald-500/10' : 'border-slate-100 dark:border-white/5'}`}>
+        {ext.employee_name ? (
+          <div className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400">
+            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate font-medium">{ext.employee_name}</span>
+          </div>
+        ) : (
+          <div className="flex items-center gap-1.5 text-xs text-slate-400">
+            <Link2Off className="w-3.5 h-3.5" />
+            <span>Not linked</span>
+          </div>
+        )}
+      </div>
+
+      {/* actions (hover) */}
+      <div className="absolute inset-x-0 bottom-0 p-3 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity bg-gradient-to-t from-white dark:from-slate-800/80 to-transparent rounded-b-2xl pt-6">
+        <button onClick={() => onLink(ext)}
+          className="flex-1 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-medium flex items-center justify-center gap-1 hover:bg-indigo-700 transition">
+          <Link2 className="w-3.5 h-3.5" /> Link
+        </button>
+        <button onClick={() => onDelete(ext.id)}
+          className="py-1.5 px-3 rounded-lg border border-red-200 dark:border-red-500/20 text-red-500 text-xs hover:bg-red-50 dark:hover:bg-red-500/10 transition">
+          <Trash2 className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    </motion.div>
+  );
+}
+
+// ── Main ──────────────────────────────────────────────────────────────────────
 const VoIP = () => {
   const { t, lang } = useLang();
+  const isRTL  = lang === 'ar';
   const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
-  const [extensions, setExtensions] = useState([]);
-  const [stats, setStats] = useState(null);
-  const [employees, setEmployees] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [syncing, setSyncing] = useState(false);
-  const [testingConnection, setTestingConnection] = useState(false);
-  const [showConfigModal, setShowConfigModal] = useState(false);
-  const [showSyncLogs, setShowSyncLogs] = useState(false);
-  const [showLinkModal, setShowLinkModal] = useState(false);
-  const [selectedExt, setSelectedExt] = useState(null);
-  const [syncLogs, setSyncLogs] = useState([]);
-  const [filter, setFilter] = useState('all');
-  const [search, setSearch] = useState('');
-  const [deptFilter, setDeptFilter] = useState('');
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [deleteTargetId, setDeleteTargetId] = useState(null);
+
+  const [extensions,       setExtensions]       = useState([]);
+  const [stats,            setStats]            = useState(null);
+  const [employees,        setEmployees]        = useState([]);
+  const [syncLogs,         setSyncLogs]         = useState([]);
+  const [loading,          setLoading]          = useState(true);
+  const [syncing,          setSyncing]          = useState(false);
+  const [testingConn,      setTestingConn]      = useState(false);
   const [resettingLockout, setResettingLockout] = useState(false);
+  const [viewMode,         setViewMode]         = useState('cards'); // 'cards' | 'table'
+  const [search,           setSearch]           = useState('');
+  const [filterStatus,     setFilterStatus]     = useState('all');
+  const [filterDept,       setFilterDept]       = useState('');
+  const [filterLinked,     setFilterLinked]     = useState('');
+
+  // modals
+  const [showConfig,    setShowConfig]    = useState(false);
+  const [showLinkModal, setShowLinkModal] = useState(false);
+  const [showLogs,      setShowLogs]      = useState(false);
+  const [showDelModal,  setShowDelModal]  = useState(false);
+  const [selectedExt,   setSelectedExt]  = useState(null);
+  const [deleteId,      setDeleteId]      = useState(null);
 
   const [config, setConfig] = useState({
     pbx_type: 'grandstream', server_url: '', port: 8089,
-    username: 'admin', password: '', use_ssl: true,
-    auto_sync_enabled: false, sync_interval_minutes: 60
+    username: 'itsys', password: '', use_ssl: true,
+    auto_sync_enabled: false, sync_interval_minutes: 60,
   });
 
-  const authFetch = async (url, options = {}) => {
-    const response = await fetch(url, {
-      ...options,
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
-    });
-    await handleAuthError(response);
-    return response;
+  // ─ fetch ─
+  const load = async () => {
+    setLoading(true);
+    await Promise.all([fetchExtensions(), fetchStats(), fetchEmployees()]);
+    setLoading(false);
   };
-
   const fetchExtensions = async () => {
-    try {
-      const response = await authFetch(`${API_URL}/voip/extensions`);
-      if (response.ok) setExtensions(await response.json());
-    } catch (error) { toast.error(t('voip.loadError')); }
-    finally { setLoading(false); }
+    try { const r = await authFetch(`${API}/extensions`); if (r.ok) setExtensions(await r.json()); }
+    catch { toast.error('Failed to load extensions'); }
   };
-
   const fetchStats = async () => {
-    try {
-      const response = await authFetch(`${API_URL}/voip/stats`);
-      if (response.ok) setStats(await response.json());
-    } catch (error) { console.error(error); }
+    try { const r = await authFetch(`${API}/stats`); if (r.ok) setStats(await r.json()); }
+    catch {}
   };
-
   const fetchEmployees = async () => {
-    try {
-      const response = await authFetch(`${API_URL}/employees`);
-      if (response.ok) setEmployees(await response.json());
-    } catch (error) { console.error(error); }
+    try { const r = await authFetch(`${API_URL}/employees`); if (r.ok) { const d = await r.json(); setEmployees(Array.isArray(d) ? d : d.data ?? []); } }
+    catch {}
   };
-
   const fetchConfig = async () => {
-    try {
-      const response = await authFetch(`${API_URL}/voip/config`);
-      if (response.ok) {
-        const data = await response.json();
-        if (data && data.id) setConfig(data);
-      }
-    } catch (error) { console.error(error); }
+    try { const r = await authFetch(`${API}/config`); if (r.ok) { const d = await r.json(); if (d?.id) setConfig(d); } }
+    catch {}
+  };
+  const fetchLogs = async () => {
+    try { const r = await authFetch(`${API}/sync-logs`); if (r.ok) setSyncLogs(await r.json()); }
+    catch {}
   };
 
-  const fetchSyncLogs = async () => {
-    try {
-      const response = await authFetch(`${API_URL}/voip/sync-logs`);
-      if (response.ok) setSyncLogs(await response.json());
-    } catch (error) { console.error(error); }
-  };
+  useEffect(() => { load(); }, []);
 
-  useEffect(() => { fetchExtensions(); fetchStats(); fetchEmployees(); }, []);
-
-  // ─── Actions ───
+  // ─ actions ─
   const handleSaveConfig = async (e) => {
     e.preventDefault();
     try {
-      const response = await authFetch(`${API_URL}/voip/config`, {
-        method: 'POST', body: JSON.stringify(config)
-      });
-      const data = await response.json();
-      if (response.ok) {
-        toast.success(data.message || t('voip.configSaved'));
-        setShowConfigModal(false);
-        fetchStats();
-      } else {
-        toast.error(data.error || t('voip.saveFailed'));
-      }
-    } catch (error) { toast.error(t('voip.error')); }
+      const r = await authFetch(`${API}/config`, { method: 'POST', body: JSON.stringify(config) });
+      const d = await r.json();
+      if (r.ok) { toast.success(d.message || t('voip.configSaved')); setShowConfig(false); fetchStats(); }
+      else toast.error(d.error || t('voip.saveFailed'));
+    } catch { toast.error(t('voip.error')); }
   };
 
   const handleTestConnection = async () => {
-    setTestingConnection(true);
+    setTestingConn(true);
     try {
-      const response = await authFetch(`${API_URL}/voip/test-connection`, {
-        method: 'POST', body: JSON.stringify(config)
-      });
-      const data = await response.json();
-      if (response.ok) toast.success(data.message);
-      else if (data.lockout) {
-        toast.error(data.error, { duration: 8000, style: { background: '#991B1B', color: '#fff', maxWidth: '500px', direction: 'rtl' } });
-      }
-      else toast.error(data.error || t('voip.connectionFailed'));
-    } catch (error) { toast.error(t('voip.pbxConnectionFailed')); }
-    finally { setTestingConnection(false); }
+      const r = await authFetch(`${API}/test-connection`, { method: 'POST', body: JSON.stringify(config) });
+      const d = await r.json();
+      if (r.ok) toast.success(d.message);
+      else toast.error(d.error || t('voip.connectionFailed'), { duration: 6000 });
+    } catch { toast.error(t('voip.pbxConnectionFailed')); }
+    finally { setTestingConn(false); }
   };
 
   const handleSync = async () => {
     setSyncing(true);
     try {
-      const response = await authFetch(`${API_URL}/voip/sync-extensions`, {
-        method: 'POST'
-      });
-      const data = await response.json();
-      if (response.ok) {
-        toast.success(t('voip.syncSuccess').replace('{new}', data.new).replace('{updated}', data.updated));
-        fetchExtensions(); fetchStats();
-      } else {
-        toast.error(data.error || t('voip.syncFailed'));
-      }
-    } catch (error) { toast.error(t('voip.syncFailed')); }
+      const r = await authFetch(`${API}/sync-extensions`, { method: 'POST' });
+      const d = await r.json();
+      if (r.ok) { toast.success(`${d.new} new · ${d.updated} updated`); load(); }
+      else toast.error(d.error || t('voip.syncFailed'));
+    } catch { toast.error(t('voip.syncFailed')); }
     finally { setSyncing(false); }
   };
 
-  const handleLinkEmployee = async (extId, employeeId) => {
+  const handleLink = async (extId, employeeId) => {
     try {
-      const response = await authFetch(`${API_URL}/voip/extensions/${extId}/link`, {
-        method: 'PUT',
-        body: JSON.stringify({ employee_id: employeeId || null })
+      const r = await authFetch(`${API}/extensions/${extId}/link`, {
+        method: 'PUT', body: JSON.stringify({ employee_id: employeeId || null }),
       });
-      if (response.ok) {
-        toast.success(employeeId ? t('voip.linkedSuccess') : t('voip.unlinkedSuccess'));
-        setShowLinkModal(false);
-        fetchExtensions(); fetchStats();
-      }
-    } catch (error) { toast.error(t('voip.error')); }
+      if (r.ok) { toast.success(employeeId ? t('voip.linkedSuccess') : t('voip.unlinkedSuccess')); setShowLinkModal(false); load(); }
+    } catch { toast.error(t('voip.error')); }
   };
 
-  const handleDelete = (id) => {
-    setDeleteTargetId(id);
-    setShowDeleteModal(true);
-  };
-
-  const confirmDelete = async () => {
+  const handleDelete = async () => {
     try {
-      await authFetch(`${API_URL}/voip/extensions/${deleteTargetId}`, { method: 'DELETE' });
+      await authFetch(`${API}/extensions/${deleteId}`, { method: 'DELETE' });
       toast.success(t('voip.deleted'));
-      fetchExtensions(); fetchStats();
-    } catch (error) { toast.error(t('voip.deleteFailed')); }
-    finally { setShowDeleteModal(false); setDeleteTargetId(null); }
+      setShowDelModal(false); load();
+    } catch { toast.error(t('voip.deleteFailed')); setShowDelModal(false); }
   };
-
-  const openConfigModal = async () => { await fetchConfig(); setShowConfigModal(true); };
-  const openSyncLogs = async () => { await fetchSyncLogs(); setShowSyncLogs(true); };
 
   const handleResetLockout = async () => {
     setResettingLockout(true);
     try {
-      const response = await authFetch(`${API_URL}/voip/reset-lockout`, { method: 'POST' });
-      const data = await response.json();
-      toast.success(data.message || t('voip.lockoutCleared'));
+      const r = await authFetch(`${API}/reset-lockout`, { method: 'POST' });
+      const d = await r.json();
+      toast.success(d.message || t('voip.lockoutCleared'));
       fetchStats();
-    } catch (error) {
-      toast.error(t('voip.error'));
-    } finally {
-      setResettingLockout(false);
-    }
+    } catch { toast.error(t('voip.error')); }
+    finally { setResettingLockout(false); }
   };
 
-  // Filter & search
+  // ─ derived data ─
   const departments = [...new Set(extensions.filter(e => e.department).map(e => e.department))];
-  
-  const filteredExtensions = extensions.filter(e => {
-    if (filter === 'active' && e.status !== 'active') return false;
-    if (filter === 'inactive' && e.status !== 'inactive') return false;
-    if (filter === 'linked' && !e.employee_id) return false;
-    if (filter === 'unlinked' && e.employee_id) return false;
-    if (deptFilter && e.department !== deptFilter) return false;
+
+  const filtered = extensions.filter(e => {
+    if (filterStatus === 'active'   && e.status !== 'active')   return false;
+    if (filterStatus === 'inactive' && e.status !== 'inactive') return false;
+    if (filterLinked  === 'linked'   && !e.employee_id)         return false;
+    if (filterLinked  === 'unlinked' && e.employee_id)          return false;
+    if (filterDept && e.department !== filterDept)              return false;
     if (search) {
       const s = search.toLowerCase();
-      return (
-        e.extension?.includes(s) ||
-        e.caller_id_name?.toLowerCase().includes(s) ||
-        e.department?.toLowerCase().includes(s) ||
-        e.employee_name?.toLowerCase().includes(s) ||
-        e.email?.toLowerCase().includes(s)
-      );
+      return (e.extension?.includes(s) || e.caller_id_name?.toLowerCase().includes(s) ||
+              e.department?.toLowerCase().includes(s) || e.employee_name?.toLowerCase().includes(s));
     }
     return true;
   });
 
+  const donutData = [
+    { name: 'Linked',   value: Number(stats?.linked   || 0) },
+    { name: 'Unlinked', value: Number(stats?.unlinked || 0) },
+  ];
+  const deptChartData = departments.map(d => ({
+    name: d.length > 12 ? d.slice(0, 12) + '…' : d,
+    count: extensions.filter(e => e.department === d).length,
+  })).sort((a, b) => b.count - a.count).slice(0, 8);
+
+  const syncOk = stats?.last_sync_status === 'success';
+  const syncErr = stats?.last_sync_status === 'error';
+  const isLocked = syncErr && stats?.last_sync_message?.toLowerCase().includes('lock');
+
   if (loading) return (
-    <div className="flex justify-center items-center h-64">
-      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+    <div className="flex items-center justify-center h-64">
+      <div className="w-10 h-10 border-4 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin" />
     </div>
   );
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
-      <Toaster position="top-center" />
-      
+    <div className="p-4 md:p-6 max-w-[1600px] mx-auto" dir={isRTL ? 'rtl' : 'ltr'}>
+      <Toaster position="top-right" />
       <PageHeader title={t('voip.title')} subtitle={t('voip.subtitle')} />
 
-      {/* Stats Cards */}
-      {stats && (
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-            className="bg-gradient-to-r from-indigo-500 to-indigo-600 rounded-lg p-5 text-white">
-            <div className="text-sm opacity-90">{t('voip.totalExtensions')}</div>
-            <div className="text-3xl font-bold mt-2">{stats.total || 0}</div>
-          </motion.div>
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-            className="bg-gradient-to-r from-green-500 to-green-600 rounded-lg p-5 text-white">
-            <div className="text-sm opacity-90">{t('voip.active')}</div>
-            <div className="text-3xl font-bold mt-2">{stats.active || 0}</div>
-          </motion.div>
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}
-            className="bg-gradient-to-r from-cyan-500 to-cyan-600 rounded-lg p-5 text-white">
-            <div className="text-sm opacity-90">{t('voip.linkedToEmployee')}</div>
-            <div className="text-3xl font-bold mt-2">{stats.linked || 0}</div>
-          </motion.div>
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
-            className="bg-gradient-to-r from-orange-500 to-orange-600 rounded-lg p-5 text-white">
-            <div className="text-sm opacity-90">{t('voip.unlinkedStat')}</div>
-            <div className="text-3xl font-bold mt-2">{stats.unlinked || 0}</div>
-          </motion.div>
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}
-            className="bg-gradient-to-r from-purple-500 to-purple-600 rounded-lg p-5 text-white">
-            <div className="text-sm opacity-90">{t('voip.departments')}</div>
-            <div className="text-3xl font-bold mt-2">{stats.departments || 0}</div>
-          </motion.div>
-        </div>
-      )}
+      {/* ── KPIs ───────────────────────────────────────────────── */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
+        <KPICard label={t('voip.totalExtensions')} value={stats?.total}    icon={Phone}     color="text-indigo-600 dark:text-indigo-400"  glow="#6366f1" />
+        <KPICard label={t('voip.active')}          value={stats?.active}   icon={CheckCircle2} color="text-emerald-600 dark:text-emerald-400" glow="#10b981" />
+        <KPICard label={t('voip.inactive')}        value={stats?.inactive} icon={PhoneOff}  color="text-slate-500 dark:text-slate-400"    glow="#94a3b8" />
+        <KPICard label={t('voip.linkedToEmployee')}value={stats?.linked}   icon={Link2}     color="text-sky-600 dark:text-sky-400"        glow="#0ea5e9" />
+        <KPICard label={t('voip.unlinkedStat')}    value={stats?.unlinked} icon={Link2Off}  color="text-amber-600 dark:text-amber-400"    glow="#f59e0b" />
+        <KPICard label={t('voip.departments')}     value={stats?.departments} icon={Building2} color="text-violet-600 dark:text-violet-400" glow="#7c3aed" />
+      </div>
 
-      {/* UCM Lockout Warning Banner */}
-      {stats?.last_sync_status === 'error' && stats?.last_sync_message?.toLowerCase().includes('lock') && (
-        <div className="mb-4 p-4 rounded-lg bg-red-50 border border-red-300 flex flex-wrap items-start gap-3">
-          <div className="text-red-600 text-xl">🔒</div>
-          <div className="flex-1">
-            <p className="font-bold text-red-700 text-sm">{t('voip.lockoutTitle')}</p>
-            <p className="text-red-600 text-xs mt-1">{stats.last_sync_message}</p>
-            <p className="text-red-500 text-xs mt-1">{t('voip.lockoutHint')}</p>
+      {/* ── Lockout banner ──────────────────────────────────────── */}
+      {isLocked && (
+        <div className="mb-4 p-4 rounded-2xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 flex flex-wrap items-center gap-3">
+          <Shield className="w-5 h-5 text-red-500 shrink-0" />
+          <div className="flex-1 min-w-0">
+            <p className="font-semibold text-red-700 dark:text-red-400 text-sm">{t('voip.lockoutTitle')}</p>
+            <p className="text-red-600 dark:text-red-300 text-xs mt-0.5 truncate">{stats.last_sync_message}</p>
           </div>
           <button onClick={handleResetLockout} disabled={resettingLockout}
-            className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 text-sm flex items-center gap-2">
-            {resettingLockout ? <span className="animate-spin">⏳</span> : '🔓'} {t('voip.clearLockout')}
+            className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-xl text-sm font-medium hover:bg-red-700 transition disabled:opacity-50">
+            <Unlock className="w-4 h-4" /> {t('voip.clearLockout')}
           </button>
         </div>
       )}
 
-      {/* Last Sync */}
-      {stats?.last_sync_at && (
-        <div className={`mb-4 p-3 rounded-lg text-sm flex items-center gap-2 ${
-          stats.last_sync_status === 'success' ? 'bg-green-50 text-green-700 border border-green-200' :
-          stats.last_sync_status === 'error' ? 'bg-red-50 text-red-700 border border-red-200' :
-          'bg-yellow-50 text-yellow-700 border border-yellow-200'
-        }`}>
-          <span>{stats.last_sync_status === 'success' ? '✅' : stats.last_sync_status === 'error' ? '❌' : '⚠️'}</span>
-          <span>{t('voip.lastSync')} {new Date(stats.last_sync_at).toLocaleString(locale)}</span>
-          {stats.last_sync_message && <span>— {stats.last_sync_message}</span>}
-        </div>
-      )}
+      {/* ── Main content: extensions + sidebar ──────────────────── */}
+      <div className="flex flex-col xl:flex-row gap-5">
 
-      {/* Toolbar */}
-      <div className="bg-white rounded-lg shadow-md p-4 mb-6 flex flex-wrap justify-between items-center gap-3">
-        <div className="flex items-center gap-2 flex-wrap">
-          <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('voip.searchPlaceholder')}
-            className="px-3 py-2 border rounded-lg text-sm w-48" />
-          <select value={filter} onChange={(e) => setFilter(e.target.value)}
-            className="px-3 py-2 border rounded-lg text-sm bg-gray-50">
-            <option value="all">{t('voip.all')} ({extensions.length})</option>
-            <option value="active">{t('voip.active')} ({extensions.filter(e => e.status === 'active').length})</option>
-            <option value="inactive">{t('voip.inactive')} ({extensions.filter(e => e.status === 'inactive').length})</option>
-            <option value="linked">{t('voip.linked')} ({extensions.filter(e => e.employee_id).length})</option>
-            <option value="unlinked">{t('voip.unlinked')} ({extensions.filter(e => !e.employee_id).length})</option>
-          </select>
-          {departments.length > 0 && (
-            <select value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)}
-              className="px-3 py-2 border rounded-lg text-sm bg-gray-50">
-              <option value="">{t('voip.allDepartments')}</option>
-              {departments.map(d => <option key={d} value={d}>{d}</option>)}
-            </select>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          <button onClick={openSyncLogs}
-            className="px-4 py-2 text-gray-600 border rounded-lg hover:bg-gray-50 text-sm">
-            {t('voip.logsBtn')}
-          </button>
-          <button onClick={openConfigModal}
-            className="px-4 py-2 text-gray-600 border rounded-lg hover:bg-gray-50 text-sm">
-            {t('voip.pbxSettingsBtn')}
-          </button>
-          <button onClick={handleSync} disabled={syncing}
-            className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 text-sm flex items-center gap-2">
-            {syncing ? <span className="animate-spin">⏳</span> : '🔄'} {t('voip.syncExtensions')}
-          </button>
-        </div>
-      </div>
+        {/* ── Left: Extensions ──────────────────────────────────── */}
+        <div className="flex-1 min-w-0">
 
-      {/* Extensions Table */}
-      <div className="bg-white rounded-lg shadow-md overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-50 text-gray-600">
-              <tr>
-                <th className="px-4 py-3 text-start font-medium">{t('voip.number')}</th>
-                <th className="px-4 py-3 text-start font-medium">{t('voip.name')}</th>
-                <th className="px-4 py-3 text-start font-medium">{t('voip.department')}</th>
-                <th className="px-4 py-3 text-start font-medium">{t('voip.email')}</th>
-                <th className="px-4 py-3 text-start font-medium">{t('voip.linkedEmployee')}</th>
-                <th className="px-4 py-3 text-start font-medium">{t('voip.status')}</th>
-                <th className="px-4 py-3 text-start font-medium">{t('voip.type')}</th>
-                <th className="px-4 py-3 text-center font-medium">{t('voip.actions')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {filteredExtensions.map((ext) => (
-                <tr key={ext.id} className="hover:bg-gray-50 transition-colors">
-                  <td className="px-4 py-3">
-                    <span className="font-mono font-bold text-indigo-600 text-base">{ext.extension}</span>
-                  </td>
-                  <td className="px-4 py-3 font-medium">{ext.caller_id_name || '-'}</td>
-                  <td className="px-4 py-3">
-                    {ext.department ? (
-                      <span className="px-2 py-0.5 bg-purple-50 text-purple-700 rounded text-xs">{ext.department}</span>
-                    ) : <span className="text-gray-400">-</span>}
-                  </td>
-                  <td className="px-4 py-3 text-gray-500" dir="ltr">{ext.email || '-'}</td>
-                  <td className="px-4 py-3">
-                    {ext.employee_name ? (
-                      <span className="text-green-600 flex items-center gap-1">
-                        <span className="text-xs">✓</span> {ext.employee_name}
-                      </span>
-                    ) : (
-                      <span className="text-gray-400">{t('voip.notLinked')}</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className={`px-2 py-0.5 rounded-full text-xs ${
-                      ext.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'
-                    }`}>
-                      {ext.status === 'active' ? t('voip.active') : t('voip.inactive')}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-gray-500 text-xs">{ext.account_type}</td>
-                  <td className="px-4 py-3 text-center">
-                    <div className="flex items-center justify-center gap-1">
-                      <button onClick={() => { setSelectedExt(ext); setShowLinkModal(true); }}
-                        className="text-indigo-600 hover:text-indigo-800 text-xs px-2 py-1 rounded hover:bg-indigo-50"
-                        title={t('voip.linkToEmployee')}>
-                        🔗
-                      </button>
-                      <button onClick={() => handleDelete(ext.id)}
-                        className="text-red-500 hover:text-red-700 text-xs px-2 py-1 rounded hover:bg-red-50"
-                        title={t('voip.delete')}>
-                        🗑️
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {filteredExtensions.length === 0 && (
-          <div className="text-center py-12 text-gray-400">
-            <div className="text-5xl mb-4">📞</div>
-            <p>{t('voip.noExtensions')}</p>
-            <p className="text-sm mt-2">{t('voip.noExtensionsHint')}</p>
-          </div>
-        )}
-      </div>
-
-      {/* ─── Config Modal ─── */}
-      <AnimatePresence>
-        {showConfigModal && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-            <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }}
-              onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-lg p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 bg-indigo-100 rounded-lg flex items-center justify-center text-xl">📞</div>
-                <div>
-                  <h2 className="text-xl font-bold">{t('voip.configTitle')}</h2>
-                  <p className="text-sm text-gray-500">{t('voip.configSubtitle')}</p>
-                </div>
+          {/* Toolbar */}
+          <div className={`${GLASS} p-4 mb-4 shadow-sm`}>
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Search */}
+              <div className="relative flex-1 min-w-[200px]">
+                <Search className={`absolute ${isRTL ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400`} />
+                <input value={search} onChange={e => setSearch(e.target.value)}
+                  placeholder={t('voip.searchPlaceholder') || 'Search extension, name...'}
+                  className={`w-full ${isRTL ? 'pr-10 pl-4' : 'pl-10 pr-4'} py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800/60 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition`} />
               </div>
 
-              <form onSubmit={handleSaveConfig} className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="col-span-2">
-                    <label className="block text-sm font-medium mb-1">{t('voip.pbxAddress')}</label>
-                    <input type="text" required value={config.server_url}
-                      onChange={(e) => setConfig({...config, server_url: e.target.value})}
-                      className="w-full px-3 py-2 border rounded-lg" dir="ltr"
-                      placeholder="10.1.2.254" />
+              {/* Status filter */}
+              <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}
+                className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800/60 text-sm">
+                <option value="all">{t('voip.all')} ({extensions.length})</option>
+                <option value="active">{t('voip.active')} ({extensions.filter(e=>e.status==='active').length})</option>
+                <option value="inactive">{t('voip.inactive')} ({extensions.filter(e=>e.status==='inactive').length})</option>
+              </select>
+
+              {/* Linked filter */}
+              <select value={filterLinked} onChange={e => setFilterLinked(e.target.value)}
+                className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800/60 text-sm">
+                <option value="">All Sources</option>
+                <option value="linked">{t('voip.linked')} ({extensions.filter(e=>e.employee_id).length})</option>
+                <option value="unlinked">{t('voip.unlinked')} ({extensions.filter(e=>!e.employee_id).length})</option>
+              </select>
+
+              {/* View toggle */}
+              <div className="flex rounded-xl border border-slate-200 dark:border-white/10 overflow-hidden">
+                <button onClick={() => setViewMode('cards')}
+                  className={`p-2.5 ${viewMode==='cards' ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-slate-800/60 text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800'} transition`}>
+                  <LayoutGrid className="w-4 h-4" />
+                </button>
+                <button onClick={() => setViewMode('table')}
+                  className={`p-2.5 border-l border-slate-200 dark:border-white/10 ${viewMode==='table' ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-slate-800/60 text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800'} transition`}>
+                  <Table2 className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Actions */}
+              <div className={`flex items-center gap-2 ${isRTL ? 'mr-auto' : 'ml-auto'}`}>
+                <button onClick={handleSync} disabled={syncing}
+                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 transition shadow-lg shadow-indigo-500/25 disabled:opacity-60">
+                  <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
+                  <span className="hidden sm:inline">{t('voip.syncExtensions')}</span>
+                </button>
+                <button onClick={async () => { await fetchLogs(); setShowLogs(true); }}
+                  className="p-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                  <History className="w-4 h-4 text-slate-500" />
+                </button>
+                <button onClick={async () => { await fetchConfig(); setShowConfig(true); }}
+                  className="p-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                  <Settings className="w-4 h-4 text-slate-500" />
+                </button>
+              </div>
+            </div>
+
+            {/* Department pills */}
+            {departments.length > 0 && (
+              <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t border-slate-100 dark:border-white/5">
+                <button onClick={() => setFilterDept('')}
+                  className={`px-3 py-1 rounded-lg text-xs font-medium transition ${!filterDept ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-700/50 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}`}>
+                  All
+                </button>
+                {departments.map(d => (
+                  <button key={d} onClick={() => setFilterDept(filterDept === d ? '' : d)}
+                    className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition ${filterDept===d ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-700/50 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}`}>
+                    <Building2 className="w-3 h-3" />{d}
+                    <span className={`px-1.5 rounded text-[10px] ${filterDept===d ? 'bg-white/20' : 'bg-slate-200 dark:bg-slate-600'}`}>
+                      {extensions.filter(e=>e.department===d).length}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* last sync */}
+          {stats?.last_sync_at && (
+            <div className={`mb-4 px-4 py-2.5 rounded-xl text-xs flex items-center gap-2 ${
+              syncOk ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20' :
+              syncErr ? 'bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-500/20' :
+              'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-500/20'
+            }`}>
+              {syncOk ? <CheckCircle2 className="w-3.5 h-3.5" /> : syncErr ? <AlertCircle className="w-3.5 h-3.5" /> : <Clock className="w-3.5 h-3.5" />}
+              <span>{t('voip.lastSync')} {new Date(stats.last_sync_at).toLocaleString(locale)}</span>
+              {stats.last_sync_message && !isLocked && <span className="text-current/70">— {stats.last_sync_message}</span>}
+            </div>
+          )}
+
+          {/* ── Cards view ── */}
+          {viewMode === 'cards' && (
+            filtered.length === 0 ? (
+              <div className={`${GLASS} py-20 text-center shadow-sm`}>
+                <Phone className="w-14 h-14 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
+                <p className="text-slate-500 font-medium">{t('voip.noExtensions')}</p>
+                <p className="text-slate-400 text-sm mt-1">{t('voip.noExtensionsHint')}</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                {filtered.map(ext => (
+                  <ExtCard key={ext.id} ext={ext} lang={lang}
+                    onLink={(e) => { setSelectedExt(e); setShowLinkModal(true); }}
+                    onDelete={(id) => { setDeleteId(id); setShowDelModal(true); }}
+                  />
+                ))}
+              </div>
+            )
+          )}
+
+          {/* ── Table view ── */}
+          {viewMode === 'table' && (
+            <div className={`${GLASS} overflow-hidden shadow-sm`}>
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-slate-200 dark:border-white/5 bg-slate-50/50 dark:bg-slate-800/30">
+                      {['Ext', t('voip.name'), t('voip.department'), t('voip.linkedEmployee'), 'Presence', t('voip.type'), t('voip.actions')].map(h => (
+                        <th key={h} className={`px-4 py-3 text-${isRTL?'right':'left'} text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap`}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+                    {filtered.map(ext => {
+                      const pres = getPresence(ext.presence_status);
+                      return (
+                        <tr key={ext.id} className="hover:bg-slate-50 dark:hover:bg-white/5 transition-colors group">
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-2">
+                              <span className={`w-2 h-2 rounded-full ${ext.status==='active'?'bg-emerald-500':'bg-slate-400'}`} />
+                              <span className="font-mono font-bold text-indigo-600 dark:text-indigo-400">{ext.extension}</span>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 font-medium text-slate-700 dark:text-slate-200">{ext.caller_id_name || '—'}</td>
+                          <td className="px-4 py-3">
+                            {ext.department ? <span className="px-2 py-0.5 bg-violet-100 dark:bg-violet-500/10 text-violet-700 dark:text-violet-400 rounded text-xs">{ext.department}</span> : <span className="text-slate-400 text-xs">—</span>}
+                          </td>
+                          <td className="px-4 py-3">
+                            {ext.employee_name
+                              ? <span className="flex items-center gap-1 text-emerald-700 dark:text-emerald-400 text-sm"><CheckCircle2 className="w-3.5 h-3.5" />{ext.employee_name}</span>
+                              : <span className="text-slate-400 text-xs">{t('voip.notLinked')}</span>
+                            }
+                          </td>
+                          <td className="px-4 py-3">
+                            {ext.presence_status
+                              ? <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${pres.cls}`}><span className={`w-1.5 h-1.5 rounded-full ${pres.dot}`} />{lang==='ar'?pres.label_ar:pres.label}</span>
+                              : <span className="text-slate-400 text-xs">—</span>
+                            }
+                          </td>
+                          <td className="px-4 py-3 text-xs text-slate-500">{ext.account_type}</td>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <button onClick={() => { setSelectedExt(ext); setShowLinkModal(true); }}
+                                className="p-1.5 rounded-lg hover:bg-indigo-50 dark:hover:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 transition">
+                                <Link2 className="w-3.5 h-3.5" />
+                              </button>
+                              <button onClick={() => { setDeleteId(ext.id); setShowDelModal(true); }}
+                                className="p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-500/10 text-red-500 transition">
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+                {filtered.length === 0 && (
+                  <div className="text-center py-16 text-slate-400">
+                    <Phone className="w-10 h-10 mx-auto mb-2 opacity-30" />
+                    <p>{t('voip.noExtensions')}</p>
+                  </div>
+                )}
+                <div className="px-4 py-3 border-t border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-slate-800/20">
+                  <p className="text-xs text-slate-400">{filtered.length} extensions</p>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* ── Sidebar ───────────────────────────────────────────── */}
+        <div className="xl:w-80 flex flex-col gap-4">
+
+          {/* PBX Connection Card */}
+          <div className={`${GLASS} p-5 shadow-sm`}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2">
+                <Server className="w-4 h-4 text-indigo-500" /> PBX Connection
+              </h3>
+              <span className={`flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full ${syncOk ? 'bg-emerald-100 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'bg-slate-100 dark:bg-slate-700/50 text-slate-500'}`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${syncOk ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+                {syncOk ? 'Connected' : 'Unknown'}
+              </span>
+            </div>
+            <div className="space-y-2 text-sm">
+              {stats?.last_sync_at && (
+                <div className="flex justify-between text-xs">
+                  <span className="text-slate-500">Last sync</span>
+                  <span className="text-slate-700 dark:text-slate-300 font-medium">
+                    {new Date(stats.last_sync_at).toLocaleString(locale)}
+                  </span>
+                </div>
+              )}
+              {stats?.last_sync_count > 0 && (
+                <div className="flex justify-between text-xs">
+                  <span className="text-slate-500">Synced count</span>
+                  <span className="text-indigo-600 dark:text-indigo-400 font-mono font-bold">{stats.last_sync_count}</span>
+                </div>
+              )}
+            </div>
+            <button onClick={async () => { await fetchConfig(); setShowConfig(true); }}
+              className="w-full mt-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 transition flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/25">
+              <Settings className="w-4 h-4" /> {t('voip.pbxSettingsBtn')}
+            </button>
+          </div>
+
+          {/* Donut Chart */}
+          {(Number(stats?.total) > 0) && (
+            <div className={`${GLASS} p-5 shadow-sm`}>
+              <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-3 flex items-center gap-2">
+                <Activity className="w-4 h-4 text-sky-500" /> Employee Linking
+              </h3>
+              <ResponsiveContainer width="100%" height={160}>
+                <PieChart>
+                  <Pie data={donutData} cx="50%" cy="50%" innerRadius={45} outerRadius={70}
+                    paddingAngle={3} dataKey="value">
+                    <Cell fill="#6366f1" />
+                    <Cell fill="#e2e8f0" />
+                  </Pie>
+                  <Tooltip formatter={(v, n) => [v, n]} />
+                  <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+
+          {/* Department bar chart */}
+          {deptChartData.length > 0 && (
+            <div className={`${GLASS} p-5 shadow-sm`}>
+              <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-3 flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-violet-500" /> By Department
+              </h3>
+              <ResponsiveContainer width="100%" height={deptChartData.length * 32 + 20}>
+                <BarChart data={deptChartData} layout="vertical" margin={{ left: 0, right: 20 }}>
+                  <XAxis type="number" tick={{ fontSize: 10 }} />
+                  <YAxis type="category" dataKey="name" width={80} tick={{ fontSize: 10 }} />
+                  <Tooltip />
+                  <Bar dataKey="count" fill={BAR_COLOR} radius={[0, 4, 4, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ══════════════════ MODALS ══════════════════ */}
+
+      {/* Config Modal */}
+      <AnimatePresence>
+        {showConfig && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+            onClick={() => setShowConfig(false)}>
+            <motion.div initial={{ scale: 0.95, y: 10 }} animate={{ scale: 1, y: 0 }}
+              className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto"
+              onClick={e => e.stopPropagation()}>
+              <div className="sticky top-0 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-white/10 px-6 py-4 flex items-center justify-between z-10">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 bg-indigo-100 dark:bg-indigo-500/10 rounded-xl flex items-center justify-center">
+                    <Phone className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium mb-1">{t('voip.port')}</label>
-                    <input type="number" value={config.port}
-                      onChange={(e) => setConfig({...config, port: parseInt(e.target.value) || 8089})}
-                      className="w-full px-3 py-2 border rounded-lg" dir="ltr" />
-                    <p className="text-xs text-gray-400 mt-1">{t('voip.portHint')}</p>
+                    <h2 className="font-bold text-slate-900 dark:text-white text-base">{t('voip.configTitle')}</h2>
+                    <p className="text-xs text-slate-500">{t('voip.configSubtitle')}</p>
+                  </div>
+                </div>
+                <button onClick={() => setShowConfig(false)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <form onSubmit={handleSaveConfig} className="p-6 space-y-4" dir="ltr">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="col-span-2">
+                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t('voip.pbxAddress')}</label>
+                    <input required value={config.server_url} onChange={e => setConfig({...config, server_url: e.target.value})}
+                      placeholder="10.1.2.254"
+                      className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t('voip.port')}</label>
+                    <input type="number" value={config.port} onChange={e => setConfig({...config, port: parseInt(e.target.value)||8089})}
+                      className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm" />
                   </div>
                   <div className="flex items-end">
-                    <label className="flex items-center gap-2 cursor-pointer pb-2">
-                      <input type="checkbox" checked={config.use_ssl}
-                        onChange={(e) => setConfig({...config, use_ssl: e.target.checked})}
-                        className="w-4 h-4" />
-                      <span className="text-sm">{t('voip.useSSL')}</span>
+                    <label className="flex items-center gap-2 cursor-pointer pb-1">
+                      <input type="checkbox" checked={config.use_ssl} onChange={e => setConfig({...config, use_ssl: e.target.checked})} className="w-4 h-4 accent-indigo-600" />
+                      <span className="text-sm text-slate-700 dark:text-slate-300">{t('voip.useSSL')}</span>
                     </label>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium mb-1">{t('voip.username')}</label>
-                    <input type="text" required value={config.username}
-                      onChange={(e) => setConfig({...config, username: e.target.value})}
-                      className="w-full px-3 py-2 border rounded-lg" dir="ltr"
-                      placeholder="admin" />
+                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t('voip.username')}</label>
+                    <input required value={config.username} onChange={e => setConfig({...config, username: e.target.value})}
+                      placeholder="itsys"
+                      className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium mb-1">{t('voip.passwordLabel')}</label>
-                    <input type="password" required value={config.password}
-                      onChange={(e) => setConfig({...config, password: e.target.value})}
-                      className="w-full px-3 py-2 border rounded-lg" dir="ltr"
-                      placeholder={t('voip.ucmPasswordPlaceholder')} />
+                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t('voip.passwordLabel')}</label>
+                    <input type="password" required value={config.password} onChange={e => setConfig({...config, password: e.target.value})}
+                      className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm" />
                   </div>
                 </div>
-
-                <div className="bg-indigo-50 p-3 rounded-lg text-sm text-indigo-700 border border-indigo-200">
-                  <p className="font-medium mb-1">{t('voip.notesTitle')}</p>
-                  <ul className="list-disc list-inside space-y-1 text-xs">
-                    <li>{t('voip.note1')}</li>
-                    <li>{t('voip.note2')}</li>
-                    <li>{t('voip.note3')}</li>
-                  </ul>
+                <div className="bg-indigo-50 dark:bg-indigo-500/10 p-3 rounded-xl text-xs text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/20 space-y-1">
+                  <p className="font-semibold">{t('voip.notesTitle')}</p>
+                  <p>• {t('voip.note1')}</p>
+                  <p>• {t('voip.note2')}</p>
+                  <p>• {t('voip.note3')}</p>
                 </div>
-
-                <div className="flex items-center justify-between pt-4 border-t">
-                  <button type="button" onClick={handleTestConnection} disabled={testingConnection}
-                    className="px-4 py-2 border border-indigo-500 text-indigo-600 rounded-lg hover:bg-indigo-50 disabled:opacity-50 flex items-center gap-2 text-sm">
-                    {testingConnection ? <span className="animate-spin">⏳</span> : '🔌'} {t('voip.testConnection')}
+                <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-white/10">
+                  <button type="button" onClick={handleTestConnection} disabled={testingConn}
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl border border-indigo-300 dark:border-indigo-500/30 text-indigo-600 dark:text-indigo-400 text-sm hover:bg-indigo-50 dark:hover:bg-indigo-500/10 transition disabled:opacity-50">
+                    <PhoneCall className={`w-4 h-4 ${testingConn ? 'animate-pulse' : ''}`} /> {t('voip.testConnection')}
                   </button>
                   <div className="flex gap-2">
-                    <button type="button" onClick={() => setShowConfigModal(false)}
-                      className="px-6 py-2 border rounded-lg">{t('voip.cancel')}</button>
-                    <button type="submit"
-                      className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">{t('voip.save')}</button>
+                    <button type="button" onClick={() => setShowConfig(false)} className="px-4 py-2 rounded-xl text-sm text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 transition">{t('voip.cancel')}</button>
+                    <button type="submit" className="px-6 py-2 rounded-xl bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 transition shadow-lg shadow-indigo-500/25">{t('voip.save')}</button>
                   </div>
                 </div>
               </form>
@@ -468,126 +663,112 @@ const VoIP = () => {
         )}
       </AnimatePresence>
 
-      {/* ─── Link Employee Modal ─── */}
+      {/* Link Employee Modal */}
       <AnimatePresence>
         {showLinkModal && selectedExt && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-            <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }}
-              onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-lg p-6 max-w-md w-full">
-              <h2 className="text-xl font-bold mb-2">{t('voip.linkExtTitle')}</h2>
-              <p className="text-gray-500 text-sm mb-4">
-                {t('voip.extensionLabel')} <span className="font-mono font-bold text-indigo-600">{selectedExt.extension}</span>
-                {selectedExt.caller_id_name && ` — ${selectedExt.caller_id_name}`}
-              </p>
-
-              <div className="mb-4">
-                <label className="block text-sm font-medium mb-1">{t('voip.selectEmployee')}</label>
-                <select
-                  defaultValue={selectedExt.employee_id || ''}
-                  id="linkEmployeeSelect"
-                  className="w-full px-3 py-2 border rounded-lg">
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+            onClick={() => setShowLinkModal(false)}>
+            <motion.div initial={{ scale: 0.95, y: 10 }} animate={{ scale: 1, y: 0 }}
+              className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-md p-6"
+              onClick={e => e.stopPropagation()}>
+              <div className="flex items-center justify-between mb-5">
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 bg-indigo-100 dark:bg-indigo-500/10 rounded-xl flex items-center justify-center">
+                    <span className="font-mono font-bold text-indigo-600 dark:text-indigo-400 text-sm">{selectedExt.extension}</span>
+                  </div>
+                  <div>
+                    <h2 className="font-bold text-slate-900 dark:text-white">{t('voip.linkExtTitle')}</h2>
+                    <p className="text-xs text-slate-500">{selectedExt.caller_id_name || '—'}</p>
+                  </div>
+                </div>
+                <button onClick={() => setShowLinkModal(false)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700"><X className="w-5 h-5" /></button>
+              </div>
+              <div className="mb-5">
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">{t('voip.selectEmployee')}</label>
+                <select id="linkSelect" defaultValue={selectedExt.employee_id || ''}
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm">
                   <option value="">{t('voip.noLinkOption')}</option>
-                  {employees.map(emp => (
-                    <option key={emp.id} value={emp.id}>{emp.full_name || emp.name}</option>
-                  ))}
+                  {employees.map(e => <option key={e.id} value={e.id}>{e.full_name || e.name}</option>)}
                 </select>
               </div>
-
-              <div className="flex justify-end gap-2">
-                <button onClick={() => setShowLinkModal(false)}
-                  className="px-4 py-2 border rounded-lg">{t('voip.cancel')}</button>
-                <button onClick={() => {
-                  const val = document.getElementById('linkEmployeeSelect').value;
-                  handleLinkEmployee(selectedExt.id, val || null);
-                }}
-                  className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">
-                  {t('voip.saveLink')}
-                </button>
+              <div className="flex gap-3">
+                <button onClick={() => setShowLinkModal(false)} className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 text-slate-500 text-sm hover:bg-slate-50 dark:hover:bg-slate-700 transition">{t('voip.cancel')}</button>
+                <button onClick={() => handleLink(selectedExt.id, document.getElementById('linkSelect').value || null)}
+                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 transition shadow-lg shadow-indigo-500/25">{t('voip.saveLink')}</button>
               </div>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* ─── Sync Logs Modal ─── */}
+      {/* Sync Logs Modal */}
       <AnimatePresence>
-        {showSyncLogs && (
+        {showLogs && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-            <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }}
-              onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-lg p-6 max-w-2xl w-full max-h-[80vh] overflow-y-auto">
-              <h2 className="text-xl font-bold mb-4">{t('voip.syncLogsTitle')}</h2>
-              {syncLogs.length === 0 ? (
-                <p className="text-center py-8 text-gray-400">{t('voip.noSyncLogs')}</p>
-              ) : (
-                <div className="space-y-3">
-                  {syncLogs.map(log => (
-                    <div key={log.id} className={`p-3 rounded-lg border text-sm ${
-                      log.status === 'success' ? 'border-green-200 bg-green-50' :
-                      log.status === 'error' ? 'border-red-200 bg-red-50' :
-                      'border-yellow-200 bg-yellow-50'
-                    }`}>
-                      <div className="flex justify-between items-start">
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+            onClick={() => setShowLogs(false)}>
+            <motion.div initial={{ scale: 0.95, y: 10 }} animate={{ scale: 1, y: 0 }}
+              className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[80vh] flex flex-col"
+              onClick={e => e.stopPropagation()}>
+              <div className="border-b border-slate-200 dark:border-white/10 px-6 py-4 flex items-center justify-between">
+                <h2 className="font-bold text-slate-900 dark:text-white flex items-center gap-2"><History className="w-4 h-4 text-indigo-500" />{t('voip.syncLogsTitle')}</h2>
+                <button onClick={() => setShowLogs(false)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700"><X className="w-5 h-5" /></button>
+              </div>
+              <div className="overflow-y-auto flex-1 p-4 space-y-2">
+                {syncLogs.length === 0 ? (
+                  <div className="text-center py-12 text-slate-400"><History className="w-10 h-10 mx-auto mb-2 opacity-30" /><p>{t('voip.noSyncLogs')}</p></div>
+                ) : syncLogs.map(log => (
+                  <div key={log.id} className={`p-3.5 rounded-xl border text-sm ${
+                    log.status==='success' ? 'border-emerald-200 dark:border-emerald-500/20 bg-emerald-50 dark:bg-emerald-500/5' :
+                    log.status==='error'   ? 'border-red-200 dark:border-red-500/20 bg-red-50 dark:bg-red-500/5' :
+                    'border-amber-200 dark:border-amber-500/20 bg-amber-50 dark:bg-amber-500/5'
+                  }`}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-2">
+                        {log.status==='success' ? <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" /> : <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />}
                         <div>
-                          <span className="font-medium">
-                            {log.status === 'success' ? '✅' : log.status === 'error' ? '❌' : '⚠️'}
-                            {' '}{log.message}
-                          </span>
+                          <p className="font-medium text-slate-800 dark:text-slate-200">{log.message}</p>
                           {log.total_found > 0 && (
-                            <div className="text-xs text-gray-500 mt-1">
-                              {t('voip.logTotal')} {log.total_found} | {t('voip.logNew')} {log.new_count} | {t('voip.logUpdated')} {log.updated_count} | {t('voip.logErrors')} {log.error_count}
-                            </div>
+                            <p className="text-xs text-slate-500 mt-0.5">
+                              Total: {log.total_found} · New: {log.new_count} · Updated: {log.updated_count} · Errors: {log.error_count}
+                            </p>
                           )}
                         </div>
-                        <span className="text-xs text-gray-400 whitespace-nowrap mr-2">
-                          {new Date(log.created_at).toLocaleString(locale)}
-                        </span>
                       </div>
+                      <span className="text-xs text-slate-400 whitespace-nowrap shrink-0">{new Date(log.created_at).toLocaleString(locale)}</span>
                     </div>
-                  ))}
-                </div>
-              )}
-              <div className="flex justify-end mt-4">
-                <button onClick={() => setShowSyncLogs(false)} className="px-6 py-2 border rounded-lg">{t('voip.close')}</button>
+                  </div>
+                ))}
               </div>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
 
+      {/* Delete Modal */}
       <AnimatePresence>
-        {showDeleteModal && (
+        {showDelModal && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-            onClick={() => { setShowDeleteModal(false); setDeleteTargetId(null); }}>
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0, y: 10 }} transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
-              <div className="flex flex-col items-center text-center gap-4">
-                <div className="w-14 h-14 rounded-full bg-red-100 flex items-center justify-center">
-                  <svg className="w-7 h-7 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
-                </div>
-                <div>
-                  <h3 className="text-lg font-bold text-gray-900">{t('voip.deleteTitle')}</h3>
-                  <p className="text-sm text-gray-500 mt-1">{t('voip.confirmDelete')}</p>
-                </div>
-                <div className="flex gap-3 w-full">
-                  <button onClick={() => { setShowDeleteModal(false); setDeleteTargetId(null); }}
-                    className="flex-1 px-4 py-2.5 border border-gray-300 rounded-xl text-gray-600 hover:bg-gray-50 font-medium">
-                    {t('voip.cancelDelete')}
-                  </button>
-                  <button onClick={confirmDelete}
-                    className="flex-1 px-4 py-2.5 bg-red-600 text-white rounded-xl hover:bg-red-700 font-medium">
-                    {t('voip.yesDelete')}
-                  </button>
-                </div>
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+            onClick={() => setShowDelModal(false)}>
+            <motion.div initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }}
+              className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-sm p-6 text-center"
+              onClick={e => e.stopPropagation()}>
+              <div className="w-14 h-14 rounded-full bg-red-100 dark:bg-red-500/10 flex items-center justify-center mx-auto mb-4">
+                <Trash2 className="w-7 h-7 text-red-500" />
+              </div>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">{t('voip.deleteTitle')}</h3>
+              <p className="text-sm text-slate-500 mt-1 mb-5">{t('voip.confirmDelete')}</p>
+              <div className="flex gap-3">
+                <button onClick={() => setShowDelModal(false)}
+                  className="flex-1 py-2.5 border border-slate-200 dark:border-slate-600 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 text-sm font-medium transition">
+                  {t('voip.cancelDelete')}
+                </button>
+                <button onClick={handleDelete}
+                  className="flex-1 py-2.5 bg-red-600 text-white rounded-xl hover:bg-red-700 text-sm font-medium transition shadow-lg shadow-red-500/25">
+                  {t('voip.yesDelete')}
+                </button>
               </div>
             </motion.div>
           </motion.div>
