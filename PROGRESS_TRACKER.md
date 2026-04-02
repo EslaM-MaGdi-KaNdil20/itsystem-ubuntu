@@ -1023,7 +1023,9 @@
 | 18. مراقبة الطابعات (SNMP Monitoring) | 4 | 4 | 0 | 100% ✅ |
 | 19. تطوير إدارة الطباعة المتقدمة | 6 | 6 | 0 | 100% ✅ |
 | 20. إعادة تصميم + إصلاحات SNMP | 4 | 4 | 0 | 100% ✅ |
-| **الإجمالي** | **82** | **79** | **3** | **96%** |
+| 21. دعم ثنائي اللغة لـ Print Management | 1 | 1 | 0 | 100% ✅ |
+| 22. إعادة تصميم Network IPs + AD Integration | 3 | 3 | 0 | 100% ✅ |
+| **الإجمالي** | **86** | **83** | **3** | **97%** |
 
 ---
 
@@ -1463,3 +1465,65 @@
   - **`DashboardTab.tsx`:**
     - `active_users` → `String()` لمنع NaN
     - `cost` → `Number()` لمنع NaN من `.toFixed(2)`
+
+---
+
+## ✅ المرحلة 21: دعم ثنائي اللغة لـ Print Management (2 أبريل 2026)
+
+### 21.1 ✅ ترجمة كاملة لجميع تابات PrintDashboard
+- **الحالة:** مكتمل ✅
+- **تاريخ الإنجاز:** 2 أبريل 2026
+- **الوصف:** إضافة دعم اللغة العربية لجميع 10 تابات PrintDashboard بعد اكتشاف أن الواجهة كانت تعرض نصوصاً إنجليزية فقط
+- **التفاصيل:**
+  - **`frontend/src/locales/ar.js` + `en.js`:** إضافة ~130 مفتاح ترجمة جديد في namespace `print.*`
+  - **`frontend/src/components/ITManagement/PrintDashboard/App.tsx`:**
+    - نقل مصفوفة TABS داخل الـ component لتكون reactive للغة
+    - إضافة `useLang()` + `t()` لجميع التسميات
+  - **10 تابات** كلها تم تحديثها:
+    - `DashboardTab.tsx`, `LiveMonitoringTab.tsx`, `PrintersTab.tsx`, `SuppliesTab.tsx`
+    - `AnalyticsTab.tsx`, `CostsTab.tsx`, `QuotasTab.tsx`, `MaintenanceTab.tsx`
+    - `PoliciesTab.tsx`, `IncidentsTab.tsx`
+  - جميع النصوص المشفّرة بالإنجليزية أصبحت تستخدم `t('print.<key>')`
+
+---
+
+## ✅ المرحلة 22: إعادة تصميم Network IPs + تكامل Active Directory (2 أبريل 2026)
+
+### 22.1 ✅ إعادة تصميم احترافية لواجهة عناوين IP
+- **الحالة:** مكتمل ✅
+- **تاريخ الإنجاز:** 2 أبريل 2026
+- **الوصف:** إعادة بناء كاملة لـ `NetworkIPs.jsx` بتصميم glass-card مع ربط Domain Active Directory
+- **التفاصيل:**
+  - **`frontend/src/components/ITManagement/NetworkIPs.jsx`** (إعادة كتابة كاملة):
+    - **6 KPI Cards:** الإجمالي، نشطة، متاحة، محجوزة، غير نشطة، AD Synced
+    - **Subnet Pills:** فلتر بالضغط على الشبكة الفرعية (10.1.0.x, 10.1.1.x, ...)
+    - **Toolbar:** بحث شامل (IP / hostname / user) + فلتر الحالة + فلتر VLAN + فلتر المصدر + زر Sync from AD (violet) + Refresh + Add IP
+    - **جدول غني:** IP+MAC، اسم الجهاز، النوع+نظام التشغيل، المسند إليه+AD username، القسم، VLAN badge، Status badge، Source badge (AD/Manual)، أيقونات actions تظهر عند hover
+    - **AD Sync Modal:** جدول أجهزة الدومين مع checkboxes، شارات NEW/UPDATE، تحديد الكل، مزامنة منتقاة أو كاملة
+    - **Add/Edit Modal:** جميع الحقول الجديدة (hostname, hostname, employee dropdown, department dropdown, OS, AD username)
+    - دعم ثنائي اللغة كامل عبر `useLang()` + `t('networkIPs.*')`
+
+### 22.2 ✅ تطوير Backend لتكامل Active Directory
+- **الحالة:** مكتمل ✅
+- **تاريخ الإنجاز:** 2 أبريل 2026
+- **الوصف:** إعادة كتابة Backend + إضافة endpoints للمزامنة مع AD computers cache
+- **التفاصيل:**
+  - **`backend/config/initDb.js`** (createNetworkIPsTable):
+    - إضافة 8 أعمدة جديدة: `hostname`, `ad_computer_id`, `employee_id`, `department_id`, `last_seen`, `is_ad_synced`, `ad_username`, `os`
+    - 3 indexes جديدة: `idx_network_ips_ad_computer`, `idx_network_ips_employee`, `idx_network_ips_hostname`
+    - تم تطبيق migration مباشرة عبر `psql`
+  - **`backend/controllers/networkIPsController.js`** (إعادة كتابة):
+    - `BASE_SELECT` مع JOINs على employees, departments, ad_computers_cache
+    - `getAllIPs`: بحث شامل + فلتر subnet (LIKE pattern) + فلتر ad_synced + ترتيب بـ `inet()` cast
+    - `createIP` / `updateIP`: قبول جميع الحقول الجديدة
+    - `getIPStats`: إحصائيات موسعة (active, inactive, ad_synced_ips, subnets array, vlans array)
+    - **`getADPreview()`** جديد: LEFT JOIN مع ad_computers_cache لعرض ما يمكن استيراده
+    - **`syncFromAD()`** جديد: استيراد/تحديث IPs من AD cache مع resolve employee/department FKs تلقائياً
+  - **`backend/routes/networkIPs.js`**:
+    - إضافة: `GET /ad-preview` + `POST /sync-from-ad`
+
+### 22.3 ✅ مفاتيح الترجمة لـ Network IPs
+- **الحالة:** مكتمل ✅
+- **تاريخ الإنجاز:** 2 أبريل 2026
+- **الوصف:** إضافة ~60 مفتاح ترجمة في namespace `networkIPs.*` للغتين
+- **الملفات:** `frontend/src/locales/ar.js` + `frontend/src/locales/en.js`

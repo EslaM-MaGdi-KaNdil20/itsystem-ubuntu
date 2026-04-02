@@ -1,210 +1,661 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import { useLang } from '../../contexts/LanguageContext';
-import { apiPost, apiPut } from '../../utils/api';
 import { useApiQuery } from '../../hooks/useApi';
 import PageHeader from '../PageHeader';
-const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
+import {
+  Search, Plus, RefreshCw, Download, Edit2, Trash2, X, CheckCircle2,
+  AlertCircle, Clock, Shield, Wifi, Monitor, Server, Globe, Building2,
+  User, FolderSync, ChevronDown, Filter, Check,
+} from 'lucide-react';
 
+const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
+const apiFetch = (path, opts = {}) =>
+  fetch(`${API_URL}${path}`, { credentials: 'include', headers: { 'Content-Type': 'application/json' }, ...opts });
+
+// ── helpers ─────────────────────────────────────────────────────────────────
+const STATUS_CFG = {
+  active:    { label_en: 'Active',    label_ar: 'نشط',       cls: 'bg-emerald-100 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' },
+  available: { label_en: 'Available', label_ar: 'متاح',      cls: 'bg-sky-100 dark:bg-sky-500/10 text-sky-700 dark:text-sky-400' },
+  reserved:  { label_en: 'Reserved',  label_ar: 'محجوز',     cls: 'bg-amber-100 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400' },
+  inactive:  { label_en: 'Inactive',  label_ar: 'غير نشط',  cls: 'bg-slate-100 dark:bg-slate-500/10 text-slate-500' },
+};
+
+const DEVICE_ICONS = {
+  Server: <Server className="w-3.5 h-3.5" />,
+  Workstation: <Monitor className="w-3.5 h-3.5" />,
+  'Domain Controller': <Shield className="w-3.5 h-3.5" />,
+  Router: <Globe className="w-3.5 h-3.5" />,
+  Switch: <Wifi className="w-3.5 h-3.5" />,
+};
+
+const GLASS = 'rounded-2xl bg-white dark:bg-slate-800/40 border border-slate-200 dark:border-white/5 backdrop-blur-xl';
+
+// ── KPI Card ─────────────────────────────────────────────────────────────────
+function KPICard({ label, value, icon: Icon, color, glow }) {
+  return (
+    <div className={`${GLASS} relative overflow-hidden p-5 hover:shadow-md transition-all shadow-sm`}>
+      <div className="absolute -top-10 -right-10 w-28 h-28 rounded-full blur-3xl opacity-20" style={{ background: glow }} />
+      <div className="relative flex items-start justify-between">
+        <div>
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">{label}</p>
+          <p className={`text-3xl font-bold ${color}`}>{value ?? 0}</p>
+        </div>
+        <div className={`p-2.5 rounded-xl ${color.replace('text-', 'bg-').replace('-600', '-100').replace('-400', '-500/10')}`}>
+          <Icon className={`w-5 h-5 ${color}`} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Status Badge ─────────────────────────────────────────────────────────────
+function StatusBadge({ status, lang }) {
+  const cfg = STATUS_CFG[status] || STATUS_CFG.available;
+  return (
+    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${cfg.cls}`}>
+      {lang === 'ar' ? cfg.label_ar : cfg.label_en}
+    </span>
+  );
+}
+
+// ── Main Component ────────────────────────────────────────────────────────────
 const NetworkIPs = () => {
   const { t, lang } = useLang();
-  const [filterStatus, setFilterStatus] = useState('');
-  const { data: ips = [], isLoading: loading, refetch: fetchIPs } = useApiQuery(
-    ['networkIPs', filterStatus],
-    `/network-ips${filterStatus ? `?status=${filterStatus}` : ''}`
+  const isRTL = lang === 'ar';
+
+  // ─ state ─
+  const [search,        setSearch]        = useState('');
+  const [filterStatus,  setFilterStatus]  = useState('');
+  const [filterSubnet,  setFilterSubnet]  = useState('');
+  const [filterVlan,    setFilterVlan]    = useState('');
+  const [filterAD,      setFilterAD]      = useState('');
+  const [showModal,     setShowModal]     = useState(false);
+  const [showADModal,   setShowADModal]   = useState(false);
+  const [showDelModal,  setShowDelModal]  = useState(false);
+  const [editing,       setEditing]       = useState(null);
+  const [deleteId,      setDeleteId]      = useState(null);
+  const [adSelectedIds, setAdSelectedIds] = useState([]);
+  const [syncing,       setSyncing]       = useState(false);
+  const [form,          setForm]          = useState(emptyForm());
+
+  function emptyForm() {
+    return { ip_address: '', subnet_mask: '255.255.255.0', gateway: '', vlan: '', mac_address: '',
+             device_type: '', assigned_to: '', location: '', status: 'available', notes: '',
+             hostname: '', ad_username: '', os: '', employee_id: '', department_id: '' };
+  }
+
+  // ─ data fetching ─
+  const buildQuery = useCallback(() => {
+    const p = new URLSearchParams();
+    if (filterStatus) p.set('status',    filterStatus);
+    if (filterSubnet) p.set('subnet',    filterSubnet);
+    if (filterVlan)   p.set('vlan',      filterVlan);
+    if (filterAD)     p.set('ad_synced', filterAD);
+    if (search)       p.set('search',    search);
+    return p.toString();
+  }, [filterStatus, filterSubnet, filterVlan, filterAD, search]);
+
+  const { data: ips = [],   isLoading, refetch: refetchIPs } = useApiQuery(
+    ['networkIPs', filterStatus, filterSubnet, filterVlan, filterAD, search],
+    `/network-ips?${buildQuery()}`
   );
-  const { data: stats = null, refetch: fetchStats } = useApiQuery('networkIPStats', '/network-ips/stats');
-  const [showModal, setShowModal] = useState(false);
-  const [editingIP, setEditingIP] = useState(null);
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [deleteTargetId, setDeleteTargetId] = useState(null);
+  const { data: stats = {}, refetch: refetchStats } = useApiQuery('networkIPStats', '/network-ips/stats');
+  const { data: adPreview = [], isLoading: adLoading, refetch: refetchAD } = useApiQuery(
+    'networkADPreview', '/network-ips/ad-preview', { enabled: showADModal }
+  );
+  const { data: employees = [] } = useApiQuery('employees-list', '/employees?pageSize=200', { select: d => Array.isArray(d) ? d : d?.data ?? [] });
+  const { data: departments = [] } = useApiQuery('departments-list', '/departments', { select: d => Array.isArray(d) ? d : d?.data ?? [] });
 
-  const ipSchema = z.object({
-    ip_address: z.string().min(1),
-    subnet_mask: z.string().optional().default('255.255.255.0'),
-    gateway: z.string().optional().default(''),
-    vlan: z.string().optional().default(''),
-    mac_address: z.string().optional().default(''),
-    device_type: z.string().optional().default(''),
-    assigned_to: z.string().optional().default(''),
-    location: z.string().optional().default(''),
-    status: z.string().default('available'),
-    notes: z.string().optional().default(''),
-  });
+  const refresh = () => { refetchIPs(); refetchStats(); };
 
-  const ipDefaults = { ip_address: '', subnet_mask: '255.255.255.0', gateway: '', vlan: '', mac_address: '', device_type: '', assigned_to: '', location: '', status: 'available', notes: '' };
-
-  const { register, handleSubmit, reset } = useForm({
-    resolver: zodResolver(ipSchema),
-    defaultValues: ipDefaults,
-  });
-
-  const onSubmit = async (formData) => {
+  // ─ save IP ─
+  const handleSave = async () => {
+    if (!form.ip_address?.trim()) { toast.error(t('networkIPs.ipRequired') || 'IP address is required'); return; }
     try {
-      if (editingIP) {
-        await apiPut(`/network-ips/${editingIP.id}`, formData);
+      const payload = { ...form, employee_id: form.employee_id || null, department_id: form.department_id || null };
+      if (editing) {
+        await apiFetch(`/network-ips/${editing.id}`, { method: 'PUT', body: JSON.stringify(payload) });
+        toast.success(t('networkIPs.updated'));
       } else {
-        await apiPost('/network-ips', formData);
+        await apiFetch('/network-ips', { method: 'POST', body: JSON.stringify(payload) });
+        toast.success(t('networkIPs.added'));
       }
-      toast.success(editingIP ? t('networkIPs.updated') : t('networkIPs.added'));
-      setShowModal(false); resetForm(); fetchIPs(); fetchStats();
-    } catch (error) { toast.error(t('networkIPs.error')); }
+      setShowModal(false); refresh();
+    } catch (e) { toast.error(t('networkIPs.error')); }
   };
 
-  const handleDelete = (id) => {
-    setDeleteTargetId(id);
-    setShowDeleteModal(true);
-  };
-
+  // ─ delete IP ─
   const confirmDelete = async () => {
     try {
-      await fetch(`${API_URL}/network-ips/${deleteTargetId}`, { method: 'DELETE', credentials: 'include', headers: { 'Content-Type': 'application/json' } });
-      toast.success(t('networkIPs.deleted')); fetchIPs(); fetchStats();
-    } catch (error) { toast.error(t('networkIPs.deleteFailed')); }
-    finally { setShowDeleteModal(false); setDeleteTargetId(null); }
+      await apiFetch(`/network-ips/${deleteId}`, { method: 'DELETE' });
+      toast.success(t('networkIPs.deleted'));
+      setShowDelModal(false); refresh();
+    } catch { toast.error(t('networkIPs.deleteFailed')); }
   };
 
-  const resetForm = () => {
-    reset(ipDefaults);
-    setEditingIP(null);
+  // ─ AD sync ─
+  const handleADSync = async () => {
+    setSyncing(true);
+    try {
+      const body = adSelectedIds.length ? { ids: adSelectedIds } : {};
+      const res = await apiFetch('/network-ips/sync-from-ad', { method: 'POST', body: JSON.stringify(body) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      toast.success(`${t('networkIPs.adSyncDone') || 'Sync done'}: ${data.imported} ${t('networkIPs.new') || 'new'}, ${data.updated} ${t('networkIPs.updated2') || 'updated'}`);
+      setShowADModal(false); setAdSelectedIds([]); refresh();
+    } catch (e) { toast.error(e.message || t('networkIPs.error')); }
+    finally { setSyncing(false); }
   };
 
-  const openEdit = (ip) => { setEditingIP(ip); reset({ ip_address: ip.ip_address || '', subnet_mask: ip.subnet_mask || '255.255.255.0', gateway: ip.gateway || '', vlan: ip.vlan || '', mac_address: ip.mac_address || '', device_type: ip.device_type || '', assigned_to: ip.assigned_to || '', location: ip.location || '', status: ip.status || 'available', notes: ip.notes || '' }); setShowModal(true); };
+  // ─ open add/edit ─
+  const openAdd  = () => { setEditing(null); setForm(emptyForm()); setShowModal(true); };
+  const openEdit = (ip) => {
+    setEditing(ip);
+    setForm({
+      ip_address: ip.ip_address || '', subnet_mask: ip.subnet_mask || '255.255.255.0',
+      gateway: ip.gateway || '', vlan: ip.vlan || '', mac_address: ip.mac_address || '',
+      device_type: ip.device_type || '', assigned_to: ip.assigned_to || '',
+      location: ip.location || '', status: ip.status || 'available', notes: ip.notes || '',
+      hostname: ip.hostname || '', ad_username: ip.ad_username || '', os: ip.os || '',
+      employee_id: ip.employee_id || '', department_id: ip.department_id || '',
+    });
+    setShowModal(true);
+  };
 
-  const statusColors = { available: 'bg-green-100 text-green-700', assigned: 'bg-blue-100 text-blue-700', reserved: 'bg-yellow-100 text-yellow-700', blocked: 'bg-red-100 text-red-700' };
-  const statusLabels = { available: t('networkIPs.available'), assigned: t('networkIPs.assigned'), reserved: t('networkIPs.reserved'), blocked: t('networkIPs.blocked') };
+  // ─ subnets ─
+  const subnets = stats.subnets || [];
 
-  if (loading) return <div className="flex justify-center items-center h-64"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div></div>;
+  // ─ AD toggle all ─
+  const toggleAllAD = () => {
+    const withIP = adPreview.filter(c => c.ip_address && !c.existing_network_ip_id).map(c => c.ad_computer_id);
+    setAdSelectedIds(prev => prev.length === withIP.length ? [] : withIP);
+  };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
-      <Toaster position="top-center" />
+    <div className="p-4 md:p-6 max-w-[1600px] mx-auto" dir={isRTL ? 'rtl' : 'ltr'}>
+      <Toaster position="top-right" />
       <PageHeader title={t('networkIPs.title')} subtitle={t('networkIPs.subtitle')} />
 
-      {stats && (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg p-6 text-white">
-            <div className="text-sm opacity-90">{t('networkIPs.totalIPs')}</div>
-            <div className="text-3xl font-bold mt-2">{stats.total_ips}</div>
-          </motion.div>
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="bg-gradient-to-r from-green-500 to-green-600 rounded-lg p-6 text-white">
-            <div className="text-sm opacity-90">{t('networkIPs.available')}</div>
-            <div className="text-3xl font-bold mt-2">{stats.available_ips}</div>
-          </motion.div>
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="bg-gradient-to-r from-purple-500 to-purple-600 rounded-lg p-6 text-white">
-            <div className="text-sm opacity-90">{t('networkIPs.assigned')}</div>
-            <div className="text-3xl font-bold mt-2">{stats.assigned_ips}</div>
-          </motion.div>
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="bg-gradient-to-r from-yellow-500 to-yellow-600 rounded-lg p-6 text-white">
-            <div className="text-sm opacity-90">{t('networkIPs.reserved')}</div>
-            <div className="text-3xl font-bold mt-2">{stats.reserved_ips}</div>
-          </motion.div>
+      {/* ── KPIs ─────────────────────────────────────────── */}
+      {stats.total_ips != null && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
+          <KPICard label={t('networkIPs.totalIPs')} value={stats.total_ips} icon={Globe}
+            color="text-blue-600 dark:text-blue-400" glow="#3b82f6" />
+          <KPICard label={t('networkIPs.activeLabel') || 'Active'} value={stats.active_ips} icon={CheckCircle2}
+            color="text-emerald-600 dark:text-emerald-400" glow="#10b981" />
+          <KPICard label={t('networkIPs.available')} value={stats.available_ips} icon={Plus}
+            color="text-sky-600 dark:text-sky-400" glow="#0ea5e9" />
+          <KPICard label={t('networkIPs.reserved')} value={stats.reserved_ips} icon={Clock}
+            color="text-amber-600 dark:text-amber-400" glow="#f59e0b" />
+          <KPICard label={t('networkIPs.inactiveLabel') || 'Inactive'} value={stats.inactive_ips} icon={AlertCircle}
+            color="text-slate-500 dark:text-slate-400" glow="#94a3b8" />
+          <KPICard label={t('networkIPs.adSynced') || 'AD Synced'} value={stats.ad_synced_ips} icon={Shield}
+            color="text-violet-600 dark:text-violet-400" glow="#7c3aed" />
         </div>
       )}
 
-      <div className="bg-white rounded-lg shadow-md p-4 mb-6 flex justify-between items-center">
-        <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="px-4 py-2 border rounded-lg">
-          <option value="">{t('networkIPs.allStatuses')}</option>
-          <option value="available">{t('networkIPs.available')}</option>
-          <option value="assigned">{t('networkIPs.assigned')}</option>
-          <option value="reserved">{t('networkIPs.reserved')}</option>
-          <option value="blocked">{t('networkIPs.blocked')}</option>
-        </select>
-        <button onClick={() => setShowModal(true)} className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700">{t('networkIPs.addIP')}</button>
-      </div>
-
-      <div className="bg-white rounded-lg shadow-md overflow-hidden">
-        <table className="w-full">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase">IP Address</th>
-              <th className="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase">VLAN</th>
-              <th className="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase">{t('networkIPs.assignedTo')}</th>
-              <th className="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase">{t('networkIPs.location')}</th>
-              <th className="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase">{t('networkIPs.status')}</th>
-              <th className="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase">{t('networkIPs.actions')}</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-200">
-            {ips.map((ip) => (
-              <tr key={ip.id} className="hover:bg-gray-50">
-                <td className="px-6 py-4 font-mono text-sm">{ip.ip_address}</td>
-                <td className="px-6 py-4 text-sm">{ip.vlan || '-'}</td>
-                <td className="px-6 py-4 text-sm">{ip.assigned_to || '-'}</td>
-                <td className="px-6 py-4 text-sm">{ip.location || '-'}</td>
-                <td className="px-6 py-4"><span className={`px-2 py-1 rounded-full text-xs ${statusColors[ip.status]}`}>{statusLabels[ip.status]}</span></td>
-                <td className="px-6 py-4 text-sm">
-                  <button onClick={() => openEdit(ip)} className="text-blue-600 mr-3">{t('networkIPs.edit')}</button>
-                  <button onClick={() => handleDelete(ip.id)} className="text-red-600">{t('networkIPs.delete')}</button>
-                </td>
-              </tr>
+      {/* ── Subnet Pills ─────────────────────────────────── */}
+      {subnets.length > 0 && (
+        <div className={`${GLASS} p-4 mb-4 shadow-sm`}>
+          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-3 uppercase tracking-wider flex items-center gap-1.5">
+            <Wifi className="w-3.5 h-3.5" /> {t('networkIPs.subnets') || 'Subnets'}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button onClick={() => setFilterSubnet('')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${!filterSubnet ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/25' : 'bg-slate-100 dark:bg-slate-700/50 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}`}>
+              {t('networkIPs.all') || 'All'}
+            </button>
+            {subnets.map(s => (
+              <button key={s.subnet} onClick={() => setFilterSubnet(filterSubnet === s.subnet ? '' : s.subnet)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${filterSubnet === s.subnet ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/25' : 'bg-slate-100 dark:bg-slate-700/50 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}`}>
+                <span className="font-mono">{s.subnet}.x</span>
+                <span className={`px-1.5 py-0.5 rounded text-[10px] ${filterSubnet === s.subnet ? 'bg-white/20' : 'bg-slate-200 dark:bg-slate-600 text-slate-600 dark:text-slate-300'}`}>{s.count}</span>
+                {s.active > 0 && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />}
+              </button>
             ))}
-          </tbody>
-        </table>
+          </div>
+        </div>
+      )}
+
+      {/* ── Toolbar ──────────────────────────────────────── */}
+      <div className={`${GLASS} p-4 mb-4 shadow-sm`}>
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Search */}
+          <div className="relative flex-1 min-w-[220px]">
+            <Search className={`absolute ${isRTL ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400`} />
+            <input value={search} onChange={e => setSearch(e.target.value)}
+              placeholder={t('networkIPs.searchPlaceholder') || 'Search IP, hostname, user...'}
+              className={`w-full ${isRTL ? 'pr-10 pl-4' : 'pl-10 pr-4'} py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800/60 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition`} />
+          </div>
+
+          {/* Status filter */}
+          <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}
+            className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800/60 text-sm">
+            <option value="">{t('networkIPs.allStatuses')}</option>
+            <option value="active">{t('networkIPs.activeLabel') || 'Active'}</option>
+            <option value="available">{t('networkIPs.available')}</option>
+            <option value="reserved">{t('networkIPs.reserved')}</option>
+            <option value="inactive">{t('networkIPs.inactiveLabel') || 'Inactive'}</option>
+          </select>
+
+          {/* VLAN filter */}
+          {(stats.vlans || []).length > 0 && (
+            <select value={filterVlan} onChange={e => setFilterVlan(e.target.value)}
+              className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800/60 text-sm">
+              <option value="">All VLANs</option>
+              {(stats.vlans || []).map(v => <option key={v.vlan} value={v.vlan}>VLAN {v.vlan} ({v.count})</option>)}
+            </select>
+          )}
+
+          {/* AD filter */}
+          <select value={filterAD} onChange={e => setFilterAD(e.target.value)}
+            className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800/60 text-sm">
+            <option value="">{t('networkIPs.allSources') || 'All Sources'}</option>
+            <option value="true">{t('networkIPs.adSynced') || 'AD Synced'}</option>
+            <option value="false">{t('networkIPs.manual') || 'Manual'}</option>
+          </select>
+
+          <div className={`flex items-center gap-2 ${isRTL ? 'mr-auto' : 'ml-auto'}`}>
+            {/* Sync from AD */}
+            <button onClick={() => { setShowADModal(true); refetchAD(); }}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 text-white text-sm font-medium hover:bg-violet-700 transition shadow-lg shadow-violet-500/25">
+              <FolderSync className="w-4 h-4" />
+              <span className="hidden sm:inline">{t('networkIPs.syncFromAD') || 'Sync from AD'}</span>
+            </button>
+            {/* Refresh */}
+            <button onClick={refresh}
+              className={`p-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800 transition ${isLoading ? 'animate-pulse' : ''}`}>
+              <RefreshCw className="w-4 h-4 text-slate-500" />
+            </button>
+            {/* Add */}
+            <button onClick={openAdd}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition shadow-lg shadow-blue-500/25">
+              <Plus className="w-4 h-4" />
+              <span>{t('networkIPs.addIP')}</span>
+            </button>
+          </div>
+        </div>
       </div>
 
+      {/* ── IP Table ─────────────────────────────────────── */}
+      <div className={`${GLASS} overflow-hidden shadow-sm`}>
+        {isLoading ? (
+          <div className="flex items-center justify-center py-20">
+            <div className="w-8 h-8 border-4 border-blue-500/30 border-t-blue-500 rounded-full animate-spin" />
+          </div>
+        ) : ips.length === 0 ? (
+          <div className="text-center py-20">
+            <Globe className="w-14 h-14 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
+            <p className="text-slate-500 font-medium">{t('networkIPs.noIPs') || 'No IPs found'}</p>
+            <p className="text-slate-400 text-sm mt-1">{t('networkIPs.addFirstIP') || 'Add your first IP or sync from AD'}</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-slate-200 dark:border-white/5 bg-slate-50/50 dark:bg-slate-800/30">
+                  {['IP Address', t('networkIPs.hostnameCol') || 'Hostname', t('networkIPs.deviceTypeCol') || 'Device / OS',
+                    t('networkIPs.assignedTo'), t('networkIPs.departmentCol') || 'Department',
+                    'VLAN', t('networkIPs.status'), t('networkIPs.source') || 'Source', t('networkIPs.actions')
+                  ].map(h => (
+                    <th key={h} className={`px-5 py-3.5 text-${isRTL ? 'right' : 'left'} text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider whitespace-nowrap`}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+                {ips.map(ip => (
+                  <tr key={ip.id} className="hover:bg-slate-50 dark:hover:bg-white/5 transition-colors group">
+
+                    {/* IP Address */}
+                    <td className="px-5 py-3.5">
+                      <span className="font-mono text-sm font-semibold text-slate-900 dark:text-white">{ip.ip_address}</span>
+                      {ip.mac_address && <p className="font-mono text-[10px] text-slate-400 mt-0.5">{ip.mac_address}</p>}
+                    </td>
+
+                    {/* Hostname */}
+                    <td className="px-5 py-3.5">
+                      {ip.hostname || ip.computer_name
+                        ? <span className="text-sm text-slate-700 dark:text-slate-200 font-medium">{ip.hostname || ip.computer_name}</span>
+                        : <span className="text-slate-400 text-xs">—</span>
+                      }
+                    </td>
+
+                    {/* Device / OS */}
+                    <td className="px-5 py-3.5">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-slate-400">{DEVICE_ICONS[ip.device_type] || <Monitor className="w-3.5 h-3.5" />}</span>
+                        <div>
+                          <p className="text-sm text-slate-700 dark:text-slate-200">{ip.device_type || '—'}</p>
+                          {ip.os && <p className="text-[10px] text-slate-400 truncate max-w-[120px]">{ip.os}</p>}
+                        </div>
+                      </div>
+                    </td>
+
+                    {/* Assigned To */}
+                    <td className="px-5 py-3.5">
+                      {ip.employee_name || ip.assigned_to || ip.ad_username ? (
+                        <div className="flex items-center gap-1.5">
+                          <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          <div>
+                            <p className="text-sm text-slate-700 dark:text-slate-200">{ip.employee_name || ip.assigned_to || '—'}</p>
+                            {ip.ad_username && <p className="text-[10px] text-slate-400">{ip.ad_username}</p>}
+                          </div>
+                        </div>
+                      ) : <span className="text-slate-400 text-xs">—</span>}
+                    </td>
+
+                    {/* Department */}
+                    <td className="px-5 py-3.5">
+                      {ip.department_name ? (
+                        <div className="flex items-center gap-1 text-sm text-slate-600 dark:text-slate-300">
+                          <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          {ip.department_name}
+                        </div>
+                      ) : <span className="text-slate-400 text-xs">—</span>}
+                    </td>
+
+                    {/* VLAN */}
+                    <td className="px-5 py-3.5">
+                      {ip.vlan
+                        ? <span className="px-2 py-0.5 bg-slate-100 dark:bg-slate-700/50 rounded text-xs font-mono font-medium text-slate-600 dark:text-slate-300">VLAN {ip.vlan}</span>
+                        : <span className="text-slate-400 text-xs">—</span>
+                      }
+                    </td>
+
+                    {/* Status */}
+                    <td className="px-5 py-3.5"><StatusBadge status={ip.status} lang={lang} /></td>
+
+                    {/* Source */}
+                    <td className="px-5 py-3.5">
+                      {ip.is_ad_synced
+                        ? <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-violet-100 dark:bg-violet-500/10 text-violet-700 dark:text-violet-400 rounded-full text-[10px] font-semibold"><Shield className="w-3 h-3" /> AD</span>
+                        : <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-100 dark:bg-slate-700/50 text-slate-500 rounded-full text-[10px] font-semibold"><Plus className="w-3 h-3" /> Manual</span>
+                      }
+                    </td>
+
+                    {/* Actions */}
+                    <td className="px-5 py-3.5">
+                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button onClick={() => openEdit(ip)}
+                          className="p-1.5 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-500/10 text-blue-600 dark:text-blue-400 transition">
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button onClick={() => { setDeleteId(ip.id); setShowDelModal(true); }}
+                          className="p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-500/10 text-red-500 transition">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="px-5 py-3 border-t border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-slate-800/20">
+              <p className="text-xs text-slate-400">{ips.length} {t('networkIPs.records') || 'records'}</p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ── Add/Edit Modal ────────────────────────────────── */}
       <AnimatePresence>
         {showModal && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-            <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} onClick={(e) => e.stopPropagation()} className="bg-white rounded-lg p-6 max-w-lg w-full">
-              <h2 className="text-2xl font-bold mb-6">{editingIP ? t('networkIPs.editIP') : t('networkIPs.addIPTitle')}</h2>
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div><label className="block text-sm font-medium mb-1">IP Address *</label><input type="text" {...register('ip_address')} className="w-full px-3 py-2 border rounded-lg" placeholder="192.168.1.1" /></div>
-                  <div><label className="block text-sm font-medium mb-1">Subnet Mask</label><input type="text" {...register('subnet_mask')} className="w-full px-3 py-2 border rounded-lg" /></div>
-                  <div><label className="block text-sm font-medium mb-1">Gateway</label><input type="text" {...register('gateway')} className="w-full px-3 py-2 border rounded-lg" /></div>
-                  <div><label className="block text-sm font-medium mb-1">VLAN</label><input type="text" {...register('vlan')} className="w-full px-3 py-2 border rounded-lg" /></div>
-                  <div><label className="block text-sm font-medium mb-1">MAC Address</label><input type="text" {...register('mac_address')} className="w-full px-3 py-2 border rounded-lg" /></div>
-                  <div><label className="block text-sm font-medium mb-1">{t('networkIPs.deviceType')}</label><input type="text" {...register('device_type')} className="w-full px-3 py-2 border rounded-lg" /></div>
-                  <div><label className="block text-sm font-medium mb-1">{t('networkIPs.assignedTo')}</label><input type="text" {...register('assigned_to')} className="w-full px-3 py-2 border rounded-lg" /></div>
-                  <div><label className="block text-sm font-medium mb-1">{t('networkIPs.location')}</label><input type="text" {...register('location')} className="w-full px-3 py-2 border rounded-lg" /></div>
-                  <div className="col-span-2"><label className="block text-sm font-medium mb-1">{t('networkIPs.status')}</label><select {...register('status')} className="w-full px-3 py-2 border rounded-lg"><option value="available">{t('networkIPs.available')}</option><option value="assigned">{t('networkIPs.assigned')}</option><option value="reserved">{t('networkIPs.reserved')}</option><option value="blocked">{t('networkIPs.blocked')}</option></select></div>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+            onClick={() => setShowModal(false)}>
+            <motion.div initial={{ scale: 0.95, y: 10 }} animate={{ scale: 1, y: 0 }}
+              className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto"
+              onClick={e => e.stopPropagation()}>
+
+              <div className="sticky top-0 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-white/10 px-6 py-4 flex items-center justify-between z-10">
+                <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                  {editing ? t('networkIPs.editIP') : t('networkIPs.addIPTitle')}
+                </h2>
+                <button onClick={() => setShowModal(false)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="p-6 space-y-4" dir={isRTL ? 'rtl' : 'ltr'}>
+                {/* Network Info */}
+                <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{t('networkIPs.networkInfo') || 'Network'}</p>
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    ['ip_address',  'IP Address *',   'text', ''],
+                    ['hostname',    t('networkIPs.hostnameCol') || 'Hostname', 'text', ''],
+                    ['subnet_mask', 'Subnet Mask',     'text', ''],
+                    ['gateway',     'Gateway',         'text', ''],
+                    ['vlan',        'VLAN',            'text', ''],
+                    ['mac_address', 'MAC Address',     'text', ''],
+                  ].map(([field, label, type]) => (
+                    <FormField key={field} label={label} value={form[field]} type={type}
+                      onChange={v => setForm(f => ({ ...f, [field]: v }))} />
+                  ))}
                 </div>
-                <div><label className="block text-sm font-medium mb-1">{t('networkIPs.notes')}</label><textarea {...register('notes')} className="w-full px-3 py-2 border rounded-lg" rows="2" /></div>
-                <div className="flex justify-end gap-4 mt-6">
-                  <button type="button" onClick={() => { setShowModal(false); resetForm(); }} className="px-6 py-2 border rounded-lg">{t('networkIPs.cancel')}</button>
-                  <button type="submit" className="px-6 py-2 bg-blue-600 text-white rounded-lg">{editingIP ? t('networkIPs.update') : t('networkIPs.add')}</button>
+
+                {/* Assignment */}
+                <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider pt-2">{t('networkIPs.assignmentInfo') || 'Assignment'}</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t('networkIPs.deviceType')}</label>
+                    <select value={form.device_type} onChange={e => setForm(f => ({ ...f, device_type: e.target.value }))}
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm">
+                      <option value="">—</option>
+                      {['Workstation','Server','Domain Controller','Router','Switch','Printer','Phone','Camera','Other'].map(d => (
+                        <option key={d} value={d}>{d}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t('networkIPs.status')}</label>
+                    <select value={form.status} onChange={e => setForm(f => ({ ...f, status: e.target.value }))}
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm">
+                      {Object.entries(STATUS_CFG).map(([k, v]) => (
+                        <option key={k} value={k}>{lang === 'ar' ? v.label_ar : v.label_en}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t('networkIPs.employeeLabel') || 'Employee'}</label>
+                    <select value={form.employee_id} onChange={e => setForm(f => ({ ...f, employee_id: e.target.value }))}
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm">
+                      <option value="">—</option>
+                      {employees.map(e => <option key={e.id} value={e.id}>{e.full_name}</option>)}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t('networkIPs.departmentCol') || 'Department'}</label>
+                    <select value={form.department_id} onChange={e => setForm(f => ({ ...f, department_id: e.target.value }))}
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm">
+                      <option value="">—</option>
+                      {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+                    </select>
+                  </div>
+
+                  <FormField label={t('networkIPs.assignedTo')} value={form.assigned_to}
+                    onChange={v => setForm(f => ({ ...f, assigned_to: v }))} />
+                  <FormField label={t('networkIPs.location')} value={form.location}
+                    onChange={v => setForm(f => ({ ...f, location: v }))} />
+                  <FormField label="OS" value={form.os} onChange={v => setForm(f => ({ ...f, os: v }))} />
+                  <FormField label="AD Username" value={form.ad_username}
+                    onChange={v => setForm(f => ({ ...f, ad_username: v }))} />
                 </div>
-              </form>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t('networkIPs.notes')}</label>
+                  <textarea value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} rows={2}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm resize-none" />
+                </div>
+              </div>
+
+              <div className="sticky bottom-0 bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-white/10 px-6 py-4 flex justify-end gap-3">
+                <button onClick={() => setShowModal(false)} className="px-4 py-2 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                  {t('networkIPs.cancel')}
+                </button>
+                <button onClick={handleSave} className="px-6 py-2 rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition shadow-lg shadow-blue-500/25">
+                  {editing ? t('networkIPs.update') : t('networkIPs.add')}
+                </button>
+              </div>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
 
+      {/* ── AD Sync Modal ─────────────────────────────────── */}
       <AnimatePresence>
-        {showDeleteModal && (
+        {showADModal && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-            onClick={() => { setShowDeleteModal(false); setDeleteTargetId(null); }}>
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0, y: 10 }} transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
-              <div className="flex flex-col items-center text-center gap-4">
-                <div className="w-14 h-14 rounded-full bg-red-100 flex items-center justify-center">
-                  <svg className="w-7 h-7 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
-                </div>
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+            onClick={() => setShowADModal(false)}>
+            <motion.div initial={{ scale: 0.95, y: 10 }} animate={{ scale: 1, y: 0 }}
+              className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[85vh] flex flex-col"
+              onClick={e => e.stopPropagation()}>
+
+              <div className="border-b border-slate-200 dark:border-white/10 px-6 py-4 flex items-center justify-between">
                 <div>
-                  <h3 className="text-lg font-bold text-gray-900">{t('networkIPs.deleteTitle')}</h3>
-                  <p className="text-sm text-gray-500 mt-1">{t('networkIPs.confirmDelete')}</p>
+                  <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <Shield className="w-5 h-5 text-violet-500" />
+                    {t('networkIPs.syncFromAD') || 'Sync from Active Directory'}
+                  </h2>
+                  <p className="text-sm text-slate-500 mt-0.5">
+                    {t('networkIPs.syncSubtitle') || 'Select computers to import. Already synced entries will be updated.'}
+                  </p>
                 </div>
-                <div className="flex gap-3 w-full">
-                  <button onClick={() => { setShowDeleteModal(false); setDeleteTargetId(null); }}
-                    className="flex-1 px-4 py-2.5 border border-gray-300 rounded-xl text-gray-600 hover:bg-gray-50 font-medium">
-                    {t('networkIPs.cancelDelete')}
+                <button onClick={() => setShowADModal(false)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700"><X className="w-5 h-5" /></button>
+              </div>
+
+              <div className="overflow-y-auto flex-1">
+                {adLoading ? (
+                  <div className="flex items-center justify-center py-16">
+                    <div className="w-8 h-8 border-4 border-violet-500/30 border-t-violet-500 rounded-full animate-spin" />
+                  </div>
+                ) : adPreview.length === 0 ? (
+                  <div className="text-center py-16">
+                    <Shield className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+                    <p className="text-slate-500">{t('networkIPs.noADComputers') || 'No AD computers with IP addresses found'}</p>
+                    <p className="text-slate-400 text-sm mt-1">{t('networkIPs.runADSync') || 'Run an AD sync first from Active Directory settings'}</p>
+                  </div>
+                ) : (
+                  <>
+                    {/* select all bar */}
+                    <div className="px-5 py-3 bg-slate-50 dark:bg-slate-700/30 border-b border-slate-200 dark:border-white/5 flex items-center gap-3">
+                      <button onClick={toggleAllAD}
+                        className={`w-5 h-5 rounded border-2 flex items-center justify-center transition ${adSelectedIds.length > 0 ? 'bg-violet-600 border-violet-600' : 'border-slate-300 dark:border-slate-500'}`}>
+                        {adSelectedIds.length > 0 && <Check className="w-3 h-3 text-white" />}
+                      </button>
+                      <span className="text-xs text-slate-500">
+                        {adSelectedIds.length > 0
+                          ? `${adSelectedIds.length} ${t('networkIPs.selected') || 'selected'}`
+                          : (t('networkIPs.selectAll') || 'Select all new')}
+                      </span>
+                      <span className={`${isRTL ? 'mr-auto' : 'ml-auto'} text-xs text-slate-400`}>
+                        {adPreview.length} {t('networkIPs.computersFound') || 'computers found'}
+                        {' · '}
+                        {adPreview.filter(c => !c.existing_network_ip_id).length} {t('networkIPs.new') || 'new'}
+                        {' · '}
+                        {adPreview.filter(c => c.existing_network_ip_id).length} {t('networkIPs.existing') || 'existing'}
+                      </span>
+                    </div>
+
+                    <table className="w-full">
+                      <thead>
+                        <tr className="border-b border-slate-200 dark:border-white/5">
+                          {['', 'Computer', 'IP', 'OS', 'User', 'Department', 'Status'].map(h => (
+                            <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">{h}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+                        {adPreview.map(comp => {
+                          const isNew = !comp.existing_network_ip_id;
+                          const isSelected = adSelectedIds.includes(comp.ad_computer_id);
+                          return (
+                            <tr key={comp.ad_computer_id}
+                              className={`hover:bg-slate-50 dark:hover:bg-white/5 transition-colors cursor-pointer ${isSelected ? 'bg-violet-50 dark:bg-violet-500/5' : ''}`}
+                              onClick={() => setAdSelectedIds(prev =>
+                                isSelected ? prev.filter(id => id !== comp.ad_computer_id) : [...prev, comp.ad_computer_id]
+                              )}>
+                              <td className="px-4 py-3 w-10">
+                                <div className={`w-4 h-4 rounded border-2 flex items-center justify-center transition ${isSelected ? 'bg-violet-600 border-violet-600' : 'border-slate-300 dark:border-slate-500'}`}>
+                                  {isSelected && <Check className="w-2.5 h-2.5 text-white" />}
+                                </div>
+                              </td>
+                              <td className="px-4 py-3">
+                                <p className="text-sm font-medium text-slate-900 dark:text-white">{comp.computer_name}</p>
+                                {comp.hostname && <p className="text-xs text-slate-400">{comp.hostname}</p>}
+                              </td>
+                              <td className="px-4 py-3 font-mono text-sm text-slate-700 dark:text-slate-200">{comp.ip_address}</td>
+                              <td className="px-4 py-3 text-xs text-slate-500 max-w-[120px] truncate">{comp.os || '—'}</td>
+                              <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{comp.assigned_to || '—'}</td>
+                              <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">{comp.department_name || '—'}</td>
+                              <td className="px-4 py-3">
+                                {isNew
+                                  ? <span className="px-2 py-0.5 bg-emerald-100 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 rounded-full text-[10px] font-semibold">NEW</span>
+                                  : <span className="px-2 py-0.5 bg-amber-100 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 rounded-full text-[10px] font-semibold">UPDATE</span>
+                                }
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </>
+                )}
+              </div>
+
+              <div className="border-t border-slate-200 dark:border-white/10 px-6 py-4 flex items-center justify-between">
+                <p className="text-sm text-slate-500">
+                  {adSelectedIds.length === 0
+                    ? (t('networkIPs.syncAllHint') || 'Leave unchecked to sync all computers with IPs')
+                    : `${adSelectedIds.length} ${t('networkIPs.selected') || 'selected'}`
+                  }
+                </p>
+                <div className="flex gap-3">
+                  <button onClick={() => setShowADModal(false)} className="px-4 py-2 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                    {t('networkIPs.cancel')}
                   </button>
-                  <button onClick={confirmDelete}
-                    className="flex-1 px-4 py-2.5 bg-red-600 text-white rounded-xl hover:bg-red-700 font-medium">
-                    {t('networkIPs.yesDelete')}
+                  <button onClick={handleADSync} disabled={syncing || adPreview.length === 0}
+                    className="flex items-center gap-2 px-6 py-2 rounded-xl bg-violet-600 text-white text-sm font-medium hover:bg-violet-700 transition shadow-lg shadow-violet-500/25 disabled:opacity-50">
+                    {syncing
+                      ? <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> {t('networkIPs.syncing') || 'Syncing...'}</>
+                      : <><FolderSync className="w-4 h-4" /> {adSelectedIds.length === 0 ? (t('networkIPs.syncAll') || 'Sync All') : (t('networkIPs.syncSelected') || 'Sync Selected')}</>
+                    }
                   </button>
                 </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ── Delete Modal ──────────────────────────────────── */}
+      <AnimatePresence>
+        {showDelModal && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+            onClick={() => setShowDelModal(false)}>
+            <motion.div initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }}
+              className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-sm p-6 text-center"
+              onClick={e => e.stopPropagation()}>
+              <div className="w-14 h-14 rounded-full bg-red-100 dark:bg-red-500/10 flex items-center justify-center mx-auto mb-4">
+                <Trash2 className="w-7 h-7 text-red-500" />
+              </div>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">{t('networkIPs.deleteTitle')}</h3>
+              <p className="text-sm text-slate-500 mt-1 mb-5">{t('networkIPs.confirmDelete')}</p>
+              <div className="flex gap-3">
+                <button onClick={() => setShowDelModal(false)}
+                  className="flex-1 px-4 py-2.5 border border-slate-200 dark:border-slate-600 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 text-sm font-medium transition">
+                  {t('networkIPs.cancelDelete')}
+                </button>
+                <button onClick={confirmDelete}
+                  className="flex-1 px-4 py-2.5 bg-red-600 text-white rounded-xl hover:bg-red-700 text-sm font-medium transition shadow-lg shadow-red-500/25">
+                  {t('networkIPs.yesDelete')}
+                </button>
               </div>
             </motion.div>
           </motion.div>
@@ -213,5 +664,16 @@ const NetworkIPs = () => {
     </div>
   );
 };
+
+// ── Helper: FormField ─────────────────────────────────────────────────────────
+function FormField({ label, value, onChange, type = 'text', placeholder = '' }) {
+  return (
+    <div>
+      <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{label}</label>
+      <input type={type} value={value || ''} onChange={e => onChange(e.target.value)} placeholder={placeholder}
+        className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition" />
+    </div>
+  );
+}
 
 export default NetworkIPs;

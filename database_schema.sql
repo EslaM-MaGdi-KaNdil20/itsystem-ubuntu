@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict SCJFX2Jh5jdWFW27ihGlF2ISZZykfVS1YJnWb02ggEV8TTXrTsLszjUYCRUkdgB
+\restrict FypwGKJOFlRwZNJraWNGB6UMcYPYpcHFATzyroKcExNeLaTiFJVtDRpUDOSpTli
 
 -- Dumped from database version 16.13 (Ubuntu 16.13-0ubuntu0.24.04.1)
 -- Dumped by pg_dump version 16.13 (Ubuntu 16.13-0ubuntu0.24.04.1)
@@ -1526,7 +1526,15 @@ CREATE TABLE public.network_ips (
     notes text,
     status character varying(50) DEFAULT 'available'::character varying,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
-    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    hostname character varying(255),
+    ad_computer_id integer,
+    employee_id integer,
+    department_id integer,
+    last_seen timestamp with time zone,
+    is_ad_synced boolean DEFAULT false,
+    ad_username character varying(255),
+    os character varying(255)
 );
 
 
@@ -5524,6 +5532,27 @@ CREATE INDEX idx_maintenance_status ON public.maintenance_records USING btree (s
 
 
 --
+-- Name: idx_network_ips_ad_computer; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_network_ips_ad_computer ON public.network_ips USING btree (ad_computer_id);
+
+
+--
+-- Name: idx_network_ips_employee; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_network_ips_employee ON public.network_ips USING btree (employee_id);
+
+
+--
+-- Name: idx_network_ips_hostname; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_network_ips_hostname ON public.network_ips USING btree (hostname);
+
+
+--
 -- Name: idx_network_ips_status; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -6166,6 +6195,30 @@ ALTER TABLE ONLY public.maintenance_schedules
 
 
 --
+-- Name: network_ips network_ips_ad_computer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.network_ips
+    ADD CONSTRAINT network_ips_ad_computer_id_fkey FOREIGN KEY (ad_computer_id) REFERENCES public.ad_computers_cache(id) ON DELETE SET NULL;
+
+
+--
+-- Name: network_ips network_ips_department_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.network_ips
+    ADD CONSTRAINT network_ips_department_id_fkey FOREIGN KEY (department_id) REFERENCES public.departments(id) ON DELETE SET NULL;
+
+
+--
+-- Name: network_ips network_ips_employee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.network_ips
+    ADD CONSTRAINT network_ips_employee_id_fkey FOREIGN KEY (employee_id) REFERENCES public.employees(id) ON DELETE SET NULL;
+
+
+--
 -- Name: notifications notifications_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -6545,5 +6598,5 @@ ALTER TABLE ONLY public.zk_employee_map
 -- PostgreSQL database dump complete
 --
 
-\unrestrict SCJFX2Jh5jdWFW27ihGlF2ISZZykfVS1YJnWb02ggEV8TTXrTsLszjUYCRUkdgB
+\unrestrict FypwGKJOFlRwZNJraWNGB6UMcYPYpcHFATzyroKcExNeLaTiFJVtDRpUDOSpTli
 

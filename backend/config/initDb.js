@@ -399,6 +399,23 @@ const createNetworkIPsTable = async () => {
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
   `);
+  // Migration: add new columns
+  const alters = [
+    "ALTER TABLE network_ips ADD COLUMN IF NOT EXISTS hostname VARCHAR(255)",
+    "ALTER TABLE network_ips ADD COLUMN IF NOT EXISTS ad_computer_id INTEGER REFERENCES ad_computers_cache(id) ON DELETE SET NULL",
+    "ALTER TABLE network_ips ADD COLUMN IF NOT EXISTS employee_id INTEGER REFERENCES employees(id) ON DELETE SET NULL",
+    "ALTER TABLE network_ips ADD COLUMN IF NOT EXISTS department_id INTEGER REFERENCES departments(id) ON DELETE SET NULL",
+    "ALTER TABLE network_ips ADD COLUMN IF NOT EXISTS last_seen TIMESTAMPTZ",
+    "ALTER TABLE network_ips ADD COLUMN IF NOT EXISTS is_ad_synced BOOLEAN DEFAULT false",
+    "ALTER TABLE network_ips ADD COLUMN IF NOT EXISTS ad_username VARCHAR(255)",
+    "ALTER TABLE network_ips ADD COLUMN IF NOT EXISTS os VARCHAR(255)",
+    "CREATE INDEX IF NOT EXISTS idx_network_ips_ad_computer ON network_ips(ad_computer_id)",
+    "CREATE INDEX IF NOT EXISTS idx_network_ips_employee ON network_ips(employee_id)",
+    "CREATE INDEX IF NOT EXISTS idx_network_ips_hostname ON network_ips(hostname)",
+  ];
+  for (const sql of alters) {
+    await pool.query(sql).catch(() => {});
+  }
   console.log('✅ Network IPs table created/verified');
 };
 
