@@ -53,6 +53,7 @@ const PERM_GROUPS = [
     { key: 'print_management', labelKey: 'permPrintManagement' },
     { key: 'proxmox',  labelKey: 'permProxmox', single: true },
     { key: 'omada',    labelKey: 'permOmada' },
+    { key: 'switches', labelKey: 'permSwitches' },
   ]},
   { groupKey: 'permGroupHR', icon: '🏢', perms: [
     { key: 'attendance', labelKey: 'permAttendance' },
@@ -82,6 +83,7 @@ const PRESETS = {
     print_management_view: true, print_management_manage: false,
     proxmox_view: true,
     omada_view: true, omada_manage: false,
+    switches_view: true, switches_manage: false,
     dashboard: true,
   },
   presetHRSupervisor: {

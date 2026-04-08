@@ -62,6 +62,7 @@ const vendorsRoutes = require('./routes/vendors');
 const settingsRoutes = require('./routes/settings');
 const omadaRoutes = require('./routes/omada');
 const printManagementRoutes = require('./routes/printManagement');
+const switchesRoutes = require('./routes/switches');
 const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 const { startHostingAutoSync } = require('./services/hostingSyncService');
 const { authLimiter, apiLimiter } = require('./middleware/rateLimiter');
@@ -184,6 +185,7 @@ v1.use('/vendors', vendorsRoutes);
 v1.use('/settings', settingsRoutes);
 v1.use('/omada', omadaRoutes);
 v1.use('/print-management', printManagementRoutes);
+v1.use('/switches', switchesRoutes);
 
 // Mount v1 under /api/v1 and /api (backward compatible)
 app.use('/api/v1', v1);
@@ -254,6 +256,8 @@ async function startServer() {
     await initPrintManagement();
     const initPrinterMonitoring = require('./config/initPrinterMonitoring');
     await initPrinterMonitoring();
+    const initSwitches = require('./config/initSwitches');
+    await initSwitches();
     const { startAlertChecker } = require('./services/proxmoxAlertChecker');
     startAlertChecker(5);
     const { checkAndCreateTasks } = require('./controllers/maintenanceSchedulesController');
@@ -344,6 +348,11 @@ async function startServer() {
     if (printerTimers.jobTimer)  timers.push(printerTimers.jobTimer);
     console.log('🖨️  Printer SNMP monitoring started');
 
+    // Switch SNMP monitoring — every 2 minutes
+    const { startSwitchPolling } = require('./services/switchPollingService');
+    startSwitchPolling();
+    console.log('🔀 Switch SNMP monitoring started');
+
     // ── Graceful Shutdown ──
     const gracefulShutdown = async (signal) => {
       logger.info(`${signal} received — shutting down gracefully...`);
@@ -354,6 +363,8 @@ async function startServer() {
       
       // Stop proxmox alert checker
       try { const { stopAlertChecker } = require('./services/proxmoxAlertChecker'); stopAlertChecker(); } catch {}
+      // Stop switch polling
+      try { const { stopSwitchPolling } = require('./services/switchPollingService'); stopSwitchPolling(); } catch {}
       
       // Close HTTP server (stop accepting new connections)
       server.close(async () => {

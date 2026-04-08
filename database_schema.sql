@@ -1576,7 +1576,17 @@ CREATE TABLE public.notification_preferences (
     email_quota boolean DEFAULT true,
     expiry_days_before integer DEFAULT 30,
     created_at timestamp with time zone DEFAULT now(),
-    updated_at timestamp with time zone DEFAULT now()
+    updated_at timestamp with time zone DEFAULT now(),
+    switch_alerts_email boolean DEFAULT true,
+    switch_alerts_telegram boolean DEFAULT false,
+    switch_telegram_bot_token character varying(255) DEFAULT ''::character varying,
+    switch_telegram_chat_id character varying(255) DEFAULT ''::character varying,
+    switch_daily_report boolean DEFAULT false,
+    switch_daily_report_hour integer DEFAULT 8,
+    switch_notify_offline boolean DEFAULT true,
+    switch_notify_online boolean DEFAULT true,
+    switch_notify_port_down boolean DEFAULT true,
+    switch_notify_port_up boolean DEFAULT false
 );
 
 
@@ -3231,6 +3241,186 @@ ALTER SEQUENCE public.subscriptions_id_seq OWNED BY public.subscriptions.id;
 
 
 --
+-- Name: switch_alerts; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.switch_alerts (
+    id integer NOT NULL,
+    switch_id integer NOT NULL,
+    if_index integer,
+    if_name character varying(255),
+    alert_type character varying(50) NOT NULL,
+    message text,
+    is_resolved boolean DEFAULT false,
+    is_read boolean DEFAULT false,
+    resolved_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now()
+);
+
+
+ALTER TABLE public.switch_alerts OWNER TO postgres;
+
+--
+-- Name: switch_alerts_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.switch_alerts_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.switch_alerts_id_seq OWNER TO postgres;
+
+--
+-- Name: switch_alerts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.switch_alerts_id_seq OWNED BY public.switch_alerts.id;
+
+
+--
+-- Name: switch_port_history; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.switch_port_history (
+    id integer NOT NULL,
+    switch_id integer NOT NULL,
+    if_index integer NOT NULL,
+    in_octets bigint DEFAULT 0,
+    out_octets bigint DEFAULT 0,
+    in_errors bigint DEFAULT 0,
+    out_errors bigint DEFAULT 0,
+    polled_at timestamp with time zone DEFAULT now()
+);
+
+
+ALTER TABLE public.switch_port_history OWNER TO postgres;
+
+--
+-- Name: switch_port_history_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.switch_port_history_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.switch_port_history_id_seq OWNER TO postgres;
+
+--
+-- Name: switch_port_history_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.switch_port_history_id_seq OWNED BY public.switch_port_history.id;
+
+
+--
+-- Name: switch_ports; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.switch_ports (
+    id integer NOT NULL,
+    switch_id integer NOT NULL,
+    if_index integer NOT NULL,
+    if_name character varying(255),
+    if_alias character varying(255),
+    if_type integer DEFAULT 6,
+    if_speed_mbps integer DEFAULT 0,
+    if_admin_status character varying(20) DEFAULT 'unknown'::character varying,
+    if_oper_status character varying(20) DEFAULT 'unknown'::character varying,
+    in_octets bigint DEFAULT 0,
+    out_octets bigint DEFAULT 0,
+    in_errors bigint DEFAULT 0,
+    out_errors bigint DEFAULT 0,
+    last_updated_at timestamp with time zone DEFAULT now()
+);
+
+
+ALTER TABLE public.switch_ports OWNER TO postgres;
+
+--
+-- Name: switch_ports_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.switch_ports_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.switch_ports_id_seq OWNER TO postgres;
+
+--
+-- Name: switch_ports_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.switch_ports_id_seq OWNED BY public.switch_ports.id;
+
+
+--
+-- Name: switches; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.switches (
+    id integer NOT NULL,
+    name character varying(255) NOT NULL,
+    ip_address character varying(45) NOT NULL,
+    location character varying(255),
+    group_name character varying(100),
+    model character varying(255),
+    os_version character varying(255),
+    snmp_community character varying(255) DEFAULT 'public'::character varying NOT NULL,
+    snmp_version character varying(10) DEFAULT 'v2c'::character varying NOT NULL,
+    snmp_port integer DEFAULT 161,
+    status character varying(50) DEFAULT 'unknown'::character varying,
+    uptime_seconds bigint,
+    sys_name character varying(255),
+    sys_descr text,
+    total_ports integer DEFAULT 0,
+    active_ports integer DEFAULT 0,
+    polling_enabled boolean DEFAULT true,
+    last_polled_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now(),
+    updated_at timestamp with time zone DEFAULT now()
+);
+
+
+ALTER TABLE public.switches OWNER TO postgres;
+
+--
+-- Name: switches_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+CREATE SEQUENCE public.switches_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.switches_id_seq OWNER TO postgres;
+
+--
+-- Name: switches_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
+--
+
+ALTER SEQUENCE public.switches_id_seq OWNED BY public.switches.id;
+
+
+--
 -- Name: task_comments; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -4270,6 +4460,34 @@ ALTER TABLE ONLY public.subscriptions ALTER COLUMN id SET DEFAULT nextval('publi
 
 
 --
+-- Name: switch_alerts id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.switch_alerts ALTER COLUMN id SET DEFAULT nextval('public.switch_alerts_id_seq'::regclass);
+
+
+--
+-- Name: switch_port_history id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.switch_port_history ALTER COLUMN id SET DEFAULT nextval('public.switch_port_history_id_seq'::regclass);
+
+
+--
+-- Name: switch_ports id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.switch_ports ALTER COLUMN id SET DEFAULT nextval('public.switch_ports_id_seq'::regclass);
+
+
+--
+-- Name: switches id; Type: DEFAULT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.switches ALTER COLUMN id SET DEFAULT nextval('public.switches_id_seq'::regclass);
+
+
+--
 -- Name: task_comments id; Type: DEFAULT; Schema: public; Owner: postgres
 --
 
@@ -5082,6 +5300,54 @@ ALTER TABLE ONLY public.subscriptions
 
 
 --
+-- Name: switch_alerts switch_alerts_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.switch_alerts
+    ADD CONSTRAINT switch_alerts_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: switch_port_history switch_port_history_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.switch_port_history
+    ADD CONSTRAINT switch_port_history_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: switch_ports switch_ports_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.switch_ports
+    ADD CONSTRAINT switch_ports_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: switch_ports switch_ports_switch_id_if_index_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.switch_ports
+    ADD CONSTRAINT switch_ports_switch_id_if_index_key UNIQUE (switch_id, if_index);
+
+
+--
+-- Name: switches switches_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.switches
+    ADD CONSTRAINT switches_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: switches switches_ip_address_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.switches
+    ADD CONSTRAINT switches_ip_address_key UNIQUE (ip_address);
+
+
+--
 -- Name: task_comments task_comments_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -5890,6 +6156,48 @@ CREATE INDEX idx_subscriptions_status ON public.subscriptions USING btree (statu
 
 
 --
+-- Name: idx_switch_alerts_switch; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_switch_alerts_switch ON public.switch_alerts USING btree (switch_id);
+
+
+--
+-- Name: idx_switch_alerts_unread; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_switch_alerts_unread ON public.switch_alerts USING btree (is_resolved) WHERE (is_resolved = false);
+
+
+--
+-- Name: idx_switch_ports_switch; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_switch_ports_switch ON public.switch_ports USING btree (switch_id);
+
+
+--
+-- Name: idx_switches_status; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_switches_status ON public.switches USING btree (status);
+
+
+--
+-- Name: idx_sph_polled_at; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_sph_polled_at ON public.switch_port_history USING btree (polled_at);
+
+
+--
+-- Name: idx_sph_switch_time; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_sph_switch_time ON public.switch_port_history USING btree (switch_id, polled_at);
+
+
+--
 -- Name: idx_tasks_assigned; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -6481,6 +6789,30 @@ ALTER TABLE ONLY public.stock_movements
 
 ALTER TABLE ONLY public.stock_movements
     ADD CONSTRAINT stock_movements_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: switch_alerts switch_alerts_switch_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.switch_alerts
+    ADD CONSTRAINT switch_alerts_switch_id_fkey FOREIGN KEY (switch_id) REFERENCES public.switches(id) ON DELETE CASCADE;
+
+
+--
+-- Name: switch_port_history switch_port_history_switch_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.switch_port_history
+    ADD CONSTRAINT switch_port_history_switch_id_fkey FOREIGN KEY (switch_id) REFERENCES public.switches(id) ON DELETE CASCADE;
+
+
+--
+-- Name: switch_ports switch_ports_switch_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.switch_ports
+    ADD CONSTRAINT switch_ports_switch_id_fkey FOREIGN KEY (switch_id) REFERENCES public.switches(id) ON DELETE CASCADE;
 
 
 --

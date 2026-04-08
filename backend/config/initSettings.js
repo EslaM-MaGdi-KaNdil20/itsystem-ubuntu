@@ -48,6 +48,24 @@ async function initSettings() {
     `);
 
     console.log('✅ Settings tables (notification_preferences, security_settings) created/verified');
+
+    // ── Switch notification columns (Phase 27.6) ──
+    const switchCols = [
+      [`switch_alerts_email`,    `BOOLEAN DEFAULT true`],
+      [`switch_alerts_telegram`, `BOOLEAN DEFAULT false`],
+      [`switch_telegram_bot_token`, `VARCHAR(255) DEFAULT ''`],
+      [`switch_telegram_chat_id`,   `VARCHAR(255) DEFAULT ''`],
+      [`switch_daily_report`,       `BOOLEAN DEFAULT false`],
+      [`switch_daily_report_hour`,  `INTEGER DEFAULT 8`],
+      [`switch_notify_offline`,     `BOOLEAN DEFAULT true`],
+      [`switch_notify_online`,      `BOOLEAN DEFAULT true`],
+      [`switch_notify_port_down`,   `BOOLEAN DEFAULT true`],
+      [`switch_notify_port_up`,     `BOOLEAN DEFAULT false`],
+    ];
+    for (const [col, def] of switchCols) {
+      await pool.query(`ALTER TABLE notification_preferences ADD COLUMN IF NOT EXISTS ${col} ${def}`).catch(() => {});
+    }
+
   } catch (err) {
     console.error('❌ Error initializing settings tables:', err);
   }

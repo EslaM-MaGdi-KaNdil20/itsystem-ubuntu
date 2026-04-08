@@ -462,10 +462,233 @@ const testConnection = async () => {
   }
 };
 
+const sendLoginNotificationEmail = async ({ fullName, email, ip, loginAt }) => {
+  if (!email) return;
+
+  const formattedTime = new Date(loginAt).toLocaleString('ar-EG', {
+    timeZone: 'Africa/Cairo',
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+
+  const safeIp = escapeHtml(ip);
+  const safeName = escapeHtml(fullName);
+
+  const mailOptions = {
+    from: `"IT System — الأمان" <${process.env.EMAIL_USER}>`,
+    to: email,
+    subject: `🔐 تنبيه أمني: تسجيل دخول جديد إلى حسابك`,
+    html: `
+      <!DOCTYPE html>
+      <html dir="rtl" lang="ar">
+      <head>
+        <meta charset="UTF-8">
+        <style>
+          body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f4f8; margin: 0; padding: 20px; direction: rtl; }
+          .container { max-width: 560px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+          .header { background: linear-gradient(135deg, #1e3a5f 0%, #2d6a4f 100%); padding: 32px 24px; text-align: center; }
+          .header-icon { font-size: 40px; margin-bottom: 10px; }
+          .header h1 { color: #ffffff; margin: 0; font-size: 20px; font-weight: 600; }
+          .header p { color: #a8d5c2; margin: 6px 0 0; font-size: 14px; }
+          .body { padding: 28px 28px 20px; }
+          .greeting { font-size: 15px; color: #374151; margin-bottom: 20px; }
+          .info-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+          .info-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #e9edf2; }
+          .info-row:last-child { border-bottom: none; padding-bottom: 0; }
+          .info-icon { font-size: 18px; width: 28px; text-align: center; flex-shrink: 0; }
+          .info-label { font-size: 12px; color: #6b7280; margin-bottom: 2px; }
+          .info-value { font-size: 14px; color: #111827; font-weight: 600; }
+          .alert-box { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; padding: 14px 16px; margin-bottom: 20px; font-size: 13px; color: #92400e; }
+          .alert-box strong { display: block; margin-bottom: 4px; }
+          .footer { background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 16px 24px; text-align: center; font-size: 12px; color: #9ca3af; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <div class="header-icon">🔐</div>
+            <h1>تنبيه أمني — تسجيل دخول جديد</h1>
+            <p>IT Management System</p>
+          </div>
+          <div class="body">
+            <p class="greeting">مرحباً <strong>${safeName}</strong>،<br>تم تسجيل الدخول إلى حسابك في نظام إدارة IT بالتفاصيل التالية:</p>
+            <div class="info-card">
+              <div class="info-row">
+                <span class="info-icon">🕐</span>
+                <div>
+                  <div class="info-label">وقت تسجيل الدخول</div>
+                  <div class="info-value">${formattedTime}</div>
+                </div>
+              </div>
+              <div class="info-row">
+                <span class="info-icon">🌐</span>
+                <div>
+                  <div class="info-label">عنوان IP</div>
+                  <div class="info-value" style="font-family: monospace; letter-spacing: 0.05em;">${safeIp}</div>
+                </div>
+              </div>
+              <div class="info-row">
+                <span class="info-icon">👤</span>
+                <div>
+                  <div class="info-label">الحساب</div>
+                  <div class="info-value">${escapeHtml(email)}</div>
+                </div>
+              </div>
+            </div>
+            <div class="alert-box">
+              <strong>⚠️ لم تكن أنت؟</strong>
+              إذا لم تكن أنت من سجّل الدخول، تواصل مع مدير النظام فوراً لتغيير كلمة المرور وتأمين حسابك.
+            </div>
+          </div>
+          <div class="footer">
+            هذا البريد أُرسل تلقائياً من نظام IT — لا تردّ عليه
+          </div>
+        </div>
+      </body>
+      </html>
+    `,
+  };
+
+  try {
+    await transporter.sendMail(mailOptions);
+  } catch (err) {
+    // لا نوقف تسجيل الدخول لو فشل الإيميل
+    const logger = require('../utils/logger');
+    logger.error('sendLoginNotificationEmail failed:', err.message);
+  }
+};
+
+// Send switch alert email (offline/online/port_down/port_up)
+const sendSwitchAlertEmail = async (alert) => {
+  try {
+    const to = process.env.EMAIL_RECIPIENT || process.env.EMAIL_USER;
+    if (!to) return;
+
+    const icons = { switch_offline: '🔴', switch_online: '🟢', port_down: '🟠', port_up: '🔵' };
+    const labels = { switch_offline: 'سويتش غير متاح', switch_online: 'سويتش عاد للاتصال', port_down: 'بورت انقطع', port_up: 'بورت عاد للعمل' };
+    const isCritical = ['switch_offline', 'port_down'].includes(alert.alertType);
+    const icon = icons[alert.alertType] || '⚠️';
+    const label = labels[alert.alertType] || alert.alertType;
+    const headerColor = isCritical ? '#dc2626' : '#16a34a';
+    const time = new Date().toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' });
+
+    const mailOptions = {
+      from: `"IT System — Switches" <${process.env.EMAIL_USER}>`,
+      to,
+      subject: `${icon} تنبيه سويتش: ${label} — ${escapeHtml(alert.switchName)}`,
+      html: `
+        <!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="UTF-8">
+        <style>
+          body{font-family:'Segoe UI',sans-serif;background:#f4f4f4;padding:20px;direction:rtl;}
+          .container{max-width:600px;margin:0 auto;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.1);}
+          .header{background:${headerColor};color:#fff;padding:28px;text-align:center;}
+          .content{padding:28px;}
+          .info-box{background:#f0f4ff;border-right:4px solid ${headerColor};padding:16px 20px;border-radius:8px;margin:18px 0;}
+          .detail-table{width:100%;border-collapse:collapse;margin-top:14px;}
+          .detail-table td{padding:10px 12px;border-bottom:1px solid #eee;font-size:14px;}
+          .detail-table td:first-child{color:#666;font-weight:600;width:35%;}
+          .footer{background:#f8f9fa;padding:16px;text-align:center;color:#888;font-size:12px;border-top:1px solid #eee;}
+        </style></head><body>
+        <div class="container">
+          <div class="header">
+            <h1 style="margin:0;font-size:20px;">${icon} تنبيه سويتشات الشبكة</h1>
+            <p style="margin:6px 0 0;opacity:.85;font-size:14px;">${isCritical ? 'تنبيه حرج — يتطلب انتباه فوري' : 'إشعار — حالة طبيعية'}</p>
+          </div>
+          <div class="content">
+            <div class="info-box">
+              <div style="font-size:12px;color:#666;">السويتش</div>
+              <div style="font-size:20px;font-weight:bold;color:#1e3a5f;">🖧 ${escapeHtml(alert.switchName)}</div>
+              <div style="font-size:13px;color:#475569;margin-top:4px;">${escapeHtml(alert.switchIp)}</div>
+            </div>
+            <table class="detail-table">
+              <tr><td>نوع التنبيه</td><td><strong>${escapeHtml(label)}</strong></td></tr>
+              ${alert.portName ? `<tr><td>البورت</td><td>${escapeHtml(alert.portName)}</td></tr>` : ''}
+              <tr><td>الرسالة</td><td>${escapeHtml(alert.message)}</td></tr>
+              <tr><td>وقت الاكتشاف</td><td>${time}</td></tr>
+            </table>
+          </div>
+          <div class="footer"><p>رسالة تلقائية من نظام إدارة تكنولوجيا المعلومات</p></div>
+        </div></body></html>
+      `,
+    };
+
+    const info = await transporter.sendMail(mailOptions);
+    console.log(`✅ Switch alert email sent: ${alert.alertType} — ${alert.switchName} — ${info.messageId}`);
+    return info;
+  } catch (err) {
+    console.error('❌ Switch alert email error:', err.message);
+  }
+};
+
+// Send daily switch summary report email
+const sendSwitchDailyReportEmail = async (stats) => {
+  try {
+    const to = process.env.EMAIL_RECIPIENT || process.env.EMAIL_USER;
+    if (!to) return;
+    const time = new Date().toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' });
+    const allGood = stats.offline === 0 && stats.unresolvedAlerts === 0;
+    const headerColor = allGood ? '#16a34a' : '#d97706';
+    const headerIcon = allGood ? '✅' : '⚠️';
+
+    const mailOptions = {
+      from: `"IT System — Switches" <${process.env.EMAIL_USER}>`,
+      to,
+      subject: `📊 التقرير اليومي للسويتشات — ${allGood ? 'كل شيء طبيعي' : 'يوجد مشاكل تحتاج متابعة'}`,
+      html: `
+        <!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="UTF-8">
+        <style>
+          body{font-family:'Segoe UI',sans-serif;background:#f4f4f4;padding:20px;direction:rtl;}
+          .container{max-width:600px;margin:0 auto;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.1);}
+          .header{background:${headerColor};color:#fff;padding:28px;text-align:center;}
+          .content{padding:28px;}
+          .stat-grid{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0;}
+          .stat-card{flex:1;min-width:120px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:10px;padding:14px;text-align:center;}
+          .stat-num{font-size:28px;font-weight:bold;color:#1e3a5f;}
+          .stat-lbl{font-size:12px;color:#64748b;margin-top:4px;}
+          .footer{background:#f8f9fa;padding:16px;text-align:center;color:#888;font-size:12px;border-top:1px solid #eee;}
+        </style></head><body>
+        <div class="container">
+          <div class="header">
+            <h1 style="margin:0;font-size:20px;">${headerIcon} التقرير اليومي — سويتشات الشبكة</h1>
+            <p style="margin:6px 0 0;opacity:.85;font-size:14px;">${time}</p>
+          </div>
+          <div class="content">
+            <div class="stat-grid">
+              <div class="stat-card"><div class="stat-num" style="color:#16a34a;">✅ ${stats.online}</div><div class="stat-lbl">متصل</div></div>
+              <div class="stat-card"><div class="stat-num" style="color:#dc2626;">❌ ${stats.offline}</div><div class="stat-lbl">غير متصل</div></div>
+              <div class="stat-card"><div class="stat-num" style="color:#64748b;">❓ ${stats.unknown}</div><div class="stat-lbl">غير معروف</div></div>
+            </div>
+            <div class="stat-grid">
+              <div class="stat-card"><div class="stat-num">🔌 ${stats.activePorts}</div><div class="stat-lbl">بورت نشط من ${stats.totalPorts}</div></div>
+              <div class="stat-card"><div class="stat-num" style="color:#d97706;">⚠️ ${stats.unresolvedAlerts}</div><div class="stat-lbl">تنبيهات غير محلولة</div></div>
+              <div class="stat-card"><div class="stat-num">🔔 ${stats.alertsToday}</div><div class="stat-lbl">تنبيهات اليوم</div></div>
+            </div>
+          </div>
+          <div class="footer"><p>رسالة تلقائية من نظام إدارة تكنولوجيا المعلومات</p></div>
+        </div></body></html>
+      `,
+    };
+
+    const info = await transporter.sendMail(mailOptions);
+    console.log(`✅ Switch daily report email sent — ${info.messageId}`);
+    return info;
+  } catch (err) {
+    console.error('❌ Switch daily report email error:', err.message);
+  }
+};
+
 module.exports = {
   sendSubscriptionAlert,
   sendADComputerErrorAlert,
   sendServerHealthAlert,
   sendAccountCredentialsEmail,
+  sendLoginNotificationEmail,
+  sendSwitchAlertEmail,
+  sendSwitchDailyReportEmail,
   testConnection,
 };

@@ -24,6 +24,7 @@ import EmailAccounts from './components/ITManagement/EmailAccounts';
 import UserGuides from './components/ITManagement/UserGuides';
 import ProxmoxMonitor from './components/ITManagement/ProxmoxMonitor';
 import WirelessManagement from './components/ITManagement/WirelessManagement';
+import SwitchManagement from './components/ITManagement/SwitchManagement';
 import Settings from './components/Settings';
 import EmailBroadcast from './components/EmailBroadcast';
 import Licenses from './components/Licenses';
@@ -81,6 +82,7 @@ function App() {
         <Route path="/it/user-guides" element={<PrivateRoute><Layout><UserGuides /></Layout></PrivateRoute>} />
         <Route path="/it/proxmox" element={<PrivateRoute><Layout><ProxmoxMonitor /></Layout></PrivateRoute>} />
         <Route path="/wireless" element={<PrivateRoute><Layout><WirelessManagement /></Layout></PrivateRoute>} />
+        <Route path="/switches" element={<PrivateRoute><Layout><SwitchManagement /></Layout></PrivateRoute>} />
         <Route path="/email-broadcast" element={<PrivateRoute><Layout><EmailBroadcast /></Layout></PrivateRoute>} />
         <Route path="/licenses" element={<PrivateRoute><Layout><Licenses /></Layout></PrivateRoute>} />
         <Route path="/vendors" element={<PrivateRoute><Layout><Vendors /></Layout></PrivateRoute>} />

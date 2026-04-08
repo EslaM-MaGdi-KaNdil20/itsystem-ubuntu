@@ -1026,7 +1026,9 @@
 | 21. دعم ثنائي اللغة لـ Print Management | 1 | 1 | 0 | 100% ✅ |
 | 22. إعادة تصميم Network IPs + AD Integration | 3 | 3 | 0 | 100% ✅ |
 | 23. إعادة تصميم VoIP + Grandstream UCM API | 4 | 4 | 0 | 100% ✅ |
-| **الإجمالي** | **90** | **87** | **3** | **97%** |
+| 24. Backlog (مهام مؤجلة) | 3 | 0 | 3 | 0% 🔲 |
+| 25. تحسينات موديول Servers | 9 | 0 | 9 | 0% 🔲 |
+| **الإجمالي** | **102** | **87** | **15** | **85%** |
 
 ---
 
@@ -1585,3 +1587,305 @@
   - **Sync History Bar Chart**: آخر 10 مزامنات (synced count + errors) من `voip_sync_logs`
   - **Unlinked Extensions Table**: جدول بالامتدادات غير المرتبطة مع زرار Link مباشر + dept + presence — لو الكل مرتبط تظهر رسالة خضراء
   - `fetchLogs()` أصبح يُستدعى في الـ `load()` الأولي (مش بس عند فتح تاب Logs)
+
+---
+
+## 🔲 المرحلة 24: Backlog — مهام مؤجلة
+
+> هذه المهام معلومة ومخططة لكن لم يُبدأ بها بعد.
+
+---
+
+### 24.1 🔲 Feature-based Folder Structure (إعادة تنظيم المجلدات)
+- **الحالة:** لم تبدأ 🔲
+- **الأولوية:** 🟢 منخفضة
+- **الوصف:** إعادة تنظيم الفرونت إند من file-type folders إلى feature folders
+- **الوضع الحالي:**
+  ```
+  frontend/src/components/   ← 100+ ملف مختلط
+  frontend/src/hooks/
+  frontend/src/utils/
+  ```
+- **الهدف:**
+  ```
+  frontend/src/features/
+    employees/
+      EmployeeList.jsx
+      EmployeeForm.jsx
+      employeeApi.js
+    devices/
+      DeviceList.jsx
+      DeviceForm.jsx
+      deviceApi.js
+    ...
+  ```
+- **الفايدة:** كل feature في مكان واحد — سهولة صيانة وإيجاد الملفات
+- **الخطر:** إعادة كتابة 100+ import path — احتمال مشاكل في الـ routing لو لم يُنفَّذ بعناية
+- **الشرط:** يُنفَّذ بعد الانتهاء من كل الـ features الجديدة
+
+---
+
+### 24.2 🔲 تضييق CORS — تحديد Origins المسموحة
+- **الحالة:** لم تبدأ 🔲
+- **الأولوية:** 🟡 متوسطة
+- **الوصف:** تقليص نطاق CORS من "أي IP على الشبكة الداخلية" إلى origins محددة فقط
+- **المشكلة الحالية في `backend/server.js`:**
+  ```js
+  // يسمح لأي جهاز على 10.x.x.x أو 192.168.x.x من أي port
+  if (/^https?:\/\/(10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+)(:\d+)?$/.test(origin))
+  ```
+- **الحل:**
+  - إضافة متغير بيئة `ALLOWED_ORIGINS` في `.env`
+  - مثال: `ALLOWED_ORIGINS=http://10.1.0.50:5173,http://10.1.0.50`
+  - تحديث `server.js` لقراءة القائمة وتطابقها بدل الـ regex الواسع
+- **الفايدة:** أمان أعلى — يمنع أي جهاز آخر على الشبكة من عمل cross-origin requests
+- **الملف:** `backend/server.js`
+
+---
+
+### 24.3 🔲 استبدال Puppeteer بـ pdfkit
+- **الحالة:** لم تبدأ 🔲
+- **الأولوية:** 🔵 تحسين
+- **الوصف:** إزالة Puppeteer (يحمل Chromium كامل ~400MB) والاعتماد على pdfkit الموجود أصلاً
+- **السبب:** `pdfkit` موجود ومستخدم في بعض الـ controllers — Puppeteer زيادة غير ضرورية
+- **الملفات المتأثرة:**
+  - أي controller يستخدم `puppeteer` لتوليد PDF
+- **خطوات التنفيذ:**
+  1. تحديد الـ controllers اللي تستخدم Puppeteer
+  2. إعادة كتابة HTML → pdfkit layout لكل تقرير
+  3. حذف `puppeteer` من `package.json`
+  4. Docker image أخف بـ ~400MB
+- **الفايدة:** Docker build أسرع + حجم أصغر + لا يحتاج Chromium في السيرفر
+
+---
+
+## 🔲 المرحلة 25: تحسينات موديول Servers
+
+> مشاكل ونواقص مكتشفة بعد مراجعة شاملة للموديول — لم يُبدأ بها بعد.
+
+---
+
+### 25.1 🔲 إضافة init file لجداول Health
+- **الحالة:** لم تبدأ 🔲
+- **الأولوية:** 🔴 حرج
+- **الوصف:** جداول `server_health_snapshots` و`server_health_alerts` ليس لها `CREATE TABLE` في أي init file — تم إنشاؤها مباشرة عبر psql، مما يعني أن fresh install سيفشل عند استخدام Health endpoints
+- **الحل:** إضافة تعريف الجدولين في `backend/config/initDb.js` أو ملف `initServers.js` مستقل مع `CREATE TABLE IF NOT EXISTS`
+
+---
+
+### 25.2 🔲 إضافة أعمدة proxmox_vmid و proxmox_node في initDb.js
+- **الحالة:** لم تبدأ 🔲
+- **الأولوية:** 🔴 حرج
+- **الوصف:** عمودا `proxmox_vmid` و`proxmox_node` في جدول `servers` غير موجودَين في `initDb.js` — أُضيفا مباشرة عبر psql، مما يكسر fresh install
+- **الحل:** إضافة `ALTER TABLE servers ADD COLUMN IF NOT EXISTS proxmox_vmid ...` في init أو migration جديدة
+
+---
+
+### 25.3 🔲 إصلاح getServerStats — فلترة deleted_at
+- **الحالة:** لم تبدأ 🔲
+- **الأولوية:** 🟠 عالية
+- **الوصف:** دالة `getServerStats` في `serversController.js` لا تفلتر `WHERE deleted_at IS NULL`، مما يجعل السيرفرات المحذوفة تُحتسب في الإحصائيات
+- **الحل:** إضافة `WHERE deleted_at IS NULL` لكل queries في `getServerStats`
+
+---
+
+### 25.4 🔲 إصلاح KPI card "Providers" — key mismatch
+- **الحالة:** لم تبدأ 🔲
+- **الأولوية:** 🟠 عالية
+- **الوصف:** الباكند يرجع `providers_count` لكن الفرونت يقرأ `stats.total_providers` — الكارت دايماً فاضي
+- **الحل:** توحيد الاسم بين `serversController.js` و`Servers.jsx`
+
+---
+
+### 25.5 🔲 إضافة Search Bar على قائمة السيرفرات
+- **الحالة:** لم تبدأ 🔲
+- **الأولوية:** 🟡 متوسطة
+- **الوصف:** لا يوجد بحث في واجهة السيرفرات — مع وجود عدد كبير من السيرفرات يصعب الإيجاد
+- **الحل:** إضافة input بحث في الـ toolbar يفلتر بالاسم / IP / Provider / OS، مع debounce 300ms
+
+---
+
+### 25.6 🔲 تفعيل Health History Chart في الفرونت
+- **الحالة:** لم تبدأ 🔲
+- **الأولوية:** 🟡 متوسطة
+- **الوصف:** endpoint `GET /health/:id/history` موجود ويرجع آخر 48 snapshot، لكن الـ HealthModal لا يستدعيه ولا يعرض الرسم البياني
+- **الحل:** إضافة LineChart (Recharts) في تاب Stats بـ HealthModal يعرض تاريخ CPU/RAM/Disk %
+
+---
+
+### 25.7 🔲 إضافة حقل SSH Key في فورم الإضافة/التعديل
+- **الحالة:** لم تبدأ 🔲
+- **الأولوية:** 🟡 متوسطة
+- **الوصف:** الباكند يقبل ويشفر `ssh_key` لكن الفورم في الفرونت لا يحتوي على هذا الحقل — المستخدم لا يستطيع حفظ SSH key
+- **الحل:** إضافة textarea في قسم "بيانات الوصول" بالفورم مع toggle إظهار/إخفاء
+
+---
+
+### 25.8 🔲 إعادة تصميم الواجهة بـ Glass-card + Dark Mode
+- **الحالة:** لم تبدأ 🔲
+- **الأولوية:** 🔵 تحسين
+- **الوصف:** الواجهة الحالية تستخدم `bg-white` بسيط بدون dark mode — لا تتناسب مع تصميم الموديولات الجديدة (NetworkIPs, VoIP, PrintManagement)
+- **الحل:** إعادة تصميم الكروت بنمط glass-card المعتمد في المشروع:
+  ```
+  rounded-2xl bg-white dark:bg-slate-800/40 border border-slate-200 dark:border-white/5 backdrop-blur-xl
+  ```
+
+---
+
+### 25.9 🔲 تغيير الـ Tab الافتراضي إلى Manual
+- **الحالة:** لم تبدأ 🔲
+- **الأولوية:** 🔵 تحسين
+- **الوصف:** `serverTab` يبدأ افتراضياً بتاب "AD / Proxmox" — المستخدم الجديد يرى تاباً فارغاً بدل تاب "Manual" حيث يبدأ الإضافة
+- **الحل:** تغيير `useState('ad')` إلى `useState('manual')` في `Servers.jsx`
+
+---
+
+### 📊 ملخص المرحلة 25
+
+| # | المشكلة | الأولوية | الحالة |
+|---|---------|---------|--------|
+| 25.1 | Init file لجداول Health | 🔴 حرج | 🔲 |
+| 25.2 | أعمدة proxmox في initDb.js | 🔴 حرج | 🔲 |
+| 25.3 | getServerStats + deleted_at | 🟠 عالية | 🔲 |
+| 25.4 | KPI Providers — key mismatch | 🟠 عالية | 🔲 |
+| 25.5 | Search Bar | 🟡 متوسطة | 🔲 |
+| 25.6 | Health History Chart | 🟡 متوسطة | 🔲 |
+| 25.7 | SSH Key في الفورم | 🟡 متوسطة | 🔲 |
+| 25.8 | Glass-card + Dark Mode | 🔵 تحسين | 🔲 |
+| 25.9 | Tab افتراضي Manual | 🔵 تحسين | 🔲 |
+
+---
+
+## ✅ المرحلة 26: إدارة السويتشات + تنبيه تسجيل الدخول (8 أبريل 2026)
+
+### 26.1 ✅ موديول Switch Management — SNMP Read-Only Monitoring
+
+- **الحالة:** مكتمل ✅
+- **الوصف:** موديول كامل لمراقبة سويتشات Cisco عبر SNMP v2c (قراءة فقط)
+- **التفاصيل:**
+  - **Topology:** CoreSW-Master (Nexus 3064T) + MGMT-DISTSW + PROD-DISTSW (Catalyst 3650-48PS) + 6 Access switches
+  - **10 switches:** 10.1.20.1 → 10.1.20.11 (management VLAN 20), community: `SOBEK-RO`
+  - **Backend:**
+    - `backend/config/initSwitches.js` — 3 جداول: `switches`, `switch_ports`, `switch_alerts` + 4 indexes
+    - `backend/utils/snmpSwitchClient.js` — SNMP client: `getSysInfo()` + `getPorts()` (IF-MIB + ifXTable، 64-bit counters، ifType filter: ethernetCsmacd + ieee8023adLag)
+    - `backend/services/switchPollingService.js` — polling كل 2 دقيقة، alerts تلقائية (port_down / port_up / switch_offline / switch_online)، auto-resolve عند عودة الـ port
+    - `backend/controllers/switchesController.js` — getAll, getStats, getAlerts, resolveAlert, resolveAllAlerts, getSwitchPorts, testConnection, pollNow, createSwitch, updateSwitch, deleteSwitch
+    - `backend/routes/switches.js` — 11 Route مع permissions `switches_view` / `switches_manage`
+    - `backend/server.js` — تسجيل الـ route + initSwitches + startSwitchPolling + graceful shutdown
+  - **Frontend:**
+    - `SwitchManagement.jsx` — glass-card UI مع 6 KPI cards + switch cards مجمعة بـ group + port visualization modal (grid ملون: أخضر=up, أحمر=down, رمادي=admin-down, سماوي=LAG) + alerts modal + CRUD + auto-refresh 30 ثانية
+    - `App.jsx` — Route `/switches`
+    - `Layout.jsx` — NavItem في Monitoring + SwitchNavIcon SVG
+    - `PageHeader.jsx` — `/switches` → `monitoring`
+    - `UserManagement.jsx` — permissions: `switches_view` + `switches_manage`
+    - `ar.js` + `en.js` — ~35 مفتاح ترجمة: `switches.*` + `nav.switches` + `permSwitches`
+
+### 26.2 ✅ تنبيه تسجيل الدخول بالإيميل (Login Notification Email)
+
+- **الحالة:** مكتمل ✅
+- **الوصف:** عند كل تسجيل دخول ناجح، يُرسل إيميل تنبيه للمستخدم نفسه بوقت الدخول وعنوان IP
+- **التفاصيل:**
+  - `backend/services/emailService.js` — دالة `sendLoginNotificationEmail({ fullName, email, ip, loginAt })`: إيميل HTML احترافي بتوقيت مصر (Africa/Cairo) + IP + اسم الحساب + تحذير "لم تكن أنت؟"
+  - `backend/controllers/authController.js` — استدعاء `sendLoginNotificationEmail` بعد نجاح الـ login (local users + AD users)، مع دالة `getClientIp()` لقراءة IP من `x-forwarded-for` أو `remoteAddress`
+  - الإيميل يُرسل async (لا يوقف تسجيل الدخول لو فشل الإرسال)
+
+### 📊 ملخص المرحلة 26
+
+| # | الميزة | الحالة |
+|---|--------|--------|
+| 26.1 | Switch Management — SNMP Monitoring | ✅ مكتمل |
+| 26.2 | Login Notification Email | ✅ مكتمل |
+
+---
+
+## 🔲 المرحلة 27: مراقبة متقدمة للسويتشات — Advanced Switch Monitoring
+
+### 27.1 ✅ MAC Address Table — جدول عناوين MAC
+- **الحالة:** مكتمل ✅
+- **تاريخ الانتهاء:** 8 أبريل 2026
+- **الوصف:** قراءة MAC Address Table من السويتشات عبر SNMP لمعرفة أي جهاز متصل على أي بورت
+- **التفاصيل:**
+  - **Backend SNMP** (`snmpSwitchClient.js`): دوال جديدة `walkMacColumn()` + `walkBridgePort()` + `fetchVlanMacTable()` + `getMacTable()`
+    - يدعم Cisco IOS: VTP VLAN discovery + community@vlan indexing + BRIDGE-MIB
+    - يدعم NX-OS: Q-BRIDGE-MIB fallback
+    - يقرأ: dot1dTpFdbAddress/Port/Status + dot1dBasePortIfIndex
+  - **Backend Controller** (`switchesController.js`): endpoint `getMacTableCtrl` — يجلب MAC table من SNMP مباشرة، يربط ifIndex→ifName، يُثري البيانات من `network_ips` (IP, hostname, assigned_to, department)
+  - **Backend Route** (`routes/switches.js`): `GET /:id/mac-table` بصلاحية `switches_view`
+  - **Frontend** (`SwitchManagement.jsx`): تاب رابع "MAC Table" مع:
+    - dropdown لاختيار السويتش + زر Fetch
+    - بحث بـ MAC / IP / hostname / port / VLAN
+    - جدول: MAC Address | VLAN | Port | IP | Hostname | Assigned To | Status
+    - badges: عدد entries + learned count + VLAN count
+    - حالة loading مع رسالة SNMP
+
+### 27.2 ✅ LLDP/CDP Neighbors — اكتشاف الأجهزة المجاورة
+- **الحالة:** مكتمل ✅
+- **تاريخ الانتهاء:** 8 أبريل 2026
+- **الوصف:** قراءة بيانات LLDP و CDP من SNMP لمعرفة السويتشات المتصلة ببعض
+- **التفاصيل:**
+  - **Backend SNMP** (`snmpSwitchClient.js`): دوال `walkLldpColumn()` + `walkCdpColumn()` + `parseCdpAddress()` + `getNeighbors()`
+    - LLDP-MIB: remSysName, remPortId, remPortDesc, remSysDesc
+    - CISCO-CDP-MIB: cacheDeviceId, cacheDevicePort, cachePlatform, cacheAddress
+    - Deduplication: لو الجار موجود في LLDP و CDP، يُضاف مرة واحدة
+  - **Backend Controller**: `getNeighborsCtrl` — يجلب LLDP+CDP، يربط localIfIndex→ifName، يطابق remote device مع السويتشات المسجلة
+  - **Backend Route**: `GET /:id/neighbors` بصلاحية `switches_view`
+  - **Frontend**: تاب خامس "Neighbors" مع:
+    - dropdown لاختيار السويتش + زر Discover
+    - بطاقات كارد لكل جار: local port ← protocol → remote port
+    - badges: LLDP count + CDP count + known devices
+    - تمييز الأجهزة المسجلة في النظام بعلامة "Registered"
+
+### 27.3 ✅ Network Topology Map — خريطة الشبكة التفاعلية
+- **الحالة:** مكتمل ✅
+- **تاريخ الانتهاء:** 8 أبريل 2026
+- **الوصف:** رسم تلقائي لتوبولوجي الشبكة من بيانات LLDP/CDP
+- **التفاصيل:**
+  - **Backend Controller**: `getTopology` — يجمع بيانات LLDP/CDP من كل السويتشات المتصلة بالتوازي، يبني nodes + links مع deduplication
+  - **Backend Route**: `GET /switches/topology` بصلاحية `switches_view`
+  - **Frontend**: تاب "Topology" مدمج يحتوي:
+    - خريطة SVG تفاعلية: nodes (دوائر) ملونة حسب الحالة + links (خطوط) بين السويتشات
+    - تخطيط شعاعي (radial layout) حسب المجموعات
+    - Legend + إحصائيات (عدد السويتشات والروابط)
+    - قسم اكتشاف الجيران لكل سويتش بالكروت (LLDP/CDP)
+
+### 27.4 ✅ Bandwidth Utilization Heatmap — خريطة حرارية للترافيك
+- **الحالة:** مكتمل
+- **الوصف:** عرض كل البورتات ملونة حسب نسبة استهلاك الباندويث
+- **ما تم تنفيذه:**
+  - Backend: كويري `port_utilization` في getDashboard — أعلى 50 بورت بالترافيك مع السرعة والنوع
+  - Frontend: شبكة مربعات ملونة حسب حجم الترافيك (أخضر → أصفر → برتقالي → أحمر)
+  - Tooltip يعرض اسم البورت والسويتش والترافيك IN/OUT بالـ MB
+  - Legend ملون يوضح مستويات الترافيك
+
+### 27.5 ✅ Port Error Trends — تاريخ الأخطاء بالرسم البياني
+- **الحالة:** مكتمل
+- **الوصف:** رسم بياني لتطور أخطاء كل بورت مع الوقت
+- **ما تم تنفيذه:**
+  - Backend: كويري `error_trends` في getDashboard — أخطاء كل 30 دقيقة آخر 24 ساعة من `switch_port_history`
+  - Frontend: AreaChart (Recharts) بخطين: RX Errors (أحمر) + TX Errors (برتقالي) مع gradient fill
+  - عرض ضمن Dashboard tab في Row 5 جنب الـ Heatmap
+
+### 27.6 ✅ Alert Notifications — إشعارات خارجية (Email + Telegram)
+- **الحالة:** مكتمل
+- **الوصف:** إرسال إشعارات فورية عند سقوط سويتش أو بورت + تقرير يومي
+- **ما تم تنفيذه:**
+  - Backend: `utils/telegramBot.js` — إرسال رسائل Telegram عبر HTTP (بدون مكتبة خارجية)
+  - Backend: `sendSwitchAlertEmail` + `sendSwitchDailyReportEmail` في emailService.js
+  - Backend: تكامل مع switchPollingService — إرسال إشعارات تلقائية عند كل تنبيه
+  - Backend: `GET/PUT /switches/notify-settings` + `POST /switches/test-telegram`
+  - DB: 10 أعمدة جديدة في `notification_preferences` (تفعيل/تعطيل كل نوع)
+  - Frontend: لوحة إعدادات الإشعارات في تاب التنبيهات (Email + Telegram toggles + event types + daily report)
+  - دعم تجربة اتصال Telegram مباشرة من الواجهة
+  - تقرير يومي مجدول (يتم كل ساعة والتحقق من الوقت المحدد)
+
+### 📊 ملخص المرحلة 27
+
+| # | الميزة | الحالة |
+|---|--------|--------|
+| 27.1 | MAC Address Table | ✅ مكتمل |
+| 27.2 | LLDP/CDP Neighbors | ✅ مكتمل |
+| 27.3 | Network Topology Map | ✅ مكتمل |
+| 27.4 | Bandwidth Utilization Heatmap | ✅ مكتمل |
+| 27.5 | Port Error Trends | ✅ مكتمل |
+| 27.6 | Alert Notifications (Email + Telegram) | ✅ مكتمل |
+

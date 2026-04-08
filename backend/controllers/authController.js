@@ -7,7 +7,13 @@ const fs = require('fs');
 const { logActivity, ACTIONS, ENTITIES } = require('./activityLogController');
 const adController = require('./adController');
 const logger = require('../utils/logger');
-const { sendAccountCredentialsEmail } = require('../services/emailService');
+const { sendAccountCredentialsEmail, sendLoginNotificationEmail } = require('../services/emailService');
+
+const getClientIp = (req) =>
+  (req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
+  req.socket?.remoteAddress ||
+  req.ip ||
+  'غير معروف';
 
 // Cookie configuration for JWT httpOnly cookie
 const cookieOptions = {
@@ -107,6 +113,7 @@ const login = async (req, res) => {
           req.user = { id: user.id, full_name: user.full_name, email: user.email };
           logActivity(req, ACTIONS.LOGIN, ENTITIES.USER, user.id, user.full_name, `تسجيل دخول عبر AD: ${user.full_name}`);
           res.cookie('token', token, cookieOptions);
+          sendLoginNotificationEmail({ fullName: user.full_name, email: user.email, ip: getClientIp(req), loginAt: new Date() });
           return res.json({
             success: true, message: 'تم تسجيل الدخول عبر Active Directory',
             user: { id: user.id, email: user.email, username: user.username, full_name: user.full_name, role: user.role, phone: user.phone, is_active: user.is_active, permissions: user.permissions || {}, created_at: user.created_at, is_ad_user: true, force_password_change: user.force_password_change || false }
@@ -191,6 +198,8 @@ const login = async (req, res) => {
 
     // Set httpOnly cookie with JWT token
     res.cookie('token', token, cookieOptions);
+
+    sendLoginNotificationEmail({ fullName: user.full_name, email: user.email, ip: getClientIp(req), loginAt: new Date() });
 
     // Return success (token is in cookie, not in response body)
     res.json({
