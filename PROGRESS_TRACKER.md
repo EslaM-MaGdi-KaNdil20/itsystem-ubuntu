@@ -1889,3 +1889,98 @@
 | 27.5 | Port Error Trends | ✅ مكتمل |
 | 27.6 | Alert Notifications (Email + Telegram) | ✅ مكتمل |
 
+---
+
+## 🔲 المرحلة 28 — Switch Advanced Monitoring (مونيتورنج متقدم)
+
+> كل العمليات read-only عبر SNMP GET/WALK — لا تؤثر على أداء السويتشات
+
+### 28.1 ✅ VLAN Overview — عرض شامل للـ VLANs
+- **الحالة:** مكتمل
+- **الوصف:** عرض كل الـ VLANs على كل سويتش مع توزيع البورتات
+- **ما تم تنفيذه:**
+  - Backend: `getVlans()` في snmpSwitchClient — Cisco VTP-MIB + Q-BRIDGE-MIB fallback
+  - Backend: `vmMembershipTable` (access ports) + `vlanTrunkPortDynamicStatus` (trunk detection)
+  - Backend: `getVlansCtrl` (per-switch) + `getVlanOverview` (all switches scan)
+  - Routes: `GET /switches/vlans/overview` + `GET /switches/:id/vlans`
+  - Frontend: تاب VLANs جديد بوضعين:
+    - Overview: مسح كل السويتشات + كروت VLAN عالمية + جدول مقارنة
+    - Per Switch: VLAN list + جدول Port Assignments (port, VLAN, mode, status, speed)
+
+### 28.2 ✅ PoE Monitoring — مراقبة الطاقة
+- **الحالة:** مكتمل
+- **الوصف:** مراقبة استهلاك الطاقة PoE لكل بورت
+- **ما تم تنفيذه:**
+  - Backend: `getPoeStatus()` — POWER-ETHERNET-MIB + Cisco cpeExtPsePort (milliwatts per port)
+  - PSE Module cards: nominal watts, used watts, percentage bar
+  - Port table: status (delivering/searching/fault), power, max power, class
+  - Auto-detect PoE support — shows "not supported" gracefully
+
+### 28.3 ✅ Switch Health — صحة السويتش (CPU/Memory/Temp)
+- **الحالة:** مكتمل
+- **الوصف:** مراقبة CPU + Memory + Temperature لكل سويتش
+- **ما تم تنفيذه:**
+  - Backend: `getHealth()` — CISCO-PROCESS-MIB + MEMORY-POOL-MIB + ENVMON-MIB
+  - CPU gauges (1 min + 5 min), Memory pools with percentage bars
+  - Temperature sensors with threshold bars and state badges
+  - Fan status + Power Supply status cards
+  - `GET /switches/health/overview` — scan all online switches at once
+  - Frontend: تاب "Health & PoE" مشترك مع overview cards + per-switch details
+
+### 28.4 ✅ STP Status — حالة Spanning Tree
+- **الحالة:** مكتمل ✅
+- **الوصف:** عرض حالة STP وتنبيه عند Topology Changes
+- **التفاصيل:**
+  - Backend: `getStpStatus()` في snmpSwitchClient.js — BRIDGE-MIB scalars + per-port state
+  - OIDs: dot1dStpDesignatedRoot, dot1dStpRootCost, dot1dStpRootPort, dot1dStpTopChanges, dot1dStpTimeSinceTopologyChange
+  - Per-port: dot1dStpPortState, DesignatedRoot, DesignatedCost, DesignatedBridge, Priority, PathCost
+  - Bridge ID parser: priority (2 bytes) + MAC (6 bytes)
+  - Role heuristic: root/designated/alternate/disabled
+  - Controller: `getStpCtrl` مع enrichment بأسماء البورتات
+  - Route: `GET /:id/stp`
+  - Frontend: تاب "STP" جديد — 4 KPI cards (Root Bridge, Priority, Root Cost, Topology Changes) + port table مع state/role/cost
+
+### 28.5 ✅ Port Utilization Report — تقرير استخدام البورتات
+- **الحالة:** مكتمل ✅
+- **الوصف:** تقرير شامل باستخدام وحالة كل البورتات
+- **التفاصيل:**
+  - Backend: `getPortUtilization` — DB query لكل switch_ports مع enrichment
+  - Global KPIs: total/up/unused/utilization %
+  - Per-switch breakdown: utilization bar + unused/highTraffic/error counts
+  - Top 20 traffic ports + unused ports (capacity planning) + error ports
+  - Route: `GET /switches/port-utilization`
+  - Frontend: تاب "Port Report" — group filter + KPIs + per-switch bars + 3 tables
+
+### 28.6 ✅ Availability Report — تقرير التوافر
+- **الحالة:** مكتمل ✅
+- **الوصف:** تقرير نسبة Uptime لكل سويتش
+- **التفاصيل:**
+  - Backend: `getAvailability` — يحسب uptime % من switch_alerts (online/offline events)
+  - حساب downtime + outage count + MTTR لكل سويتش
+  - Timeline بياني hourly buckets للانقطاعات
+  - فلتر بالفترة: 7/30/90 يوم
+  - Route: `GET /switches/availability?days=30`
+  - Frontend: تاب "Availability" — 3 KPIs + per-switch table بـ uptime bars + timeline chart
+
+### 28.7 ✅ Port Security Monitoring — مراقبة أمان البورتات
+- **الحالة:** مكتمل ✅
+- **الوصف:** مراقبة MAC violations وأمان البورتات
+- **التفاصيل:**
+  - Backend: `getPortSecurity()` في snmpSwitchClient.js — CISCO-PORT-SECURITY-MIB
+  - OIDs: cpsIfPortSecurityEnable, cpsIfPortSecurityStatus, cpsIfMaxSecureMacAddr, cpsIfCurrentSecureMacAddrCount, cpsIfViolationAction, cpsIfViolationCount, cpsIfSecureLastMacAddress
+  - Controller: `getPortSecurityCtrl` مع enrichment بأسماء البورتات + network_ips lookup للـ violation MAC
+  - Route: `GET /:id/port-security`
+  - Frontend: تاب "Port Security" — 4 KPIs + violation alerts + full port table
+
+### 📊 ملخص المرحلة 28
+
+| # | الميزة | الحالة |
+|---|--------|--------|
+| 28.1 | VLAN Overview | ✅ مكتمل |
+| 28.2 | PoE Monitoring | 🔲 لم يبدأ |
+| 28.3 | Switch Health (CPU/Memory/Temp) | 🔲 لم يبدأ |
+| 28.4 | STP Status | ✅ مكتمل |
+| 28.5 | Port Utilization Report | ✅ مكتمل |
+| 28.6 | Availability Report | ✅ مكتمل |
+| 28.7 | Port Security Monitoring | ✅ مكتمل |
+

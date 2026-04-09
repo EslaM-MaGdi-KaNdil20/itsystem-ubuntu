@@ -11,6 +11,7 @@ import {
   Edit2, Trash2, X, Info, Power, Zap, ArrowUpRight, ArrowDownRight, Clock,
   Layers, Radio, Terminal, Target, BarChart3, Database, ChevronDown, Loader2,
   GitBranch, ArrowRight, Bell, Send, Save, ToggleLeft, ToggleRight, Mail,
+  Cpu, Thermometer, Fan, BatteryCharging, GitMerge, Shield,
 } from 'lucide-react';
 
 const API = `${window.location.protocol}//${window.location.hostname}:3000/api`;
@@ -32,6 +33,12 @@ const TABS = [
   { id:'alerts',         icon: ShieldAlert, en:'Alerts',          ar:'التنبيهات' },
   { id:'mac',            icon: Database,    en:'MAC Table',       ar:'جدول MAC' },
   { id:'topology',       icon: GitBranch,   en:'Topology',        ar:'خريطة الشبكة' },
+  { id:'vlans',          icon: Layers,      en:'VLANs',           ar:'VLANs' },
+  { id:'health',         icon: Cpu,         en:'Health & PoE',    ar:'الصحة والطاقة' },
+  { id:'stp',            icon: GitMerge,    en:'STP',             ar:'STP' },
+  { id:'portutil',       icon: Activity,    en:'Port Report',     ar:'تقرير البورتات' },
+  { id:'avail',          icon: Clock,       en:'Availability',    ar:'التوافر' },
+  { id:'portsec',        icon: Shield,      en:'Port Security',   ar:'أمان البورتات' },
 ];
 
 const ChartTip = ({active,payload,label}) => {
@@ -69,6 +76,32 @@ export default function SwitchManagement() {
   const [neighborsSwitchId,setNeighborsSwitchId]=useState(null);
   const [topoData,setTopoData]=useState(null);
   const [topoLoading,setTopoLoading]=useState(false);
+  const [vlanData,setVlanData]=useState(null);
+  const [vlanLoading,setVlanLoading]=useState(false);
+  const [vlanSwitchId,setVlanSwitchId]=useState(null);
+  const [vlanOverview,setVlanOverview]=useState(null);
+  const [vlanOverviewLoading,setVlanOverviewLoading]=useState(false);
+  const [vlanViewMode,setVlanViewMode]=useState('overview');
+  const [healthData,setHealthData]=useState(null);
+  const [healthLoading,setHealthLoading]=useState(false);
+  const [healthSwitchId,setHealthSwitchId]=useState(null);
+  const [healthOverview,setHealthOverview]=useState(null);
+  const [healthOverviewLoading,setHealthOverviewLoading]=useState(false);
+  const [poeData,setPoeData]=useState(null);
+  const [poeLoading,setPoeLoading]=useState(false);
+  const [poeSwitchId,setPoeSwitchId]=useState(null);
+  const [stpData,setStpData]=useState(null);
+  const [stpLoading,setStpLoading]=useState(false);
+  const [stpSwitchId,setStpSwitchId]=useState(null);
+  const [portUtilData,setPortUtilData]=useState(null);
+  const [portUtilLoading,setPortUtilLoading]=useState(false);
+  const [portUtilFilter,setPortUtilFilter]=useState('all');
+  const [availData,setAvailData]=useState(null);
+  const [availLoading,setAvailLoading]=useState(false);
+  const [availDays,setAvailDays]=useState(30);
+  const [portSecData,setPortSecData]=useState(null);
+  const [portSecLoading,setPortSecLoading]=useState(false);
+  const [portSecSwitchId,setPortSecSwitchId]=useState(null);
 
   /* notification settings state */
   const [notifySettings,setNotifySettings]=useState(null);
@@ -113,6 +146,15 @@ export default function SwitchManagement() {
   const fetchMacTable=async(swId)=>{setMacLoading(true);setMacSwitchId(swId);setMacData([]);const r=await fetchJson(`/switches/${swId}/mac-table`);if(r.ok)setMacData(await r.json());setMacLoading(false);};
   const fetchNeighbors=async(swId)=>{setNeighborsLoading(true);setNeighborsSwitchId(swId);setNeighborsData([]);const r=await fetchJson(`/switches/${swId}/neighbors`);if(r.ok)setNeighborsData(await r.json());setNeighborsLoading(false);};
   const fetchTopology=async()=>{setTopoLoading(true);const r=await fetchJson('/switches/topology');if(r.ok)setTopoData(await r.json());setTopoLoading(false);};
+  const fetchVlanOverview=async()=>{setVlanOverviewLoading(true);const r=await fetchJson('/switches/vlans/overview');if(r.ok)setVlanOverview(await r.json());setVlanOverviewLoading(false);};
+  const fetchSwitchVlans=async(swId)=>{setVlanLoading(true);setVlanSwitchId(swId);setVlanData(null);const r=await fetchJson(`/switches/${swId}/vlans`);if(r.ok)setVlanData(await r.json());setVlanLoading(false);};
+  const fetchHealthOverview=async()=>{setHealthOverviewLoading(true);const r=await fetchJson('/switches/health/overview');if(r.ok)setHealthOverview(await r.json());setHealthOverviewLoading(false);};
+  const fetchSwitchHealth=async(swId)=>{setHealthLoading(true);setHealthSwitchId(swId);setHealthData(null);const r=await fetchJson(`/switches/${swId}/health`);if(r.ok)setHealthData(await r.json());setHealthLoading(false);};
+  const fetchSwitchPoe=async(swId)=>{setPoeLoading(true);setPoeSwitchId(swId);setPoeData(null);const r=await fetchJson(`/switches/${swId}/poe`);if(r.ok)setPoeData(await r.json());setPoeLoading(false);};
+  const fetchSwitchStp=async(swId)=>{setStpLoading(true);setStpSwitchId(swId);setStpData(null);const r=await fetchJson(`/switches/${swId}/stp`);if(r.ok)setStpData(await r.json());setStpLoading(false);};
+  const fetchPortUtil=async()=>{setPortUtilLoading(true);const r=await fetchJson('/switches/port-utilization');if(r.ok)setPortUtilData(await r.json());setPortUtilLoading(false);};
+  const fetchAvailability=async(d)=>{setAvailLoading(true);const r=await fetchJson(`/switches/availability?days=${d||availDays}`);if(r.ok)setAvailData(await r.json());setAvailLoading(false);};
+  const fetchPortSecurity=async(swId)=>{setPortSecLoading(true);setPortSecSwitchId(swId);setPortSecData(null);const r=await fetchJson(`/switches/${swId}/port-security`);if(r.ok)setPortSecData(await r.json());setPortSecLoading(false);};
 
   /* notification settings */
   const fetchNotifySettings=async()=>{setNotifyLoading(true);const r=await fetchJson('/switches/notify-settings');if(r.ok)setNotifySettings(await r.json());setNotifyLoading(false);};
@@ -891,6 +933,951 @@ export default function SwitchManagement() {
                   </motion.div>);})}
               </div>
             ):null}
+          </motion.div>
+        )}
+
+        {/* ═══════════════════ TAB: VLANs ═════════════════════════════ */}
+        {activeTab==='vlans'&&(
+          <motion.div key="vlans" initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-12}} className="space-y-6 relative z-10">
+
+            {/* Controls */}
+            <div className={`${GLASS} p-5`}>
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                <div className="flex items-center gap-3">
+                  <Layers className="w-5 h-5 text-violet-500 shrink-0"/>
+                  <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200">{isRTL?'عرض VLANs':'VLAN Overview'}</h3>
+                </div>
+                <div className="flex flex-wrap items-center gap-3 flex-1 justify-end">
+                  {/* View toggle */}
+                  <div className="flex bg-slate-100 dark:bg-slate-900/50 rounded-xl p-0.5 border border-slate-200 dark:border-slate-800">
+                    <button onClick={()=>setVlanViewMode('overview')} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${vlanViewMode==='overview'?'bg-white dark:bg-slate-800 text-violet-600 shadow-sm':'text-slate-500 hover:text-slate-700'}`}>{isRTL?'نظرة عامة':'Overview'}</button>
+                    <button onClick={()=>setVlanViewMode('switch')} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${vlanViewMode==='switch'?'bg-white dark:bg-slate-800 text-violet-600 shadow-sm':'text-slate-500 hover:text-slate-700'}`}>{isRTL?'لكل سويتش':'Per Switch'}</button>
+                  </div>
+                  {vlanViewMode==='overview'&&(
+                    <button onClick={fetchVlanOverview} disabled={vlanOverviewLoading}
+                      className="flex items-center gap-2 px-5 py-2.5 bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-500/20 rounded-xl font-medium text-sm disabled:opacity-50">
+                      {vlanOverviewLoading?<Loader2 className="w-4 h-4 animate-spin"/>:<RefreshCw className="w-4 h-4"/>}
+                      {vlanOverviewLoading?(isRTL?'جاري المسح...':'Scanning...'):(isRTL?'مسح الكل':'Scan All')}
+                    </button>
+                  )}
+                  {vlanViewMode==='switch'&&(
+                    <div className="flex items-center gap-3">
+                      <select value={vlanSwitchId||''} onChange={e=>setVlanSwitchId(e.target.value?Number(e.target.value):null)}
+                        className="px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#030712] text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/50 min-w-[180px]">
+                        <option value="">{isRTL?'اختر سويتش...':'Select switch...'}</option>
+                        {switches.filter(s=>s.status==='online').map(s=>(<option key={s.id} value={s.id}>{s.name} ({s.ip_address})</option>))}
+                      </select>
+                      <button onClick={()=>vlanSwitchId&&fetchSwitchVlans(vlanSwitchId)} disabled={!vlanSwitchId||vlanLoading}
+                        className="flex items-center gap-2 px-5 py-2.5 bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-500/20 rounded-xl font-medium text-sm disabled:opacity-50">
+                        {vlanLoading?<Loader2 className="w-4 h-4 animate-spin"/>:<RefreshCw className="w-4 h-4"/>}
+                        {isRTL?'جلب':'Fetch'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Overview Mode */}
+            {vlanViewMode==='overview'&&(
+              <>
+                {vlanOverviewLoading?(
+                  <div className={`${GLASS} p-16 flex flex-col items-center justify-center gap-4`}>
+                    <Loader2 className="w-10 h-10 text-violet-500 animate-spin"/>
+                    <p className="text-sm font-bold text-slate-500">{isRTL?'جاري مسح VLANs من كل السويتشات...':'Scanning VLANs from all switches...'}</p>
+                  </div>
+                ):vlanOverview?(
+                  <>
+                    {/* Global VLANs */}
+                    <div className={`${GLASS} p-5`}>
+                      <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200 mb-4 flex items-center gap-2">
+                        <Layers className="w-4 h-4 text-violet-500"/>
+                        {isRTL?`${vlanOverview.globalVlans.length} VLAN عبر الشبكة`:`${vlanOverview.globalVlans.length} VLANs Across Network`}
+                      </h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                        {vlanOverview.globalVlans.map(v=>(
+                          <div key={v.id} className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/30 hover:border-violet-500/30 transition-all">
+                            <div className="flex items-center justify-between mb-2">
+                              <span className="text-lg font-bold text-violet-600 dark:text-violet-400">VLAN {v.id}</span>
+                              <span className="text-[10px] font-bold bg-violet-500/10 text-violet-500 px-2 py-0.5 rounded-full">{v.switches.length} {isRTL?'سويتش':'switches'}</span>
+                            </div>
+                            <p className="text-sm font-medium text-slate-700 dark:text-slate-200 mb-2 truncate">{v.name}</p>
+                            <div className="space-y-1">
+                              {v.switches.map(s=>(
+                                <div key={s.switchId} className="flex items-center justify-between text-xs">
+                                  <span className="text-slate-500 truncate">{s.switchName}</span>
+                                  <span className="text-slate-400 font-mono">{s.portCount} {isRTL?'بورت':'ports'}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Per-switch VLAN count */}
+                    <div className={`${GLASS} p-5`}>
+                      <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200 mb-4 flex items-center gap-2">
+                        <Server className="w-4 h-4 text-indigo-500"/>{isRTL?'VLANs لكل سويتش':'VLANs per Switch'}
+                      </h3>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-sm">
+                          <thead>
+                            <tr className="text-left text-xs font-bold uppercase tracking-wider text-slate-500 bg-slate-50 dark:bg-[#0A101D]">
+                              <th className="px-4 py-3">{isRTL?'السويتش':'Switch'}</th>
+                              <th className="px-4 py-3">IP</th>
+                              <th className="px-4 py-3">{isRTL?'عدد VLANs':'VLAN Count'}</th>
+                              <th className="px-4 py-3">VLANs</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {vlanOverview.perSwitch.map(sw=>(
+                              <tr key={sw.switchId} className="border-t border-slate-100 dark:border-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800/30">
+                                <td className="px-4 py-2.5 font-bold text-slate-800 dark:text-slate-200">{sw.switchName}</td>
+                                <td className="px-4 py-2.5 font-mono text-xs text-slate-500">{sw.ip}</td>
+                                <td className="px-4 py-2.5"><span className="px-2 py-0.5 bg-violet-500/10 text-violet-500 rounded-md text-xs font-bold">{sw.vlans.length}</span></td>
+                                <td className="px-4 py-2.5">
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {sw.vlans.slice(0,12).map(v=>(<span key={v.id} className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded text-[10px] font-bold">{v.id}</span>))}
+                                    {sw.vlans.length>12&&<span className="text-[10px] text-slate-400">+{sw.vlans.length-12}</span>}
+                                  </div>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </>
+                ):(
+                  <div className={`${GLASS} p-16 border-dashed flex flex-col items-center justify-center text-center`}>
+                    <Layers className="w-12 h-12 text-slate-300 dark:text-slate-600 mb-4"/>
+                    <h3 className="text-lg font-bold text-slate-700 dark:text-slate-200 mb-2">{isRTL?'نظرة عامة على VLANs':'VLAN Overview'}</h3>
+                    <p className="text-sm text-slate-500 max-w-md">{isRTL?'اضغط "مسح الكل" لعرض كل VLANs الموجودة على السويتشات':'Click "Scan All" to discover all VLANs across your switches'}</p>
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* Per-Switch Mode */}
+            {vlanViewMode==='switch'&&(
+              <>
+                {vlanLoading?(
+                  <div className={`${GLASS} p-16 flex flex-col items-center justify-center gap-4`}>
+                    <Loader2 className="w-10 h-10 text-violet-500 animate-spin"/>
+                    <p className="text-sm font-bold text-slate-500">{isRTL?'جاري قراءة VLANs عبر SNMP...':'Reading VLANs via SNMP...'}</p>
+                  </div>
+                ):vlanData?(
+                  <>
+                    {/* VLAN List */}
+                    <div className={`${GLASS} p-5`}>
+                      <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200 mb-4 flex items-center gap-2">
+                        <Layers className="w-4 h-4 text-violet-500"/>
+                        {vlanData.switchName} — {vlanData.vlans.length} VLANs
+                      </h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                        {vlanData.vlans.map(v=>(
+                          <div key={v.id} className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/30">
+                            <div className="flex items-center justify-between mb-1">
+                              <span className="text-lg font-bold text-violet-600 dark:text-violet-400">VLAN {v.id}</span>
+                              <span className="text-[10px] font-bold bg-emerald-500/10 text-emerald-500 px-2 py-0.5 rounded-full">{v.portCount} {isRTL?'بورت':'ports'}</span>
+                            </div>
+                            <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate">{v.name}</p>
+                            <p className="text-[10px] text-slate-400 mt-1">{v.type}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Port VLAN Assignments */}
+                    {Object.keys(vlanData.portVlanMap).length>0&&(
+                      <div className={`${GLASS} overflow-hidden`}>
+                        <div className="p-5 border-b border-slate-200 dark:border-slate-800">
+                          <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2">
+                            <Network className="w-4 h-4 text-indigo-500"/>{isRTL?'تعيين البورتات':'Port Assignments'}
+                            <span className="text-xs bg-slate-100 dark:bg-slate-800 text-slate-500 px-2 py-0.5 rounded-full">{Object.keys(vlanData.portVlanMap).length} {isRTL?'بورت':'ports'}</span>
+                          </h3>
+                        </div>
+                        <div className="overflow-x-auto max-h-[55vh] overflow-y-auto">
+                          <table className="w-full text-sm">
+                            <thead className="sticky top-0 z-10">
+                              <tr className="text-left text-xs font-bold uppercase tracking-wider text-slate-500 bg-slate-50 dark:bg-[#0A101D]">
+                                <th className="px-4 py-3">{isRTL?'البورت':'Port'}</th>
+                                <th className="px-4 py-3">VLAN</th>
+                                <th className="px-4 py-3">{isRTL?'النوع':'Mode'}</th>
+                                <th className="px-4 py-3">{isRTL?'الحالة':'Status'}</th>
+                                <th className="px-4 py-3">{isRTL?'السرعة':'Speed'}</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {Object.entries(vlanData.portVlanMap).sort((a,b)=>Number(a[0])-Number(b[0])).map(([ifIdx,p])=>(
+                                <tr key={ifIdx} className="border-t border-slate-100 dark:border-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800/30">
+                                  <td className="px-4 py-2.5 font-mono text-xs font-bold text-slate-800 dark:text-slate-200">{p.ifName}</td>
+                                  <td className="px-4 py-2.5"><span className="px-2 py-0.5 bg-violet-500/10 text-violet-500 rounded-md text-xs font-bold">{p.pvid}</span></td>
+                                  <td className="px-4 py-2.5"><span className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${p.mode==='trunk'?'bg-amber-500/10 text-amber-500':'bg-blue-500/10 text-blue-500'}`}>{p.mode}</span></td>
+                                  <td className="px-4 py-2.5"><span className={`w-2 h-2 rounded-full inline-block mr-1.5 ${p.status==='up'?'bg-emerald-500':'bg-slate-400'}`}/><span className="text-xs">{p.status}</span></td>
+                                  <td className="px-4 py-2.5 text-xs text-slate-500 font-mono">{p.speedMbps>=1000?`${p.speedMbps/1000}G`:`${p.speedMbps}M`}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                ):(
+                  <div className={`${GLASS} p-16 border-dashed flex flex-col items-center justify-center text-center`}>
+                    <Layers className="w-12 h-12 text-slate-300 dark:text-slate-600 mb-4"/>
+                    <h3 className="text-lg font-bold text-slate-700 dark:text-slate-200 mb-2">{isRTL?'VLANs لسويتش محدد':'Switch VLANs'}</h3>
+                    <p className="text-sm text-slate-500 max-w-md">{isRTL?'اختر سويتش واضغط "جلب" لعرض VLANs والبورتات':'Select a switch and click "Fetch" to view VLANs and port assignments'}</p>
+                  </div>
+                )}
+              </>
+            )}
+
+          </motion.div>
+        )}
+
+        {/* ═══════════════════ TAB: HEALTH & PoE ═════════════════════ */}
+        {activeTab==='health'&&(
+          <motion.div key="health" initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-12}} className="space-y-6 relative z-10">
+
+            {/* Controls */}
+            <div className={`${GLASS} p-5`}>
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                <div className="flex items-center gap-3">
+                  <Cpu className="w-5 h-5 text-cyan-500 shrink-0"/>
+                  <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200">{isRTL?'صحة السويتش والطاقة':'Switch Health & PoE'}</h3>
+                </div>
+                <div className="flex flex-wrap items-center gap-3 flex-1 justify-end">
+                  <select value={healthSwitchId||''} onChange={e=>{const v=e.target.value?Number(e.target.value):null;setHealthSwitchId(v);setPoeSwitchId(v);}}
+                    className="px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#030712] text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/50 min-w-[180px]">
+                    <option value="">{isRTL?'اختر سويتش...':'Select switch...'}</option>
+                    {switches.filter(s=>s.status==='online').map(s=>(<option key={s.id} value={s.id}>{s.name} ({s.ip_address})</option>))}
+                  </select>
+                  <button onClick={()=>{if(healthSwitchId){fetchSwitchHealth(healthSwitchId);fetchSwitchPoe(healthSwitchId);}}} disabled={!healthSwitchId||healthLoading}
+                    className="flex items-center gap-2 px-5 py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white shadow-lg shadow-cyan-500/20 rounded-xl font-medium text-sm disabled:opacity-50">
+                    {healthLoading?<Loader2 className="w-4 h-4 animate-spin"/>:<RefreshCw className="w-4 h-4"/>}
+                    {isRTL?'فحص':'Scan'}
+                  </button>
+                  <button onClick={fetchHealthOverview} disabled={healthOverviewLoading}
+                    className="flex items-center gap-2 px-4 py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl font-medium text-sm border border-slate-200 dark:border-slate-700 disabled:opacity-50">
+                    {healthOverviewLoading?<Loader2 className="w-4 h-4 animate-spin"/>:<Server className="w-4 h-4"/>}
+                    {isRTL?'فحص الكل':'Scan All'}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Health Overview (all switches) */}
+            {healthOverview&&healthOverview.length>0&&!healthData&&(
+              <div className={`${GLASS} p-5`}>
+                <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200 mb-4 flex items-center gap-2"><Server className="w-4 h-4 text-cyan-500"/>{isRTL?'نظرة عامة على صحة السويتشات':'Health Overview'}</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {healthOverview.map(h=>{const cpuColor=h.cpu.fiveMin>80?'text-rose-500':h.cpu.fiveMin>50?'text-amber-500':'text-emerald-500';const memPct=h.memory[0]?.pct||0;const memColor=memPct>80?'text-rose-500':memPct>60?'text-amber-500':'text-emerald-500';return(
+                    <div key={h.switchId} className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/30 hover:border-cyan-500/30 transition-all cursor-pointer" onClick={()=>{setHealthSwitchId(h.switchId);setPoeSwitchId(h.switchId);fetchSwitchHealth(h.switchId);fetchSwitchPoe(h.switchId);}}>
+                      <div className="font-bold text-sm text-slate-800 dark:text-slate-200 mb-3">{h.switchName}</div>
+                      <div className="grid grid-cols-3 gap-3">
+                        <div className="text-center"><Cpu className={`w-4 h-4 mx-auto mb-1 ${cpuColor}`}/><div className={`text-lg font-bold ${cpuColor}`}>{h.cpu.fiveMin}%</div><div className="text-[10px] text-slate-400">CPU</div></div>
+                        <div className="text-center"><Database className={`w-4 h-4 mx-auto mb-1 ${memColor}`}/><div className={`text-lg font-bold ${memColor}`}>{memPct}%</div><div className="text-[10px] text-slate-400">MEM</div></div>
+                        <div className="text-center"><Thermometer className={`w-4 h-4 mx-auto mb-1 ${h.temperature[0]?.state==='normal'?'text-emerald-500':'text-rose-500'}`}/><div className="text-lg font-bold text-slate-700 dark:text-slate-200">{h.temperature[0]?.value||'—'}°</div><div className="text-[10px] text-slate-400">TEMP</div></div>
+                      </div>
+                      {h.fans.length>0&&<div className="flex gap-1.5 mt-3 flex-wrap">{h.fans.map((f,i)=>(<span key={i} className={`px-2 py-0.5 rounded text-[10px] font-bold ${f.state==='normal'?'bg-emerald-500/10 text-emerald-500':'bg-rose-500/10 text-rose-500'}`}>{f.descr}</span>))}</div>}
+                    </div>
+                  );})}
+                </div>
+              </div>
+            )}
+
+            {/* Loading */}
+            {(healthLoading||poeLoading)&&(
+              <div className={`${GLASS} p-16 flex flex-col items-center justify-center gap-4`}>
+                <Loader2 className="w-10 h-10 text-cyan-500 animate-spin"/>
+                <p className="text-sm font-bold text-slate-500">{isRTL?'جاري فحص السويتش...':'Scanning switch...'}</p>
+              </div>
+            )}
+
+            {/* Per-switch Health details */}
+            {healthData&&!healthLoading&&(
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* CPU & Memory */}
+                <div className={`${GLASS} p-5`}>
+                  <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200 mb-4 flex items-center gap-2"><Cpu className="w-4 h-4 text-cyan-500"/>{healthData.switchName} — CPU & Memory</h3>
+                  <div className="space-y-4">
+                    {/* CPU gauges */}
+                    <div className="grid grid-cols-2 gap-4">
+                      {[{label:'1 min',val:healthData.cpu.oneMin},{label:'5 min',val:healthData.cpu.fiveMin}].map(c=>{const color=c.val>80?'bg-rose-500':c.val>50?'bg-amber-500':'bg-emerald-500';return(
+                        <div key={c.label} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800">
+                          <div className="flex items-center justify-between mb-2"><span className="text-xs font-bold text-slate-500">CPU ({c.label})</span><span className="text-lg font-bold text-slate-800 dark:text-slate-200">{c.val}%</span></div>
+                          <div className="h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden"><div className={`h-full ${color} rounded-full transition-all`} style={{width:`${c.val}%`}}/></div>
+                        </div>
+                      );})}
+                    </div>
+                    {/* Memory pools */}
+                    {healthData.memory.map((m,i)=>{const color=m.pct>80?'bg-rose-500':m.pct>60?'bg-amber-500':'bg-emerald-500';return(
+                      <div key={i} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800">
+                        <div className="flex items-center justify-between mb-2"><span className="text-xs font-bold text-slate-500">{m.name}</span><span className="text-sm font-bold text-slate-800 dark:text-slate-200">{m.pct}% <span className="text-[10px] text-slate-400 font-normal">({(m.used/1048576).toFixed(0)}MB / {(m.total/1048576).toFixed(0)}MB)</span></span></div>
+                        <div className="h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden"><div className={`h-full ${color} rounded-full transition-all`} style={{width:`${m.pct}%`}}/></div>
+                      </div>
+                    );})}
+                  </div>
+                </div>
+
+                {/* Temperature / Fans / Power */}
+                <div className={`${GLASS} p-5`}>
+                  <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200 mb-4 flex items-center gap-2"><Thermometer className="w-4 h-4 text-orange-500"/>{isRTL?'البيئة':'Environment'}</h3>
+                  <div className="space-y-4">
+                    {/* Temp sensors */}
+                    {healthData.temperature.length>0?(healthData.temperature.map((t,i)=>{const pct=t.threshold>0?Math.round(t.value/t.threshold*100):0;const color=t.state==='critical'?'bg-rose-500':t.state==='warning'?'bg-amber-500':'bg-emerald-500';return(
+                      <div key={i} className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800">
+                        <div className="flex items-center justify-between mb-2"><span className="text-xs font-bold text-slate-500">{t.descr}</span><span className="text-lg font-bold text-slate-800 dark:text-slate-200">{t.value}°C <span className="text-[10px] text-slate-400">/ {t.threshold}°C</span></span></div>
+                        <div className="h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden"><div className={`h-full ${color} rounded-full transition-all`} style={{width:`${Math.min(pct,100)}%`}}/></div>
+                        <div className="mt-1 text-[10px] font-bold"><span className={`px-2 py-0.5 rounded ${t.state==='normal'?'bg-emerald-500/10 text-emerald-500':'bg-rose-500/10 text-rose-500'}`}>{t.state}</span></div>
+                      </div>
+                    );})):(<div className="text-sm text-slate-400 text-center py-4">{isRTL?'لا توجد بيانات حرارة':'No temperature data'}</div>)}
+                    {/* Fans & PSU */}
+                    <div className="grid grid-cols-2 gap-3">
+                      {healthData.fans.map((f,i)=>(<div key={`f${i}`} className={`p-3 rounded-xl border text-center ${f.state==='normal'?'bg-emerald-500/5 border-emerald-500/20':'bg-rose-500/5 border-rose-500/20'}`}><Fan className={`w-5 h-5 mx-auto mb-1 ${f.state==='normal'?'text-emerald-500':'text-rose-500'}`}/><div className="text-[10px] font-bold text-slate-600 dark:text-slate-300 truncate">{f.descr}</div><div className={`text-[10px] font-bold ${f.state==='normal'?'text-emerald-500':'text-rose-500'}`}>{f.state}</div></div>))}
+                      {healthData.power.map((p,i)=>(<div key={`p${i}`} className={`p-3 rounded-xl border text-center ${p.state==='normal'?'bg-emerald-500/5 border-emerald-500/20':'bg-rose-500/5 border-rose-500/20'}`}><Zap className={`w-5 h-5 mx-auto mb-1 ${p.state==='normal'?'text-emerald-500':'text-rose-500'}`}/><div className="text-[10px] font-bold text-slate-600 dark:text-slate-300 truncate">{p.descr}</div><div className={`text-[10px] font-bold ${p.state==='normal'?'text-emerald-500':'text-rose-500'}`}>{p.state}</div></div>))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* PoE Section */}
+            {poeData&&!poeLoading&&(
+              <div className={`${GLASS} p-5`}>
+                <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200 mb-4 flex items-center gap-2"><BatteryCharging className="w-4 h-4 text-green-500"/>PoE — {poeData.switchName}</h3>
+                {!poeData.supported?(
+                  <div className="text-center py-8 text-slate-400"><BatteryCharging className="w-10 h-10 mx-auto mb-3 opacity-40"/><p className="text-sm font-bold">{isRTL?'هذا السويتش لا يدعم PoE':'This switch does not support PoE'}</p></div>
+                ):(
+                  <div className="space-y-4">
+                    {/* PSE Modules */}
+                    {poeData.modules.length>0&&(
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        {poeData.modules.map(m=>{const pct=m.nominalWatts>0?Math.round(m.usedWatts/m.nominalWatts*100):0;const color=pct>80?'bg-rose-500':pct>60?'bg-amber-500':'bg-emerald-500';return(
+                          <div key={m.id} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800">
+                            <div className="flex items-center justify-between mb-2"><span className="text-xs font-bold text-slate-500">PSE Module {m.id}</span><span className={`px-2 py-0.5 rounded text-[10px] font-bold ${m.status==='on'?'bg-emerald-500/10 text-emerald-500':'bg-rose-500/10 text-rose-500'}`}>{m.status}</span></div>
+                            <div className="text-lg font-bold text-slate-800 dark:text-slate-200 mb-1">{m.usedWatts}W <span className="text-xs text-slate-400 font-normal">/ {m.nominalWatts}W</span></div>
+                            <div className="h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden"><div className={`h-full ${color} rounded-full transition-all`} style={{width:`${Math.min(pct,100)}%`}}/></div>
+                            <div className="text-right text-[10px] text-slate-400 mt-1">{pct}%</div>
+                          </div>
+                        );})}
+                      </div>
+                    )}
+                    {/* PoE Ports */}
+                    {poeData.ports.length>0&&(
+                      <div className="overflow-x-auto max-h-[40vh] overflow-y-auto">
+                        <table className="w-full text-sm">
+                          <thead className="sticky top-0 z-10">
+                            <tr className="text-left text-xs font-bold uppercase tracking-wider text-slate-500 bg-slate-50 dark:bg-[#0A101D]">
+                              <th className="px-4 py-3">{isRTL?'البورت':'Port'}</th>
+                              <th className="px-4 py-3">{isRTL?'الحالة':'Status'}</th>
+                              <th className="px-4 py-3">{isRTL?'الطاقة':'Power'}</th>
+                              <th className="px-4 py-3">Max</th>
+                              <th className="px-4 py-3">Class</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {poeData.ports.filter(p=>p.enabled||p.status==='delivering').map((p,i)=>(
+                              <tr key={i} className="border-t border-slate-100 dark:border-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800/30">
+                                <td className="px-4 py-2 font-mono text-xs font-bold text-slate-800 dark:text-slate-200">{p.ifName}</td>
+                                <td className="px-4 py-2"><span className={`px-2 py-0.5 rounded text-[10px] font-bold ${p.status==='delivering'?'bg-emerald-500/10 text-emerald-500':p.status==='searching'?'bg-amber-500/10 text-amber-500':'bg-slate-500/10 text-slate-400'}`}>{p.status}</span></td>
+                                <td className="px-4 py-2 text-xs font-bold">{p.powerMw>0?`${(p.powerMw/1000).toFixed(1)}W`:'—'}</td>
+                                <td className="px-4 py-2 text-xs text-slate-500">{p.maxPowerMw>0?`${(p.maxPowerMw/1000).toFixed(1)}W`:'—'}</td>
+                                <td className="px-4 py-2 text-xs text-slate-400">{p.classNum>0?p.classNum:'—'}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Empty state */}
+            {!healthData&&!poeData&&!healthLoading&&!poeLoading&&!healthOverview&&(
+              <div className={`${GLASS} p-16 border-dashed flex flex-col items-center justify-center text-center`}>
+                <Cpu className="w-12 h-12 text-slate-300 dark:text-slate-600 mb-4"/>
+                <h3 className="text-lg font-bold text-slate-700 dark:text-slate-200 mb-2">{isRTL?'صحة السويتش والطاقة':'Switch Health & PoE'}</h3>
+                <p className="text-sm text-slate-500 max-w-md">{isRTL?'اختر سويتش واضغط "فحص" لعرض CPU والذاكرة والحرارة و PoE، أو اضغط "فحص الكل" لنظرة عامة':'Select a switch and click "Scan" for CPU, memory, temperature & PoE, or "Scan All" for an overview'}</p>
+              </div>
+            )}
+
+          </motion.div>
+        )}
+
+        {/* ═══════════════════ TAB: STP ═════════════════════════════════ */}
+        {activeTab==='stp'&&(
+          <motion.div key="stp" initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-12}} className="space-y-6 relative z-10">
+
+            {/* Controls */}
+            <div className={`${GLASS} p-5`}>
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                <div className="flex items-center gap-3">
+                  <GitMerge className="w-5 h-5 text-violet-500 shrink-0"/>
+                  <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200">{isRTL?'بروتوكول الشجرة الممتدة (STP)':'Spanning Tree Protocol (STP)'}</h3>
+                </div>
+                <div className="flex flex-wrap items-center gap-3 flex-1 justify-end">
+                  <select value={stpSwitchId||''} onChange={e=>setStpSwitchId(e.target.value?Number(e.target.value):null)}
+                    className="px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#030712] text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/50 min-w-[180px]">
+                    <option value="">{isRTL?'اختر سويتش...':'Select switch...'}</option>
+                    {switches.filter(s=>s.status==='online').map(s=>(<option key={s.id} value={s.id}>{s.name} ({s.ip_address})</option>))}
+                  </select>
+                  <button onClick={()=>{if(stpSwitchId)fetchSwitchStp(stpSwitchId);}} disabled={!stpSwitchId||stpLoading}
+                    className="flex items-center gap-2 px-5 py-2.5 bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-500/20 rounded-xl font-medium text-sm disabled:opacity-50">
+                    {stpLoading?<Loader2 className="w-4 h-4 animate-spin"/>:<RefreshCw className="w-4 h-4"/>}
+                    {isRTL?'جلب':'Fetch'}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Loading */}
+            {stpLoading&&(
+              <div className={`${GLASS} p-16 flex flex-col items-center justify-center gap-4`}>
+                <Loader2 className="w-10 h-10 text-violet-500 animate-spin"/>
+                <p className="text-sm font-bold text-slate-500">{isRTL?'جاري جلب بيانات STP...':'Fetching STP data...'}</p>
+              </div>
+            )}
+
+            {/* STP Data */}
+            {stpData&&!stpLoading&&(
+              <>
+                {/* Bridge Info Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {/* Root Bridge */}
+                  <div className={`${GLASS} p-4`}>
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className={`p-2 rounded-lg ${stpData.isRoot?'bg-amber-500/10':'bg-violet-500/10'}`}>
+                        <GitMerge className={`w-4 h-4 ${stpData.isRoot?'text-amber-500':'text-violet-500'}`}/>
+                      </div>
+                      <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">{isRTL?'جسر الجذر':'Root Bridge'}</span>
+                    </div>
+                    {stpData.isRoot?(
+                      <div className="flex items-center gap-2"><span className="px-2 py-1 rounded-lg bg-amber-500/10 text-amber-500 text-xs font-bold border border-amber-500/20">{isRTL?'هذا السويتش':'This Switch'}</span></div>
+                    ):(
+                      <p className="text-xs font-mono text-slate-700 dark:text-slate-300 break-all">{stpData.designatedRoot}</p>
+                    )}
+                    <p className="text-[10px] text-slate-400 mt-2">{isRTL?'الأولوية':'Priority'}: {stpData.rootPriority}</p>
+                  </div>
+
+                  {/* Bridge Priority */}
+                  <div className={`${GLASS} p-4`}>
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="p-2 rounded-lg bg-blue-500/10"><Layers className="w-4 h-4 text-blue-500"/></div>
+                      <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">{isRTL?'أولوية الجسر':'Bridge Priority'}</span>
+                    </div>
+                    <p className="text-2xl font-black text-slate-800 dark:text-white font-mono">{stpData.priority}</p>
+                    <p className="text-[10px] text-slate-400 mt-1">{isRTL?'البروتوكول':'Protocol'}: {stpData.protocol}</p>
+                  </div>
+
+                  {/* Root Cost & Port */}
+                  <div className={`${GLASS} p-4`}>
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="p-2 rounded-lg bg-emerald-500/10"><ArrowRight className="w-4 h-4 text-emerald-500"/></div>
+                      <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">{isRTL?'تكلفة الجذر':'Root Cost'}</span>
+                    </div>
+                    <p className="text-2xl font-black text-slate-800 dark:text-white font-mono">{stpData.rootCost}</p>
+                    {stpData.rootPort>0&&<p className="text-[10px] text-slate-400 mt-1">{isRTL?'بورت الجذر':'Root Port'}: Bridge Port {stpData.rootPort}</p>}
+                  </div>
+
+                  {/* Topology Changes */}
+                  <div className={`${GLASS} p-4`}>
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className={`p-2 rounded-lg ${stpData.topChanges>10?'bg-amber-500/10':'bg-slate-500/10'}`}>
+                        <AlertTriangle className={`w-4 h-4 ${stpData.topChanges>10?'text-amber-500':'text-slate-400'}`}/>
+                      </div>
+                      <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">{isRTL?'تغييرات التوبولوجي':'Topology Changes'}</span>
+                    </div>
+                    <p className="text-2xl font-black text-slate-800 dark:text-white font-mono">{stpData.topChanges}</p>
+                    <p className="text-[10px] text-slate-400 mt-1">{isRTL?'آخر تغيير منذ':'Last change'}: {stpData.timeSinceChange>86400?`${Math.floor(stpData.timeSinceChange/86400)}d`:stpData.timeSinceChange>3600?`${Math.floor(stpData.timeSinceChange/3600)}h`:`${Math.floor(stpData.timeSinceChange/60)}m`}</p>
+                  </div>
+                </div>
+
+                {/* Port Role Summary */}
+                {stpData.ports.length>0&&(
+                  <div className={`${GLASS} p-5`}>
+                    <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200 mb-3 flex items-center gap-2"><Layers className="w-4 h-4 text-violet-500"/>{isRTL?'ملخص أدوار البورتات':'Port Role Summary'}</h3>
+                    <div className="flex flex-wrap gap-3 mb-4">
+                      {[
+                        {role:'forwarding',label:isRTL?'تمرير':'Forwarding',color:'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'},
+                        {role:'blocking',label:isRTL?'حظر':'Blocking',color:'bg-amber-500/10 text-amber-500 border-amber-500/20'},
+                        {role:'listening',label:isRTL?'استماع':'Listening',color:'bg-blue-500/10 text-blue-500 border-blue-500/20'},
+                        {role:'learning',label:isRTL?'تعلم':'Learning',color:'bg-cyan-500/10 text-cyan-500 border-cyan-500/20'},
+                        {role:'disabled',label:isRTL?'معطل':'Disabled',color:'bg-slate-500/10 text-slate-400 border-slate-500/20'},
+                      ].map(r=>{const count=stpData.ports.filter(p=>p.state===r.role).length;return count>0&&(
+                        <span key={r.role} className={`px-3 py-1.5 rounded-lg text-xs font-bold border ${r.color}`}>{r.label}: {count}</span>
+                      );})}
+                    </div>
+
+                    {/* Port Table */}
+                    <div className="overflow-x-auto max-h-[50vh] overflow-y-auto">
+                      <table className="w-full text-sm">
+                        <thead className="sticky top-0 z-10">
+                          <tr className="text-left text-xs font-bold uppercase tracking-wider text-slate-500 bg-slate-50 dark:bg-[#0A101D]">
+                            <th className="px-4 py-3">{isRTL?'البورت':'Port'}</th>
+                            <th className="px-4 py-3">{isRTL?'الحالة':'State'}</th>
+                            <th className="px-4 py-3">{isRTL?'الدور':'Role'}</th>
+                            <th className="px-4 py-3">{isRTL?'الأولوية':'Priority'}</th>
+                            <th className="px-4 py-3">{isRTL?'التكلفة':'Cost'}</th>
+                            <th className="px-4 py-3">{isRTL?'الجسر المعين':'Designated Bridge'}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {stpData.ports.filter(p=>p.state!=='disabled').map((p,i)=>{
+                            const stateColor=p.state==='forwarding'?'bg-emerald-500/10 text-emerald-500':p.state==='blocking'?'bg-amber-500/10 text-amber-500':p.state==='listening'?'bg-blue-500/10 text-blue-500':p.state==='learning'?'bg-cyan-500/10 text-cyan-500':'bg-slate-500/10 text-slate-400';
+                            const roleColor=p.role==='root'?'bg-amber-500/10 text-amber-500 border-amber-500/20':p.role==='designated'?'bg-emerald-500/10 text-emerald-500 border-emerald-500/20':p.role==='alternate'?'bg-rose-500/10 text-rose-400 border-rose-500/20':'bg-slate-500/10 text-slate-400 border-slate-500/20';
+                            return(
+                            <tr key={i} className="border-t border-slate-100 dark:border-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800/30">
+                              <td className="px-4 py-2.5 font-mono text-xs font-bold text-slate-800 dark:text-slate-200">{p.ifName||`bp${p.bridgePort}`}</td>
+                              <td className="px-4 py-2.5"><span className={`px-2 py-0.5 rounded text-[10px] font-bold ${stateColor}`}>{p.state}</span></td>
+                              <td className="px-4 py-2.5"><span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${roleColor}`}>{p.role}</span></td>
+                              <td className="px-4 py-2.5 text-xs font-mono text-slate-500">{p.priority}</td>
+                              <td className="px-4 py-2.5 text-xs font-mono text-slate-500">{p.pathCost}</td>
+                              <td className="px-4 py-2.5 text-xs font-mono text-slate-400">{p.designatedBridge}</td>
+                            </tr>);
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* Empty state */}
+            {!stpData&&!stpLoading&&(
+              <div className={`${GLASS} p-16 border-dashed flex flex-col items-center justify-center text-center`}>
+                <GitMerge className="w-12 h-12 text-slate-300 dark:text-slate-600 mb-4"/>
+                <h3 className="text-lg font-bold text-slate-700 dark:text-slate-200 mb-2">{isRTL?'بروتوكول الشجرة الممتدة':'Spanning Tree Protocol'}</h3>
+                <p className="text-sm text-slate-500 max-w-md">{isRTL?'اختر سويتش واضغط "جلب" لعرض حالة STP والأدوار':'Select a switch and click "Fetch" to view STP status, port roles, and topology changes'}</p>
+              </div>
+            )}
+
+          </motion.div>
+        )}
+
+        {/* ═══════════════════ TAB: PORT UTILIZATION REPORT ═════════════ */}
+        {activeTab==='portutil'&&(
+          <motion.div key="portutil" initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-12}} className="space-y-6 relative z-10">
+
+            {/* Controls */}
+            <div className={`${GLASS} p-5`}>
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                <div className="flex items-center gap-3">
+                  <Activity className="w-5 h-5 text-teal-500 shrink-0"/>
+                  <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200">{isRTL?'تقرير استخدام البورتات':'Port Utilization Report'}</h3>
+                </div>
+                <div className="flex flex-wrap items-center gap-3 flex-1 justify-end">
+                  <select value={portUtilFilter} onChange={e=>setPortUtilFilter(e.target.value)}
+                    className="px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#030712] text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/50">
+                    <option value="all">{isRTL?'الكل':'All'}</option>
+                    {[...new Set(switches.map(s=>s.group_name).filter(Boolean))].map(g=>(<option key={g} value={g}>{g}</option>))}
+                  </select>
+                  <button onClick={fetchPortUtil} disabled={portUtilLoading}
+                    className="flex items-center gap-2 px-5 py-2.5 bg-teal-600 hover:bg-teal-500 text-white shadow-lg shadow-teal-500/20 rounded-xl font-medium text-sm disabled:opacity-50">
+                    {portUtilLoading?<Loader2 className="w-4 h-4 animate-spin"/>:<RefreshCw className="w-4 h-4"/>}
+                    {isRTL?'تحديث التقرير':'Generate Report'}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Loading */}
+            {portUtilLoading&&(
+              <div className={`${GLASS} p-16 flex flex-col items-center justify-center gap-4`}>
+                <Loader2 className="w-10 h-10 text-teal-500 animate-spin"/>
+                <p className="text-sm font-bold text-slate-500">{isRTL?'جاري تحليل البورتات...':'Analyzing ports...'}</p>
+              </div>
+            )}
+
+            {/* Report Data */}
+            {portUtilData&&!portUtilLoading&&(
+              <>
+                {/* Global KPIs */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                  {[
+                    {l:isRTL?'إجمالي البورتات':'Total Ports',v:portUtilData.summary.total,icon:Layers,color:'text-blue-500',bg:'bg-blue-500/10'},
+                    {l:isRTL?'نشطة':'Active',v:portUtilData.summary.up,icon:Zap,color:'text-emerald-500',bg:'bg-emerald-500/10'},
+                    {l:isRTL?'غير مستخدمة':'Unused',v:portUtilData.unused.length,icon:XCircle,color:'text-slate-400',bg:'bg-slate-500/10'},
+                    {l:isRTL?'نسبة الاستخدام':'Utilization',v:`${portUtilData.summary.utilPct}%`,icon:Activity,color:'text-teal-500',bg:'bg-teal-500/10'},
+                  ].map((k,i)=>(
+                    <div key={i} className={`${GLASS} p-4 flex items-center gap-3`}>
+                      <div className={`p-2.5 rounded-xl ${k.bg}`}><k.icon className={`w-5 h-5 ${k.color}`}/></div>
+                      <div><p className="text-[11px] font-medium text-slate-500">{k.l}</p><h3 className="text-xl font-bold font-mono">{k.v}</h3></div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Per-Switch Utilization */}
+                <div className={`${GLASS} p-5`}>
+                  <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200 mb-4 flex items-center gap-2"><Server className="w-4 h-4 text-teal-500"/>{isRTL?'استخدام البورتات لكل سويتش':'Port Utilization per Switch'}</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {portUtilData.perSwitch.filter(s=>portUtilFilter==='all'||s.group===portUtilFilter).map(s=>{const pct=s.total>0?Math.round(s.up/s.total*100):0;const barColor=pct>80?'bg-emerald-500':pct>50?'bg-blue-500':pct>20?'bg-amber-500':'bg-slate-500';return(
+                      <div key={s.switchId} className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/30">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate">{s.switchName}</span>
+                          <span className="text-xs font-mono text-slate-400">{s.group}</span>
+                        </div>
+                        <div className="h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden mb-2">
+                          <div className={`h-full ${barColor} rounded-full transition-all`} style={{width:`${pct}%`}}/>
+                        </div>
+                        <div className="flex items-center justify-between text-[10px] text-slate-500">
+                          <span>{isRTL?'نشط':'Up'}: <b className="text-slate-700 dark:text-slate-200">{s.up}</b>/{s.total}</span>
+                          <span className="font-bold">{pct}%</span>
+                        </div>
+                        <div className="flex gap-2 mt-2 text-[10px]">
+                          {s.unused>0&&<span className="px-1.5 py-0.5 rounded bg-slate-500/10 text-slate-400">{isRTL?`${s.unused} غير مستخدم`:`${s.unused} unused`}</span>}
+                          {s.highTraffic>0&&<span className="px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-500">{isRTL?`${s.highTraffic} عالي`:`${s.highTraffic} high`}</span>}
+                          {s.withErrors>0&&<span className="px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-400">{isRTL?`${s.withErrors} أخطاء`:`${s.withErrors} errors`}</span>}
+                        </div>
+                      </div>
+                    );})}
+                  </div>
+                </div>
+
+                {/* Top Traffic Ports */}
+                {portUtilData.topTraffic.length>0&&(
+                  <div className={`${GLASS} p-5`}>
+                    <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200 mb-4 flex items-center gap-2"><ArrowUpRight className="w-4 h-4 text-indigo-500"/>{isRTL?'البورتات الأعلى ترافيك':'Top Traffic Ports'}</h3>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm">
+                        <thead><tr className="text-left text-xs font-bold uppercase tracking-wider text-slate-500 bg-slate-50 dark:bg-[#0A101D]">
+                          <th className="px-4 py-3">{isRTL?'السويتش':'Switch'}</th>
+                          <th className="px-4 py-3">{isRTL?'البورت':'Port'}</th>
+                          <th className="px-4 py-3">{isRTL?'السرعة':'Speed'}</th>
+                          <th className="px-4 py-3">{isRTL?'وارد':'RX'}</th>
+                          <th className="px-4 py-3">{isRTL?'صادر':'TX'}</th>
+                          <th className="px-4 py-3">{isRTL?'المجموع':'Total'}</th>
+                        </tr></thead>
+                        <tbody>{portUtilData.topTraffic.filter(p=>portUtilFilter==='all'||p.group_name===portUtilFilter).map((p,i)=>(
+                          <tr key={i} className="border-t border-slate-100 dark:border-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800/30">
+                            <td className="px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-300">{p.switch_name}</td>
+                            <td className="px-4 py-2 font-mono text-xs font-bold text-slate-800 dark:text-slate-200">{p.if_name}</td>
+                            <td className="px-4 py-2 text-xs text-slate-500">{p.if_speed_mbps>=1000?`${p.if_speed_mbps/1000}G`:`${p.if_speed_mbps}M`}</td>
+                            <td className="px-4 py-2 text-xs font-mono text-emerald-500">{fmtTraffic(p.in_octets)}</td>
+                            <td className="px-4 py-2 text-xs font-mono text-indigo-400">{fmtTraffic(p.out_octets)}</td>
+                            <td className="px-4 py-2 text-xs font-mono font-bold text-slate-700 dark:text-slate-200">{fmtTraffic(p.totalOctets)}</td>
+                          </tr>
+                        ))}</tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {/* Unused Ports (Capacity Planning) */}
+                {portUtilData.unused.length>0&&(
+                  <div className={`${GLASS} p-5`}>
+                    <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200 mb-4 flex items-center gap-2"><XCircle className="w-4 h-4 text-slate-400"/>{isRTL?'بورتات غير مستخدمة (Capacity Planning)':'Unused Ports (Capacity Planning)'}</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                      {Object.entries(portUtilData.unused.filter(p=>portUtilFilter==='all'||p.group_name===portUtilFilter).reduce((acc,p)=>{acc[p.switch_name]=(acc[p.switch_name]||0)+1;return acc;},{})).map(([sw,cnt])=>(
+                        <div key={sw} className="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/30">
+                          <span className="text-xs font-bold text-slate-600 dark:text-slate-300 truncate">{sw}</span>
+                          <span className="px-2 py-0.5 rounded-lg bg-slate-500/10 text-slate-500 text-xs font-bold">{cnt} {isRTL?'بورت':'ports'}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Error Ports */}
+                {portUtilData.errorPorts.length>0&&(
+                  <div className={`${GLASS} p-5`}>
+                    <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200 mb-4 flex items-center gap-2"><AlertTriangle className="w-4 h-4 text-amber-500"/>{isRTL?'بورتات بها أخطاء':'Ports with Errors'}</h3>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm">
+                        <thead><tr className="text-left text-xs font-bold uppercase tracking-wider text-slate-500 bg-slate-50 dark:bg-[#0A101D]">
+                          <th className="px-4 py-3">{isRTL?'السويتش':'Switch'}</th>
+                          <th className="px-4 py-3">{isRTL?'البورت':'Port'}</th>
+                          <th className="px-4 py-3">{isRTL?'أخطاء وارد':'RX Errors'}</th>
+                          <th className="px-4 py-3">{isRTL?'أخطاء صادر':'TX Errors'}</th>
+                          <th className="px-4 py-3">{isRTL?'المجموع':'Total'}</th>
+                        </tr></thead>
+                        <tbody>{portUtilData.errorPorts.filter(p=>portUtilFilter==='all'||p.group_name===portUtilFilter).map((p,i)=>(
+                          <tr key={i} className="border-t border-slate-100 dark:border-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800/30">
+                            <td className="px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-300">{p.switch_name}</td>
+                            <td className="px-4 py-2 font-mono text-xs font-bold text-slate-800 dark:text-slate-200">{p.if_name}</td>
+                            <td className="px-4 py-2 text-xs font-mono text-amber-500">{Number(p.in_errors).toLocaleString()}</td>
+                            <td className="px-4 py-2 text-xs font-mono text-amber-500">{Number(p.out_errors).toLocaleString()}</td>
+                            <td className="px-4 py-2 text-xs font-mono font-bold text-rose-400">{p.totalErrors.toLocaleString()}</td>
+                          </tr>
+                        ))}</tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* Empty state */}
+            {!portUtilData&&!portUtilLoading&&(
+              <div className={`${GLASS} p-16 border-dashed flex flex-col items-center justify-center text-center`}>
+                <Activity className="w-12 h-12 text-slate-300 dark:text-slate-600 mb-4"/>
+                <h3 className="text-lg font-bold text-slate-700 dark:text-slate-200 mb-2">{isRTL?'تقرير استخدام البورتات':'Port Utilization Report'}</h3>
+                <p className="text-sm text-slate-500 max-w-md">{isRTL?'اضغط "تحديث التقرير" لتحليل استخدام جميع البورتات':'Click "Generate Report" to analyze port utilization across all switches'}</p>
+              </div>
+            )}
+
+          </motion.div>
+        )}
+
+        {/* ═══════════════════ TAB: AVAILABILITY ═══════════════════════ */}
+        {activeTab==='avail'&&(
+          <motion.div key="avail" initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-12}} className="space-y-6 relative z-10">
+
+            {/* Controls */}
+            <div className={`${GLASS} p-5`}>
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                <div className="flex items-center gap-3">
+                  <Clock className="w-5 h-5 text-sky-500 shrink-0"/>
+                  <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200">{isRTL?'تقرير التوافر':'Availability Report'}</h3>
+                </div>
+                <div className="flex flex-wrap items-center gap-3 flex-1 justify-end">
+                  <select value={availDays} onChange={e=>{const d=Number(e.target.value);setAvailDays(d);}}
+                    className="px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#030712] text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/50">
+                    <option value={7}>{isRTL?'آخر 7 أيام':'Last 7 Days'}</option>
+                    <option value={30}>{isRTL?'آخر 30 يوم':'Last 30 Days'}</option>
+                    <option value={90}>{isRTL?'آخر 90 يوم':'Last 90 Days'}</option>
+                  </select>
+                  <button onClick={()=>fetchAvailability(availDays)} disabled={availLoading}
+                    className="flex items-center gap-2 px-5 py-2.5 bg-sky-600 hover:bg-sky-500 text-white shadow-lg shadow-sky-500/20 rounded-xl font-medium text-sm disabled:opacity-50">
+                    {availLoading?<Loader2 className="w-4 h-4 animate-spin"/>:<RefreshCw className="w-4 h-4"/>}
+                    {isRTL?'تحديث':'Generate'}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Loading */}
+            {availLoading&&(
+              <div className={`${GLASS} p-16 flex flex-col items-center justify-center gap-4`}>
+                <Loader2 className="w-10 h-10 text-sky-500 animate-spin"/>
+                <p className="text-sm font-bold text-slate-500">{isRTL?'جاري حساب التوافر...':'Calculating availability...'}</p>
+              </div>
+            )}
+
+            {/* Availability Data */}
+            {availData&&!availLoading&&(
+              <>
+                {/* Summary KPIs */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                  <div className={`${GLASS} p-4 flex items-center gap-3`}>
+                    <div className="p-2.5 rounded-xl bg-emerald-500/10"><CheckCircle2 className="w-5 h-5 text-emerald-500"/></div>
+                    <div><p className="text-[11px] font-medium text-slate-500">{isRTL?'متوسط التوافر':'Avg Uptime'}</p><h3 className="text-xl font-bold font-mono">{availData.summary.avgUptime}%</h3></div>
+                  </div>
+                  <div className={`${GLASS} p-4 flex items-center gap-3`}>
+                    <div className="p-2.5 rounded-xl bg-rose-500/10"><XCircle className="w-5 h-5 text-rose-500"/></div>
+                    <div><p className="text-[11px] font-medium text-slate-500">{isRTL?'إجمالي الانقطاعات':'Total Outages'}</p><h3 className="text-xl font-bold font-mono">{availData.summary.totalOutages}</h3></div>
+                  </div>
+                  <div className={`${GLASS} p-4 flex items-center gap-3`}>
+                    <div className="p-2.5 rounded-xl bg-blue-500/10"><Server className="w-5 h-5 text-blue-500"/></div>
+                    <div><p className="text-[11px] font-medium text-slate-500">{isRTL?'الفترة':'Period'}</p><h3 className="text-xl font-bold font-mono">{availData.days} {isRTL?'يوم':'days'}</h3></div>
+                  </div>
+                </div>
+
+                {/* Per-Switch Availability */}
+                <div className={`${GLASS} p-5`}>
+                  <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200 mb-4 flex items-center gap-2"><Clock className="w-4 h-4 text-sky-500"/>{isRTL?'توافر كل سويتش':'Per-Switch Availability'}</h3>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead><tr className="text-left text-xs font-bold uppercase tracking-wider text-slate-500 bg-slate-50 dark:bg-[#0A101D]">
+                        <th className="px-4 py-3">{isRTL?'السويتش':'Switch'}</th>
+                        <th className="px-4 py-3">{isRTL?'المجموعة':'Group'}</th>
+                        <th className="px-4 py-3">{isRTL?'الحالة':'Status'}</th>
+                        <th className="px-4 py-3">{isRTL?'التوافر':'Uptime %'}</th>
+                        <th className="px-4 py-3">{isRTL?'وقت التوقف':'Downtime'}</th>
+                        <th className="px-4 py-3">{isRTL?'الانقطاعات':'Outages'}</th>
+                        <th className="px-4 py-3">MTTR</th>
+                      </tr></thead>
+                      <tbody>{availData.perSwitch.map((s,i)=>{
+                        const upColor=s.uptimePct>=99.9?'text-emerald-500':s.uptimePct>=99?'text-amber-500':'text-rose-500';
+                        const barColor=s.uptimePct>=99.9?'bg-emerald-500':s.uptimePct>=99?'bg-amber-500':'bg-rose-500';
+                        return(
+                        <tr key={i} className="border-t border-slate-100 dark:border-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800/30">
+                          <td className="px-4 py-2.5"><div className="font-bold text-xs text-slate-800 dark:text-slate-200">{s.switchName}</div><div className="text-[10px] text-slate-400 font-mono">{s.ip}</div></td>
+                          <td className="px-4 py-2.5 text-xs text-slate-500">{s.group}</td>
+                          <td className="px-4 py-2.5"><span className={`px-2 py-0.5 rounded text-[10px] font-bold ${s.status==='online'?'bg-emerald-500/10 text-emerald-500':'bg-rose-500/10 text-rose-400'}`}>{s.status}</span></td>
+                          <td className="px-4 py-2.5">
+                            <div className="flex items-center gap-2">
+                              <div className="w-16 h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden"><div className={`h-full ${barColor} rounded-full`} style={{width:`${s.uptimePct}%`}}/></div>
+                              <span className={`text-xs font-bold font-mono ${upColor}`}>{s.uptimePct}%</span>
+                            </div>
+                          </td>
+                          <td className="px-4 py-2.5 text-xs font-mono text-slate-500">{s.downtimeMinutes>60?`${Math.floor(s.downtimeMinutes/60)}h ${s.downtimeMinutes%60}m`:`${s.downtimeMinutes}m`}</td>
+                          <td className="px-4 py-2.5 text-xs font-bold text-center">{s.outageCount>0?<span className="text-rose-400">{s.outageCount}</span>:<span className="text-slate-400">0</span>}</td>
+                          <td className="px-4 py-2.5 text-xs font-mono text-slate-500">{s.mttrMinutes>0?`${s.mttrMinutes}m`:'—'}</td>
+                        </tr>);
+                      })}</tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Timeline chart */}
+                {availData.timeline.length>0&&(
+                  <div className={`${GLASS} p-5`}>
+                    <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200 mb-4 flex items-center gap-2"><Activity className="w-4 h-4 text-sky-500"/>{isRTL?'الجدول الزمني للانقطاعات':'Outage Timeline'}</h3>
+                    <ResponsiveContainer width="100%" height={200}>
+                      <BarChart data={availData.timeline.map(t=>({hour:new Date(t.hour).toLocaleDateString([],{month:'short',day:'numeric'}),offline:t.offline_events,online:t.online_events}))}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#334155"/>
+                        <XAxis dataKey="hour" tick={{fill:'#94a3b8',fontSize:10}}/>
+                        <YAxis tick={{fill:'#94a3b8',fontSize:10}} allowDecimals={false}/>
+                        <Tooltip content={<ChartTip/>}/>
+                        <Bar dataKey="offline" name={isRTL?'انقطاع':'Offline'} fill="#ef4444" radius={[2,2,0,0]} barSize={12}/>
+                        <Bar dataKey="online" name={isRTL?'استعادة':'Online'} fill="#10b981" radius={[2,2,0,0]} barSize={12}/>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* Empty state */}
+            {!availData&&!availLoading&&(
+              <div className={`${GLASS} p-16 border-dashed flex flex-col items-center justify-center text-center`}>
+                <Clock className="w-12 h-12 text-slate-300 dark:text-slate-600 mb-4"/>
+                <h3 className="text-lg font-bold text-slate-700 dark:text-slate-200 mb-2">{isRTL?'تقرير التوافر':'Availability Report'}</h3>
+                <p className="text-sm text-slate-500 max-w-md">{isRTL?'اضغط "تحديث" لحساب نسبة التوافر ووقت التوقف لكل سويتش':'Click "Generate" to calculate uptime percentage, downtime, and MTTR for all switches'}</p>
+              </div>
+            )}
+
+          </motion.div>
+        )}
+
+        {/* ═══════════════════ TAB: PORT SECURITY ═══════════════════════ */}
+        {activeTab==='portsec'&&(
+          <motion.div key="portsec" initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-12}} className="space-y-6 relative z-10">
+
+            {/* Controls */}
+            <div className={`${GLASS} p-5`}>
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                <div className="flex items-center gap-3">
+                  <Shield className="w-5 h-5 text-rose-500 shrink-0"/>
+                  <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200">{isRTL?'مراقبة أمان البورتات':'Port Security Monitoring'}</h3>
+                </div>
+                <div className="flex flex-wrap items-center gap-3 flex-1 justify-end">
+                  <select value={portSecSwitchId||''} onChange={e=>setPortSecSwitchId(e.target.value?Number(e.target.value):null)}
+                    className="px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#030712] text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500/50 min-w-[180px]">
+                    <option value="">{isRTL?'اختر سويتش...':'Select switch...'}</option>
+                    {switches.filter(s=>s.status==='online').map(s=>(<option key={s.id} value={s.id}>{s.name} ({s.ip_address})</option>))}
+                  </select>
+                  <button onClick={()=>{if(portSecSwitchId)fetchPortSecurity(portSecSwitchId);}} disabled={!portSecSwitchId||portSecLoading}
+                    className="flex items-center gap-2 px-5 py-2.5 bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-500/20 rounded-xl font-medium text-sm disabled:opacity-50">
+                    {portSecLoading?<Loader2 className="w-4 h-4 animate-spin"/>:<RefreshCw className="w-4 h-4"/>}
+                    {isRTL?'فحص':'Scan'}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Loading */}
+            {portSecLoading&&(
+              <div className={`${GLASS} p-16 flex flex-col items-center justify-center gap-4`}>
+                <Loader2 className="w-10 h-10 text-rose-500 animate-spin"/>
+                <p className="text-sm font-bold text-slate-500">{isRTL?'جاري فحص أمان البورتات...':'Scanning port security...'}</p>
+              </div>
+            )}
+
+            {/* Port Security Data */}
+            {portSecData&&!portSecLoading&&(
+              <>
+                {!portSecData.supported?(
+                  <div className={`${GLASS} p-8 text-center`}>
+                    <Shield className="w-12 h-12 text-slate-400 mx-auto mb-3"/>
+                    <h3 className="text-lg font-bold text-slate-700 dark:text-slate-200 mb-2">{isRTL?'غير مدعوم':'Not Supported'}</h3>
+                    <p className="text-sm text-slate-500">{isRTL?'هذا السويتش لا يدعم CISCO-PORT-SECURITY-MIB أو لا يوجد port security مفعل':'This switch does not support CISCO-PORT-SECURITY-MIB or no port security is configured'}</p>
+                  </div>
+                ):(
+                  <>
+                    {/* KPIs */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                      {[
+                        {l:isRTL?'بورتات محمية':'Secured Ports',v:portSecData.ports.filter(p=>p.enabled).length,icon:Shield,color:'text-emerald-500',bg:'bg-emerald-500/10'},
+                        {l:isRTL?'انتهاكات':'Violations',v:portSecData.ports.reduce((s,p)=>s+p.violationCount,0),icon:AlertTriangle,color:'text-rose-500',bg:'bg-rose-500/10'},
+                        {l:isRTL?'بورتات مغلقة':'Shutdown',v:portSecData.ports.filter(p=>p.status==='shutdown').length,icon:XCircle,color:'text-amber-500',bg:'bg-amber-500/10'},
+                        {l:isRTL?'أجهزة متصلة':'Connected MACs',v:portSecData.ports.reduce((s,p)=>s+p.currentMacs,0),icon:Database,color:'text-blue-500',bg:'bg-blue-500/10'},
+                      ].map((k,i)=>(
+                        <div key={i} className={`${GLASS} p-4 flex items-center gap-3`}>
+                          <div className={`p-2.5 rounded-xl ${k.bg}`}><k.icon className={`w-5 h-5 ${k.color}`}/></div>
+                          <div><p className="text-[11px] font-medium text-slate-500">{k.l}</p><h3 className="text-xl font-bold font-mono">{k.v}</h3></div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Violations Alert */}
+                    {portSecData.ports.some(p=>p.violationCount>0)&&(
+                      <div className={`${GLASS} p-5 border-rose-500/20`}>
+                        <h3 className="text-sm font-bold text-rose-500 mb-3 flex items-center gap-2"><AlertTriangle className="w-4 h-4"/>{isRTL?'بورتات بها انتهاكات':'Ports with Violations'}</h3>
+                        <div className="space-y-3">
+                          {portSecData.ports.filter(p=>p.violationCount>0).map((p,i)=>(
+                            <div key={i} className="flex items-center gap-4 p-3 rounded-xl bg-rose-500/5 border border-rose-500/10">
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2 mb-1">
+                                  <span className="font-mono text-sm font-bold text-slate-800 dark:text-slate-200">{p.ifName}</span>
+                                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${p.status==='shutdown'?'bg-rose-500/10 text-rose-500':p.status==='secureup'?'bg-emerald-500/10 text-emerald-500':'bg-amber-500/10 text-amber-500'}`}>{p.status}</span>
+                                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-500/10 text-slate-400">{p.violationAction}</span>
+                                </div>
+                                <div className="flex items-center gap-3 text-xs text-slate-500">
+                                  <span>{isRTL?'انتهاكات':'Violations'}: <b className="text-rose-400">{p.violationCount}</b></span>
+                                  {p.lastViolationMac&&<span>{isRTL?'آخر MAC':'Last MAC'}: <b className="font-mono text-slate-300">{p.lastViolationMac}</b></span>}
+                                  {p.lastViolationInfo&&<span className="text-indigo-400">{p.lastViolationInfo.hostname||p.lastViolationInfo.assignedTo||p.lastViolationInfo.ip}</span>}
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Port Security Table */}
+                    <div className={`${GLASS} p-5`}>
+                      <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200 mb-4 flex items-center gap-2"><Shield className="w-4 h-4 text-rose-500"/>{portSecData.switchName} — {isRTL?'تفاصيل أمان البورتات':'Port Security Details'}</h3>
+                      <div className="overflow-x-auto max-h-[50vh] overflow-y-auto">
+                        <table className="w-full text-sm">
+                          <thead className="sticky top-0 z-10">
+                            <tr className="text-left text-xs font-bold uppercase tracking-wider text-slate-500 bg-slate-50 dark:bg-[#0A101D]">
+                              <th className="px-4 py-3">{isRTL?'البورت':'Port'}</th>
+                              <th className="px-4 py-3">{isRTL?'الحالة':'Status'}</th>
+                              <th className="px-4 py-3">{isRTL?'الإجراء':'Action'}</th>
+                              <th className="px-4 py-3">MACs</th>
+                              <th className="px-4 py-3">Max</th>
+                              <th className="px-4 py-3">{isRTL?'الانتهاكات':'Violations'}</th>
+                              <th className="px-4 py-3">{isRTL?'آخر MAC':'Last MAC'}</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {portSecData.ports.filter(p=>p.enabled).map((p,i)=>(
+                              <tr key={i} className="border-t border-slate-100 dark:border-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800/30">
+                                <td className="px-4 py-2.5 font-mono text-xs font-bold text-slate-800 dark:text-slate-200">{p.ifName}</td>
+                                <td className="px-4 py-2.5"><span className={`px-2 py-0.5 rounded text-[10px] font-bold ${p.status==='secureup'?'bg-emerald-500/10 text-emerald-500':p.status==='shutdown'?'bg-rose-500/10 text-rose-500':'bg-amber-500/10 text-amber-500'}`}>{p.status}</span></td>
+                                <td className="px-4 py-2.5 text-xs text-slate-500">{p.violationAction}</td>
+                                <td className="px-4 py-2.5 text-xs font-bold font-mono">{p.currentMacs}</td>
+                                <td className="px-4 py-2.5 text-xs text-slate-400 font-mono">{p.maxMacs}</td>
+                                <td className="px-4 py-2.5 text-xs font-bold">{p.violationCount>0?<span className="text-rose-400">{p.violationCount}</span>:<span className="text-slate-400">0</span>}</td>
+                                <td className="px-4 py-2.5 text-[10px] font-mono text-slate-400">{p.lastViolationMac||'—'}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </>
+            )}
+
+            {/* Empty state */}
+            {!portSecData&&!portSecLoading&&(
+              <div className={`${GLASS} p-16 border-dashed flex flex-col items-center justify-center text-center`}>
+                <Shield className="w-12 h-12 text-slate-300 dark:text-slate-600 mb-4"/>
+                <h3 className="text-lg font-bold text-slate-700 dark:text-slate-200 mb-2">{isRTL?'أمان البورتات':'Port Security'}</h3>
+                <p className="text-sm text-slate-500 max-w-md">{isRTL?'اختر سويتش واضغط "فحص" لعرض حالة Port Security والانتهاكات':'Select a switch and click "Scan" to view port security status, violations, and MAC restrictions'}</p>
+              </div>
+            )}
+
           </motion.div>
         )}
 

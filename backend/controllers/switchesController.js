@@ -1,5 +1,5 @@
 const pool                           = require('../config/database');
-const { getSysInfo, getMacTable: snmpGetMacTable, getNeighbors: snmpGetNeighbors } = require('../utils/snmpSwitchClient');
+const { getSysInfo, getMacTable: snmpGetMacTable, getNeighbors: snmpGetNeighbors, getVlans: snmpGetVlans, getPoeStatus: snmpGetPoe, getHealth: snmpGetHealth, getStpStatus: snmpGetStp, getPortSecurity: snmpGetPortSec } = require('../utils/snmpSwitchClient');
 const { pollAll, pollSwitch }        = require('../services/switchPollingService');
 const { sendTelegramMessage }        = require('../utils/telegramBot');
 const logger                         = require('../utils/logger');
@@ -532,9 +532,399 @@ const testTelegram = async (req, res) => {
   }
 };
 
+// ─── GET /switches/:id/vlans ─────────────────────────────────────────────────
+const getVlansCtrl = async (req, res) => {
+  const { id } = req.params;
+  try {
+    const sw = await pool.query('SELECT ip_address, snmp_community, snmp_port, name FROM switches WHERE id=$1', [id]);
+    if (!sw.rows.length) return res.status(404).json({ error: 'Switch not found' });
+    const { ip_address, snmp_community, snmp_port, name } = sw.rows[0];
+
+    const { vlans, portVlanMap } = await snmpGetVlans(ip_address, snmp_community, snmp_port);
+
+    // Enrich with port names from switch_ports
+    const portsRes = await pool.query('SELECT if_index, if_name, if_oper_status, if_speed_mbps FROM switch_ports WHERE switch_id=$1', [id]);
+    const portMap = {};
+    for (const p of portsRes.rows) portMap[p.if_index] = p;
+
+    // Build enriched portVlanMap
+    const enrichedPorts = {};
+    for (const [ifIdx, info] of Object.entries(portVlanMap)) {
+      const p = portMap[ifIdx];
+      enrichedPorts[ifIdx] = {
+        ...info,
+        ifName:    p?.if_name || `if${ifIdx}`,
+        status:    p?.if_oper_status || 'unknown',
+        speedMbps: p?.if_speed_mbps || 0,
+      };
+    }
+
+    res.json({ switchName: name, vlans, portVlanMap: enrichedPorts });
+  } catch (err) {
+    logger.error('[Switches] getVlans error:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+};
+
+// ─── GET /switches/vlans/overview — all switches VLAN summary ────────────────
+const getVlanOverview = async (req, res) => {
+  try {
+    const { rows: allSw } = await pool.query(
+      `SELECT id, name, ip_address, snmp_community, snmp_port FROM switches WHERE status='online' AND polling_enabled=true`
+    );
+
+    const results = await Promise.allSettled(
+      allSw.map(async (sw) => {
+        const { vlans } = await snmpGetVlans(sw.ip_address, sw.snmp_community, sw.snmp_port);
+        return { switchId: sw.id, switchName: sw.name, ip: sw.ip_address, vlans };
+      })
+    );
+
+    const overview = results
+      .filter(r => r.status === 'fulfilled')
+      .map(r => r.value);
+
+    // Build global VLAN summary
+    const vlanMap = {};
+    for (const sw of overview) {
+      for (const v of sw.vlans) {
+        if (!vlanMap[v.id]) vlanMap[v.id] = { id: v.id, name: v.name, switches: [] };
+        vlanMap[v.id].switches.push({ switchId: sw.switchId, switchName: sw.switchName, portCount: v.portCount });
+      }
+    }
+
+    res.json({ perSwitch: overview, globalVlans: Object.values(vlanMap).sort((a, b) => a.id - b.id) });
+  } catch (err) {
+    logger.error('[Switches] getVlanOverview error:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+};
+
 module.exports = {
   getAll, getStats, getAlerts, resolveAlert, resolveAllAlerts,
   getSwitchPorts, testConnection, pollNow, createSwitch, updateSwitch, deleteSwitch,
   getDashboard, getTrafficHistory, getMacTableCtrl, getNeighborsCtrl, getTopology,
   getNotifySettings, updateNotifySettings, testTelegram,
+  getVlansCtrl, getVlanOverview,
+};
+
+// ─── GET /switches/:id/poe ───────────────────────────────────────────────────
+const getPoeCtrl = async (req, res) => {
+  const { id } = req.params;
+  try {
+    const sw = await pool.query('SELECT ip_address, snmp_community, snmp_port, name FROM switches WHERE id=$1', [id]);
+    if (!sw.rows.length) return res.status(404).json({ error: 'Switch not found' });
+    const { ip_address, snmp_community, snmp_port, name } = sw.rows[0];
+
+    const poe = await snmpGetPoe(ip_address, snmp_community, snmp_port);
+
+    // Enrich ports with ifName
+    if (poe.supported) {
+      const portsRes = await pool.query('SELECT if_index, if_name FROM switch_ports WHERE switch_id=$1', [id]);
+      const portMap = {};
+      for (const p of portsRes.rows) portMap[p.if_index] = p.if_name;
+      for (const p of poe.ports) {
+        p.ifName = portMap[p.ifIndex] || `if${p.ifIndex}`;
+      }
+    }
+
+    res.json({ switchName: name, ...poe });
+  } catch (err) {
+    logger.error('[Switches] getPoe error:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+};
+
+// ─── GET /switches/:id/health ────────────────────────────────────────────────
+const getHealthCtrl = async (req, res) => {
+  const { id } = req.params;
+  try {
+    const sw = await pool.query('SELECT ip_address, snmp_community, snmp_port, name FROM switches WHERE id=$1', [id]);
+    if (!sw.rows.length) return res.status(404).json({ error: 'Switch not found' });
+    const { ip_address, snmp_community, snmp_port, name } = sw.rows[0];
+
+    const health = await snmpGetHealth(ip_address, snmp_community, snmp_port);
+    res.json({ switchName: name, ...health });
+  } catch (err) {
+    logger.error('[Switches] getHealth error:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+};
+
+// ─── GET /switches/health/overview — all switches health ─────────────────────
+const getHealthOverview = async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT id, name, ip_address, snmp_community, snmp_port FROM switches WHERE status='online' AND polling_enabled=true`
+    );
+    const results = await Promise.allSettled(
+      rows.map(async (sw) => {
+        const health = await snmpGetHealth(sw.ip_address, sw.snmp_community, sw.snmp_port);
+        return { switchId: sw.id, switchName: sw.name, ip: sw.ip_address, ...health };
+      })
+    );
+    res.json(results.filter(r => r.status === 'fulfilled').map(r => r.value));
+  } catch (err) {
+    logger.error('[Switches] getHealthOverview error:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+};
+
+// ─── GET /switches/availability ──────────────────────────────────────────────
+const getAvailability = async (req, res) => {
+  const days = Math.min(parseInt(req.query.days) || 30, 90);
+  try {
+    const since = new Date(Date.now() - days * 86400000).toISOString();
+
+    // Get all switches
+    const { rows: allSw } = await pool.query('SELECT id, name, ip_address, group_name, status, uptime_seconds, last_polled_at FROM switches ORDER BY group_name, name');
+
+    // Get online/offline alerts within timeframe
+    const { rows: alertRows } = await pool.query(`
+      SELECT switch_id, alert_type, created_at, resolved_at
+      FROM switch_alerts
+      WHERE alert_type IN ('switch_offline', 'switch_online')
+        AND created_at >= $1
+      ORDER BY switch_id, created_at
+    `, [since]);
+
+    // Group alerts by switch
+    const alertMap = {};
+    for (const a of alertRows) {
+      if (!alertMap[a.switch_id]) alertMap[a.switch_id] = [];
+      alertMap[a.switch_id].push(a);
+    }
+
+    const periodMs = days * 86400000;
+    const results = allSw.map(sw => {
+      const events = alertMap[sw.id] || [];
+      let downtimeMs = 0;
+      let outageCount = 0;
+      let lastOffline = null;
+      let downtimes = []; // for MTTR calc
+
+      for (const ev of events) {
+        if (ev.alert_type === 'switch_offline') {
+          lastOffline = new Date(ev.created_at).getTime();
+          outageCount++;
+        } else if (ev.alert_type === 'switch_online' && lastOffline) {
+          const dur = new Date(ev.created_at).getTime() - lastOffline;
+          downtimeMs += dur;
+          downtimes.push(dur);
+          lastOffline = null;
+        }
+      }
+      // If still offline (no matching online event)
+      if (lastOffline && sw.status === 'offline') {
+        const dur = Date.now() - lastOffline;
+        downtimeMs += dur;
+        downtimes.push(dur);
+      }
+
+      const uptimePct = periodMs > 0 ? Math.max(0, Math.min(100, ((periodMs - downtimeMs) / periodMs) * 100)) : 100;
+      const mttrMs = downtimes.length > 0 ? downtimes.reduce((a, b) => a + b, 0) / downtimes.length : 0;
+
+      return {
+        switchId: sw.id,
+        switchName: sw.name,
+        ip: sw.ip_address,
+        group: sw.group_name,
+        status: sw.status,
+        uptimeSeconds: sw.uptime_seconds,
+        uptimePct: Math.round(uptimePct * 100) / 100,
+        downtimeMinutes: Math.round(downtimeMs / 60000),
+        outageCount,
+        mttrMinutes: Math.round(mttrMs / 60000),
+      };
+    });
+
+    // Timeline data (hourly buckets of offline events)
+    const { rows: timeline } = await pool.query(`
+      SELECT date_trunc('hour', created_at) AS hour,
+             COUNT(*) FILTER (WHERE alert_type = 'switch_offline')::int AS offline_events,
+             COUNT(*) FILTER (WHERE alert_type = 'switch_online')::int AS online_events
+      FROM switch_alerts
+      WHERE alert_type IN ('switch_offline', 'switch_online')
+        AND created_at >= $1
+      GROUP BY hour ORDER BY hour
+    `, [since]);
+
+    // Global summary
+    const totalSwitches = allSw.length;
+    const avgUptime = results.length > 0 ? Math.round(results.reduce((s, r) => s + r.uptimePct, 0) / results.length * 100) / 100 : 100;
+    const totalOutages = results.reduce((s, r) => s + r.outageCount, 0);
+
+    res.json({
+      days,
+      summary: { totalSwitches, avgUptime, totalOutages },
+      perSwitch: results,
+      timeline,
+    });
+  } catch (err) {
+    logger.error('[Switches] getAvailability:', err.message);
+    res.status(500).json({ error: 'Server error' });
+  }
+};
+
+// ─── GET /switches/port-utilization ──────────────────────────────────────────
+const getPortUtilization = async (req, res) => {
+  try {
+    // All ports with switch info
+    const { rows: ports } = await pool.query(`
+      SELECT p.id, p.switch_id, p.if_index, p.if_name, p.if_alias, p.if_type,
+             p.if_speed_mbps, p.if_admin_status, p.if_oper_status,
+             p.in_octets::bigint AS in_octets, p.out_octets::bigint AS out_octets,
+             p.in_errors::bigint AS in_errors, p.out_errors::bigint AS out_errors,
+             s.name AS switch_name, s.ip_address, s.group_name, s.status AS switch_status
+      FROM switch_ports p
+      JOIN switches s ON s.id = p.switch_id
+      WHERE p.if_type = 6
+      ORDER BY s.group_name, s.name, p.if_index
+    `);
+
+    // Per-switch summary
+    const switchMap = {};
+    for (const p of ports) {
+      if (!switchMap[p.switch_id]) {
+        switchMap[p.switch_id] = { switchId: p.switch_id, switchName: p.switch_name, ip: p.ip_address, group: p.group_name, total: 0, up: 0, down: 0, adminDown: 0, unused: 0, highTraffic: 0, withErrors: 0 };
+      }
+      const sm = switchMap[p.switch_id];
+      sm.total++;
+      if (p.if_admin_status === 'down') sm.adminDown++;
+      else if (p.if_oper_status === 'up') sm.up++;
+      else { sm.down++; sm.unused++; }
+      const totalOctets = Number(p.in_octets) + Number(p.out_octets);
+      if (totalOctets > 1e9) sm.highTraffic++; // > 1GB traffic
+      if (Number(p.in_errors) + Number(p.out_errors) > 0) sm.withErrors++;
+    }
+
+    // Top traffic ports
+    const topTraffic = ports
+      .filter(p => p.if_oper_status === 'up')
+      .map(p => ({ ...p, totalOctets: Number(p.in_octets) + Number(p.out_octets) }))
+      .sort((a, b) => b.totalOctets - a.totalOctets)
+      .slice(0, 20);
+
+    // Unused ports (admin up but oper down, zero traffic)
+    const unused = ports
+      .filter(p => p.if_admin_status === 'up' && p.if_oper_status !== 'up' && Number(p.in_octets) + Number(p.out_octets) === 0)
+      .slice(0, 50);
+
+    // Error ports
+    const errorPorts = ports
+      .filter(p => Number(p.in_errors) + Number(p.out_errors) > 0)
+      .map(p => ({ ...p, totalErrors: Number(p.in_errors) + Number(p.out_errors) }))
+      .sort((a, b) => b.totalErrors - a.totalErrors)
+      .slice(0, 20);
+
+    // Global summary
+    const total = ports.length;
+    const up = ports.filter(p => p.if_oper_status === 'up' && p.if_admin_status === 'up').length;
+    const adminDown = ports.filter(p => p.if_admin_status === 'down').length;
+    const utilPct = total > 0 ? Math.round((up / total) * 100) : 0;
+
+    res.json({
+      summary: { total, up, down: total - up - adminDown, adminDown, utilPct },
+      perSwitch: Object.values(switchMap),
+      topTraffic,
+      unused,
+      errorPorts,
+    });
+  } catch (err) {
+    logger.error('[Switches] getPortUtilization:', err.message);
+    res.status(500).json({ error: 'Server error' });
+  }
+};
+
+// ─── GET /switches/:id/stp ──────────────────────────────────────────────────
+const getStpCtrl = async (req, res) => {
+  const { id } = req.params;
+  try {
+    const sw = await pool.query('SELECT ip_address, snmp_community, snmp_port, name FROM switches WHERE id=$1', [id]);
+    if (!sw.rows.length) return res.status(404).json({ error: 'Switch not found' });
+    const { ip_address, snmp_community, snmp_port, name } = sw.rows[0];
+
+    const stp = await snmpGetStp(ip_address, snmp_community, snmp_port);
+
+    // Enrich ports with ifName
+    if (stp.ports.length > 0) {
+      const portsRes = await pool.query('SELECT if_index, if_name, if_oper_status FROM switch_ports WHERE switch_id=$1', [id]);
+      const portMap = {};
+      for (const p of portsRes.rows) portMap[p.if_index] = p;
+      for (const p of stp.ports) {
+        const sp = portMap[p.ifIndex];
+        p.ifName = sp?.if_name || `if${p.ifIndex}`;
+        p.operStatus = sp?.if_oper_status || 'unknown';
+      }
+    }
+
+    // Try to identify root bridge switch name
+    let rootSwitchName = null;
+    if (stp.designatedRoot) {
+      const { rows: allSw } = await pool.query('SELECT name, sys_descr FROM switches');
+      // Can't easily match MAC to switch, but if isRoot, it's this switch
+      if (stp.isRoot) rootSwitchName = name;
+    }
+
+    res.json({ switchName: name, rootSwitchName, ...stp });
+  } catch (err) {
+    logger.error('[Switches] getStp error:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+};
+
+// ─── GET /switches/:id/port-security ────────────────────────────────────────
+const getPortSecurityCtrl = async (req, res) => {
+  const { id } = req.params;
+  try {
+    const sw = await pool.query('SELECT ip_address, snmp_community, snmp_port, name FROM switches WHERE id=$1', [id]);
+    if (!sw.rows.length) return res.status(404).json({ error: 'Switch not found' });
+    const { ip_address, snmp_community, snmp_port, name } = sw.rows[0];
+
+    const sec = await snmpGetPortSec(ip_address, snmp_community, snmp_port);
+
+    // Enrich with ifName
+    if (sec.supported && sec.ports.length > 0) {
+      const portsRes = await pool.query('SELECT if_index, if_name, if_oper_status FROM switch_ports WHERE switch_id=$1', [id]);
+      const portMap = {};
+      for (const p of portsRes.rows) portMap[p.if_index] = p;
+      for (const p of sec.ports) {
+        const sp = portMap[p.ifIndex];
+        p.ifName = sp?.if_name || `if${p.ifIndex}`;
+        p.operStatus = sp?.if_oper_status || 'unknown';
+      }
+    }
+
+    // Enrich lastViolationMac with network_ips data
+    if (sec.supported) {
+      const { rows: ipRows } = await pool.query(`
+        SELECT n.mac_address, n.ip_address, n.hostname, n.assigned_to
+        FROM network_ips n WHERE n.mac_address IS NOT NULL AND n.mac_address != ''
+      `);
+      const macMap = {};
+      for (const r of ipRows) {
+        macMap[r.mac_address.toLowerCase().replace(/-/g, ':')] = r;
+      }
+      for (const p of sec.ports) {
+        if (p.lastViolationMac) {
+          const info = macMap[p.lastViolationMac.toLowerCase()];
+          p.lastViolationInfo = info ? { ip: info.ip_address, hostname: info.hostname, assignedTo: info.assigned_to } : null;
+        }
+      }
+    }
+
+    res.json({ switchName: name, ...sec });
+  } catch (err) {
+    logger.error('[Switches] getPortSecurity error:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+};
+
+module.exports = {
+  getAll, getStats, getAlerts, resolveAlert, resolveAllAlerts,
+  getSwitchPorts, testConnection, pollNow, createSwitch, updateSwitch, deleteSwitch,
+  getDashboard, getTrafficHistory, getMacTableCtrl, getNeighborsCtrl, getTopology,
+  getNotifySettings, updateNotifySettings, testTelegram,
+  getVlansCtrl, getVlanOverview, getPoeCtrl, getHealthCtrl, getHealthOverview,
+  getStpCtrl, getPortUtilization, getAvailability, getPortSecurityCtrl,
 };

@@ -17,10 +17,19 @@ router.get ('/topology',              requirePermission('switches_view'),   c.ge
 router.get ('/notify-settings',       requirePermission('switches_view'),   c.getNotifySettings);
 router.put ('/notify-settings',       requirePermission('switches_manage'), c.updateNotifySettings);
 router.post('/test-telegram',         requirePermission('switches_manage'), c.testTelegram);
+router.get ('/vlans/overview',         requirePermission('switches_view'),   c.getVlanOverview);
+router.get ('/health/overview',       requirePermission('switches_view'),   c.getHealthOverview);
+router.get ('/port-utilization',     requirePermission('switches_view'),   c.getPortUtilization);
+router.get ('/availability',         requirePermission('switches_view'),   c.getAvailability);
 
 router.get ('/:id/ports',             requirePermission('switches_view'),   c.getSwitchPorts);
 router.get ('/:id/mac-table',         requirePermission('switches_view'),   c.getMacTableCtrl);
 router.get ('/:id/neighbors',         requirePermission('switches_view'),   c.getNeighborsCtrl);
+router.get ('/:id/vlans',             requirePermission('switches_view'),   c.getVlansCtrl);
+router.get ('/:id/poe',               requirePermission('switches_view'),   c.getPoeCtrl);
+router.get ('/:id/health',            requirePermission('switches_view'),   c.getHealthCtrl);
+router.get ('/:id/stp',               requirePermission('switches_view'),   c.getStpCtrl);
+router.get ('/:id/port-security',    requirePermission('switches_view'),   c.getPortSecurityCtrl);
 router.post('/:id/test',              requirePermission('switches_manage'), c.testConnection);
 
 router.post('/',                      requirePermission('switches_manage'), c.createSwitch);
