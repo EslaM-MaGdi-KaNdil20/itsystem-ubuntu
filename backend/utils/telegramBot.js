@@ -74,6 +74,19 @@ async function sendSwitchTelegramAlert(botToken, chatId, alert) {
   const icon = icons[alert.alertType] || '⚠️';
   const time = new Date().toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' });
 
+  const deviceLines = [];
+  if (alert.devices && alert.devices.length > 0 && alert.alertType === 'port_down') {
+    deviceLines.push('', '📟 *الأجهزة المتصلة:*');
+    for (const d of alert.devices) {
+      const parts = [`MAC: \`${d.mac || '—'}\``];
+      if (d.ip) parts.push(`IP: ${d.ip}`);
+      if (d.hostname) parts.push(`الاسم: ${d.hostname}`);
+      if (d.employee || d.assignedTo) parts.push(`المستخدم: ${d.employee || d.assignedTo}`);
+      if (d.department) parts.push(`القسم: ${d.department}`);
+      deviceLines.push(`  • ${parts.join(' | ')}`);
+    }
+  }
+
   const text = [
     `${icon} *تنبيه سويتش*`,
     ``,
@@ -82,6 +95,7 @@ async function sendSwitchTelegramAlert(botToken, chatId, alert) {
     alert.portName ? `*البورت:* ${alert.portName}` : null,
     `*الرسالة:* ${alert.message}`,
     `*الوقت:* ${time}`,
+    ...deviceLines,
   ].filter(Boolean).join('\n');
 
   try {

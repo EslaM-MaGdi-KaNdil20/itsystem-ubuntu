@@ -30,6 +30,7 @@ router.get ('/:id/poe',               requirePermission('switches_view'),   c.ge
 router.get ('/:id/health',            requirePermission('switches_view'),   c.getHealthCtrl);
 router.get ('/:id/stp',               requirePermission('switches_view'),   c.getStpCtrl);
 router.get ('/:id/port-security',    requirePermission('switches_view'),   c.getPortSecurityCtrl);
+router.get ('/:id/ports/:ifIndex/connected', requirePermission('switches_view'), c.getPortConnected);
 router.post('/:id/test',              requirePermission('switches_manage'), c.testConnection);
 
 router.post('/',                      requirePermission('switches_manage'), c.createSwitch);

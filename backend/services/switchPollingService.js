@@ -4,7 +4,7 @@
  * Sends Email + Telegram notifications based on settings
  */
 const pool         = require('../config/database');
-const { getSysInfo, getPorts } = require('../utils/snmpSwitchClient');
+const { getSysInfo, getPorts, getMacTable } = require('../utils/snmpSwitchClient');
 const logger       = require('../utils/logger');
 const { sendSwitchAlertEmail, sendSwitchDailyReportEmail } = require('./emailService');
 const { sendSwitchTelegramAlert, sendSwitchDailyTelegram } = require('../utils/telegramBot');
@@ -13,6 +13,64 @@ const POLL_INTERVAL_MS = 2 * 60 * 1000; // 2 دقائق
 let   pollingTimer     = null;
 let   dailyReportTimer = null;
 let   notifySettings   = null;  // cached notification settings
+
+// ─── In-memory cache: port → connected devices ──────────────────────────────
+// Structure: portDeviceCache[switchId][ifIndex] = [{ mac, ip, hostname, assignedTo, department }]
+const portDeviceCache  = {};
+let   macCacheCycle    = 0;        // refresh MAC cache every 5th poll (~10 min)
+const MAC_CACHE_EVERY  = 5;
+
+/**
+ * Refresh MAC-to-port cache for a switch — fetches MAC table via SNMP
+ * and cross-references with network_ips for device identity.
+ */
+async function refreshPortDeviceCache(sw) {
+  try {
+    const macs = await getMacTable(sw.ip_address, sw.snmp_community, sw.snmp_port || 161);
+    if (!macs || macs.length === 0) return;
+
+    // Load network_ips in bulk
+    const { rows: ipRows } = await pool.query(`
+      SELECT n.mac_address, n.ip_address, n.hostname, n.assigned_to,
+             d.name AS department, e.full_name AS employee_name
+      FROM network_ips n
+      LEFT JOIN departments d ON d.id = n.department_id
+      LEFT JOIN employees e ON e.id = n.employee_id
+      WHERE n.mac_address IS NOT NULL AND n.mac_address != ''
+    `);
+    const ipMap = {};
+    for (const r of ipRows) {
+      ipMap[r.mac_address.toLowerCase().replace(/-/g, ':')] = r;
+    }
+
+    // Build per-port device map
+    const swCache = {};
+    for (const m of macs) {
+      if (!swCache[m.ifIndex]) swCache[m.ifIndex] = [];
+      const info = ipMap[m.mac] || {};
+      swCache[m.ifIndex].push({
+        mac:        m.mac,
+        vlan:       m.vlan,
+        ip:         info.ip_address || null,
+        hostname:   info.hostname || null,
+        assignedTo: info.assigned_to || null,
+        employee:   info.employee_name || null,
+        department: info.department || null,
+      });
+    }
+    portDeviceCache[sw.id] = swCache;
+    logger.debug(`[SwitchPoll] MAC cache refreshed for ${sw.name}: ${macs.length} MACs`);
+  } catch (err) {
+    logger.debug(`[SwitchPoll] MAC cache refresh failed for ${sw.name}: ${err.message}`);
+  }
+}
+
+/**
+ * Look up cached devices for a port
+ */
+function getCachedDevices(switchId, ifIndex) {
+  return (portDeviceCache[switchId] && portDeviceCache[switchId][ifIndex]) || [];
+}
 
 // Load notification settings from DB (refresh every poll cycle)
 async function loadNotifySettings() {
@@ -23,7 +81,7 @@ async function loadNotifySettings() {
 }
 
 // Send notification (email + telegram) for a switch alert
-async function notifyAlert(alertType, switchName, switchIp, portName, message) {
+async function notifyAlert(alertType, switchName, switchIp, portName, message, devices) {
   if (!notifySettings) await loadNotifySettings();
   const s = notifySettings;
 
@@ -37,7 +95,7 @@ async function notifyAlert(alertType, switchName, switchIp, portName, message) {
 
   if (!shouldSend) return;
 
-  const alert = { alertType, switchName, switchIp, portName, message };
+  const alert = { alertType, switchName, switchIp, portName, message, devices: devices || [] };
 
   // Email
   if (s.switch_alerts_email) {
@@ -111,8 +169,9 @@ async function pollSwitch(sw) {
       const old = prevMap[p.if_index];
       if (old && old.if_oper_status === 'up' && p.if_oper_status === 'down'
           && p.if_admin_status === 'up') {
+        const devices = getCachedDevices(sw.id, p.if_index);
         await createAlert(sw.id, p.if_index, p.if_name, 'port_down',
-          `البورت ${p.if_name} على ${sw.name} انقطع`, sw.name, sw.ip_address);
+          `البورت ${p.if_name} على ${sw.name} انقطع`, sw.name, sw.ip_address, devices);
       }
       // Alert: Port recovered
       if (old && old.if_oper_status === 'down' && p.if_oper_status === 'up') {
@@ -155,14 +214,14 @@ async function pollSwitch(sw) {
   }
 }
 
-async function createAlert(switchId, ifIndex, ifName, alertType, message, switchName, switchIp) {
+async function createAlert(switchId, ifIndex, ifName, alertType, message, switchName, switchIp, devices) {
   try {
     await pool.query(`
       INSERT INTO switch_alerts (switch_id, if_index, if_name, alert_type, message)
       VALUES ($1, $2, $3, $4, $5)
     `, [switchId, ifIndex, ifName, alertType, message]);
     // Fire notification
-    notifyAlert(alertType, switchName || '', switchIp || '', ifName, message);
+    notifyAlert(alertType, switchName || '', switchIp || '', ifName, message, devices);
   } catch (e) {
     logger.error('[SwitchPoll] createAlert error:', e.message);
   }
@@ -184,6 +243,16 @@ async function pollAll() {
        FROM switches WHERE polling_enabled = true`
     );
     if (rows.length === 0) return;
+
+    // Refresh MAC cache every N cycles (~10 min) to know what's connected to each port
+    macCacheCycle++;
+    if (macCacheCycle >= MAC_CACHE_EVERY) {
+      macCacheCycle = 0;
+      const onlineSwitches = rows.filter(s => s.status === 'online');
+      logger.debug(`[SwitchPoll] Refreshing MAC cache for ${onlineSwitches.length} switch(es)…`);
+      await Promise.allSettled(onlineSwitches.map(refreshPortDeviceCache));
+    }
+
     logger.debug(`[SwitchPoll] Polling ${rows.length} switch(es)…`);
     await Promise.allSettled(rows.map(pollSwitch));
     // Cleanup old history (keep 24h)

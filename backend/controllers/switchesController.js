@@ -920,6 +920,95 @@ const getPortSecurityCtrl = async (req, res) => {
   }
 };
 
+// ─── GET /switches/:id/ports/:ifIndex/connected ─────────────────────────────
+const getPortConnected = async (req, res) => {
+  const { id, ifIndex } = req.params;
+  const idx = Number(ifIndex);
+  try {
+    const sw = await pool.query('SELECT ip_address, snmp_community, snmp_port, name FROM switches WHERE id=$1', [id]);
+    if (!sw.rows.length) return res.status(404).json({ error: 'Switch not found' });
+    const { ip_address, snmp_community, snmp_port, name } = sw.rows[0];
+
+    // 1. Fetch live MAC table and filter by this port's ifIndex
+    const allMacs = await snmpGetMacTable(ip_address, snmp_community, snmp_port || 161);
+    const portMacs = allMacs.filter(m => m.ifIndex === idx);
+
+    // 2. Enrich with network_ips (MAC → IP, hostname, assigned_to, department)
+    const { rows: ipRows } = await pool.query(`
+      SELECT n.mac_address, n.ip_address, n.hostname, n.assigned_to,
+             d.name AS department, e.full_name AS employee_name
+      FROM network_ips n
+      LEFT JOIN departments d ON d.id = n.department_id
+      LEFT JOIN employees e ON e.id = n.employee_id
+      WHERE n.mac_address IS NOT NULL AND n.mac_address != ''
+    `);
+    const ipMap = {};
+    for (const r of ipRows) {
+      const mac = r.mac_address.toLowerCase().replace(/-/g, ':');
+      ipMap[mac] = { ip: r.ip_address, hostname: r.hostname, assignedTo: r.assigned_to, department: r.department, employeeName: r.employee_name };
+    }
+
+    const devices = portMacs.map(m => {
+      const info = ipMap[m.mac] || {};
+      return {
+        mac: m.mac,
+        vlan: m.vlan,
+        status: m.status,
+        ip: info.ip || null,
+        hostname: info.hostname || null,
+        assignedTo: info.assignedTo || null,
+        department: info.department || null,
+        employeeName: info.employeeName || null,
+      };
+    });
+
+    // 3. LLDP/CDP neighbor on this port
+    const allNeighbors = await snmpGetNeighbors(ip_address, snmp_community, snmp_port || 161);
+    const portNeighbors = allNeighbors.filter(n => n.localIfIndex === idx);
+
+    // Resolve neighbor to known switch
+    const { rows: allSw } = await pool.query('SELECT id, name, ip_address, sys_name FROM switches');
+    const swByName = {};
+    const swByIp = {};
+    for (const s of allSw) {
+      if (s.sys_name) swByName[s.sys_name.toLowerCase()] = s;
+      if (s.ip_address) swByIp[s.ip_address] = s;
+    }
+
+    const neighbors = portNeighbors.map(n => {
+      const rDev = n.remoteDevice.toLowerCase().split('.')[0];
+      const matched = swByName[rDev] || swByIp[n.remoteIp] || null;
+      return {
+        remoteDevice: n.remoteDevice,
+        remotePort: n.remotePort,
+        remotePlatform: n.remotePlatform,
+        remoteIp: n.remoteIp,
+        protocol: n.protocol,
+        knownSwitch: matched ? { id: matched.id, name: matched.name } : null,
+      };
+    });
+
+    // 4. Port info from DB
+    const { rows: portRows } = await pool.query(
+      'SELECT if_name, if_alias, if_speed_mbps, if_oper_status, if_admin_status FROM switch_ports WHERE switch_id=$1 AND if_index=$2',
+      [id, idx]
+    );
+    const portInfo = portRows[0] || {};
+
+    res.json({
+      switchName: name,
+      ifIndex: idx,
+      portInfo,
+      devices,
+      neighbors,
+      totalMacs: devices.length,
+    });
+  } catch (err) {
+    logger.error('[Switches] getPortConnected error:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+};
+
 module.exports = {
   getAll, getStats, getAlerts, resolveAlert, resolveAllAlerts,
   getSwitchPorts, testConnection, pollNow, createSwitch, updateSwitch, deleteSwitch,
@@ -927,4 +1016,5 @@ module.exports = {
   getNotifySettings, updateNotifySettings, testTelegram,
   getVlansCtrl, getVlanOverview, getPoeCtrl, getHealthCtrl, getHealthOverview,
   getStpCtrl, getPortUtilization, getAvailability, getPortSecurityCtrl,
+  getPortConnected,
 };

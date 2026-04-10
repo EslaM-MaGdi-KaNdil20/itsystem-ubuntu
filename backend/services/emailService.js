@@ -611,6 +611,27 @@ const sendSwitchAlertEmail = async (alert) => {
               <tr><td>الرسالة</td><td>${escapeHtml(alert.message)}</td></tr>
               <tr><td>وقت الاكتشاف</td><td>${time}</td></tr>
             </table>
+            ${alert.devices && alert.devices.length > 0 ? `
+            <div style="margin-top:20px;">
+              <h3 style="margin:0 0 10px;font-size:15px;color:#1e3a5f;">📟 الأجهزة المتصلة على هذا البورت:</h3>
+              <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                <tr style="background:#e2e8f0;">
+                  <th style="padding:8px 10px;text-align:right;border:1px solid #cbd5e1;">MAC</th>
+                  <th style="padding:8px 10px;text-align:right;border:1px solid #cbd5e1;">IP</th>
+                  <th style="padding:8px 10px;text-align:right;border:1px solid #cbd5e1;">الاسم</th>
+                  <th style="padding:8px 10px;text-align:right;border:1px solid #cbd5e1;">المستخدم</th>
+                  <th style="padding:8px 10px;text-align:right;border:1px solid #cbd5e1;">القسم</th>
+                </tr>
+                ${alert.devices.map(d => `
+                <tr>
+                  <td style="padding:7px 10px;border:1px solid #e2e8f0;font-family:monospace;font-size:12px;">${escapeHtml(d.mac || '—')}</td>
+                  <td style="padding:7px 10px;border:1px solid #e2e8f0;">${escapeHtml(d.ip || '—')}</td>
+                  <td style="padding:7px 10px;border:1px solid #e2e8f0;">${escapeHtml(d.hostname || '—')}</td>
+                  <td style="padding:7px 10px;border:1px solid #e2e8f0;">${escapeHtml(d.employee || d.assignedTo || '—')}</td>
+                  <td style="padding:7px 10px;border:1px solid #e2e8f0;">${escapeHtml(d.department || '—')}</td>
+                </tr>`).join('')}
+              </table>
+            </div>` : ''}
           </div>
           <div class="footer"><p>رسالة تلقائية من نظام إدارة تكنولوجيا المعلومات</p></div>
         </div></body></html>

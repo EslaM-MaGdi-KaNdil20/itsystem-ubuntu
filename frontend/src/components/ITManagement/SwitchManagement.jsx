@@ -11,7 +11,7 @@ import {
   Edit2, Trash2, X, Info, Power, Zap, ArrowUpRight, ArrowDownRight, Clock,
   Layers, Radio, Terminal, Target, BarChart3, Database, ChevronDown, Loader2,
   GitBranch, ArrowRight, Bell, Send, Save, ToggleLeft, ToggleRight, Mail,
-  Cpu, Thermometer, Fan, BatteryCharging, GitMerge, Shield,
+  Cpu, Thermometer, Fan, BatteryCharging, GitMerge, Shield, Users,
 } from 'lucide-react';
 
 const API = `${window.location.protocol}//${window.location.hostname}:3000/api`;
@@ -102,6 +102,8 @@ export default function SwitchManagement() {
   const [portSecData,setPortSecData]=useState(null);
   const [portSecLoading,setPortSecLoading]=useState(false);
   const [portSecSwitchId,setPortSecSwitchId]=useState(null);
+  const [connectedDevices,setConnectedDevices]=useState(null);
+  const [connectedLoading,setConnectedLoading]=useState(false);
 
   /* notification settings state */
   const [notifySettings,setNotifySettings]=useState(null);
@@ -155,6 +157,7 @@ export default function SwitchManagement() {
   const fetchPortUtil=async()=>{setPortUtilLoading(true);const r=await fetchJson('/switches/port-utilization');if(r.ok)setPortUtilData(await r.json());setPortUtilLoading(false);};
   const fetchAvailability=async(d)=>{setAvailLoading(true);const r=await fetchJson(`/switches/availability?days=${d||availDays}`);if(r.ok)setAvailData(await r.json());setAvailLoading(false);};
   const fetchPortSecurity=async(swId)=>{setPortSecLoading(true);setPortSecSwitchId(swId);setPortSecData(null);const r=await fetchJson(`/switches/${swId}/port-security`);if(r.ok)setPortSecData(await r.json());setPortSecLoading(false);};
+  const fetchConnectedDevices=async(swId,ifIdx)=>{setConnectedLoading(true);setConnectedDevices(null);const r=await fetchJson(`/switches/${swId}/ports/${ifIdx}/connected`);if(r.ok)setConnectedDevices(await r.json());setConnectedLoading(false);};
 
   /* notification settings */
   const fetchNotifySettings=async()=>{setNotifyLoading(true);const r=await fetchJson('/switches/notify-settings');if(r.ok)setNotifySettings(await r.json());setNotifyLoading(false);};
@@ -1932,7 +1935,7 @@ export default function SwitchManagement() {
                             return(<div key={p.id}
                               onMouseEnter={e=>{const r=e.currentTarget.getBoundingClientRect();setTooltipPos({x:r.left+r.width/2,y:r.top});setHoveredPort({...p,sys_descr:selectedSW.sys_descr});}}
                               onMouseLeave={()=>setHoveredPort(null)}
-                              onClick={()=>setDetailPort({...p,switchName:selectedSW.name,switchIp:selectedSW.ip_address,uptimeSeconds:selectedSW.uptime_seconds})}
+                              onClick={()=>{setDetailPort({...p,switchName:selectedSW.name,switchIp:selectedSW.ip_address,switchId:selectedSW.id,uptimeSeconds:selectedSW.uptime_seconds});setConnectedDevices(null);fetchConnectedDevices(selectedSW.id,p.if_index);}}
                               className={`group relative flex flex-col items-center justify-center cursor-pointer transition-all duration-200 p-2 rounded-2xl ${hv?'bg-white/5 scale-105 shadow-2xl z-20':'hover:bg-white/5'}`}>
                               {hasErr&&(<div className="absolute -top-1 -right-1 z-30 flex h-4 w-4"><span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-50"/><span className="relative inline-flex items-center justify-center rounded-full h-4 w-4 bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]"><AlertTriangle className="w-2.5 h-2.5 text-white"/></span></div>)}
                               <span className={`text-[10px] font-mono font-extrabold mb-2 tracking-wider ${hasErr?'text-amber-400':up?'text-emerald-400':'text-slate-500'}`}>{lbl}</span>
@@ -1953,7 +1956,7 @@ export default function SwitchManagement() {
                             <div key={p.id}
                               onMouseEnter={ev=>{const r=ev.currentTarget.getBoundingClientRect();setTooltipPos({x:r.left+r.width/2,y:r.top});setHoveredPort(p);}}
                               onMouseLeave={()=>setHoveredPort(null)}
-                              onClick={()=>setDetailPort({...p,switchName:selectedSW.name,switchIp:selectedSW.ip_address,uptimeSeconds:selectedSW.uptime_seconds})}
+                              onClick={()=>{setDetailPort({...p,switchName:selectedSW.name,switchIp:selectedSW.ip_address,switchId:selectedSW.id,uptimeSeconds:selectedSW.uptime_seconds});setConnectedDevices(null);fetchConnectedDevices(selectedSW.id,p.if_index);}}
                               className={`relative h-14 px-4 rounded-xl flex items-center justify-center cursor-crosshair transition-all border-[2.5px] ${e?'bg-amber-500/10 border-amber-500/40 text-amber-300':p.if_oper_status==='up'?'bg-indigo-500/10 border-indigo-500/40 text-indigo-300':'bg-slate-800/50 border-slate-700 text-slate-500'} ${hoveredPort?.id===p.id?'scale-105 shadow-xl ring-4 ring-indigo-500/30':''}`}>
                               {e&&<div className="absolute -top-1.5 -right-1.5 z-30"><span className="flex h-4 w-4 items-center justify-center rounded-full bg-amber-500"><AlertTriangle className="w-2.5 h-2.5 text-white"/></span></div>}
                               <span className="text-sm font-mono font-black tracking-wider">{p.if_name?.replace('Port-channel','Po').replace('port-channel','Po')||`Po${p.if_index}`}</span>
@@ -2016,7 +2019,7 @@ export default function SwitchManagement() {
           if(eP>=0.1)diag.push(isRTL?'تحقق من تشويش كهربي (EMI)':'Check for EMI near cable');}
           const ud=dp.uptimeSeconds?Math.floor(dp.uptimeSeconds/86400):0;
           return(
-          <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-md" onClick={()=>setDetailPort(null)}>
+          <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-md" onClick={()=>{setDetailPort(null);setConnectedDevices(null);}}>
             <motion.div initial={{opacity:0,scale:0.92,y:20}} animate={{opacity:1,scale:1,y:0}} exit={{opacity:0,scale:0.92,y:20}} onClick={e=>e.stopPropagation()} className="w-full max-w-lg bg-[#0B1120] border border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
               <div className={`p-5 border-b ${he?'border-amber-500/20 bg-amber-500/5':'border-slate-800 bg-slate-900/50'}`}>
                 <div className="flex items-center justify-between">
@@ -2024,7 +2027,7 @@ export default function SwitchManagement() {
                     <div className={`p-2.5 rounded-xl ${he?'bg-amber-500/15 text-amber-400':up?'bg-emerald-500/15 text-emerald-400':'bg-rose-500/15 text-rose-400'}`}>{he?<AlertTriangle className="w-6 h-6"/>:up?<Activity className="w-6 h-6"/>:<Power className="w-6 h-6"/>}</div>
                     <div><h3 className="text-lg font-black text-white font-mono">{dp.if_name}</h3><p className="text-xs text-slate-500 font-medium">{dp.switchName} &bull; {dp.switchIp}</p></div>
                   </div>
-                  <button onClick={()=>setDetailPort(null)} className="p-2 text-slate-500 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg"><X className="w-5 h-5"/></button>
+                  <button onClick={()=>{setDetailPort(null);setConnectedDevices(null);}} className="p-2 text-slate-500 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg"><X className="w-5 h-5"/></button>
                 </div>
               </div>
               <div className="p-5 space-y-4 max-h-[70vh] overflow-y-auto">
@@ -2052,6 +2055,86 @@ export default function SwitchManagement() {
                     </div>}
                     {diag.length>0&&<div className="space-y-1.5"><div className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">{isRTL?'التشخيص':'Diagnosis'}</div>{diag.map((d,i)=>(<div key={i} className="flex items-start gap-2 text-xs text-slate-300 bg-slate-800/30 rounded-md px-2.5 py-2 border border-slate-800/50"><span className={`mt-0.5 w-1.5 h-1.5 rounded-full shrink-0 ${i===0?'bg-amber-400':'bg-slate-500'}`}/>{d}</div>))}</div>}
                     {!he&&<div className="text-center py-3"><CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2 opacity-60"/><p className="text-sm text-emerald-400/80 font-medium">{isRTL?'لا أخطاء — سليم':'No errors — healthy'}</p></div>}
+                  </div>
+                </div>
+
+                {/* ── Connected Devices ── */}
+                <div className="rounded-xl border border-slate-800 overflow-hidden">
+                  <div className="px-4 py-3 flex items-center justify-between bg-indigo-500/5">
+                    <div className="flex items-center gap-2"><Users className="w-4 h-4 text-indigo-400"/><span className="text-sm font-bold text-indigo-400">{isRTL?'الأجهزة المتصلة':'Connected Devices'}</span></div>
+                    {connectedDevices&&<span className="text-xs font-black px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">{connectedDevices.totalMacs} MAC{connectedDevices.totalMacs!==1?'s':''}</span>}
+                  </div>
+                  <div className="p-4 bg-slate-900/50 space-y-3">
+                    {connectedLoading&&(
+                      <div className="flex items-center justify-center gap-3 py-6">
+                        <Loader2 className="w-5 h-5 text-indigo-400 animate-spin"/>
+                        <span className="text-xs font-bold text-slate-500">{isRTL?'جاري البحث عن الأجهزة...':'Discovering devices...'}</span>
+                      </div>
+                    )}
+
+                    {/* LLDP/CDP Neighbors */}
+                    {connectedDevices?.neighbors?.length>0&&(
+                      <div className="space-y-2">
+                        <div className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">{isRTL?'أجهزة شبكة (LLDP/CDP)':'Network Devices (LLDP/CDP)'}</div>
+                        {connectedDevices.neighbors.map((n,i)=>(
+                          <div key={i} className="flex items-center gap-3 bg-violet-500/5 border border-violet-500/15 rounded-lg px-3 py-2.5">
+                            <Server className="w-4 h-4 text-violet-400 shrink-0"/>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-sm font-bold text-white truncate">{n.remoteDevice}</span>
+                                {n.knownSwitch&&<span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">{isRTL?'معروف':'Known'}</span>}
+                                <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-700 text-slate-300">{n.protocol}</span>
+                              </div>
+                              <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
+                                {n.remotePort&&<span>{isRTL?'بورت':'Port'}: <b className="text-slate-300">{n.remotePort}</b></span>}
+                                {n.remoteIp&&<span>IP: <b className="font-mono text-slate-300">{n.remoteIp}</b></span>}
+                              </div>
+                              {n.remotePlatform&&<div className="text-[10px] text-slate-500 mt-0.5 truncate">{n.remotePlatform}</div>}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* MAC → Device list */}
+                    {connectedDevices?.devices?.length>0&&(
+                      <div className="space-y-2">
+                        <div className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">{isRTL?'أجهزة طرفية':'End Devices'} ({connectedDevices.devices.length})</div>
+                        <div className="max-h-[200px] overflow-y-auto space-y-1.5">
+                          {connectedDevices.devices.map((d,i)=>(
+                            <div key={i} className="flex items-start gap-3 bg-slate-800/40 border border-slate-800/60 rounded-lg px-3 py-2">
+                              <div className={`mt-0.5 w-2 h-2 rounded-full shrink-0 ${d.ip?'bg-emerald-400':'bg-slate-600'}`}/>
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="font-mono text-[11px] font-bold text-slate-300">{d.mac}</span>
+                                  {d.vlan>0&&<span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-500/10 text-blue-400">VLAN {d.vlan}</span>}
+                                </div>
+                                {(d.ip||d.hostname)&&(
+                                  <div className="flex items-center gap-2 text-[11px] mt-0.5">
+                                    {d.ip&&<span className="font-mono text-emerald-400">{d.ip}</span>}
+                                    {d.hostname&&<span className="text-cyan-400 truncate">{d.hostname}</span>}
+                                  </div>
+                                )}
+                                {(d.assignedTo||d.employeeName||d.department)&&(
+                                  <div className="flex items-center gap-2 text-[10px] text-slate-500 mt-0.5">
+                                    {(d.employeeName||d.assignedTo)&&<span><Users className="w-3 h-3 inline mr-0.5 text-slate-500"/>{d.employeeName||d.assignedTo}</span>}
+                                    {d.department&&<span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">{d.department}</span>}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* No devices */}
+                    {connectedDevices&&!connectedLoading&&connectedDevices.devices.length===0&&connectedDevices.neighbors.length===0&&(
+                      <div className="text-center py-4">
+                        <Users className="w-6 h-6 text-slate-600 mx-auto mb-2"/>
+                        <p className="text-xs text-slate-500">{isRTL?'لم يتم اكتشاف أجهزة متصلة':'No connected devices discovered'}</p>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
