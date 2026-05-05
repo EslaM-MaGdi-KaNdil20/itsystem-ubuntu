@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useLang } from '../../contexts/LanguageContext';
 import {
   Video, VideoOff, HardDrive, AlertTriangle, CheckCircle2,
-  Plus, RefreshCw, Edit2, Trash2, X, WifiOff,
+  Plus, RefreshCw, Edit2, Trash2, X, WifiOff, FileDown,
   Camera, Server, Bell, ChevronRight, ChevronLeft,
   Save, Loader2, Signal, Zap, Clock, MapPin,
   ShieldCheck, Eye, EyeOff,
@@ -409,6 +409,10 @@ export default function CameraMonitoring() {
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-500/10 hover:bg-teal-500/20 border border-teal-500/25 text-teal-400 text-xs font-medium transition-colors">
                     {checkingId === selDevice.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5" />} {t('nvr.check_now')}
                   </button>
+                  <a href={`/api/nvr/export/pdf?lang=${lang}`} target="_blank" rel="noreferrer"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/25 text-indigo-400 text-xs font-medium transition-colors">
+                    <FileDown className="w-3.5 h-3.5" /> PDF
+                  </a>
                   <button onClick={() => { setModalDevice(selDevice); setModalOpen(true); }} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"><Edit2 className="w-3.5 h-3.5" /></button>
                   <button onClick={() => onDelete(selDevice)} className="p-1.5 rounded-lg hover:bg-rose-500/10 text-slate-500 hover:text-rose-400"><Trash2 className="w-3.5 h-3.5" /></button>
                 </div>

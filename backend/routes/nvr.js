@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const ctrl = require('../controllers/nvrController');
+const { generateNVRReportPDF } = require('../controllers/nvrPdfController');
 const { requireAuth } = require('../middleware/auth');
 
 router.use(requireAuth);
@@ -12,6 +13,8 @@ router.delete('/:id', ctrl.deleteDevice);
 
 router.get('/alerts', ctrl.getAlerts);
 router.patch('/alerts/:alertId/resolve', ctrl.resolveAlert);
+
+router.get('/export/pdf', generateNVRReportPDF);
 
 router.get('/:id/status', ctrl.getLiveStatus);
 router.get('/:id/channels', ctrl.getChannels);
