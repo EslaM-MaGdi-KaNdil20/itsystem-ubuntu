@@ -74,6 +74,9 @@ const { initSentry } = require('./config/sentry');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Trust nginx reverse proxy (required for rate limiting and X-Forwarded-For)
+app.set('trust proxy', 1);
+
 // Initialize Sentry (before all middleware/routes)
 initSentry(app);
 

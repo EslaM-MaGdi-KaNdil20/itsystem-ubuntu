@@ -97,7 +97,7 @@ export default function Employees() {
   const exportToExcel = async () => {
     try {
       toast.loading(t('employees.downloading_file'), { id: 'export' });
-      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/employees/export/excel`, { credentials: 'include' });
+      const response = await fetch(`/api/employees/export/excel`, { credentials: 'include' });
       if (!response.ok) throw new Error('Export failed');
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
@@ -119,7 +119,7 @@ export default function Employees() {
   const exportToPDF = async () => {
     try {
       toast.loading(t('employees.generating_report'), { id: 'export-pdf' });
-      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/employees/export/pdf?lang=${lang}`, { credentials: 'include' });
+      const response = await fetch(`/api/employees/export/pdf?lang=${lang}`, { credentials: 'include' });
       if (!response.ok) throw new Error('PDF export failed');
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);

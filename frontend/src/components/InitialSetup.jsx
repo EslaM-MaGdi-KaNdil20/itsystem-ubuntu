@@ -17,7 +17,7 @@ function InitialSetup() {
 
   // Guard: redirect to login if system already has an admin
   useEffect(() => {
-    fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/auth/check-setup`, { credentials: 'include' })
+    fetch(`/api/auth/check-setup`, { credentials: 'include' })
       .then(r => r.json())
       .then(data => {
         if (!data.needsSetup) {
@@ -74,7 +74,7 @@ function InitialSetup() {
   const handleSubmit = async () => {
     setLoading(true);
     try {
-      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/auth/initial-setup`, {
+      const response = await fetch(`/api/auth/initial-setup`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },

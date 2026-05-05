@@ -4,7 +4,7 @@ import { toast, Toaster } from 'react-hot-toast';
 import { apiGet, apiPut } from '../utils/api';
 import { useLang } from '../contexts/LanguageContext';
 
-const BACKEND = `${window.location.protocol}//${window.location.hostname}:3000`;
+const BACKEND = ``;
 const API = `${BACKEND}/api`;
 
 // Password strength helper

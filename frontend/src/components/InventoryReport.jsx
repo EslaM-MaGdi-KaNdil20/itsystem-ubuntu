@@ -69,7 +69,7 @@ function InventoryReport() {
       const params = new URLSearchParams();
       if (selectedCategory) params.append('category', selectedCategory);
       
-      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/products?${params}`, { credentials: 'include' });
+      const response = await fetch(`/api/products?${params}`, { credentials: 'include' });
       const data = await response.json();
       if (data.success) setProducts(data.data);
     } catch (error) {
@@ -81,7 +81,7 @@ function InventoryReport() {
 
   const fetchCategories = async () => {
     try {
-      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/categories`, { credentials: 'include' });
+      const response = await fetch(`/api/categories`, { credentials: 'include' });
       const data = await response.json();
       if (data.success) setCategories(data.data);
     } catch (error) {

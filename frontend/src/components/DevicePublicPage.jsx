@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { useLang } from '../contexts/LanguageContext';
 
-const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
+const API_URL = `/api`;
 
 const STATUS_KEYS = {
   available:   { key: 'devicePublic.statusAvailable', color: '#16a34a', bg: '#dcfce7' },

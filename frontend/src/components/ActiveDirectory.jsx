@@ -16,7 +16,7 @@ import {
   FiSave, FiPlay, FiExternalLink, FiLock
 } from 'react-icons/fi';
 
-const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
+const API_URL = `/api`;
 
 export default function ActiveDirectory() {
   const { t, lang } = useLang();

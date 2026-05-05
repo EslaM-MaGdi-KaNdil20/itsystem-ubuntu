@@ -48,7 +48,7 @@ function Products() {
     if (!productToDelete) return;
     
     try {
-      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/products/${productToDelete.id}`, {
+      const response = await fetch(`/api/products/${productToDelete.id}`, {
         method: 'DELETE'
       });
       const data = await response.json();
@@ -81,7 +81,7 @@ function Products() {
       const params = new URLSearchParams();
       if (selectedCategory) params.append('category', selectedCategory);
       
-      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/products/export/excel?${params}`);
+      const response = await fetch(`/api/products/export/excel?${params}`);
       
       if (!response.ok) {
         throw new Error('Export failed');
@@ -405,7 +405,7 @@ function AddProductModal({ onClose, onSuccess, categories, onCategoryAdded }) {
     setLoading(true);
 
     try {
-      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/products`, {
+      const response = await fetch(`/api/products`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData)
@@ -629,7 +629,7 @@ function EditProductModal({ onClose, onSuccess, categories, product }) {
     setLoading(true);
 
     try {
-      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/products/${product.id}`, {
+      const response = await fetch(`/api/products/${product.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData)
@@ -889,7 +889,7 @@ function MovementModal({ onClose, onSuccess, products }) {
     setLoading(true);
 
     try {
-      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/inventory/movement`, {
+      const response = await fetch(`/api/inventory/movement`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData)

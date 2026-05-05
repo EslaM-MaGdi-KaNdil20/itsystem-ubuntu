@@ -14,7 +14,7 @@ import {
   Cpu, Thermometer, Fan, BatteryCharging, GitMerge, Shield, Users,
 } from 'lucide-react';
 
-const API = `${window.location.protocol}//${window.location.hostname}:3000/api`;
+const API = `/api`;
 const fetchJson = (p, o = {}) => fetch(`${API}${p}`, { credentials: 'include', ...o });
 
 /* ═══ Helpers ════════════════════════════════════════════════════════════════ */

@@ -10,7 +10,7 @@ import {
   User, FolderSync, ChevronDown, Filter, Check,
 } from 'lucide-react';
 
-const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
+const API_URL = `/api`;
 const apiFetch = (path, opts = {}) =>
   fetch(`${API_URL}${path}`, { credentials: 'include', headers: { 'Content-Type': 'application/json' }, ...opts });
 

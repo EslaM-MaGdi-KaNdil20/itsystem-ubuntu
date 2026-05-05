@@ -4,7 +4,7 @@ import { toast, Toaster } from 'react-hot-toast';
 import { useLang } from '../../contexts/LanguageContext';
 import PageHeader from '../PageHeader';
 
-const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
+const API_URL = `/api`;
 
 const categories = [
   { value: 'Windows', label: 'Windows', icon: '🪟', color: 'bg-blue-500' },
@@ -546,7 +546,7 @@ export default function UserGuides() {
                       {currentStep.image_path && (
                         <div className="mt-2">
                           <img 
-                            src={`${window.location.protocol}//${window.location.hostname}:3000${currentStep.image_path}`} 
+                            src={`${currentStep.image_path}`} 
                             alt="Preview" 
                             className="w-32 h-32 object-cover rounded-lg border-2 border-green-500"
                           />

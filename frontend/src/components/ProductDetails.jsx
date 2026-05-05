@@ -25,7 +25,7 @@ function ProductDetails() {
   const fetchProductDetails = async () => {
     try {
       // Fetch product info
-      const productRes = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/products/${id}`);
+      const productRes = await fetch(`/api/products/${id}`);
       const productData = await productRes.json();
       
       if (productData.success) {
@@ -37,7 +37,7 @@ function ProductDetails() {
       }
 
       // Fetch movements
-      const movementsRes = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/inventory/movements?product_id=${id}`);
+      const movementsRes = await fetch(`/api/inventory/movements?product_id=${id}`);
       const movementsData = await movementsRes.json();
       
       if (movementsData.success) {

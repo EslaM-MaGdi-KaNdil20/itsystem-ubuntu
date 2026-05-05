@@ -8,7 +8,7 @@ import { useApiQuery } from '../hooks/useApi';
 import { useQueryClient } from '@tanstack/react-query';
 import PageHeader from './PageHeader';
 
-const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
+const API_URL = `/api`;
 
 export default function DeviceAssignments() {
   const { t, lang } = useLang();

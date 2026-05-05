@@ -15,7 +15,7 @@ import {
   Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend
 } from 'recharts';
 
-const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
+const API_URL = `/api`;
 const authHeaders = () => ({ 'Content-Type': 'application/json' });
 
 function formatBytes(bytes) {

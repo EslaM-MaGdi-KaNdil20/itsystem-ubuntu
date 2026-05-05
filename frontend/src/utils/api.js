@@ -1,6 +1,6 @@
 // API Helper with authentication (httpOnly cookie-based)
-// Use the same hostname as the browser so it works from any device on the network
-const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
+// Use relative path so nginx proxies correctly regardless of port
+const API_URL = `/api`;
 
 // Handle auth errors — redirect to login on expired/invalid token
 const handleAuthError = async (response) => {

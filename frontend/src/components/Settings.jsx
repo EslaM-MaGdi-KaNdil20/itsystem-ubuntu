@@ -27,7 +27,7 @@ const Toggle = ({ checked, onChange, color = 'indigo' }) => {
   );
 };
 
-const API_URL = `${window.location.protocol}//${window.location.hostname}:3000/api`;
+const API_URL = `/api`;
 
 export default function Settings() {
   const { t, lang } = useLang();

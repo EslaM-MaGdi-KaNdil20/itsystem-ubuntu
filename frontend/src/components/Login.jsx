@@ -22,7 +22,7 @@ function Login() {
       return;
     }
     // Check if system needs initial setup
-    fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/auth/check-setup`, { credentials: 'include' })
+    fetch(`/api/auth/check-setup`, { credentials: 'include' })
       .then(r => r.json())
       .then(data => {
         if (data.needsSetup) {
@@ -39,7 +39,7 @@ function Login() {
     setLoading(true);
 
     try {
-      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/auth/login`, {
+      const response = await fetch(`/api/auth/login`, {
         method: 'POST',
         credentials: 'include', // this ensures the HTTP-only cookie is saved/sent
         headers: { 'Content-Type': 'application/json' },

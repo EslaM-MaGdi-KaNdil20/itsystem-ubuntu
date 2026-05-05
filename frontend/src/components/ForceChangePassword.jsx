@@ -51,7 +51,7 @@ function ForceChangePassword() {
 
     setLoading(true);
     try {
-      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/auth/force-change-password`, {
+      const response = await fetch(`/api/auth/force-change-password`, {
         method: 'PUT',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },

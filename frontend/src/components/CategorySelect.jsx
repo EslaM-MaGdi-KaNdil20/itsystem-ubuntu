@@ -45,7 +45,7 @@ function CategorySelect({ categories, value, onChange, onCategoryAdded }) {
     
     setLoading(true);
     try {
-      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/categories`, {
+      const response = await fetch(`/api/categories`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },

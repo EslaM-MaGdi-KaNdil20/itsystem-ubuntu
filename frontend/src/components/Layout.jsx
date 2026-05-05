@@ -126,7 +126,7 @@ export default function Layout({ children }) {
   };
 
   const handleNotifClick = async (notif) => {
-    try { await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/notifications/${notif.id}/read`, { method: 'PUT', credentials: 'include' }); } catch { /* silent */ }
+    try { await fetch(`/api/notifications/${notif.id}/read`, { method: 'PUT', credentials: 'include' }); } catch { /* silent */ }
     setNotifications(prev => prev.map(n => n.id === notif.id ? { ...n, is_read: true } : n));
     setNotifOpen(false);
     setDetailNotif(notif);
@@ -134,7 +134,7 @@ export default function Layout({ children }) {
 
   const markAllRead = async () => {
     try {
-      await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/notifications/read-all`, { method: 'PUT', credentials: 'include' });
+      await fetch(`/api/notifications/read-all`, { method: 'PUT', credentials: 'include' });
       setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
       setUnreadCount(0);
     } catch { /* silent */ }
@@ -142,14 +142,14 @@ export default function Layout({ children }) {
 
   const clearRead = async () => {
     try {
-      await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/notifications/clear-read`, { method: 'DELETE', credentials: 'include' });
+      await fetch(`/api/notifications/clear-read`, { method: 'DELETE', credentials: 'include' });
       setNotifications(prev => prev.filter(n => !n.is_read));
     } catch { /* silent */ }
   };
 
   const handleLogout = async () => {
     try {
-      await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/auth/logout`, {
+      await fetch(`/api/auth/logout`, {
         method: 'POST', credentials: 'include'
       });
     } catch { /* silent */ }
@@ -295,7 +295,7 @@ export default function Layout({ children }) {
             <div className="flex items-center gap-3">
               <div className="relative">
                 {user?.avatar ? (
-                  <img src={`${window.location.protocol}//${window.location.hostname}:3000${user.avatar}`} alt="Avatar" className={`w-10 h-10 rounded-xl object-cover border-2 shadow-sm group-hover:border-indigo-500 transition-colors ${darkMode ? 'border-slate-600' : 'border-white'}`} />
+                  <img src={`${user.avatar}`} alt="Avatar" className={`w-10 h-10 rounded-xl object-cover border-2 shadow-sm group-hover:border-indigo-500 transition-colors ${darkMode ? 'border-slate-600' : 'border-white'}`} />
                 ) : (
                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-indigo-600 font-bold border-2 shadow-sm group-hover:border-indigo-500 transition-colors ${darkMode ? 'bg-slate-700 border-slate-600' : 'bg-slate-100 border-white'}`}>
                     {user?.full_name?.charAt(0) || 'U'}
@@ -487,7 +487,7 @@ export default function Layout({ children }) {
             <div className="relative" ref={userMenuRef}>
               <button onClick={() => setUserMenuOpen(!userMenuOpen)} className={`group flex items-center gap-2 p-1 rounded-xl transition-all duration-200 ${darkMode ? 'hover:bg-slate-800/80 ring-1 ring-slate-700/50 hover:ring-indigo-500/30' : 'hover:bg-slate-50 ring-1 ring-slate-200/60 hover:ring-indigo-200'}`}>
                 {user?.avatar ? (
-                  <img src={`${window.location.protocol}//${window.location.hostname}:3000${user.avatar}`} alt="Avatar" className={`w-8 h-8 rounded-lg object-cover ring-2 transition-all duration-200 ${darkMode ? 'ring-slate-600 group-hover:ring-indigo-500/50' : 'ring-slate-200 group-hover:ring-indigo-300'}`} />
+                  <img src={`${user.avatar}`} alt="Avatar" className={`w-8 h-8 rounded-lg object-cover ring-2 transition-all duration-200 ${darkMode ? 'ring-slate-600 group-hover:ring-indigo-500/50' : 'ring-slate-200 group-hover:ring-indigo-300'}`} />
                 ) : (
                   <div className="w-8 h-8 bg-gradient-to-br from-indigo-500 to-violet-600 rounded-lg flex items-center justify-center text-white font-black text-xs shadow-md shadow-indigo-500/20">
                     {user?.full_name?.charAt(0) || 'U'}

@@ -225,8 +225,8 @@ function CategoryModal({ category, onClose, onSuccess }) {
 
     try {
       const url = isEdit 
-        ? `${window.location.protocol}//${window.location.hostname}:3000/api/categories/${category.id}`
-        : `${window.location.protocol}//${window.location.hostname}:3000/api/categories`;
+        ? `/api/categories/${category.id}`
+        : `/api/categories`;
       
       const response = await fetch(url, {
         method: isEdit ? 'PUT' : 'POST',

@@ -5,7 +5,7 @@ import { FiUser, FiKey, FiCheckCircle, FiSettings, FiList, FiCheck, FiX, FiShiel
 import PageHeader from '../PageHeader';
 import { useLang } from '../../contexts/LanguageContext';
 
-const API = `${window.location.protocol}//${window.location.hostname}:3000/api`;
+const API = `/api`;
 const hdr = () => ({ 'Content-Type': 'application/json' });
 const apiFetch = (url, opts = {}) => fetch(`${API}${url}`, { ...opts, credentials: 'include', headers: hdr() });
 

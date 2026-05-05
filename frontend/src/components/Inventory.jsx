@@ -23,7 +23,7 @@ function Inventory() {
       const params = new URLSearchParams();
       if (filterType) params.append('type', filterType);
       
-      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/inventory/movements?${params}`, { credentials: 'include' });
+      const response = await fetch(`/api/inventory/movements?${params}`, { credentials: 'include' });
       const data = await response.json();
       if (data.success) {
         setMovements(data.data);
@@ -38,7 +38,7 @@ function Inventory() {
 
   const fetchProducts = async () => {
     try {
-      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/products`, { credentials: 'include' });
+      const response = await fetch(`/api/products`, { credentials: 'include' });
       const data = await response.json();
       if (data.success) {
         setProducts(data.data.filter(p => p.is_active));
@@ -240,7 +240,7 @@ function MovementModal({ onClose, onSuccess, products }) {
     setLoading(true);
 
     try {
-      const response = await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/inventory/movement`, {
+      const response = await fetch(`/api/inventory/movement`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData)

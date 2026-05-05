@@ -129,7 +129,7 @@ const ADComputers = () => {
   const downloadSetupScript = async () => {
     if (!generatedKey) return toast.error(t('adComputers.createKeyFirst'));
     try {
-      const serverUrl = window.location.origin.replace('5173', '3000');
+      const serverUrl = window.location.origin;
       const res = await authFetch(`${API_URL}/agent/setup?key=${encodeURIComponent(generatedKey)}&server=${encodeURIComponent(serverUrl)}`);
       if (res.ok) {
         const blob = await res.blob();
