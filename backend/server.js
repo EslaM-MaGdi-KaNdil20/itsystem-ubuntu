@@ -64,6 +64,7 @@ const omadaRoutes = require('./routes/omada');
 const printManagementRoutes = require('./routes/printManagement');
 const switchesRoutes = require('./routes/switches');
 const nvrRoutes = require('./routes/nvr');
+const csatRoutes = require('./routes/csat');
 const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 const { startHostingAutoSync } = require('./services/hostingSyncService');
 const { authLimiter, apiLimiter } = require('./middleware/rateLimiter');
@@ -191,6 +192,7 @@ v1.use('/omada', omadaRoutes);
 v1.use('/print-management', printManagementRoutes);
 v1.use('/switches', switchesRoutes);
 v1.use('/nvr', nvrRoutes);
+v1.use('/csat', csatRoutes);
 
 // Mount v1 under /api/v1 and /api (backward compatible)
 app.use('/api/v1', v1);
@@ -265,6 +267,10 @@ async function startServer() {
     await initSwitches();
     const initNVR = require('./config/initNVR');
     await initNVR();
+    const initCSAT = require('./config/initCSAT');
+    await initCSAT();
+    const initVaultFolders = require('./config/initVaultFolders');
+    await initVaultFolders();
     const { startAlertChecker } = require('./services/proxmoxAlertChecker');
     startAlertChecker(5);
     const { checkAndCreateTasks } = require('./controllers/maintenanceSchedulesController');

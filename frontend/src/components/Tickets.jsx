@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   FiPlus, FiSearch, FiFilter, FiX, FiMessageSquare, FiUser,
@@ -31,6 +31,7 @@ const Tickets = () => {
   const [newComment, setNewComment] = useState('');
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState(null);
+  const [csatData, setCsatData] = useState(null); // CSAT for selected ticket
   const [page, setPage] = useState(1);
 
   const ticketParams = new URLSearchParams({ page, pageSize: 12 });
@@ -111,6 +112,12 @@ const Tickets = () => {
       if (data) {
         setSelectedTicket(data);
         setShowDetailModal(true);
+        // Load CSAT if ticket is closed/resolved
+        if (['resolved', 'closed'].includes(data.status)) {
+          apiGet(`/csat/ticket/${id}`).then(setCsatData).catch(() => setCsatData(null));
+        } else {
+          setCsatData(null);
+        }
       } else {
         toast.error(t('tickets.ticket_not_found'));
       }
@@ -1070,6 +1077,21 @@ const Tickets = () => {
                         <div className="flex justify-between">
                           <span className="text-gray-500">{t('tickets.closed_at')}</span>
                           <span>{formatDate(selectedTicket.closed_at)}</span>
+                        </div>
+                      )}
+                      {/* CSAT Rating */}
+                      {['resolved', 'closed'].includes(selectedTicket.status) && (
+                        <div className="flex justify-between items-center pt-1">
+                          <span className="text-gray-500">تقييم المستخدم</span>
+                          {csatData ? (
+                            <span className="flex items-center gap-1">
+                              {[1,2,3,4,5].map(s => (
+                                <span key={s} className={`text-lg ${s <= csatData.rating ? 'text-amber-400' : 'text-gray-300 dark:text-gray-600'}`}>★</span>
+                              ))}
+                            </span>
+                          ) : (
+                            <span className="text-xs text-gray-400 italic">لم يُقيَّم بعد</span>
+                          )}
                         </div>
                       )}
                     </div>

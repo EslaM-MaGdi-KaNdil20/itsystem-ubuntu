@@ -10,6 +10,12 @@ const { validate, validateId, V } = require('../middleware/validate');
 
 router.get('/stats', passwordVaultController.getPasswordStats);
 router.get('/categories', passwordVaultController.getCategories);
+// Folder routes
+router.get('/folders', passwordVaultController.getFolders);
+router.post('/folders', requirePermission('it_password_vault_manage'), passwordVaultController.createFolder);
+router.put('/folders/:id', requirePermission('it_password_vault_manage'), validateId, passwordVaultController.updateFolder);
+router.delete('/folders/:id', requirePermission('it_password_vault_manage'), validateId, passwordVaultController.deleteFolder);
+router.patch('/:id/move', requirePermission('it_password_vault_manage'), validateId, passwordVaultController.moveToFolder);
 router.get('/:id/reveal', validateId, passwordVaultController.revealPassword);
 router.get('/:id', validateId, passwordVaultController.getPasswordById);
 router.get('/', passwordVaultController.getAllPasswords);

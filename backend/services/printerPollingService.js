@@ -10,6 +10,45 @@ const { pollPrinter } = require('../utils/snmpClient');
 const { fetchPrintJobs } = require('../utils/ippClient');
 const logger = require('../utils/logger');
 
+// ── Email alert helper ─────────────────────────────────────────────────────
+const emailAlertedPrinters = new Set(); // separate set for email dedupe
+
+async function sendPrinterAlertEmail(subject, htmlBody) {
+  try {
+    const to = process.env.EMAIL_RECIPIENT || process.env.EMAIL_USER;
+    if (!to || !process.env.EMAIL_USER) return;
+    const nodemailer = require('nodemailer');
+    const transporter = nodemailer.createTransport({
+      host: process.env.EMAIL_HOST || 'smtp.gmail.com',
+      port: parseInt(process.env.EMAIL_PORT) || 587,
+      secure: parseInt(process.env.EMAIL_PORT) === 465,
+      auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASSWORD },
+      connectionTimeout: 10000,
+    });
+    await transporter.sendMail({
+      from: `"IT System - Printer Monitor" <${process.env.EMAIL_USER}>`,
+      to,
+      subject,
+      html: htmlBody,
+    });
+  } catch (e) {
+    logger.warn('[PrinterEmail] Failed to send alert email:', e.message);
+  }
+}
+
+function printerAlertHtml(icon, title, body, color = '#ef4444') {
+  return `<!DOCTYPE html><html><body style="background:#0f172a;font-family:'Segoe UI',sans-serif;margin:0;padding:24px">
+  <div style="max-width:560px;margin:0 auto;background:#1e293b;border-radius:16px;overflow:hidden;border:1px solid #334155">
+    <div style="background:${color};padding:20px 24px;display:flex;align-items:center;gap:12px">
+      <span style="font-size:28px">${icon}</span>
+      <div><h2 style="margin:0;color:#fff;font-size:16px;font-weight:700">${title}</h2>
+      <p style="margin:2px 0 0;color:rgba(255,255,255,0.75);font-size:12px">${new Date().toLocaleString('en-GB')}</p></div>
+    </div>
+    <div style="padding:20px 24px;color:#e2e8f0;font-size:14px;line-height:1.6">${body}</div>
+    <div style="padding:12px 24px;background:#0f172a;text-align:center;color:#475569;font-size:11px">IT Management System — Printer Monitoring</div>
+  </div></body></html>`;
+}
+
 const POLL_INTERVAL_MS  = 2  * 60 * 1000;  // SNMP poll every 2 min
 const HISTORY_INTERVAL_MS = 15 * 60 * 1000; // Snapshot every 15 min
 const JOB_INTERVAL_MS   = 5  * 60 * 1000;  // IPP jobs every 5 min
@@ -196,12 +235,21 @@ async function checkAndNotify(cfg, data) {
         alertedPrinters.add(offlineKey);
         await createNotification('warning', `🖨️ طابعة غير متاحة`, `الطابعة "${name}" غير قابلة للوصول عبر الشبكة.`, '/it-management/print-management');
         await createAutoTicket(pid, name, `طابعة غير متاحة: ${name}`, `الطابعة "${name}" غير قابلة للوصول عبر الشبكة — تم إنشاء التذكرة تلقائياً.`, 'high');
+        if (!emailAlertedPrinters.has(offlineKey)) {
+          emailAlertedPrinters.add(offlineKey);
+          sendPrinterAlertEmail(
+            `🖨️ Printer Offline: ${name}`,
+            printerAlertHtml('🔴', `Printer Offline: ${name}`,
+              `<p>Printer <strong>${name}</strong> is unreachable on the network.</p><p style="color:#94a3b8;font-size:12px">A support ticket has been created automatically.</p>`, '#ef4444')
+          );
+        }
       }
     } else {
       if (alertedPrinters.has(offlineKey)) {
         await autoResolveTickets(pid);
       }
       alertedPrinters.delete(offlineKey);
+      emailAlertedPrinters.delete(offlineKey);
     }
 
     // Error alerts (paper jam, cover open)
@@ -212,6 +260,14 @@ async function checkAndNotify(cfg, data) {
         alertedPrinters.add(errKey);
         await createNotification('error', `🖨️ خطأ في الطابعة`, `الطابعة "${name}": ${errMsg}`, '/it-management/print-management');
         await createAutoTicket(pid, name, `خطأ في الطابعة: ${name}`, `الطابعة "${name}": ${errMsg} — تم إنشاء التذكرة تلقائياً.`, 'high');
+        if (!emailAlertedPrinters.has(errKey)) {
+          emailAlertedPrinters.add(errKey);
+          sendPrinterAlertEmail(
+            `🖨️ Printer Error: ${name}`,
+            printerAlertHtml('⚠️', `Printer Error: ${name}`,
+              `<p>Printer <strong>${name}</strong> reported an error:</p><p style="background:#7f1d1d;padding:10px 14px;border-radius:8px;font-weight:600;color:#fca5a5">${errMsg}</p>`, '#f59e0b')
+          );
+        }
       }
     }
     // Clear error alerts when no errors
@@ -219,6 +275,9 @@ async function checkAndNotify(cfg, data) {
       let hadErrors = false;
       for (const key of [...alertedPrinters]) {
         if (key.startsWith(`err_${pid}_`)) { alertedPrinters.delete(key); hadErrors = true; }
+      }
+      for (const key of [...emailAlertedPrinters]) {
+        if (key.startsWith(`err_${pid}_`)) emailAlertedPrinters.delete(key);
       }
       if (hadErrors) await autoResolveTickets(pid);
     }
@@ -233,12 +292,30 @@ async function checkAndNotify(cfg, data) {
         alertedPrinters.delete(tonerKey + '_low');
         await createNotification('error', `🖨️ حبر فارغ`, `الطابعة "${name}": ${supply.color} ${supply.type} فارغ تقريباً (${supply.level_pct}%)`, '/it-management/print-management');
         await createAutoTicket(pid, name, `حبر فارغ: ${name} — ${supply.color}`, `الطابعة "${name}": ${supply.color} ${supply.type} فارغ تقريباً (${supply.level_pct}%) — تم إنشاء التذكرة تلقائياً.`, 'medium');
+        if (!emailAlertedPrinters.has(tonerKey + '_empty')) {
+          emailAlertedPrinters.add(tonerKey + '_empty');
+          sendPrinterAlertEmail(
+            `🖨️ Toner Empty: ${name} — ${supply.color}`,
+            printerAlertHtml('💾', `Toner Empty: ${name}`,
+              `<p>Printer <strong>${name}</strong> — <strong style="color:#f87171">${supply.color} ${supply.type}</strong> is at <strong>${supply.level_pct}%</strong>. Please replace immediately.</p>`, '#7c3aed')
+          );
+        }
       } else if (supply.level_pct <= 15 && !alertedPrinters.has(tonerKey + '_low')) {
         alertedPrinters.add(tonerKey + '_low');
         await createNotification('warning', `🖨️ حبر منخفض`, `الطابعة "${name}": ${supply.color} ${supply.type} منخفض (${supply.level_pct}%)`, '/it-management/print-management');
+        if (!emailAlertedPrinters.has(tonerKey + '_low')) {
+          emailAlertedPrinters.add(tonerKey + '_low');
+          sendPrinterAlertEmail(
+            `🖨️ Toner Low: ${name} — ${supply.color}`,
+            printerAlertHtml('⚠️', `Toner Low: ${name}`,
+              `<p>Printer <strong>${name}</strong> — <strong style="color:#fbbf24">${supply.color} ${supply.type}</strong> is at <strong>${supply.level_pct}%</strong>. Please reorder soon.</p>`, '#d97706')
+          );
+        }
       } else if (supply.level_pct > 20) {
         alertedPrinters.delete(tonerKey + '_low');
         alertedPrinters.delete(tonerKey + '_empty');
+        emailAlertedPrinters.delete(tonerKey + '_low');
+        emailAlertedPrinters.delete(tonerKey + '_empty');
       }
     }
   } catch (err) {

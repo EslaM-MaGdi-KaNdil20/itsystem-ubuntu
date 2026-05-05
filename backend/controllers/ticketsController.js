@@ -234,6 +234,56 @@ const sendRequesterConfirmation = async (ticket) => {
   }
 };
 
+// Send CSAT invite email after ticket is closed/resolved
+const sendCSATEmail = async (ticket) => {
+  try {
+    if (!ticket.requester_email) return;
+    const firstName = ticket.requester_name ? ticket.requester_name.trim().split(' ')[0] : 'موظفنا العزيز';
+    const baseUrl = process.env.APP_URL || 'http://itsystem.sobek';
+    const feedbackUrl = `${baseUrl}/feedback/${ticket.ticket_number}`;
+    await transporter.sendMail({
+      from: `"الدعم الفني" <${process.env.EMAIL_USER}>`,
+      to: ticket.requester_email,
+      subject: `⭐ كيف كانت تجربتك؟ — ${ticket.ticket_number}`,
+      html: `<!DOCTYPE html>
+<html dir="rtl">
+<head><meta charset="UTF-8"><style>
+  body{font-family:'Segoe UI',Tahoma,sans-serif;direction:rtl;background:#f1f5f9;margin:0;padding:20px}
+  .container{max-width:560px;margin:0 auto;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.08)}
+  .header{background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;padding:36px 30px;text-align:center}
+  .stars{display:flex;justify-content:center;gap:10px;margin:28px 0}
+  .star-btn{display:inline-block;text-decoration:none;font-size:38px;transition:transform 0.1s}
+  .footer{text-align:center;padding:20px;background:#f8fafc;color:#94a3b8;font-size:12px}
+</style></head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div style="font-size:44px;margin-bottom:10px">⭐</div>
+      <h1 style="margin:0;font-size:22px">كيف كانت تجربتك؟</h1>
+      <p style="margin:6px 0 0;opacity:0.85">مرحباً ${firstName}، نريد معرفة رأيك في الدعم الذي تلقيته</p>
+    </div>
+    <div style="padding:30px">
+      <p style="text-align:center;color:#475569;margin-bottom:4px">التذكرة: <strong style="color:#0f766e;font-family:monospace">${ticket.ticket_number}</strong></p>
+      <p style="text-align:center;color:#475569;margin-bottom:8px;font-size:14px">${ticket.subject || ''}</p>
+      <p style="text-align:center;color:#64748b;font-size:14px;margin-bottom:4px">اختر تقييمك:</p>
+      <div class="stars">
+        <a href="${feedbackUrl}?rating=1" class="star-btn" title="ضعيف">😞</a>
+        <a href="${feedbackUrl}?rating=2" class="star-btn" title="مقبول">😐</a>
+        <a href="${feedbackUrl}?rating=3" class="star-btn" title="جيد">🙂</a>
+        <a href="${feedbackUrl}?rating=4" class="star-btn" title="جيد جداً">😊</a>
+        <a href="${feedbackUrl}?rating=5" class="star-btn" title="ممتاز">🤩</a>
+      </div>
+      <p style="text-align:center;margin-top:8px"><a href="${feedbackUrl}" style="color:#0d9488;font-size:13px">أو اكتب تعليقاً مفصلاً</a></p>
+    </div>
+    <div class="footer"><p style="margin:0">نظام إدارة تكنولوجيا المعلومات — هذا البريد أُرسل تلقائياً</p></div>
+  </div>
+</body></html>`,
+    });
+  } catch (err) {
+    logger.error('CSAT email error:', err.message);
+  }
+};
+
 // Generate ticket number
 const generateTicketNumber = () => {
   const date = new Date();
@@ -690,6 +740,11 @@ exports.changeStatus = async (req, res) => {
     
     logActivity(req, ACTIONS.UPDATE, 'ticket', id, 
       result.rows[0].ticket_number, `تم تغيير حالة الطلب إلى: ${statusNames[status] || status}`);
+
+    // Send CSAT invite email when ticket is closed or resolved
+    if ((status === 'closed' || status === 'resolved') && result.rows[0].requester_email) {
+      sendCSATEmail(result.rows[0]).catch(() => {});
+    }
     
     res.json({ message: 'تم تغيير حالة الطلب بنجاح', ticket: result.rows[0] });
   } catch (error) {

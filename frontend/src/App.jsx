@@ -34,6 +34,7 @@ import ActivityLogs from './components/ActivityLogs';
 import Profile from './components/Profile';
 import Tickets from './components/Tickets';
 import UserTicketPortal from './components/UserTicketPortal';
+import TicketFeedback from './components/TicketFeedback';
 import DevicePublicPage from './components/DevicePublicPage';
 import UserManagement from './components/UserManagement';
 import Tasks from './components/Tasks';
@@ -109,6 +110,7 @@ function App() {
 
         {/* Public User Portal - No Layout */}
         <Route path="/submit-ticket" element={<UserTicketPortal />} />
+        <Route path="/feedback/:ticket_number" element={<TicketFeedback />} />
         <Route path="/device/:id"    element={<DevicePublicPage />} />
         
         <Route path="/" element={<Navigate to="/login" replace />} />
