@@ -63,6 +63,7 @@ const settingsRoutes = require('./routes/settings');
 const omadaRoutes = require('./routes/omada');
 const printManagementRoutes = require('./routes/printManagement');
 const switchesRoutes = require('./routes/switches');
+const nvrRoutes = require('./routes/nvr');
 const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 const { startHostingAutoSync } = require('./services/hostingSyncService');
 const { authLimiter, apiLimiter } = require('./middleware/rateLimiter');
@@ -189,6 +190,7 @@ v1.use('/settings', settingsRoutes);
 v1.use('/omada', omadaRoutes);
 v1.use('/print-management', printManagementRoutes);
 v1.use('/switches', switchesRoutes);
+v1.use('/nvr', nvrRoutes);
 
 // Mount v1 under /api/v1 and /api (backward compatible)
 app.use('/api/v1', v1);
@@ -261,6 +263,8 @@ async function startServer() {
     await initPrinterMonitoring();
     const initSwitches = require('./config/initSwitches');
     await initSwitches();
+    const initNVR = require('./config/initNVR');
+    await initNVR();
     const { startAlertChecker } = require('./services/proxmoxAlertChecker');
     startAlertChecker(5);
     const { checkAndCreateTasks } = require('./controllers/maintenanceSchedulesController');
@@ -356,6 +360,10 @@ async function startServer() {
     startSwitchPolling();
     console.log('🔀 Switch SNMP monitoring started');
 
+    // NVR/Camera monitoring — every 5 minutes
+    const { startNVRPolling } = require('./jobs/nvrPollingJob');
+    startNVRPolling();
+
     // ── Graceful Shutdown ──
     const gracefulShutdown = async (signal) => {
       logger.info(`${signal} received — shutting down gracefully...`);
@@ -368,6 +376,8 @@ async function startServer() {
       try { const { stopAlertChecker } = require('./services/proxmoxAlertChecker'); stopAlertChecker(); } catch {}
       // Stop switch polling
       try { const { stopSwitchPolling } = require('./services/switchPollingService'); stopSwitchPolling(); } catch {}
+      // Stop NVR polling
+      try { const { stopNVRPolling } = require('./jobs/nvrPollingJob'); stopNVRPolling(); } catch {}
       
       // Close HTTP server (stop accepting new connections)
       server.close(async () => {
