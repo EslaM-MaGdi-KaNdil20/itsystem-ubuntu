@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useLang } from '../../contexts/LanguageContext';
 import {
   Video, VideoOff, HardDrive, AlertTriangle, CheckCircle2,
-  Plus, RefreshCw, Edit2, Trash2, X, WifiOff, FileDown,
+  Plus, RefreshCw, Edit2, Trash2, X, WifiOff, FileDown, ExternalLink,
   Camera, Server, Bell, ChevronRight, ChevronLeft,
   Save, Loader2, Signal, Zap, Clock, MapPin,
   ShieldCheck, Eye, EyeOff,
@@ -54,8 +54,9 @@ const StorageGauge = ({ usedGb, totalGb, label, t: tProp }) => {
 };
 
 /* ── Camera Tile ── */
-const CameraTile = ({ ch }) => {
+const CameraTile = ({ ch, recording }) => {
   const online = ch.is_online;
+  const isRecording = recording === true;
   return (
     <div className={`rounded-xl border overflow-hidden transition-all ${online ? 'bg-slate-900/70 border-teal-500/20 hover:border-teal-500/50' : 'bg-slate-900/50 border-rose-500/20 hover:border-rose-500/40'}`}>
       <div className={`aspect-video flex items-center justify-center relative ${online ? 'bg-gradient-to-br from-slate-800/80 to-slate-900' : 'bg-gradient-to-br from-slate-900 to-[#0a0f1a]'}`}>
@@ -64,6 +65,12 @@ const CameraTile = ({ ch }) => {
           <div className="absolute top-2 left-2 flex items-center gap-1 bg-black/60 rounded px-1.5 py-0.5">
             <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
             <span className="text-[9px] text-slate-300 font-bold tracking-widest">LIVE</span>
+          </div>
+        )}
+        {isRecording && (
+          <div className="absolute top-2 left-2 flex items-center gap-1 bg-rose-600/80 rounded px-1.5 py-0.5" style={{ marginTop: online ? '20px' : '0' }}>
+            <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+            <span className="text-[9px] text-white font-bold tracking-widest">REC</span>
           </div>
         )}
         <div className="absolute top-2 right-2 bg-black/60 rounded px-1.5 py-0.5">
@@ -215,6 +222,7 @@ export default function CameraMonitoring() {
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedNVR, setSelectedNVR] = useState(null);
   const [nvrData, setNvrData] = useState({});
+  const [recordingMap, setRecordingMap] = useState({}); // { [nvrId]: { '1': true, '2': false } }
   const [checkingId, setCheckingId] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeTab, setActiveTab] = useState('cameras');
@@ -262,6 +270,10 @@ export default function CameraMonitoring() {
       const res = await fetchJson(`/nvr/${nvr.id}/status`); const data = await res.json();
       setNvrData((prev) => ({ ...prev, [nvr.id]: { ...prev[nvr.id], channels: data.channels || prev[nvr.id]?.channels || [], hdds: data.hdds || prev[nvr.id]?.hdds || [], hddError: data.hddError || null, live: data, lastCheck: new Date() } }));
       setDevices((prev) => prev.map((d) => d.id === nvr.id ? { ...d, status: data.online ? 'online' : 'offline', last_poll: new Date().toISOString() } : d));
+      // Fetch recording status in background (no-op if endpoint unsupported)
+      fetchJson(`/nvr/${nvr.id}/recording`).then((r) => r.json()).then((rec) => {
+        if (rec && typeof rec === 'object' && !rec.error) setRecordingMap((prev) => ({ ...prev, [nvr.id]: rec }));
+      }).catch(() => {});
     } catch {} finally { setCheckingId(null); }
   };
 
@@ -413,6 +425,14 @@ export default function CameraMonitoring() {
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/25 text-indigo-400 text-xs font-medium transition-colors">
                     <FileDown className="w-3.5 h-3.5" /> PDF
                   </a>
+                  <a href={`/api/nvr/export/pdf?lang=${lang}&nvr_id=${selDevice.id}`} target="_blank" rel="noreferrer" title={t('nvr.export_pdf_this') || 'Export this NVR'}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-violet-500/10 hover:bg-violet-500/20 border border-violet-500/25 text-violet-400 text-xs font-medium transition-colors">
+                    <FileDown className="w-3.5 h-3.5" /> PDF (1)
+                  </a>
+                  <a href={`http://${selDevice.ip}:${selDevice.port || 80}`} target="_blank" rel="noreferrer noopener" title={t('nvr.open_web_ui') || 'Open NVR Web UI'}
+                    className="p-1.5 rounded-lg hover:bg-teal-500/10 text-slate-500 hover:text-teal-400 transition-colors">
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
                   <button onClick={() => { setModalDevice(selDevice); setModalOpen(true); }} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"><Edit2 className="w-3.5 h-3.5" /></button>
                   <button onClick={() => onDelete(selDevice)} className="p-1.5 rounded-lg hover:bg-rose-500/10 text-slate-500 hover:text-rose-400"><Trash2 className="w-3.5 h-3.5" /></button>
                 </div>
@@ -479,7 +499,7 @@ export default function CameraMonitoring() {
                         <span className="text-slate-400">{t('nvr.availability')}: {selChannels.length > 0 ? Math.round((onlineCams / selChannels.length) * 100) : 0}%</span>
                       </div>
                       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3">
-                        {selChannels.map((ch) => <CameraTile key={ch.channel_id || ch.id} ch={ch} />)}
+                        {selChannels.map((ch) => <CameraTile key={ch.channel_id || ch.id} ch={ch} recording={recordingMap[selectedNVR]?.[ch.channel_id]} />)}
                       </div>
                     </>
                   )

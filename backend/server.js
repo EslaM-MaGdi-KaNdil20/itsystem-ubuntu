@@ -363,6 +363,8 @@ async function startServer() {
     // NVR/Camera monitoring — every 5 minutes
     const { startNVRPolling } = require('./jobs/nvrPollingJob');
     startNVRPolling();
+    const { startNVRAlertDigest } = require('./jobs/nvrAlertDigestJob');
+    startNVRAlertDigest();
 
     // ── Graceful Shutdown ──
     const gracefulShutdown = async (signal) => {

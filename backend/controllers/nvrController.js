@@ -143,6 +143,18 @@ exports.getHDDs = async (req, res) => {
   }
 };
 
+exports.getRecordingStatus = async (req, res) => {
+  try {
+    const { rows } = await pool.query('SELECT * FROM nvr_devices WHERE id=$1', [req.params.id]);
+    if (!rows.length) return res.status(404).json({ error: 'Device not found' });
+    const svc = makeService(rows[0]);
+    const recording = await svc.getRecordingStatus();
+    res.json(recording); // { '1': true, '2': false, ... }
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
 exports.getAlerts = async (req, res) => {
   try {
     const { rows } = await pool.query(

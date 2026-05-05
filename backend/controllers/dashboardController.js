@@ -30,6 +30,7 @@ const getDashboardStats = async (req, res) => {
       subCostBreakdown,
       ticketAvgResolution,
       recentTickets,
+      nvrStatsResult,
     ] = await Promise.all([
       // 1. Devices stats
       pool.query(`
@@ -269,6 +270,20 @@ const getDashboardStats = async (req, res) => {
         SELECT id, ticket_number, title, status, priority, created_at
         FROM tickets ORDER BY created_at DESC LIMIT 5
       `).catch(() => ({ rows: [] })),
+
+      // 26. NVR / Camera stats
+      pool.query(`
+        SELECT
+          (SELECT COUNT(*) FROM nvr_devices)::int                                          AS total_nvr,
+          (SELECT COUNT(*) FROM nvr_devices WHERE status = 'online')::int                  AS online_nvr,
+          (SELECT COUNT(*) FROM nvr_devices WHERE status = 'offline')::int                 AS offline_nvr,
+          (SELECT COUNT(*) FROM nvr_channels)::int                                         AS total_cameras,
+          (SELECT COUNT(*) FROM nvr_channels WHERE is_online = true)::int                  AS online_cameras,
+          (SELECT COUNT(*) FROM nvr_channels WHERE is_online = false)::int                 AS offline_cameras,
+          (SELECT COUNT(*) FROM nvr_alerts WHERE resolved = false)::int                    AS active_alerts,
+          (SELECT COALESCE(SUM(capacity_gb),0)::numeric(10,1) FROM nvr_hdd_status)        AS total_hdd_gb,
+          (SELECT COALESCE(SUM(capacity_gb - COALESCE(free_space_gb,0)),0)::numeric(10,1) FROM nvr_hdd_status) AS used_hdd_gb
+      `).catch(() => ({ rows: [{}] })),
     ]);
 
     // ═══════════════ FORMAT ACTIVITIES ═══════════════
@@ -311,6 +326,7 @@ const getDashboardStats = async (req, res) => {
       servers: serversResult.rows[0],
       email_accounts: emailAccountsResult.rows[0],
       network: networkResult.rows[0],
+      nvr: nvrStatsResult.rows[0] || {},
       recent_activities: activities,
       costs_trend: costsTrendResult.rows,
       health_score: health,

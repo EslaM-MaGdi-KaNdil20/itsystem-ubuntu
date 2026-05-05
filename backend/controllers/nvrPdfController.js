@@ -148,6 +148,7 @@ const fmtDate = (d, locale) => {
 const generateNVRReportPDF = async (req, res) => {
   try {
     const lang = req.query.lang === 'en' ? 'en' : 'ar';
+    const nvrIdFilter = req.query.nvr_id ? parseInt(req.query.nvr_id, 10) : null;
     const Tr = T[lang];
     const dir = lang === 'ar' ? 'rtl' : 'ltr';
     const dateLocale = lang === 'ar' ? 'ar-EG' : 'en-GB';
@@ -165,7 +166,7 @@ const generateNVRReportPDF = async (req, res) => {
       pool.query('SELECT * FROM nvr_hdd_status ORDER BY nvr_id, hdd_id'),
     ]);
 
-    const nvrs = nvrsRes.rows;
+    const nvrs = nvrIdFilter ? nvrsRes.rows.filter((n) => n.id === nvrIdFilter) : nvrsRes.rows;
     const allChannels = channelsRes.rows;
     const allHdds = hddsRes.rows;
 

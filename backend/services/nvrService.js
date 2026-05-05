@@ -232,6 +232,28 @@ class NVRService {
       };
     });
   }
+  // Get recording status per channel — /ISAPI/ContentMgmt/record/tracks
+  async getRecordingStatus() {
+    try {
+      const data = await this._request('/ISAPI/ContentMgmt/record/tracks');
+      // Parse <TrackList> → <Track> blocks
+      const tracks = this._xmlAll(data, 'Track');
+      if (!tracks.length) return {};
+      const map = {};
+      for (const track of tracks) {
+        const id = this._xml(track, 'id');         // e.g. "101", "201"
+        const enable = this._xml(track, 'Enable') || this._xml(track, 'enable');
+        // channel id = floor(trackId / 100)
+        const channelId = id ? String(Math.floor(parseInt(id) / 100)) : null;
+        if (channelId) {
+          map[channelId] = (enable || '').toLowerCase() === 'true';
+        }
+      }
+      return map; // { '1': true, '2': false, ... }
+    } catch {
+      return {}; // endpoint may not exist on all models
+    }
+  }
 }
 
 module.exports = NVRService;

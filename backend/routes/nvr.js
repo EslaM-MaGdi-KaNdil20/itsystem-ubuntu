@@ -19,5 +19,6 @@ router.get('/export/pdf', generateNVRReportPDF);
 router.get('/:id/status', ctrl.getLiveStatus);
 router.get('/:id/channels', ctrl.getChannels);
 router.get('/:id/hdd', ctrl.getHDDs);
+router.get('/:id/recording', ctrl.getRecordingStatus);
 
 module.exports = router;

@@ -38,6 +38,7 @@ const I = {
   Globe: (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>,
   Heart: (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>,
   Activity: (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>,
+  Camera: (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>,
 };
 
 /* ═══════════════════════ COLORS ═══════════════════════ */
@@ -200,6 +201,48 @@ export default function Dashboard() {
           </motion.div>
         ))}
       </div>
+
+      {/* ═══════════════ NVR / CAMERA WIDGET ═══════════════ */}
+      {stats.nvr?.total_nvr > 0 && (
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}
+          onClick={() => navigate('/camera-monitoring')}
+          className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 cursor-pointer hover:shadow-md hover:border-slate-200 transition-all duration-300 group ring-0 hover:ring-2 ring-teal-500/20">
+          <div className="flex items-center justify-between flex-wrap gap-3">
+            {/* Left: icon + title */}
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center transition-transform group-hover:scale-110">
+                <I.Camera className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-slate-700">{t('nav.camera_monitoring') || 'Camera Monitoring'}</p>
+                <p className="text-xs text-slate-400">{stats.nvr.total_nvr} NVR</p>
+              </div>
+            </div>
+            {/* Right: pill stats */}
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_4px_rgba(16,185,129,.8)]" />
+                {stats.nvr.online_cameras || 0} {t('nvr.connected') || 'Online'}
+              </span>
+              {(stats.nvr.offline_cameras > 0) && (
+                <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-100">
+                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                  {stats.nvr.offline_cameras} {t('nvr.disconnected') || 'Offline'}
+                </span>
+              )}
+              {(stats.nvr.active_alerts > 0) && (
+                <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-100">
+                  <I.Alert className="w-3 h-3" />
+                  {stats.nvr.active_alerts} {t('nvr.alert') || 'Alert'}
+                </span>
+              )}
+              <span className="text-xs text-slate-400 px-2">
+                {stats.nvr.total_cameras || 0} {t('nvr.cameras_tab') || 'cameras'}
+              </span>
+            </div>
+          </div>
+        </motion.div>
+      )}
 
       {/* ═══════════════ TICKET RESOLUTION BAR ═══════════════ */}
       {stats.tickets?.total_tickets > 0 && (
