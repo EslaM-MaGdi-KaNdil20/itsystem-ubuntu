@@ -1,9 +1,10 @@
 const http = require('http');
 const https = require('https');
+const crypto = require('crypto');
 
 /**
  * Hikvision ISAPI polling service
- * Supports Basic Auth over HTTP/HTTPS
+ * Supports Digest Auth (Hikvision default) with Basic Auth fallback
  */
 class NVRService {
   constructor(config) {
@@ -12,14 +13,37 @@ class NVRService {
     this.username = config.username;
     this.password = config.password;
     this.useHttps = config.port === 443;
-    this.timeout = 8000;
+    this.timeout = 10000;
   }
 
-  _auth() {
-    return 'Basic ' + Buffer.from(`${this.username}:${this.password}`).toString('base64');
+  // ── Digest Auth computation ───────────────────────────────────────────────
+  _digestAuth(method, path, wwwAuth) {
+    const realm   = (wwwAuth.match(/realm="([^"]*)"/) || [])[1] || '';
+    const nonce   = (wwwAuth.match(/nonce="([^"]*)"/) || [])[1] || '';
+    const qop     = (wwwAuth.match(/qop="?([^",\s]*)"?/) || [])[1] || '';
+    const opaque  = (wwwAuth.match(/opaque="([^"]*)"/) || [])[1] || '';
+    const nc      = '00000001';
+    const cnonce  = crypto.randomBytes(8).toString('hex');
+
+    const md5 = (s) => crypto.createHash('md5').update(s).digest('hex');
+    const ha1 = md5(`${this.username}:${realm}:${this.password}`);
+    const ha2 = md5(`${method}:${path}`);
+
+    let response;
+    if (qop === 'auth' || qop === 'auth-int') {
+      response = md5(`${ha1}:${nonce}:${nc}:${cnonce}:${qop}:${ha2}`);
+    } else {
+      response = md5(`${ha1}:${nonce}:${ha2}`);
+    }
+
+    let header = `Digest username="${this.username}", realm="${realm}", nonce="${nonce}", uri="${path}", response="${response}"`;
+    if (qop) header += `, qop=${qop}, nc=${nc}, cnonce="${cnonce}"`;
+    if (opaque) header += `, opaque="${opaque}"`;
+    return header;
   }
 
-  _request(path) {
+  // ── Raw HTTP request (single attempt) ────────────────────────────────────
+  _rawRequest(path, authHeader) {
     return new Promise((resolve, reject) => {
       const options = {
         hostname: this.ip,
@@ -27,8 +51,8 @@ class NVRService {
         path,
         method: 'GET',
         headers: {
-          Authorization: this._auth(),
-          Accept: 'application/json,application/xml',
+          Authorization: authHeader,
+          Accept: 'application/json,application/xml,*/*',
         },
         timeout: this.timeout,
         rejectUnauthorized: false,
@@ -38,17 +62,57 @@ class NVRService {
       const req = lib.request(options, (res) => {
         let data = '';
         res.on('data', (chunk) => (data += chunk));
-        res.on('end', () => {
-          if (res.statusCode === 401) return reject(new Error('UNAUTHORIZED'));
-          if (res.statusCode >= 400) return reject(new Error(`HTTP_${res.statusCode}`));
-          resolve(data);
-        });
+        res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: data }));
       });
 
       req.on('timeout', () => { req.destroy(); reject(new Error('TIMEOUT')); });
-      req.on('error', (e) => reject(e));
+      req.on('error', (e) => {
+        if (e.code === 'ECONNRESET') {
+          reject(new Error('ECONNRESET — تأكد أن البورت المستخدم هو بورت الـ Web/ISAPI (افتراضي 80) وليس بورت IVMS/SDK (8000)'));
+        } else if (e.code === 'ECONNREFUSED') {
+          reject(new Error(`ECONNREFUSED — لا يوجد خدمة على ${this.ip}:${this.port}`));
+        } else if (e.code === 'EHOSTUNREACH' || e.code === 'ENETUNREACH') {
+          reject(new Error(`الجهاز غير متاح على الشبكة (${this.ip})`));
+        } else {
+          reject(e);
+        }
+      });
       req.end();
     });
+  }
+
+  // ── Main request: tries Digest first, falls back to Basic ─────────────────
+  async _request(path) {
+    // Step 1: probe with no auth to get 401 + WWW-Authenticate
+    const probe = await this._rawRequest(path, '');
+
+    if (probe.status === 200) {
+      // No auth needed (unlikely but possible)
+      return probe.body;
+    }
+
+    if (probe.status === 401) {
+      const wwwAuth = probe.headers['www-authenticate'] || '';
+
+      if (wwwAuth.toLowerCase().startsWith('digest')) {
+        // Step 2a: Digest Auth
+        const digestHeader = this._digestAuth('GET', path, wwwAuth);
+        const res = await this._rawRequest(path, digestHeader);
+        if (res.status === 401) throw new Error('UNAUTHORIZED — كلمة المرور أو اسم المستخدم خاطئ');
+        if (res.status >= 400) throw new Error(`HTTP_${res.status}`);
+        return res.body;
+      } else {
+        // Step 2b: Basic Auth fallback
+        const basicHeader = 'Basic ' + Buffer.from(`${this.username}:${this.password}`).toString('base64');
+        const res = await this._rawRequest(path, basicHeader);
+        if (res.status === 401) throw new Error('UNAUTHORIZED — كلمة المرور أو اسم المستخدم خاطئ');
+        if (res.status >= 400) throw new Error(`HTTP_${res.status}`);
+        return res.body;
+      }
+    }
+
+    if (probe.status >= 400) throw new Error(`HTTP_${probe.status}`);
+    return probe.body;
   }
 
   // Parse XML simple key extraction
@@ -123,10 +187,30 @@ class NVRService {
     }
   }
 
-  // Get HDD status
+  // Get HDD status — tries multiple ISAPI endpoints (model-dependent)
   async getHDDStatus() {
-    const data = await this._request('/ISAPI/System/Storage/hdd');
+    let data = null;
+    const endpoints = [
+      '/ISAPI/System/Storage/hdd',
+      '/ISAPI/ContentMgmt/Storage',
+      '/ISAPI/System/Storage',
+    ];
+    let lastErr = null;
+    for (const ep of endpoints) {
+      try {
+        data = await this._request(ep);
+        if (data && data.includes('<hdd')) break; // got useful data
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    if (!data) throw lastErr || new Error('HDD endpoint not found');
+
     const hddBlocks = this._xmlAll(data, 'hdd');
+    if (!hddBlocks.length) {
+      // Some models wrap in <HddList> with individual hdd tags at root level
+      throw new Error(`HDD XML empty — raw snippet: ${data.slice(0, 200)}`);
+    }
     return hddBlocks.map((block) => {
       const id = this._xml(block, 'id');
       const name = this._xml(block, 'hddName') || this._xml(block, 'name') || `HDD-${id}`;

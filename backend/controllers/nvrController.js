@@ -94,7 +94,7 @@ exports.getLiveStatus = async (req, res) => {
     const svc = makeService(nvr);
 
     let deviceInfo = null, channels = [], channelNames = {}, hdds = [];
-    let online = false;
+    let online = false, hddError = null;
 
     try {
       deviceInfo = await svc.getDeviceInfo();
@@ -105,7 +105,7 @@ exports.getLiveStatus = async (req, res) => {
 
     try { channels = await svc.getChannels(); } catch {}
     try { channelNames = await svc.getChannelNames(); } catch {}
-    try { hdds = await svc.getHDDStatus(); } catch {}
+    try { hdds = await svc.getHDDStatus(); } catch (e) { hddError = e.message; }
 
     // Merge names into channels
     channels = channels.map((ch) => ({
@@ -116,7 +116,7 @@ exports.getLiveStatus = async (req, res) => {
       mac_address: channelNames[ch.channel_id]?.mac,
     }));
 
-    res.json({ id: nvr.id, name: nvr.name, ip: nvr.ip, online, deviceInfo, channels, hdds });
+    res.json({ id: nvr.id, name: nvr.name, ip: nvr.ip, online, deviceInfo, channels, hdds, hddError });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
