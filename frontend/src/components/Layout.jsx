@@ -257,7 +257,7 @@ export default function Layout({ children }) {
             <SectionGroup icon={SectionHRIcon} label={t('nav.hr_section')} isOpen={hrOpen} onToggle={() => toggleSection(setHrOpen)} color="sky" isActiveSection={HEADER_SECTIONS[location.pathname] === 'hr'} sidebarOpen={sidebarOpen} darkMode={darkMode} onCollapsedClick={() => navigate('/employees')}>
               {can('employees_view') && <NavItem icon={EmployeeIcon} label={t('nav.employees')} active={isActive('/employees')} onClick={() => navigate('/employees')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               {can('attendance_view') && <NavItem icon={AttendanceIcon} label={t('nav.attendance')} active={isActive('/attendance')} onClick={() => navigate('/attendance')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
-              <NavItem icon={OnboardingIcon} label={t('nav.onboarding')} active={isActive('/onboarding')} onClick={() => navigate('/onboarding')} sidebarOpen={sidebarOpen} darkMode={darkMode} />
+              {can('onboarding_view') && <NavItem icon={OnboardingIcon} label={t('nav.onboarding')} active={isActive('/onboarding')} onClick={() => navigate('/onboarding')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
             </SectionGroup>
           )}
 
@@ -307,7 +307,7 @@ export default function Layout({ children }) {
           {canAny('tickets_view','activity_logs','email_broadcast','it_user_guides_view') && (
             <SectionGroup icon={SectionSupportIcon} label={t('nav.support_section')} isOpen={supportOpen} onToggle={() => toggleSection(setSupportOpen)} color="rose" isActiveSection={HEADER_SECTIONS[location.pathname] === 'support'} sidebarOpen={sidebarOpen} darkMode={darkMode} onCollapsedClick={() => navigate('/tickets')}>
               {can('tickets_view') && <NavItem icon={TicketIcon} label={t('nav.tickets')} active={isActive('/tickets')} onClick={() => navigate('/tickets')} sidebarOpen={sidebarOpen} darkMode={darkMode} count={newTicketsCount} />}
-              <NavItem icon={TasksIcon} label={t('nav.tasks')} active={isActive('/tasks')} onClick={() => navigate('/tasks')} sidebarOpen={sidebarOpen} darkMode={darkMode} />
+              {can('tasks') && <NavItem icon={TasksIcon} label={t('nav.tasks')} active={isActive('/tasks')} onClick={() => navigate('/tasks')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               {can('email_broadcast') && <NavItem icon={BroadcastIcon} label={t('nav.email_broadcast')} active={isActive('/email-broadcast')} onClick={() => navigate('/email-broadcast')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               {can('it_user_guides_view') && <NavItem icon={GuidesIcon} label={t('nav.user_guides')} active={isActive('/it/user-guides')} onClick={() => navigate('/it/user-guides')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               {can('activity_logs') && <NavItem icon={ActivityIcon} label={t('nav.activity_logs')} active={isActive('/activity-logs')} onClick={() => navigate('/activity-logs')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}

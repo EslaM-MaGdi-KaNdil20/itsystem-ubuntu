@@ -2,9 +2,10 @@ const express = require('express');
 const router = express.Router();
 const ctrl = require('../controllers/nvrController');
 const { generateNVRReportPDF } = require('../controllers/nvrPdfController');
-const { requireAuth } = require('../middleware/auth');
+const { requireAuth, requirePermission } = require('../middleware/auth');
 
 router.use(requireAuth);
+router.use(requirePermission('nvr_view'));
 
 router.get('/', ctrl.listDevices);
 router.post('/', ctrl.addDevice);

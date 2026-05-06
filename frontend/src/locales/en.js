@@ -2723,10 +2723,17 @@ const en = {
     permOmada: 'Omada WiFi',
     permSwitches: 'Switch Management',
     permPrintManagement: 'Print Management',
+    permNVR: 'Camera Monitoring (NVR)',
     // HR & Directory group
     permGroupHR: 'HR & Directory',
     permAttendance: 'Attendance',
     permActiveDirectory: 'Active Directory',
+    permOnboarding: 'New Employee Onboarding',
+    // Support group
+    permGroupSupport: 'Support & Tasks',
+    permTasks: 'Personal Tasks',
+    // System group extras
+    permSettingsManage: 'Modify Settings',
     // Presets
     presetITTech: 'IT Technician',
     presetHRSupervisor: 'HR Supervisor',

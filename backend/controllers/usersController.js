@@ -26,11 +26,17 @@ const DEFAULT_PERMISSIONS = {
   voip_view: false,            voip_manage: false,
   print_management_view: false, print_management_manage: false,
   proxmox_view: false,
+  omada_view: false,           omada_manage: false,
+  switches_view: false,        switches_manage: false,
+  nvr_view: false,
+  vendors_view: false,         vendors_manage: false,
+  onboarding_view: false,      onboarding_manage: false,
+  tasks: false,
   attendance_view: false,      attendance_manage: false,
   ad_view: false,              ad_manage: false,
   email_broadcast: false,
   activity_logs: false,
-  settings: false,
+  settings: false,             settings_manage: false,
   user_management: false,
 };
 

@@ -2720,10 +2720,17 @@ const ar = {
     permOmada: 'Omada WiFi',
     permSwitches: 'إدارة السويتشات',
     permPrintManagement: 'إدارة الطابعات',
+    permNVR: 'كاميرات المراقبة (NVR)',
     // HR & Directory group
     permGroupHR: 'الموارد البشرية والدليل',
     permAttendance: 'الحضور والانصراف',
     permActiveDirectory: 'Active Directory',
+    permOnboarding: 'تهيئة الموظفين الجدد (Onboarding)',
+    // Support group
+    permGroupSupport: 'الدعم والمهام',
+    permTasks: 'المهام الشخصية',
+    // System group extras
+    permSettingsManage: 'تعديل الإعدادات',
     // Presets
     presetITTech: 'IT فني',
     presetHRSupervisor: 'مشرف HR',
