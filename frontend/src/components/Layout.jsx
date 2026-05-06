@@ -48,14 +48,14 @@ export default function Layout({ children }) {
   const { t, toggleLang, lang, isRTL } = useLang();
   const [user, setUser] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [assetsOpen, setAssetsOpen] = useState(true);
-  const [hrOpen, setHrOpen] = useState(true);
-  const [inventoryOpen, setInventoryOpen] = useState(true);
-  const [itOpen, setItOpen] = useState(true);
-  const [adOpen, setAdOpen] = useState(true);
-  const [monitoringOpen, setMonitoringOpen] = useState(true);
-  const [supportOpen, setSupportOpen] = useState(true);
-  const [systemOpen, setSystemOpen] = useState(true);
+  const [assetsOpen, setAssetsOpen] = useState(false);
+  const [hrOpen, setHrOpen] = useState(false);
+  const [inventoryOpen, setInventoryOpen] = useState(false);
+  const [itOpen, setItOpen] = useState(false);
+  const [adOpen, setAdOpen] = useState(false);
+  const [monitoringOpen, setMonitoringOpen] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
+  const [systemOpen, setSystemOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [newTicketsCount, setNewTicketsCount] = useState(0);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -64,6 +64,33 @@ export default function Layout({ children }) {
   const [detailNotif, setDetailNotif] = useState(null);
   const userMenuRef = useRef(null);
   const notifRef = useRef(null);
+
+  // Auto-open the section matching the current route
+  useEffect(() => {
+    const sec = HEADER_SECTIONS[location.pathname] ||
+      HEADER_SECTIONS['/' + location.pathname.split('/').filter(Boolean)[0]];
+    setAssetsOpen(sec === 'assets');
+    setHrOpen(sec === 'hr');
+    setInventoryOpen(sec === 'inventory');
+    setItOpen(sec === 'it');
+    setAdOpen(sec === 'ad');
+    setMonitoringOpen(sec === 'monitoring');
+    setSupportOpen(sec === 'support');
+    setSystemOpen(sec === 'system');
+  }, [location.pathname]);
+
+  // Accordion toggle — closes all others before opening the clicked one
+  const toggleSection = (setter) => {
+    setAssetsOpen(false);
+    setHrOpen(false);
+    setInventoryOpen(false);
+    setItOpen(false);
+    setAdOpen(false);
+    setMonitoringOpen(false);
+    setSupportOpen(false);
+    setSystemOpen(false);
+    setter(prev => !prev);
+  };
 
   const getCurrentDate = () => {
     return new Date().toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', {
@@ -215,7 +242,7 @@ export default function Layout({ children }) {
 
           {/* ═══ Asset Management ═══ */}
           {canAny('devices_view','assignments_view','maintenance_view','departments_view') && (
-            <SectionGroup icon={SectionAssetsIcon} label={t('nav.assets_section')} isOpen={assetsOpen} onToggle={() => setAssetsOpen(!assetsOpen)} color="emerald" isActiveSection={HEADER_SECTIONS[location.pathname] === 'assets'} sidebarOpen={sidebarOpen} darkMode={darkMode} onCollapsedClick={() => navigate('/devices')}>
+            <SectionGroup icon={SectionAssetsIcon} label={t('nav.assets_section')} isOpen={assetsOpen} onToggle={() => toggleSection(setAssetsOpen)} color="emerald" isActiveSection={HEADER_SECTIONS[location.pathname] === 'assets'} sidebarOpen={sidebarOpen} darkMode={darkMode} onCollapsedClick={() => navigate('/devices')}>
               {can('devices_view') && <NavItem icon={ComputerIcon} label={t('nav.devices')} active={isActive('/devices')} onClick={() => navigate('/devices')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               {can('assignments_view') && <NavItem icon={AssignIcon} label={t('nav.assignments')} active={isActive('/assignments')} onClick={() => navigate('/assignments')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               {can('maintenance_view') && <NavItem icon={MaintenanceIcon} label={t('nav.maintenance')} active={isActive('/maintenance')} onClick={() => navigate('/maintenance')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
@@ -226,7 +253,7 @@ export default function Layout({ children }) {
 
           {/* ═══ HR / Human Resources ═══ */}
           {canAny('employees_view','attendance_view') && (
-            <SectionGroup icon={SectionHRIcon} label={t('nav.hr_section')} isOpen={hrOpen} onToggle={() => setHrOpen(!hrOpen)} color="sky" isActiveSection={HEADER_SECTIONS[location.pathname] === 'hr'} sidebarOpen={sidebarOpen} darkMode={darkMode} onCollapsedClick={() => navigate('/employees')}>
+            <SectionGroup icon={SectionHRIcon} label={t('nav.hr_section')} isOpen={hrOpen} onToggle={() => toggleSection(setHrOpen)} color="sky" isActiveSection={HEADER_SECTIONS[location.pathname] === 'hr'} sidebarOpen={sidebarOpen} darkMode={darkMode} onCollapsedClick={() => navigate('/employees')}>
               {can('employees_view') && <NavItem icon={EmployeeIcon} label={t('nav.employees')} active={isActive('/employees')} onClick={() => navigate('/employees')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               {can('attendance_view') && <NavItem icon={AttendanceIcon} label={t('nav.attendance')} active={isActive('/attendance')} onClick={() => navigate('/attendance')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               <NavItem icon={OnboardingIcon} label={t('nav.onboarding')} active={isActive('/onboarding')} onClick={() => navigate('/onboarding')} sidebarOpen={sidebarOpen} darkMode={darkMode} />
@@ -235,7 +262,7 @@ export default function Layout({ children }) {
 
           {/* ═══ Inventory & Supply ═══ */}
           {canAny('products_view','categories_view','accessories_view','vendors_view') && (
-            <SectionGroup icon={SectionInventoryIcon} label={t('nav.inventory_section')} isOpen={inventoryOpen} onToggle={() => setInventoryOpen(!inventoryOpen)} color="amber" isActiveSection={HEADER_SECTIONS[location.pathname] === 'inventory'} sidebarOpen={sidebarOpen} darkMode={darkMode} onCollapsedClick={() => navigate('/products')}>
+            <SectionGroup icon={SectionInventoryIcon} label={t('nav.inventory_section')} isOpen={inventoryOpen} onToggle={() => toggleSection(setInventoryOpen)} color="amber" isActiveSection={HEADER_SECTIONS[location.pathname] === 'inventory'} sidebarOpen={sidebarOpen} darkMode={darkMode} onCollapsedClick={() => navigate('/products')}>
               {can('products_view') && <NavItem icon={BoxIcon} label={t('nav.products')} active={isActive('/products')} onClick={() => navigate('/products')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               {can('categories_view') && <NavItem icon={CategoryIcon} label={t('nav.categories')} active={isActive('/categories')} onClick={() => navigate('/categories')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               {can('accessories_view') && <NavItem icon={AccessoryStockIcon} label={t('nav.accessory_stock')} active={isActive('/accessory-stock')} onClick={() => navigate('/accessory-stock')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
@@ -245,7 +272,7 @@ export default function Layout({ children }) {
 
           {/* ═══ IT Management ═══ */}
           {canAny('it_subscriptions_view','it_servers_view','it_password_vault_view','it_network_ips_view','it_email_accounts_view','licenses_view','voip_view') && (
-            <SectionGroup icon={SectionITIcon} label={t('nav.it_section')} isOpen={itOpen} onToggle={() => setItOpen(!itOpen)} color="violet" isActiveSection={HEADER_SECTIONS[location.pathname] === 'it'} sidebarOpen={sidebarOpen} darkMode={darkMode} onCollapsedClick={() => navigate('/it/subscriptions')}>
+            <SectionGroup icon={SectionITIcon} label={t('nav.it_section')} isOpen={itOpen} onToggle={() => toggleSection(setItOpen)} color="violet" isActiveSection={HEADER_SECTIONS[location.pathname] === 'it'} sidebarOpen={sidebarOpen} darkMode={darkMode} onCollapsedClick={() => navigate('/it/subscriptions')}>
               {can('it_subscriptions_view') && <NavItem icon={ITManagementIcon} label={t('nav.subscriptions')} active={isActive('/it/subscriptions')} onClick={() => navigate('/it/subscriptions')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               {can('it_servers_view') && <NavItem icon={ServerIcon} label={t('nav.servers')} active={isActive('/it/servers')} onClick={() => navigate('/it/servers')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               {can('it_password_vault_view') && <NavItem icon={KeyIcon} label={t('nav.password_vault')} active={isActive('/it/password-vault')} onClick={() => navigate('/it/password-vault')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
@@ -258,7 +285,7 @@ export default function Layout({ children }) {
 
           {/* ═══ Monitoring ═══ */}
           {canAny('proxmox_view', 'omada_view', 'print_management_view', 'switches_view', 'nvr_view') && (
-            <SectionGroup icon={SectionMonitoringIcon} label={t('nav.monitor_section')} isOpen={monitoringOpen} onToggle={() => setMonitoringOpen(!monitoringOpen)} color="teal" isActiveSection={HEADER_SECTIONS[location.pathname] === 'monitoring'} sidebarOpen={sidebarOpen} darkMode={darkMode} onCollapsedClick={() => navigate('/it/proxmox')}>
+            <SectionGroup icon={SectionMonitoringIcon} label={t('nav.monitor_section')} isOpen={monitoringOpen} onToggle={() => toggleSection(setMonitoringOpen)} color="teal" isActiveSection={HEADER_SECTIONS[location.pathname] === 'monitoring'} sidebarOpen={sidebarOpen} darkMode={darkMode} onCollapsedClick={() => navigate('/it/proxmox')}>
               {can('proxmox_view') && <NavItem icon={ProxmoxIcon} label={t('nav.proxmox')} active={isActive('/it/proxmox')} onClick={() => navigate('/it/proxmox')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               {can('omada_view') && <NavItem icon={WifiNavIcon} label={t('nav.wireless')} active={isActive('/wireless')} onClick={() => navigate('/wireless')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               {can('print_management_view') && <NavItem icon={PrinterNavIcon} label={t('nav.print_management')} active={isActive('/print-management')} onClick={() => navigate('/print-management')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
@@ -269,7 +296,7 @@ export default function Layout({ children }) {
 
           {/* ═══ Active Directory ═══ */}
           {can('ad_view') && (
-            <SectionGroup icon={ADDomainIcon} label={t('nav.ad_section')} isOpen={adOpen} onToggle={() => setAdOpen(!adOpen)} color="cyan" isActiveSection={HEADER_SECTIONS[location.pathname] === 'ad'} sidebarOpen={sidebarOpen} darkMode={darkMode} onCollapsedClick={() => navigate('/active-directory')}>
+            <SectionGroup icon={ADDomainIcon} label={t('nav.ad_section')} isOpen={adOpen} onToggle={() => toggleSection(setAdOpen)} color="cyan" isActiveSection={HEADER_SECTIONS[location.pathname] === 'ad'} sidebarOpen={sidebarOpen} darkMode={darkMode} onCollapsedClick={() => navigate('/active-directory')}>
               <NavItem icon={ServerIcon} label={t('nav.active_directory')} active={isActive('/active-directory')} onClick={() => navigate('/active-directory')} sidebarOpen={sidebarOpen} darkMode={darkMode} />
               <NavItem icon={ADComputerIcon} label={t('nav.ad_computers')} active={isActive('/ad-computers')} onClick={() => navigate('/ad-computers')} sidebarOpen={sidebarOpen} darkMode={darkMode} />
             </SectionGroup>
@@ -277,7 +304,7 @@ export default function Layout({ children }) {
 
           {/* ═══ Support & Operations ═══ */}
           {canAny('tickets_view','activity_logs','email_broadcast','it_user_guides_view') && (
-            <SectionGroup icon={SectionSupportIcon} label={t('nav.support_section')} isOpen={supportOpen} onToggle={() => setSupportOpen(!supportOpen)} color="rose" isActiveSection={HEADER_SECTIONS[location.pathname] === 'support'} sidebarOpen={sidebarOpen} darkMode={darkMode} onCollapsedClick={() => navigate('/tickets')}>
+            <SectionGroup icon={SectionSupportIcon} label={t('nav.support_section')} isOpen={supportOpen} onToggle={() => toggleSection(setSupportOpen)} color="rose" isActiveSection={HEADER_SECTIONS[location.pathname] === 'support'} sidebarOpen={sidebarOpen} darkMode={darkMode} onCollapsedClick={() => navigate('/tickets')}>
               {can('tickets_view') && <NavItem icon={TicketIcon} label={t('nav.tickets')} active={isActive('/tickets')} onClick={() => navigate('/tickets')} sidebarOpen={sidebarOpen} darkMode={darkMode} count={newTicketsCount} />}
               <NavItem icon={TasksIcon} label={t('nav.tasks')} active={isActive('/tasks')} onClick={() => navigate('/tasks')} sidebarOpen={sidebarOpen} darkMode={darkMode} />
               {can('email_broadcast') && <NavItem icon={BroadcastIcon} label={t('nav.email_broadcast')} active={isActive('/email-broadcast')} onClick={() => navigate('/email-broadcast')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
@@ -288,7 +315,7 @@ export default function Layout({ children }) {
 
           {/* ═══ System ═══ */}
           {(can('settings') || isSuperAdmin()) && (
-            <SectionGroup icon={SectionSystemIcon} label={t('nav.system_section')} isOpen={systemOpen} onToggle={() => setSystemOpen(!systemOpen)} color="slate" isActiveSection={HEADER_SECTIONS[location.pathname] === 'system'} sidebarOpen={sidebarOpen} darkMode={darkMode} onCollapsedClick={() => navigate('/settings')}>
+            <SectionGroup icon={SectionSystemIcon} label={t('nav.system_section')} isOpen={systemOpen} onToggle={() => toggleSection(setSystemOpen)} color="slate" isActiveSection={HEADER_SECTIONS[location.pathname] === 'system'} sidebarOpen={sidebarOpen} darkMode={darkMode} onCollapsedClick={() => navigate('/settings')}>
               {can('settings') && <NavItem icon={SettingsIcon} label={t('nav.settings')} active={isActive('/settings')} onClick={() => navigate('/settings')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               {isSuperAdmin() && <NavItem icon={UsersIcon} label={t('nav.user_management')} active={isActive('/users')} onClick={() => navigate('/users')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
             </SectionGroup>
