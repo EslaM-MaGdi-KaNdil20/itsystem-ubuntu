@@ -2103,3 +2103,29 @@
   - StatCard مع colored border accent + icon + glow خلفي
   - ملف: `frontend/src/components/Reports.jsx`
   - Commit: `04a891f`
+
+### 30.0 ✅ سجل النشاطات — Timeline مرئي
+- **الحالة:** مكتمل ✅
+- **تاريخ الانتهاء:** 7 مايو 2026
+- **الوصف:** إعادة تصميم كاملة لصفحة Activity Logs بتصميم Timeline تفاعلي
+- **التفاصيل:**
+  - Timeline عمودي مع خط رأسي وأيقونات ملونة لكل نوع عملية
+  - تجميع السجلات بالتاريخ: اليوم / أمس / منذ X أيام / تاريخ
+  - 10 أنواع عمليات بألوان مميزة: إنشاء (أخضر) / تعديل (أزرق) / حذف (أحمر) / دخول (نيلي) / خروج / تصدير / استيراد / تعيين / إلغاء تعيين / عرض
+  - Stats pills في الأعلى: إحصائيات اليوم + 30 يوم لكل نوع عملية + الإجمالي
+  - Filter panel قابل للطي: بحث + نوع العملية + نوع الكيان + نطاق تاريخ
+  - Pagination احترافية بـ 40 سجل/صفحة
+  - Framer Motion animations: fade-in مع delay متتالي لكل سجل
+  - Dark mode كامل
+  - ملف: `frontend/src/components/ActivityLogs.jsx`
+
+### 30.1 ✅ Print Analytics — فلاتر وـ Pagination
+- **الحالة:** مكتمل ✅
+- **تاريخ الانتهاء:** 7 مايو 2026
+- **الوصف:** تحسين تاب Analytics في Print Dashboard بفلاتر وترقيم صفحات
+- **التفاصيل:**
+  - Filter panel قابل للطي فوق جدول الوظائف: فلتر طابعة + بحث مستخدم + نطاق تاريخ
+  - Pagination كاملة بدل limit=20 الثابت — 20 وظيفة/صفحة مع ناف بين الصفحات
+  - Jobs count يُعرض في header الجدول
+  - Stats ومخططات KPIs تبقى كما هي (لا تتغير بالفلاتر)
+  - ملف: `frontend/src/components/ITManagement/PrintDashboard/components/AnalyticsTab.tsx`

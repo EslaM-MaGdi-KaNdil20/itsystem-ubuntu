@@ -1,421 +1,283 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useLang } from '../contexts/LanguageContext';
 import { useApiQuery } from '../hooks/useApi';
-import PageHeader from './PageHeader';
+import { useTheme } from '../contexts/ThemeContext';
 
-// Icons
-const Icons = {
-  Activity: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>,
-  Filter: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>,
-  Search: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>,
-  User: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
-  Clock: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
-  Plus: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>,
-  Edit: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>,
-  Trash: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>,
-  Eye: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>,
-  Download: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>,
-  Upload: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>,
-  Login: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg>,
-  Link: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>,
-  Unlink: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m18.84 12.25 1.72-1.71h-.02a5.004 5.004 0 0 0-.12-7.07 5.006 5.006 0 0 0-6.95 0l-1.72 1.71"/><path d="m5.17 11.75-1.71 1.71a5.004 5.004 0 0 0 .12 7.07 5.006 5.006 0 0 0 6.95 0l1.71-1.71"/><line x1="8" x2="8" y1="2" y2="5"/><line x1="2" x2="5" y1="8" y2="8"/><line x1="16" x2="16" y1="19" y2="22"/><line x1="19" x2="22" y1="16" y2="16"/></svg>,
-  ChevronLeft: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>,
-  ChevronRight: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>,
-  Refresh: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>,
-  BarChart: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" x2="12" y1="20" y2="10"/><line x1="18" x2="18" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="16"/></svg>,
+const ACTION_CFG = {
+  create:   { label:'إنشاء',     bg:'bg-emerald-500/10', text:'text-emerald-600 dark:text-emerald-400', dot:'bg-emerald-500', icon:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} className="w-3.5 h-3.5"><path d="M12 5v14m-7-7h14"/></svg> },
+  update:   { label:'تعديل',     bg:'bg-blue-500/10',    text:'text-blue-600 dark:text-blue-400',       dot:'bg-blue-500',   icon:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} className="w-3.5 h-3.5"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> },
+  delete:   { label:'حذف',       bg:'bg-rose-500/10',    text:'text-rose-600 dark:text-rose-400',       dot:'bg-rose-500',   icon:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} className="w-3.5 h-3.5"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg> },
+  view:     { label:'عرض',       bg:'bg-slate-500/10',   text:'text-slate-500 dark:text-slate-400',     dot:'bg-slate-400',  icon:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} className="w-3.5 h-3.5"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> },
+  export:   { label:'تصدير',     bg:'bg-violet-500/10',  text:'text-violet-600 dark:text-violet-400',   dot:'bg-violet-500', icon:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} className="w-3.5 h-3.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg> },
+  import:   { label:'استيراد',   bg:'bg-amber-500/10',   text:'text-amber-600 dark:text-amber-400',     dot:'bg-amber-500',  icon:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} className="w-3.5 h-3.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg> },
+  login:    { label:'دخول',      bg:'bg-indigo-500/10',  text:'text-indigo-600 dark:text-indigo-400',   dot:'bg-indigo-500', icon:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} className="w-3.5 h-3.5"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg> },
+  logout:   { label:'خروج',      bg:'bg-slate-500/10',   text:'text-slate-500 dark:text-slate-400',     dot:'bg-slate-400',  icon:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} className="w-3.5 h-3.5"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg> },
+  assign:   { label:'تعيين',     bg:'bg-teal-500/10',    text:'text-teal-600 dark:text-teal-400',       dot:'bg-teal-500',   icon:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} className="w-3.5 h-3.5"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg> },
+  unassign: { label:'إلغاء تعيين', bg:'bg-orange-500/10', text:'text-orange-600 dark:text-orange-400', dot:'bg-orange-500', icon:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} className="w-3.5 h-3.5"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="17" y1="11" x2="23" y2="17"/><line x1="23" y1="11" x2="17" y2="17"/></svg> },
 };
 
-// Action icons and colors
-const actionStyles = {
-  create: { icon: Icons.Plus, color: 'bg-emerald-100 text-emerald-600', badgeColor: 'bg-emerald-500' },
-  update: { icon: Icons.Edit, color: 'bg-blue-100 text-blue-600', badgeColor: 'bg-blue-500' },
-  delete: { icon: Icons.Trash, color: 'bg-red-100 text-red-600', badgeColor: 'bg-red-500' },
-  view: { icon: Icons.Eye, color: 'bg-gray-100 text-gray-600', badgeColor: 'bg-gray-500' },
-  export: { icon: Icons.Download, color: 'bg-violet-100 text-violet-600', badgeColor: 'bg-violet-500' },
-  import: { icon: Icons.Upload, color: 'bg-amber-100 text-amber-600', badgeColor: 'bg-amber-500' },
-  login: { icon: Icons.Login, color: 'bg-indigo-100 text-indigo-600', badgeColor: 'bg-indigo-500' },
-  logout: { icon: Icons.Login, color: 'bg-gray-100 text-gray-600', badgeColor: 'bg-gray-500' },
-  assign: { icon: Icons.Link, color: 'bg-teal-100 text-teal-600', badgeColor: 'bg-teal-500' },
-  unassign: { icon: Icons.Unlink, color: 'bg-orange-100 text-orange-600', badgeColor: 'bg-orange-500' }
+const ENTITY_LABELS = {
+  device:'جهاز', employee:'موظف', department:'قسم', maintenance:'صيانة',
+  subscription:'اشتراك', server:'سيرفر', product:'منتج', inventory:'مخزون',
+  password:'كلمة مرور', network_ip:'عنوان IP', email_account:'حساب إيميل',
+  user:'مستخدم', assignment:'تعيين', accessory:'ملحق', category:'تصنيف',
+  activity_log:'سجل نشاط',
 };
 
-export default function ActivityLogs() {
-  const { t, lang } = useLang();
-  const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
+function getRelative(dateStr) {
+  const d = new Date(dateStr), now = new Date();
+  const diff = now - d;
+  const m = Math.floor(diff/60000), h = Math.floor(diff/3600000), days = Math.floor(diff/86400000);
+  if (m < 1)  return 'الآن';
+  if (m < 60) return `منذ ${m} د`;
+  if (h < 24) return `منذ ${h} س`;
+  if (days === 1) return 'أمس';
+  if (days < 7)  return `منذ ${days} أيام`;
+  return d.toLocaleDateString('ar-EG', { day:'numeric', month:'short', year:'numeric' });
+}
 
-  const actionLabels = {
-    create: t('activityLogs.actionCreate'),
-    update: t('activityLogs.actionUpdate'),
-    delete: t('activityLogs.actionDelete'),
-    view: t('activityLogs.actionView'),
-    export: t('activityLogs.actionExport'),
-    import: t('activityLogs.actionImport'),
-    login: t('activityLogs.actionLogin'),
-    logout: t('activityLogs.actionLogout'),
-    assign: t('activityLogs.actionAssign'),
-    unassign: t('activityLogs.actionUnassign'),
-  };
+function getDateGroup(dateStr) {
+  const d = new Date(dateStr), now = new Date();
+  const diff = Math.floor((now - d)/86400000);
+  if (diff === 0) return 'اليوم';
+  if (diff === 1) return 'أمس';
+  if (diff < 7)  return `منذ ${diff} أيام`;
+  return d.toLocaleDateString('ar-EG', { day:'numeric', month:'long', year:'numeric' });
+}
 
-  const entityLabels = {
-    device: t('activityLogs.entityDevice'),
-    employee: t('activityLogs.entityEmployee'),
-    department: t('activityLogs.entityDepartment'),
-    maintenance: t('activityLogs.entityMaintenance'),
-    subscription: t('activityLogs.entitySubscription'),
-    server: t('activityLogs.entityServer'),
-    product: t('activityLogs.entityProduct'),
-    inventory: t('activityLogs.entityInventory'),
-    password: t('activityLogs.entityPassword'),
-    network_ip: t('activityLogs.entityNetworkIp'),
-    email_account: t('activityLogs.entityEmailAccount'),
-    user: t('activityLogs.entityUser'),
-    assignment: t('activityLogs.entityAssignment'),
-    accessory: t('activityLogs.entityAccessory'),
-  };
-
-  const [page, setPage] = useState(1);
-  const [showStats, setShowStats] = useState(false);
-  
-  // Filters
-  const [filters, setFilters] = useState({
-    search: '',
-    action: '',
-    entity_type: '',
-    start_date: '',
-    end_date: ''
-  });
-  const [showFilters, setShowFilters] = useState(false);
-
-  const logsParams = new URLSearchParams({
-    page,
-    limit: 30,
-    ...Object.fromEntries(Object.entries(filters).filter(([_, v]) => v))
-  }).toString();
-
-  const { data: logsData, isLoading: loading, refetch: refetchLogs } = useApiQuery(
-    ['activity-logs', page, filters],
-    `/activity-logs?${logsParams}`
-  );
-
-  const logs = logsData?.logs || [];
-  const pagination = logsData?.pagination || { page: 1, totalPages: 1, totalItems: 0 };
-
-  const { data: stats } = useApiQuery('activity-logs-stats', '/activity-logs/stats?days=30');
-
-  const handleFilter = () => {
-    setPage(1);
-  };
-
-  const clearFilters = () => {
-    setFilters({
-      search: '',
-      action: '',
-      entity_type: '',
-      start_date: '',
-      end_date: ''
-    });
-    setPage(1);
-  };
-
-  const formatDate = (dateString) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString(locale, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-  };
-
-  const getRelativeTime = (dateString) => {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diff = now - date;
-    const minutes = Math.floor(diff / 60000);
-    const hours = Math.floor(diff / 3600000);
-    const days = Math.floor(diff / 86400000);
-
-    if (minutes < 1) return t('activityLogs.now');
-    if (minutes < 60) return t('activityLogs.minutesAgo').replace('{count}', minutes);
-    if (hours < 24) return t('activityLogs.hoursAgo').replace('{count}', hours);
-    if (days < 7) return t('activityLogs.daysAgo').replace('{count}', days);
-    return formatDate(dateString);
-  };
-
+function Spinner() {
   return (
-    <div className="p-6 max-w-[1600px] mx-auto space-y-6" dir="rtl">
-      {/* Header */}
-      <PageHeader title={t('activityLogs.pageTitle')} subtitle={t('activityLogs.pageSubtitle')}
-        icon={<Icons.Activity />}
-      >
-          <button
-            onClick={() => setShowStats(!showStats)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl border transition-all ${
-              showStats ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-gray-700 border-gray-200 hover:border-indigo-300'
-            }`}
-          >
-            <Icons.BarChart />
-            {t('activityLogs.statistics')}
-          </button>
-          <button
-            onClick={() => setShowFilters(!showFilters)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl border transition-all ${
-              showFilters ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-gray-700 border-gray-200 hover:border-indigo-300'
-            }`}
-          >
-            <Icons.Filter />
-            {t('activityLogs.filter')}
-          </button>
-          <button
-            onClick={() => refetchLogs()}
-            className="flex items-center gap-2 px-4 py-2 bg-white text-gray-700 rounded-xl border border-gray-200 hover:border-indigo-300 transition-all"
-          >
-            <Icons.Refresh />
-            {t('activityLogs.refresh')}
-          </button>
-      </PageHeader>
-
-      {/* Stats Section */}
-      <AnimatePresence>
-        {showStats && stats && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="grid grid-cols-1 md:grid-cols-4 gap-4"
-          >
-            <StatCard 
-              title={t('activityLogs.statTotal')} 
-              value={pagination.totalItems} 
-              color="indigo"
-            />
-            <StatCard 
-              title={t('activityLogs.statCreate')} 
-              value={stats.actionStats?.find(a => a.action === 'create')?.count || 0} 
-              color="emerald"
-            />
-            <StatCard 
-              title={t('activityLogs.statUpdate')} 
-              value={stats.actionStats?.find(a => a.action === 'update')?.count || 0} 
-              color="blue"
-            />
-            <StatCard 
-              title={t('activityLogs.statDelete')} 
-              value={stats.actionStats?.find(a => a.action === 'delete')?.count || 0} 
-              color="red"
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Filters Section */}
-      <AnimatePresence>
-        {showFilters && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm"
-          >
-            <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">{t('activityLogs.searchLabel')}</label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={filters.search}
-                    onChange={e => setFilters({ ...filters, search: e.target.value })}
-                    placeholder={t('activityLogs.searchPlaceholder')}
-                    className="w-full px-4 py-2 pr-10 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-                  />
-                  <Icons.Search className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                </div>
-              </div>
-              
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">{t('activityLogs.actionTypeLabel')}</label>
-                <select
-                  value={filters.action}
-                  onChange={e => setFilters({ ...filters, action: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-                >
-                  <option value="">{t('activityLogs.all')}</option>
-                  {Object.entries(actionLabels).map(([key, label]) => (
-                    <option key={key} value={key}>{label}</option>
-                  ))}
-                </select>
-              </div>
-              
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">{t('activityLogs.entityTypeLabel')}</label>
-                <select
-                  value={filters.entity_type}
-                  onChange={e => setFilters({ ...filters, entity_type: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-                >
-                  <option value="">{t('activityLogs.all')}</option>
-                  {Object.entries(entityLabels).map(([key, label]) => (
-                    <option key={key} value={key}>{label}</option>
-                  ))}
-                </select>
-              </div>
-              
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">{t('activityLogs.fromDate')}</label>
-                <input
-                  type="date"
-                  value={filters.start_date}
-                  onChange={e => setFilters({ ...filters, start_date: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-                />
-              </div>
-              
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">{t('activityLogs.toDate')}</label>
-                <input
-                  type="date"
-                  value={filters.end_date}
-                  onChange={e => setFilters({ ...filters, end_date: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-                />
-              </div>
-            </div>
-            
-            <div className="flex gap-3 mt-4">
-              <button
-                onClick={handleFilter}
-                className="px-6 py-2 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition-colors"
-              >
-                {t('activityLogs.applyFilter')}
-              </button>
-              <button
-                onClick={clearFilters}
-                className="px-6 py-2 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 transition-colors"
-              >
-                {t('activityLogs.clearFilter')}
-              </button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Activity List */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-        {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-indigo-600"></div>
-          </div>
-        ) : logs.length === 0 ? (
-          <div className="text-center py-20 text-gray-500">
-            <Icons.Activity className="mx-auto mb-4 opacity-50" />
-            <p>{t('activityLogs.noLogs')}</p>
-          </div>
-        ) : (
-          <div className="divide-y divide-gray-50">
-            {logs.map((log, index) => {
-              const style = actionStyles[log.action] || actionStyles.view;
-              const ActionIcon = style.icon;
-              
-              return (
-                <motion.div
-                  key={log.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.03 }}
-                  className="p-4 hover:bg-gray-50 transition-colors"
-                >
-                  <div className="flex items-start gap-4">
-                    {/* Icon */}
-                    <div className={`p-2.5 rounded-xl ${style.color}`}>
-                      <ActionIcon />
-                    </div>
-                    
-                    {/* Content */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-bold text-gray-900">{log.user_name}</span>
-                        <span className={`px-2 py-0.5 rounded-full text-xs text-white ${style.badgeColor}`}>
-                          {actionLabels[log.action] || log.action}
-                        </span>
-                        <span className="text-gray-600">
-                          {entityLabels[log.entity_type] || log.entity_type}
-                        </span>
-                        {log.entity_name && (
-                          <span className="font-medium text-indigo-600">"{log.entity_name}"</span>
-                        )}
-                      </div>
-                      
-                      {log.details && (
-                        <p className="text-sm text-gray-500 mt-1">{log.details}</p>
-                      )}
-                      
-                      <div className="flex items-center gap-4 mt-2 text-xs text-gray-400">
-                        <span className="flex items-center gap-1">
-                          <Icons.Clock />
-                          {getRelativeTime(log.created_at)}
-                        </span>
-                        {log.ip_address && (
-                          <span>IP: {log.ip_address}</span>
-                        )}
-                      </div>
-                    </div>
-                    
-                    {/* Timestamp */}
-                    <div className="text-left text-sm text-gray-400 whitespace-nowrap">
-                      {formatDate(log.created_at)}
-                    </div>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </div>
-        )}
-        
-        {/* Pagination */}
-        {pagination.totalPages > 1 && (
-          <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100">
-            <div className="text-sm text-gray-500">
-              {t('activityLogs.pageOf').replace('{page}', pagination.page).replace('{totalPages}', pagination.totalPages).replace('{totalItems}', pagination.totalItems)}
-            </div>
-            <div className="flex gap-2">
-              <button
-                onClick={() => setPage(p => Math.max(1, p - 1))}
-                disabled={pagination.page === 1}
-                className="p-2 rounded-lg border border-gray-200 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
-              >
-                <Icons.ChevronRight />
-              </button>
-              <button
-                onClick={() => setPage(p => Math.min(pagination.totalPages, p + 1))}
-                disabled={pagination.page === pagination.totalPages}
-                className="p-2 rounded-lg border border-gray-200 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
-              >
-                <Icons.ChevronLeft />
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
+    <div className="flex flex-col items-center justify-center py-20 gap-3">
+      <div className="w-10 h-10 border-4 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin"/>
+      <p className="text-sm text-slate-400">جاري التحميل…</p>
     </div>
   );
 }
 
-const StatCard = ({ title, value, color }) => {
-  const colors = {
-    indigo: 'bg-indigo-50 text-indigo-600',
-    emerald: 'bg-emerald-50 text-emerald-600',
-    blue: 'bg-blue-50 text-blue-600',
-    red: 'bg-red-50 text-red-600',
-  };
-  
+export default function ActivityLogs() {
+  const { darkMode } = useTheme();
+  const [page, setPage] = useState(1);
+  const [showFilters, setShowFilters] = useState(false);
+  const [filters, setFilters] = useState({ search:'', action:'', entity_type:'', start_date:'', end_date:'' });
+  const [pending, setPending] = useState({ search:'', action:'', entity_type:'', start_date:'', end_date:'' });
+
+  const params = new URLSearchParams({ page, limit:40, ...Object.fromEntries(Object.entries(filters).filter(([,v])=>v)) }).toString();
+  const { data: logsData, isLoading, refetch } = useApiQuery(['activity-logs', page, filters], `/activity-logs?${params}`);
+  const { data: stats } = useApiQuery('activity-logs-stats', '/activity-logs/stats?days=30');
+
+  const logs = logsData?.logs || [];
+  const pagination = logsData?.pagination || { page:1, totalPages:1, totalItems:0 };
+
+  const grouped = useMemo(() => {
+    const map = new Map();
+    logs.forEach(log => {
+      const key = getDateGroup(log.created_at);
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(log);
+    });
+    return [...map.entries()];
+  }, [logs]);
+
+  const actionStats = stats?.actionStats || [];
+  const todayCount = stats?.dailyStats?.[0]?.count || 0;
+  const hasActive = Object.values(filters).some(v=>v);
+
+  const apply = () => { setFilters({...pending}); setPage(1); };
+  const clear = () => { const e={search:'',action:'',entity_type:'',start_date:'',end_date:''}; setFilters(e); setPending(e); setPage(1); };
+
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
-      <div className="text-3xl font-bold text-gray-900 mb-1">{value}</div>
-      <div className={`text-sm font-medium px-2 py-1 rounded-lg inline-block ${colors[color]}`}>
-        {title}
+    <div dir="rtl" className={`min-h-screen p-6 ${darkMode?'bg-slate-950':'bg-slate-50/80'}`}>
+      <div className="max-w-5xl mx-auto space-y-6">
+
+        {/* Header */}
+        <div className="flex items-start justify-between gap-4 flex-wrap">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/25">
+              <svg className="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            </div>
+            <div>
+              <h1 className={`text-xl font-extrabold ${darkMode?'text-slate-100':'text-slate-800'}`}>سجل النشاطات</h1>
+              <p className="text-xs text-slate-400 mt-0.5">تتبع كل العمليات في النظام</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button onClick={()=>refetch()} className={`p-2 rounded-xl transition-all ${darkMode?'bg-slate-800 hover:bg-slate-700 text-slate-400':'bg-white border border-slate-200 hover:border-indigo-300 text-slate-500'}`}>
+              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M3 12a9 9 0 019-9 9.75 9.75 0 016.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 01-9 9 9.75 9.75 0 01-6.74-2.74L3 16M3 21v-5h5"/></svg>
+            </button>
+            <button onClick={()=>setShowFilters(f=>!f)}
+              className={`flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-all ${showFilters||hasActive?'bg-indigo-600 text-white shadow-lg shadow-indigo-500/20':darkMode?'bg-slate-800 text-slate-400':'bg-white border border-slate-200 text-slate-600 hover:border-indigo-300'}`}>
+              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+              فلترة {hasActive && <span className="w-2 h-2 rounded-full bg-amber-400"/>}
+            </button>
+          </div>
+        </div>
+
+        {/* Stats pills */}
+        <div className="flex flex-wrap gap-2">
+          {[
+            { label:'اليوم', value:todayCount, bg:'bg-indigo-500/8 border-indigo-200 dark:border-indigo-800/40', dot:'bg-indigo-500', text:'text-indigo-600 dark:text-indigo-400' },
+            ...['create','update','delete','login'].map(a=>{
+              const cfg = ACTION_CFG[a];
+              const found = actionStats.find(s=>s.action===a);
+              return { label:cfg.label, value:found?.count||0, bg:`${cfg.bg} border-transparent`, dot:cfg.dot, text:cfg.text };
+            }),
+            { label:'إجمالي', value:pagination.totalItems, bg:'bg-slate-500/8 border-transparent', dot:'bg-slate-400', text:'text-slate-500' },
+          ].map((p,i)=>(
+            <div key={i} className={`flex items-center gap-2 px-3 py-2 rounded-xl border ${p.bg}`}>
+              <span className={`w-2 h-2 rounded-full ${p.dot}`}/>
+              <span className={`text-sm font-bold ${p.text}`}>{typeof p.value==='number'?p.value.toLocaleString():p.value}</span>
+              <span className="text-xs text-slate-400">{p.label}</span>
+            </div>
+          ))}
+        </div>
+
+        {/* Filters */}
+        <AnimatePresence>
+          {showFilters && (
+            <motion.div initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-8}} transition={{duration:0.15}}
+              className={`rounded-2xl border p-4 space-y-4 ${darkMode?'bg-slate-900 border-slate-700/60':'bg-white border-slate-200/80'}`}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">بحث</label>
+                  <input value={pending.search} onChange={e=>setPending(p=>({...p,search:e.target.value}))} placeholder="اسم المستخدم، الكيان…"
+                    className={`w-full px-3 py-2 rounded-xl text-sm border outline-none focus:ring-2 focus:ring-indigo-500/30 ${darkMode?'bg-slate-800 border-slate-700 text-slate-100 placeholder:text-slate-500':'bg-slate-50 border-slate-200'}`}/>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">نوع العملية</label>
+                  <select value={pending.action} onChange={e=>setPending(p=>({...p,action:e.target.value}))}
+                    className={`w-full px-3 py-2 rounded-xl text-sm border outline-none focus:ring-2 focus:ring-indigo-500/30 ${darkMode?'bg-slate-800 border-slate-700 text-slate-100':'bg-slate-50 border-slate-200'}`}>
+                    <option value="">كل العمليات</option>
+                    {Object.entries(ACTION_CFG).map(([k,v])=><option key={k} value={k}>{v.label}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">نوع الكيان</label>
+                  <select value={pending.entity_type} onChange={e=>setPending(p=>({...p,entity_type:e.target.value}))}
+                    className={`w-full px-3 py-2 rounded-xl text-sm border outline-none focus:ring-2 focus:ring-indigo-500/30 ${darkMode?'bg-slate-800 border-slate-700 text-slate-100':'bg-slate-50 border-slate-200'}`}>
+                    <option value="">كل الكيانات</option>
+                    {Object.entries(ENTITY_LABELS).map(([k,v])=><option key={k} value={k}>{v}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">من تاريخ</label>
+                  <input type="date" value={pending.start_date} onChange={e=>setPending(p=>({...p,start_date:e.target.value}))}
+                    className={`w-full px-3 py-2 rounded-xl text-sm border outline-none focus:ring-2 focus:ring-indigo-500/30 ${darkMode?'bg-slate-800 border-slate-700 text-slate-100':'bg-slate-50 border-slate-200'}`}/>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">إلى تاريخ</label>
+                  <input type="date" value={pending.end_date} onChange={e=>setPending(p=>({...p,end_date:e.target.value}))}
+                    className={`w-full px-3 py-2 rounded-xl text-sm border outline-none focus:ring-2 focus:ring-indigo-500/30 ${darkMode?'bg-slate-800 border-slate-700 text-slate-100':'bg-slate-50 border-slate-200'}`}/>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 pt-1">
+                <button onClick={apply} className="px-4 py-2 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-500 transition-colors">تطبيق</button>
+                {hasActive && <button onClick={clear} className={`px-4 py-2 rounded-xl text-sm font-medium ${darkMode?'bg-slate-800 text-slate-400':'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}>مسح الفلترة</button>}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Timeline */}
+        {isLoading ? <Spinner/> : logs.length===0 ? (
+          <div className="flex flex-col items-center justify-center py-20 gap-3 text-slate-400">
+            <svg className="w-14 h-14 opacity-20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            <p className="text-sm">لا توجد نشاطات</p>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {grouped.map(([dateLabel, entries]) => (
+              <div key={dateLabel}>
+                {/* Date separator */}
+                <div className="flex items-center gap-3 mb-4">
+                  <div className={`h-px flex-1 ${darkMode?'bg-slate-800':'bg-slate-200/80'}`}/>
+                  <span className={`text-[11px] font-bold px-3 py-1.5 rounded-full border ${
+                    dateLabel==='اليوم' ? 'bg-indigo-600 text-white border-indigo-500'
+                    : darkMode ? 'bg-slate-800 text-slate-400 border-slate-700' : 'bg-white text-slate-400 border-slate-200'
+                  }`}>{dateLabel}</span>
+                  <div className={`h-px flex-1 ${darkMode?'bg-slate-800':'bg-slate-200/80'}`}/>
+                </div>
+
+                {/* Entries */}
+                <div className="relative">
+                  <div className={`absolute top-0 bottom-0 w-px ${darkMode?'bg-slate-800':'bg-slate-200'}`} style={{right:'1.4rem'}}/>
+                  <div className="space-y-1">
+                    {entries.map((log, i) => {
+                      const cfg = ACTION_CFG[log.action] || ACTION_CFG.view;
+                      return (
+                        <motion.div key={log.id} initial={{opacity:0,x:6}} animate={{opacity:1,x:0}} transition={{delay:i*0.02}}
+                          className={`flex items-start gap-3 pr-10 pl-2 py-2.5 rounded-xl transition-colors ${darkMode?'hover:bg-slate-800/50':'hover:bg-white hover:shadow-sm'}`}>
+                          {/* Node */}
+                          <div className={`absolute flex items-center justify-center w-7 h-7 rounded-full border-2 z-10 ${cfg.bg} ${cfg.text} ${darkMode?'border-slate-950 bg-slate-900':'border-slate-50 bg-white'}`} style={{right:'0.75rem',top:'0.55rem'}}>
+                            {cfg.icon}
+                          </div>
+                          {/* Content */}
+                          <div className="flex-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
+                              <span className={`text-[11px] font-bold px-2 py-0.5 rounded-lg ${cfg.bg} ${cfg.text}`}>{cfg.label}</span>
+                              {log.entity_type && (
+                                <span className={`text-[11px] px-2 py-0.5 rounded-lg ${darkMode?'bg-slate-800 text-slate-400':'bg-slate-100 text-slate-500'}`}>
+                                  {ENTITY_LABELS[log.entity_type]||log.entity_type}
+                                </span>
+                              )}
+                              {log.entity_name && (
+                                <span className={`text-xs font-semibold truncate max-w-[200px] ${darkMode?'text-slate-200':'text-slate-700'}`}>{log.entity_name}</span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="flex items-center gap-1 text-xs text-slate-400">
+                                <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z"/></svg>
+                                {log.user_name||'مجهول'}
+                              </span>
+                              {log.ip_address && (
+                                <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${darkMode?'bg-slate-800 text-slate-500':'bg-slate-100 text-slate-400'}`}>
+                                  {log.ip_address.split(',')[0].trim()}
+                                </span>
+                              )}
+                              {log.details && (
+                                <span className="text-[11px] text-slate-400 truncate max-w-[240px]">
+                                  {typeof log.details==='string'?log.details:JSON.stringify(log.details).substring(0,60)}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          {/* Time */}
+                          <div className="flex-shrink-0 text-right">
+                            <p className="text-[11px] text-slate-400 font-medium whitespace-nowrap">{getRelative(log.created_at)}</p>
+                            <p className="text-[10px] text-slate-500 mt-0.5">{new Date(log.created_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})}</p>
+                          </div>
+                        </motion.div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Pagination */}
+        {pagination.totalPages > 1 && (
+          <div className={`flex items-center justify-between pt-4 border-t ${darkMode?'border-slate-800':'border-slate-200/80'}`}>
+            <p className="text-xs text-slate-400">صفحة {pagination.page} من {pagination.totalPages} · {pagination.totalItems.toLocaleString()} سجل</p>
+            <div className="flex items-center gap-1.5">
+              <button disabled={page<=1} onClick={()=>setPage(p=>p-1)} className={`p-2 rounded-xl transition-all disabled:opacity-30 ${darkMode?'bg-slate-800 hover:bg-slate-700 text-slate-400':'bg-white border border-slate-200 hover:border-indigo-300 text-slate-500'}`}>
+                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M9 5l7 7-7 7"/></svg>
+              </button>
+              {Array.from({length:Math.min(5,pagination.totalPages)},(_,i)=>{
+                const start=Math.max(1,Math.min(page-2,pagination.totalPages-4));
+                const p=start+i;
+                return (
+                  <button key={p} onClick={()=>setPage(p)} className={`w-8 h-8 rounded-xl text-xs font-bold transition-all ${p===page?'bg-indigo-600 text-white shadow-lg shadow-indigo-500/20':darkMode?'bg-slate-800 text-slate-400 hover:bg-slate-700':'bg-white border border-slate-200 text-slate-500 hover:border-indigo-300'}`}>{p}</button>
+                );
+              })}
+              <button disabled={page>=pagination.totalPages} onClick={()=>setPage(p=>p+1)} className={`p-2 rounded-xl transition-all disabled:opacity-30 ${darkMode?'bg-slate-800 hover:bg-slate-700 text-slate-400':'bg-white border border-slate-200 hover:border-indigo-300 text-slate-500'}`}>
+                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M15 5l-7 7 7 7"/></svg>
+              </button>
+            </div>
+          </div>
+        )}
+
       </div>
     </div>
   );
-};
+}

@@ -1,9 +1,8 @@
 import { useEffect, useState, useCallback } from "react";
-import { BarChart2, Users, FileText, Palette } from "lucide-react";
+import { BarChart2, Users, FileText, Palette, Filter, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, AreaChart, Area } from "recharts";
 import { fetchJson, API, authFetch } from "../App";
 import { useLang } from "../../../../contexts/LanguageContext";
-import { API_URL } from "../../../../utils/api";
 import type { JobStats, PrintJob, Department, Printer } from "../types";
 
 interface Props {
@@ -13,26 +12,78 @@ interface Props {
   onDataChange: () => void;
 }
 
-export function AnalyticsTab({ refreshKey }: Props) {
+const PAGE_SIZE = 20;
+
+export function AnalyticsTab({ refreshKey, printers }: Props) {
   const { t } = useLang();
   const [stats, setStats] = useState<JobStats | null>(null);
   const [jobs, setJobs] = useState<PrintJob[]>([]);
+  const [totalJobs, setTotalJobs] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [jobsLoading, setJobsLoading] = useState(false);
 
-  const load = useCallback(async () => {
+  // Filter state
+  const [showFilters, setShowFilters] = useState(false);
+  const [printerFilter, setPrinterFilter] = useState("");
+  const [userSearch, setUserSearch] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [pendingPrinter, setPendingPrinter] = useState("");
+  const [pendingUser, setPendingUser] = useState("");
+  const [pendingStart, setPendingStart] = useState("");
+  const [pendingEnd, setPendingEnd] = useState("");
+
+  // Pagination
+  const [page, setPage] = useState(1);
+  const totalPages = Math.max(1, Math.ceil(totalJobs / PAGE_SIZE));
+
+  const loadStats = useCallback(async () => {
     setLoading(true);
     try {
-      const [s, j] = await Promise.all([
-        fetchJson<JobStats>("/monitoring/jobs/stats"),
-        fetchJson<any>("/monitoring/jobs?limit=20"),
-      ]);
+      const s = await fetchJson<JobStats>("/monitoring/jobs/stats");
       setStats(s);
-      setJobs(Array.isArray(j) ? j : j.data ?? []);
     } catch { /* ignore */ }
     finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { load(); }, [load, refreshKey]);
+  const loadJobs = useCallback(async () => {
+    setJobsLoading(true);
+    try {
+      const offset = (page - 1) * PAGE_SIZE;
+      const params = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(offset) });
+      if (printerFilter) params.set("printer_id", printerFilter);
+      if (userSearch) params.set("search", userSearch);
+      if (startDate) params.set("start_date", startDate);
+      if (endDate) params.set("end_date", endDate);
+      const j = await fetchJson<any>(`/monitoring/jobs?${params}`);
+      if (Array.isArray(j)) {
+        setJobs(j);
+        setTotalJobs(j.length < PAGE_SIZE ? offset + j.length : offset + PAGE_SIZE + 1);
+      } else {
+        setJobs(j.data ?? j.jobs ?? []);
+        setTotalJobs(j.total ?? j.totalItems ?? (j.data ?? j.jobs ?? []).length);
+      }
+    } catch { /* ignore */ }
+    finally { setJobsLoading(false); }
+  }, [page, printerFilter, userSearch, startDate, endDate]);
+
+  useEffect(() => { loadStats(); }, [loadStats, refreshKey]);
+  useEffect(() => { loadJobs(); }, [loadJobs, refreshKey]);
+
+  const applyFilters = () => {
+    setPrinterFilter(pendingPrinter);
+    setUserSearch(pendingUser);
+    setStartDate(pendingStart);
+    setEndDate(pendingEnd);
+    setPage(1);
+  };
+  const clearFilters = () => {
+    const empty = "";
+    setPrinterFilter(empty); setUserSearch(empty); setStartDate(empty); setEndDate(empty);
+    setPendingPrinter(empty); setPendingUser(empty); setPendingStart(empty); setPendingEnd(empty);
+    setPage(1);
+  };
+  const hasFilters = !!(printerFilter || userSearch || startDate || endDate);
 
   if (loading && !stats) {
     return <div className="flex items-center justify-center py-20"><div className="w-8 h-8 border-4 border-blue-500/30 border-t-blue-500 rounded-full animate-spin" /></div>;
@@ -131,20 +182,89 @@ export function AnalyticsTab({ refreshKey }: Props) {
         </div>
       )}
 
-      {/* Recent Jobs */}
-      {jobs.length > 0 && (
-        <div className="rounded-2xl bg-white dark:bg-slate-800/40 border border-slate-200 dark:border-white/5 backdrop-blur-xl overflow-hidden shadow-sm">
-          <div className="p-6 border-b border-slate-200 dark:border-white/5">
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{t("print.recent_jobs")}</h3>
+      {/* Jobs Table with Filters */}
+      <div className="rounded-2xl bg-white dark:bg-slate-800/40 border border-slate-200 dark:border-white/5 backdrop-blur-xl overflow-hidden shadow-sm">
+        {/* Table header + filter toggle */}
+        <div className="p-5 border-b border-slate-200 dark:border-white/5 flex items-center justify-between gap-3 flex-wrap">
+          <div>
+            <h3 className="text-base font-semibold text-slate-900 dark:text-white">{t("print.recent_jobs")}</h3>
+            {totalJobs > 0 && (
+              <p className="text-xs text-slate-400 mt-0.5">{totalJobs.toLocaleString()} {t("print.kpi_total_jobs")}</p>
+            )}
           </div>
-          <div className="overflow-x-auto">
+          <button onClick={() => setShowFilters(f => !f)}
+            className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-sm font-medium border transition-all ${
+              showFilters || hasFilters
+                ? "bg-blue-600 text-white border-blue-600 shadow-lg shadow-blue-500/20"
+                : "bg-slate-50 dark:bg-slate-700/30 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:border-blue-300"
+            }`}>
+            <Filter className="w-3.5 h-3.5" />
+            فلتر
+            {hasFilters && <span className="w-2 h-2 rounded-full bg-amber-400" />}
+          </button>
+        </div>
+
+        {/* Filter panel */}
+        {showFilters && (
+          <div className="p-4 border-b border-slate-200 dark:border-white/5 bg-slate-50/60 dark:bg-slate-900/40">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {/* Printer filter */}
+              <div>
+                <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">الطابعة</label>
+                <select value={pendingPrinter} onChange={e => setPendingPrinter(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl text-sm border bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-500/30">
+                  <option value="">كل الطابعات</option>
+                  {(printers || []).map(p => (
+                    <option key={p.id} value={p.id}>{p.name || `#${p.id}`}</option>
+                  ))}
+                </select>
+              </div>
+              {/* User search */}
+              <div>
+                <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">المستخدم</label>
+                <div className="relative">
+                  <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
+                  <input value={pendingUser} onChange={e => setPendingUser(e.target.value)} placeholder="ابحث بالاسم…"
+                    className="w-full pr-9 pl-3 py-2 rounded-xl text-sm border bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-blue-500/30" />
+                </div>
+              </div>
+              {/* Start date */}
+              <div>
+                <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">من تاريخ</label>
+                <input type="date" value={pendingStart} onChange={e => setPendingStart(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl text-sm border bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-500/30" />
+              </div>
+              {/* End date */}
+              <div>
+                <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">إلى تاريخ</label>
+                <input type="date" value={pendingEnd} onChange={e => setPendingEnd(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl text-sm border bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-500/30" />
+              </div>
+            </div>
+            <div className="flex items-center gap-2 mt-3">
+              <button onClick={applyFilters} className="px-4 py-1.5 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-500 transition-colors">تطبيق</button>
+              {hasFilters && (
+                <button onClick={clearFilters} className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-sm text-slate-500 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                  <X className="w-3.5 h-3.5" /> مسح
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Table */}
+        <div className="overflow-x-auto">
+          {jobsLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <div className="w-6 h-6 border-4 border-blue-500/30 border-t-blue-500 rounded-full animate-spin" />
+            </div>
+          ) : jobs.length === 0 ? (
+            <div className="text-center py-12 text-slate-400 text-sm">لا توجد وظائف طباعة</div>
+          ) : (
             <table className="w-full">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-white/5">
-                  {[
-                    t("print.user"), t("print.document"), t("print.printer_name"),
-                    t("print.pages"), t("print.color"), t("print.status_col"), t("print.date_col"),
-                  ].map(h => (
+                  {[t("print.user"), t("print.document"), t("print.printer_name"), t("print.pages"), t("print.color"), t("print.status_col"), t("print.date_col")].map(h => (
                     <th key={h} className="text-left px-5 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{h}</th>
                   ))}
                 </tr>
@@ -169,9 +289,36 @@ export function AnalyticsTab({ refreshKey }: Props) {
                 ))}
               </tbody>
             </table>
-          </div>
+          )}
         </div>
-      )}
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between px-5 py-3 border-t border-slate-200 dark:border-white/5">
+            <p className="text-xs text-slate-400">صفحة {page} من {totalPages}</p>
+            <div className="flex items-center gap-1.5">
+              <button disabled={page <= 1} onClick={() => setPage(p => p - 1)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
+                <ChevronRight className="w-4 h-4" />
+              </button>
+              {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                const start = Math.max(1, Math.min(page - 2, totalPages - 4));
+                const p = start + i;
+                return (
+                  <button key={p} onClick={() => setPage(p)}
+                    className={`w-7 h-7 rounded-lg text-xs font-bold transition-all ${p === page ? "bg-blue-600 text-white" : "text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700"}`}>
+                    {p}
+                  </button>
+                );
+              })}
+              <button disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
