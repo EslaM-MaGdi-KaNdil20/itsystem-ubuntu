@@ -1058,3 +1058,17 @@ exports.getPrinterTickets = async (req, res) => {
     res.status(500).json({ error: 'حدث خطأ' });
   }
 };
+
+
+// Force SNMP poll immediately
+exports.forcePoll = async (req, res) => {
+  try {
+    const { pollAllPrinters } = require('../services/printerPollingService');
+    // Run async, don't wait for full completion
+    pollAllPrinters().catch(err => logger.warn('[forcePoll] Background poll error:', err.message));
+    res.json({ success: true, message: 'بدأ الفحص الفوري — ستُحدَّث البيانات خلال ثوانٍ' });
+  } catch (err) {
+    logger.error('forcePoll error:', err);
+    res.status(500).json({ error: 'فشل تشغيل الفحص الفوري' });
+  }
+};

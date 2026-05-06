@@ -2029,3 +2029,26 @@
 | 29.1 | SNMP Printer Email Alerts | ✅ مكتمل |
 | 29.2 | CSAT — تقييم رضا العملاء | ✅ مكتمل |
 | 29.3 | Password Vault Folders | ✅ مكتمل |
+
+### 29.4 ✅ Printer Live Monitor Dashboard — تحسينات
+- **الحالة:** مكتمل ✅
+- **الوصف:** تحسين تاب "Live Monitor" في Print Management
+- **التفاصيل:**
+  - شريط ملخص علوي: إجمالي المراقَبة / Online / Offline / تحذير
+  - زر "فحص فوري" (⚡) يشغل SNMP poll على الفور دون انتظار الـ 2 دقيقة
+  - Backend endpoint: `POST /print-management/monitoring/force-poll`
+  - Auto-refresh كل 30 ثانية + زر تحديث يدوي
+
+### 29.5 ✅ داشبورد التقارير المتقدم
+- **الحالة:** مكتمل ✅
+- **الوصف:** صفحة تقارير تفاعلية شاملة بـ recharts
+- **التفاصيل:**
+  - مسار: `/reports` في الـ sidebar تحت داشبورد
+  - 5 تابات:
+    1. **🎫 التذاكر** — تريند شهري (AreaChart)، توزيع تصنيفات (BarChart)، توزيع أولويات (PieChart)
+    2. **⏱ SLA** — تريند امتثال شهري (LineChart)، gauge امتثال دائري، أوقات متوسطة
+    3. **👥 الفريق** — BarChart أداء الفنيين، جدول تفصيلي مع avg_resolution_hours وCSAT
+    4. **🖥 الأجهزة** — PieChart حسب النوع، BarChart حسب القسم، تريند صيانة شهري
+    5. **⭐ CSAT** — تريند متوسط التقييم الشهري، توزيع النجوم مع إيموجي
+  - Backend: `backend/controllers/reportsController.js` + `backend/routes/reports.js`
+  - Routes: `GET /reports/tickets/trend`, `/reports/sla`, `/reports/team`, `/reports/assets`, `/reports/csat`

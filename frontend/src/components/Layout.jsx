@@ -24,6 +24,7 @@ const HEADER_SECTIONS = {
   '/active-directory':'ad', '/ad-computers':'ad',
   '/tickets':'support', '/tasks':'support', '/activity-logs':'support',
   '/settings':'system', '/users':'system', '/profile':'system',
+  '/reports':'reports',
 };
 
 const HEADER_META = {
@@ -36,6 +37,7 @@ const HEADER_META = {
   ad:        { iconBg:'from-cyan-500 to-teal-600',    glow:'shadow-cyan-500/25', bg:'bg-cyan-500/10', text:'text-cyan-600 dark:text-cyan-400', dot:'bg-cyan-500', label:'nav.ad_section' },
   support:   { iconBg:'from-rose-500 to-pink-600',    glow:'shadow-rose-500/25', bg:'bg-rose-500/10', text:'text-rose-600 dark:text-rose-400', dot:'bg-rose-500', label:'nav.support_section' },
   system:    { iconBg:'from-slate-500 to-gray-600',   glow:'shadow-slate-500/20', bg:'bg-slate-500/8', text:'text-slate-500 dark:text-slate-400', dot:'bg-slate-500', label:'nav.system_section' },
+  reports:   { iconBg:'from-indigo-500 to-violet-600', glow:'shadow-indigo-500/25', bg:'bg-indigo-500/10', text:'text-indigo-600 dark:text-indigo-400', dot:'bg-indigo-500', label:'nav.dashboard' },
 };
 
 export default function Layout({ children }) {
@@ -206,6 +208,9 @@ export default function Layout({ children }) {
         <nav className="flex-1 px-3 space-y-1 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-200 scrollbar-track-transparent pb-6">
           {can('dashboard') && (
             <NavItem icon={DashboardIcon} label={t('nav.dashboard')} active={isActive('/dashboard')} onClick={() => navigate('/dashboard')} sidebarOpen={sidebarOpen} darkMode={darkMode} />
+          )}
+          {can('dashboard') && (
+            <NavItem icon={ReportsIcon} label="التقارير المتقدمة" active={isActive('/reports')} onClick={() => navigate('/reports')} sidebarOpen={sidebarOpen} darkMode={darkMode} />
           )}
 
           {/* ═══ Asset Management ═══ */}
@@ -644,6 +649,7 @@ function NavItem({ icon: Icon, label, active, onClick, sidebarOpen, count, darkM
 // ═══════════════════════ ICONS (Premium) ═══════════════════════
 // Dashboard - 4 squares grid
 const DashboardIcon = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" rx="2" /><rect x="14" y="3" width="7" height="7" rx="2" /><rect x="3" y="14" width="7" height="7" rx="2" /><rect x="14" y="14" width="7" height="7" rx="2" /></svg>;
+const ReportsIcon   = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18"/><path d="M7 16l4-4 4 4 4-6"/></svg>;
 // Products - cube box with depth
 const BoxIcon = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M21 8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" /><path d="M3.27 6.96L12 12.01l8.73-5.05" /><path d="M12 22.08V12" /></svg>;
 // Categories - tag

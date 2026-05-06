@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
-import { Wifi, WifiOff, RefreshCw, Settings, AlertTriangle, CheckCircle } from "lucide-react";
+import { Wifi, WifiOff, RefreshCw, Settings, AlertTriangle, CheckCircle, Zap } from "lucide-react";
 import toast from "react-hot-toast";
 import { fetchJson, API, authFetch } from "../App";
 import { useLang } from "../../../../contexts/LanguageContext";
@@ -16,6 +16,7 @@ export function LiveMonitoringTab({ printers, refreshKey }: Props) {
   const { t } = useLang();
   const [liveData, setLiveData] = useState<LiveStatus[]>([]);
   const [loading, setLoading] = useState(true);
+  const [polling, setPolling] = useState(false);
   const [snmpModal, setSnmpModal] = useState<Printer | null>(null);
   const [snmpForm, setSnmpForm] = useState<SnmpForm>({ community: "public", snmp_version: "v2c", snmp_port: 161, ipp_enabled: false, ipp_port: 631 });
   const [testing, setTesting] = useState(false);
@@ -38,6 +39,24 @@ export function LiveMonitoringTab({ printers, refreshKey }: Props) {
 
   const livePrinterIds = new Set(liveData.map(p => Number(p.printer_id || p.id)));
   const unmonitored = printers.filter(p => p.status === "active" && !livePrinterIds.has(Number(p.id)));
+
+  const forcePoll = async () => {
+    setPolling(true);
+    try {
+      await fetchJson("/monitoring/force-poll", { method: "POST" });
+      toast.success("بدأ الفحص الفوري — سيُحدَّث خلال ثوانٍ");
+      setTimeout(load, 4000);
+    } catch (e: any) {
+      toast.error(e.message || "فشل تشغيل الفحص");
+    } finally {
+      setPolling(false);
+    }
+  };
+
+  // Summary counts
+  const onlineCount  = liveData.filter(p => p.reachable && p.status !== "offline").length;
+  const offlineCount = liveData.filter(p => !p.reachable || p.status === "offline").length;
+  const warnCount    = liveData.filter(p => p.error_code || p.status?.toLowerCase().includes("warn")).length;
 
   const openSnmp = (printer: Printer) => {
     setSnmpModal(printer);
@@ -104,6 +123,32 @@ export function LiveMonitoringTab({ printers, refreshKey }: Props) {
 
   return (
     <div className="space-y-6">
+      {/* ── Summary + Toolbar ── */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex gap-3 flex-wrap">
+          {[
+            { label: "مراقَبة", value: liveData.length, color: "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200" },
+            { label: "Online", value: onlineCount,  color: "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" },
+            { label: "Offline", value: offlineCount, color: "bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400" },
+            { label: "تحذير", value: warnCount, color: "bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400" },
+          ].map(kpi => (
+            <div key={kpi.label} className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium ${kpi.color}`}>
+              <span className="font-bold text-base">{kpi.value}</span>
+              <span className="opacity-70 text-xs">{kpi.label}</span>
+            </div>
+          ))}
+        </div>
+        <div className="flex gap-2">
+          <button onClick={load} className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-sm hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors">
+            <RefreshCw className="w-3.5 h-3.5" /> تحديث
+          </button>
+          <button onClick={forcePoll} disabled={polling} className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors disabled:opacity-60">
+            <Zap className={`w-3.5 h-3.5 ${polling ? 'animate-pulse' : ''}`} />
+            {polling ? 'جارٍ الفحص...' : 'فحص فوري'}
+          </button>
+        </div>
+      </div>
+
       {/* Live Cards grid */}
       {liveData.length === 0 ? (
         <div className="text-center py-16">

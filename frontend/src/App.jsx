@@ -8,6 +8,7 @@ import ProductDetails from './components/ProductDetails';
 import Inventory from './components/Inventory';
 import Categories from './components/Categories';
 import InventoryReport from './components/InventoryReport';
+import Reports from './components/Reports';
 import Departments from './components/Departments';
 import Employees from './components/Employees';
 import Devices from './components/Devices';
@@ -66,6 +67,7 @@ function App() {
         <Route path="/inventory" element={<PrivateRoute><Layout><Inventory /></Layout></PrivateRoute>} />
         <Route path="/categories" element={<PrivateRoute><Layout><Categories /></Layout></PrivateRoute>} />
         <Route path="/inventory-report" element={<PrivateRoute><InventoryReport /></PrivateRoute>} />
+        <Route path="/reports" element={<PrivateRoute><Layout><Reports /></Layout></PrivateRoute>} />
         
         {/* IT Asset Management */}
         <Route path="/departments" element={<PrivateRoute><Layout><Departments /></Layout></PrivateRoute>} />

@@ -39,6 +39,7 @@ router.post('/monitoring/snmp-config/:id', requirePermission('print_management_m
 router.post('/monitoring/snmp-config',     requirePermission('print_management_manage'), ctrl.saveSnmpConfigByBody);
 router.post('/monitoring/test-snmp/:id',   requirePermission('print_management_manage'), validateId, ctrl.testSnmpConnection);
 router.post('/monitoring/snmp-test',       requirePermission('print_management_manage'), ctrl.testSnmpConnectionByBody);
+router.post('/monitoring/force-poll',      requirePermission('print_management_manage'), ctrl.forcePoll);
 
 // Cost Management (Phase 19.1)
 router.get('/cost/settings',              ctrl.getCostSettings);
