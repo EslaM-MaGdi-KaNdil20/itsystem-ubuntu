@@ -43,6 +43,130 @@ const InputField = ({ label, icon, renderRight, ...props }) => (
   </div>
 );
 
+// ── Templates Tab ─────────────────────────────────────────────────
+function TemplatesTab() {
+  const { t } = useLang();
+  const [templates, setTemplates] = useState([]);
+  const [depts, setDepts]         = useState([]);
+  const [editing, setEditing]     = useState(null); // null | {} | {id,...}
+  const [loading, setLoading]     = useState(true);
+  const [saving, setSaving]       = useState(false);
+
+  const load = () => {
+    setLoading(true);
+    Promise.all([
+      apiFetch('/onboarding/templates').then(r => r.json()),
+      apiFetch('/departments').then(r => r.json()),
+    ]).then(([tpls, deps]) => {
+      setTemplates(Array.isArray(tpls) ? tpls : []);
+      setDepts(Array.isArray(deps) ? deps : []);
+      setLoading(false);
+    }).catch(() => setLoading(false));
+  };
+
+  useEffect(() => { load(); }, []);
+
+  const save = async () => {
+    if (!editing?.name) return toast.error(t('onboarding.template_name') + ' مطلوب');
+    setSaving(true);
+    try {
+      const method = editing.id ? 'PUT' : 'POST';
+      const url = editing.id ? `/onboarding/templates/${editing.id}` : '/onboarding/templates';
+      await apiFetch(url, { method, body: JSON.stringify(editing) });
+      toast.success(t('onboarding.template_saved'), { icon: '✅' });
+      setEditing(null);
+      load();
+    } catch { toast.error('فشل الحفظ'); }
+    setSaving(false);
+  };
+
+  const del = async (id) => {
+    if (!window.confirm(t('onboarding.template_delete_confirm'))) return;
+    await apiFetch(`/onboarding/templates/${id}`, { method: 'DELETE' });
+    toast.success(t('onboarding.template_deleted'));
+    load();
+  };
+
+  if (loading) return <div className="flex justify-center py-20"><div className="w-10 h-10 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin" /></div>;
+
+  return (
+    <div className="max-w-5xl mx-auto space-y-4">
+      <div className="flex justify-end">
+        <button onClick={() => setEditing({ name:'', department_id:'', ad_groups:'', email_format:'', notes:'' })}
+          className="px-5 py-2.5 bg-slate-900 text-white text-sm font-semibold rounded-xl shadow-lg shadow-slate-900/20 hover:bg-slate-800 transition-all flex items-center gap-2">
+          <span className="text-lg leading-none">+</span> {t('onboarding.template_add')}
+        </button>
+      </div>
+
+      {templates.length === 0 && !editing && (
+        <div className="text-center py-20 bg-white/40 backdrop-blur-sm rounded-[2rem] border border-white/40 shadow-xl">
+          <div className="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center text-2xl mx-auto mb-4">📋</div>
+          <p className="text-slate-500 font-medium">{t('onboarding.templates_empty')}</p>
+        </div>
+      )}
+
+      {/* Edit / New Form */}
+      <AnimatePresence>
+        {editing && (
+          <motion.div initial={{ opacity:0, y:-10 }} animate={{ opacity:1, y:0 }} exit={{ opacity:0, y:-10 }}
+            className="bg-white/70 backdrop-blur-xl rounded-[2rem] border border-white/60 shadow-xl p-6 space-y-5">
+            <h3 className="font-bold text-slate-800 text-lg">{editing.id ? t('onboarding.template_edit') : t('onboarding.template_add')}</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <InputField label={t('onboarding.template_name')} value={editing.name || ''} onChange={e => setEditing(p=>({...p, name:e.target.value}))} placeholder="e.g. IT Department Template" />
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 ml-1">{t('onboarding.template_dept')}</label>
+                <select value={editing.department_id || ''} onChange={e => setEditing(p=>({...p, department_id: e.target.value}))}
+                  className="w-full bg-white/50 border border-slate-200/60 text-slate-800 text-sm rounded-2xl px-4 py-3 outline-none focus:ring-4 focus:ring-indigo-500/20 shadow-sm">
+                  <option value="">{t('onboarding.select_dept')}</option>
+                  {depts.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+                </select>
+              </div>
+              <InputField label={t('onboarding.template_ad_groups')} value={editing.ad_groups || ''} onChange={e => setEditing(p=>({...p, ad_groups:e.target.value}))} dir="ltr" placeholder="IT Staff, Domain Users" />
+              <InputField label={t('onboarding.template_email_format')} value={editing.email_format || ''} onChange={e => setEditing(p=>({...p, email_format:e.target.value}))} dir="ltr" placeholder="{firstname}.{lastname}" />
+              <div className="md:col-span-2">
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 ml-1">{t('onboarding.template_notes')}</label>
+                <textarea value={editing.notes || ''} onChange={e => setEditing(p=>({...p, notes:e.target.value}))} rows={2}
+                  className="w-full bg-white/50 border border-slate-200/60 text-slate-800 text-sm rounded-2xl px-4 py-3 outline-none focus:ring-4 focus:ring-indigo-500/20 shadow-sm resize-none" dir="auto" />
+              </div>
+            </div>
+            <div className="flex items-center gap-3 pt-2">
+              <button onClick={save} disabled={saving}
+                className="px-6 py-2.5 bg-slate-900 text-white text-sm font-semibold rounded-xl shadow-lg hover:bg-slate-800 transition-all disabled:opacity-60">
+                {saving ? t('onboarding.saving') : t('onboarding.template_save')}
+              </button>
+              <button onClick={() => setEditing(null)} className="px-5 py-2.5 bg-white border border-slate-200 text-slate-600 text-sm font-medium rounded-xl hover:bg-slate-50 transition">
+                {t('onboarding.template_cancel')}
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Templates List */}
+      {templates.map((tpl, i) => (
+        <motion.div key={tpl.id} initial={{ opacity:0, y:10 }} animate={{ opacity:1, y:0 }} transition={{ delay: i*0.05 }}
+          className="bg-white/60 backdrop-blur-md rounded-2xl border border-white/60 shadow-lg p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <div className="w-10 h-10 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center font-bold text-lg flex-shrink-0">📋</div>
+            <div>
+              <h4 className="font-bold text-slate-800">{tpl.name}</h4>
+              <div className="flex flex-wrap gap-2 mt-1.5">
+                {tpl.dept_name && <span className="text-[11px] px-2 py-0.5 rounded-lg bg-slate-100 text-slate-500 font-medium">{tpl.dept_name}</span>}
+                {tpl.email_format && <span className="text-[11px] px-2 py-0.5 rounded-lg bg-blue-50 text-blue-600 font-mono">{tpl.email_format}</span>}
+                {tpl.ad_groups && <span className="text-[11px] px-2 py-0.5 rounded-lg bg-purple-50 text-purple-600 font-medium truncate max-w-[200px]">{tpl.ad_groups}</span>}
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <button onClick={() => setEditing({ ...tpl })} className="px-4 py-2 bg-white border border-slate-200 text-slate-600 text-sm font-medium rounded-xl hover:bg-slate-50 transition">{t('onboarding.template_edit')}</button>
+            <button onClick={() => del(tpl.id)} className="px-4 py-2 bg-rose-50 border border-rose-200 text-rose-600 text-sm font-medium rounded-xl hover:bg-rose-100 transition">{t('onboarding.template_delete')}</button>
+          </div>
+        </motion.div>
+      ))}
+    </div>
+  );
+}
+
 // ── Settings Form ─────────────────────────────────────────────────
 function SettingsTab() {
   const { t } = useLang();
@@ -137,9 +261,9 @@ function SettingsTab() {
                   ) : s.setting_type === 'boolean' ? (
                     <label className="flex items-center justify-between cursor-pointer p-3 bg-white/50 border border-slate-200/60 rounded-2xl hover:bg-white transition-colors shadow-sm">
                       <span className="text-sm font-medium text-slate-700">{sDesc}</span>
-                      <div className={`relative w-12 h-6 rounded-full transition-colors duration-300 shadow-inner ${vals[s.key] === 'true' ? 'bg-indigo-500' : 'bg-slate-200'}`}
+                      <div className={`relative w-12 h-6 rounded-full transition-colors duration-300 shadow-inner flex-shrink-0 ${vals[s.key] === 'true' ? 'bg-indigo-500' : 'bg-slate-200'}`}
                         onClick={() => setVals(v => ({...v, [s.key]: vals[s.key] === 'true' ? 'false' : 'true'}))}>
-                        <div className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all duration-300 ${vals[s.key] === 'true' ? 'left-1' : 'left-7'}`} />
+                        <div className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all duration-300 ${vals[s.key] === 'true' ? 'left-7' : 'left-1'}`} />
                       </div>
                     </label>
                   ) : s.setting_type === 'textarea' ? (
@@ -438,9 +562,16 @@ function WizardTab({ onDone }) {
                 </div>
                 <InputField label={t('onboarding.field_job_title')} value={form.job_title} onChange={e => f('job_title', e.target.value)} />
                 <InputField label={t('onboarding.field_phone')} value={form.phone} onChange={e => f('phone', e.target.value)} dir="ltr" />
+                <InputField label={t('onboarding.field_extension')} value={form.extension} onChange={e => f('extension', e.target.value)} dir="ltr" placeholder="e.g. 101" />
+                <InputField label={t('onboarding.field_hire_date')} type="date" value={form.hire_date} onChange={e => f('hire_date', e.target.value)} dir="ltr" />
                 <div className="md:col-span-2">
                   <InputField label={t('onboarding.field_personal_email')} type="email" value={form.personal_email} onChange={e => f('personal_email', e.target.value)} placeholder="user@gmail.com" dir="ltr" icon={<FiMail />} />
                   <p className="text-xs text-slate-500 mt-2 ml-2">{t('onboarding.field_personal_email_hint')}</p>
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 ml-1">{t('onboarding.field_notes')}</label>
+                  <textarea value={form.notes} onChange={e => f('notes', e.target.value)} rows={2} placeholder={t('onboarding.field_notes_placeholder')}
+                    className="w-full bg-white/50 backdrop-blur-sm border border-slate-200/60 text-slate-800 text-sm rounded-2xl px-4 py-3 outline-none transition-all duration-300 focus:ring-4 focus:ring-indigo-500/20 focus:border-indigo-500/50 hover:border-slate-300/80 shadow-[0_2px_10px_-3px_rgba(0,0,0,0.05)] resize-none" dir="auto" />
                 </div>
               </div>
               <div className="flex justify-end pt-6 border-t border-slate-200/50 mt-8">
@@ -468,6 +599,10 @@ function WizardTab({ onDone }) {
                 <div className="md:col-span-2">
                   <InputField label={t('onboarding.field_initial_password')} value={form.password} onChange={e => f('password', e.target.value)} dir="ltr" className="font-mono bg-amber-500/5 text-amber-700 font-bold border-amber-500/20" />
                 </div>
+                <div className="md:col-span-2">
+                  <InputField label={t('onboarding.field_ad_groups')} value={form.ad_groups_override} onChange={e => f('ad_groups_override', e.target.value)} dir="ltr" placeholder="IT Staff, Domain Users" className="font-mono text-sm" />
+                  <p className="text-xs text-slate-400 mt-1.5 ml-2">{t('onboarding.field_ad_groups_hint')}</p>
+                </div>
               </div>
 
               <div className="flex justify-between pt-6 border-t border-slate-200/50 mt-8">
@@ -486,12 +621,30 @@ function WizardTab({ onDone }) {
 
               <div className="bg-white/50 backdrop-blur-md rounded-[2rem] p-6 md:p-8 border border-white shadow-xl shadow-slate-200/20">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-6">
-                  {[{ label: t('onboarding.review_full_name'), val: form.full_name }, { label: t('onboarding.review_personal_email'), val: form.personal_email, mono: true }, { label: t('onboarding.review_username'), val: form.username, mono: true }, { label: t('onboarding.review_work_email'), val: form.work_email, mono: true }].map((item, i) => (
+                  {[
+                    { label: t('onboarding.review_full_name'),       val: form.full_name },
+                    { label: t('onboarding.field_employee_code'),     val: form.employee_code },
+                    { label: t('onboarding.field_job_title'),         val: form.job_title },
+                    { label: t('onboarding.field_hire_date'),         val: form.hire_date },
+                    { label: t('onboarding.field_phone'),             val: form.phone },
+                    { label: t('onboarding.field_extension'),         val: form.extension },
+                    { label: t('onboarding.review_personal_email'),   val: form.personal_email, mono: true },
+                    { label: t('onboarding.review_work_email'),       val: form.work_email,     mono: true },
+                    { label: t('onboarding.review_username'),         val: form.username,       mono: true },
+                    { label: t('onboarding.field_initial_password'),  val: form.password,       mono: true },
+                    { label: t('onboarding.field_ad_groups'),         val: form.ad_groups_override, mono: true },
+                  ].filter(item => item.val).map((item, i) => (
                     <div key={i} className="flex flex-col border-b border-slate-200/50 pb-3">
                       <span className="text-xs uppercase font-bold text-slate-400 mb-1">{item.label}</span>
                       <span className={`text-base text-slate-800 font-semibold ${item.mono ? 'font-mono text-indigo-700' : ''}`} dir={item.mono ? "ltr" : (isRTL ? "rtl" : "ltr")}>{item.val || '—'}</span>
                     </div>
                   ))}
+                  {form.notes && (
+                    <div className="md:col-span-2 flex flex-col border-b border-slate-200/50 pb-3">
+                      <span className="text-xs uppercase font-bold text-slate-400 mb-1">{t('onboarding.field_notes')}</span>
+                      <span className="text-sm text-slate-600">{form.notes}</span>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -518,9 +671,10 @@ export default function Onboarding() {
   const [historyKey, setHistoryKey] = useState(0);
 
   const TABS = [
-    { key: 'wizard',   label: t('onboarding.tab_wizard'),   icon: '✨' },
-    { key: 'history',  label: t('onboarding.tab_history'),  icon: '📋' },
-    { key: 'settings', label: t('onboarding.tab_settings'), icon: '⚙️' },
+    { key: 'wizard',    label: t('onboarding.tab_wizard'),    icon: '✨' },
+    { key: 'history',   label: t('onboarding.tab_history'),   icon: '📋' },
+    { key: 'templates', label: t('onboarding.tab_templates'), icon: '🗂️' },
+    { key: 'settings',  label: t('onboarding.tab_settings'),  icon: '⚙️' },
   ];
 
   return (
@@ -549,9 +703,10 @@ export default function Onboarding() {
         <div className="flex-1 mt-6">
           <AnimatePresence mode="wait">
             <motion.div key={tab} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -15 }} transition={{ duration: 0.2 }}>
-              {tab === 'wizard'   && <WizardTab onDone={() => setHistoryKey(k => k + 1)} />}
-              {tab === 'history'  && <HistoryTab key={historyKey} />}
-              {tab === 'settings' && <SettingsTab />}
+              {tab === 'wizard'    && <WizardTab onDone={() => setHistoryKey(k => k + 1)} />}
+              {tab === 'history'   && <HistoryTab key={historyKey} />}
+              {tab === 'templates' && <TemplatesTab />}
+              {tab === 'settings'  && <SettingsTab />}
             </motion.div>
           </AnimatePresence>
         </div>

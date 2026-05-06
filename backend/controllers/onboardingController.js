@@ -115,15 +115,16 @@ async function tryCreateCpanelEmail(s, email, password) {
   if (!s.cpanel_url || !s.cpanel_user || !s.cpanel_token) return { status: 'manual', msg: 'cPanel credentials not configured' };
 
   try {
-    const https = require('https');
     const [user, domain] = email.split('@');
     const quota = parseInt(s.cpanel_quota) || 1000;
     const params = new URLSearchParams({ email: user, domain, password, quota });
-    const url = `${s.cpanel_url.replace(/\/$/, '')}/execute/Email/add_pop?${params}`;
+    const baseUrl = s.cpanel_url.replace(/\/$/, '');
+    const url = `${baseUrl}/execute/Email/add_pop?${params}`;
+    const httpModule = baseUrl.startsWith('https') ? require('https') : require('http');
 
     return await new Promise((resolve) => {
       const options = { headers: { Authorization: `cpanel ${s.cpanel_user}:${s.cpanel_token}` }, rejectUnauthorized: false };
-      https.get(url, options, (res) => {
+      httpModule.get(url, options, (res) => {
         let data = '';
         res.on('data', d => data += d);
         res.on('end', () => {
@@ -453,7 +454,13 @@ exports.execute = async (req, res) => {
     if (resolvedOu && !resolvedOu.includes('=')) {
       resolvedOu = `OU=${resolvedOu},${s.ad_users_ou || s.ad_base_dn}`;
     }
-    const adResult = await tryCreateAdUser({ ...s, ad_users_ou: resolvedOu }, {
+    // Merge ad_groups_override into settings so tryCreateAdUser uses it
+    const adSettings = {
+      ...s,
+      ad_users_ou: resolvedOu,
+      ad_default_groups: ad_groups_override || s.ad_default_groups || '',
+    };
+    const adResult = await tryCreateAdUser(adSettings, {
       cn: full_name, firstname, lastname,
       username: username || (firstname.toLowerCase() + '.' + lastname.toLowerCase()),
       password: password || resolvedPassword,
@@ -484,11 +491,9 @@ exports.execute = async (req, res) => {
     if (adResult.status === 'manual' || adResult.status === 'skipped') {
       log('ad_manual', 'إنشاء يوزر في AD (يدوي)', 'manual',
         `أنشئ يوزر اسمه "${username || full_name}" في الـ OU: ${s.ad_users_ou || 'غير محدد'}`);
-    }
-    if (adResult.status === 'manual' || adResult.status === 'skipped' || adResult.status === 'completed') {
+      // Only add manual groups reminder if AD was not auto-created
       const groups = ad_groups_override || s.ad_default_groups || '';
-      if (groups) log('ad_groups', 'إضافة لمجموعات AD', adResult.status === 'completed' ? 'completed' : 'manual',
-        `الجروبات: ${groups}`);
+      if (groups) log('ad_groups', 'إضافة لمجموعات AD', 'manual', `الجروبات: ${groups}`);
     }
     log('access_card', 'استلام بطاقة الدخول وتفعيلها', 'manual', 'يتم يدوياً من قسم الأمن');
     log('device_assign', 'تسليم جهاز للموظف', 'manual', 'من صفحة Device Assignments في السيستم');
