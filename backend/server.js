@@ -66,6 +66,7 @@ const switchesRoutes = require('./routes/switches');
 const nvrRoutes = require('./routes/nvr');
 const csatRoutes = require('./routes/csat');
 const reportsRoutes = require('./routes/reports');
+const searchRoutes = require('./routes/search');
 const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 const { startHostingAutoSync } = require('./services/hostingSyncService');
 const { authLimiter, apiLimiter } = require('./middleware/rateLimiter');
@@ -195,6 +196,7 @@ v1.use('/switches', switchesRoutes);
 v1.use('/nvr', nvrRoutes);
 v1.use('/csat', csatRoutes);
 v1.use('/reports', reportsRoutes);
+v1.use('/search', searchRoutes);
 
 // Mount v1 under /api/v1 and /api (backward compatible)
 app.use('/api/v1', v1);

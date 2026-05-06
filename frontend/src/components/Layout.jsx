@@ -7,6 +7,7 @@ import { usePermissions } from '../hooks/usePermissions';
 import { useTheme } from '../contexts/ThemeContext';
 import { useLang } from '../contexts/LanguageContext';
 import NotificationDrawer from './NotificationDrawer';
+import GlobalSearch from './GlobalSearch';
 
 /* ─── route → section (for top header) ─── */
 const HEADER_SECTIONS = {
@@ -397,6 +398,12 @@ export default function Layout({ children }) {
 
           {/* Right side - Actions */}
           <div className="flex items-center gap-1.5 sm:gap-2">
+            {/* Global Search */}
+            <GlobalSearch darkMode={darkMode} />
+
+            {/* Separator */}
+            <div className={`hidden sm:block h-7 w-px mx-0.5 ${darkMode ? 'bg-slate-700/60' : 'bg-slate-200/80'}`} />
+
             {/* Language Toggle */}
             <button onClick={toggleLang}
               className={`group relative flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all duration-200 ${darkMode ? 'bg-slate-800/80 text-slate-400 hover:text-indigo-400 hover:bg-slate-700/80 ring-1 ring-slate-700/50' : 'bg-slate-50 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 ring-1 ring-slate-200/60 hover:ring-indigo-200'}`}
