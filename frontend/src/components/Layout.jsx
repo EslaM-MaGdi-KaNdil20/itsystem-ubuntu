@@ -586,14 +586,14 @@ export default function Layout({ children }) {
 
 // ═══════════════════════ SECTION GROUP COMPONENT ═══════════════════════
 const SECTION_COLORS = {
-  emerald: { activeDark:'bg-emerald-900/30', activeLight:'bg-emerald-50', textDark:'text-emerald-300', textLight:'text-emerald-700', icon:'text-emerald-500' },
-  sky:     { activeDark:'bg-sky-900/30',     activeLight:'bg-sky-50',     textDark:'text-sky-300',     textLight:'text-sky-700',     icon:'text-sky-500'     },
-  amber:   { activeDark:'bg-amber-900/30',   activeLight:'bg-amber-50',   textDark:'text-amber-300',   textLight:'text-amber-700',   icon:'text-amber-500'   },
-  violet:  { activeDark:'bg-violet-900/30',  activeLight:'bg-violet-50',  textDark:'text-violet-300',  textLight:'text-violet-700',  icon:'text-violet-500'  },
-  cyan:    { activeDark:'bg-cyan-900/30',    activeLight:'bg-cyan-50',    textDark:'text-cyan-300',    textLight:'text-cyan-700',    icon:'text-cyan-500'    },
-  teal:    { activeDark:'bg-teal-900/30',    activeLight:'bg-teal-50',    textDark:'text-teal-300',    textLight:'text-teal-700',    icon:'text-teal-500'    },
-  rose:    { activeDark:'bg-rose-900/30',    activeLight:'bg-rose-50',    textDark:'text-rose-300',    textLight:'text-rose-700',    icon:'text-rose-500'    },
-  slate:   { activeDark:'bg-slate-700/40',   activeLight:'bg-slate-100',  textDark:'text-slate-200',   textLight:'text-slate-700',   icon:'text-slate-500'   },
+  emerald: { activeDark:'bg-emerald-900/30', activeLight:'bg-emerald-50/80', textDark:'text-emerald-300', textLight:'text-emerald-700', icon:'text-emerald-500', dot:'bg-emerald-500', iconBgDark:'bg-emerald-500/20', iconBgLight:'bg-emerald-500/12', borderColor:'#10b981' },
+  sky:     { activeDark:'bg-sky-900/30',     activeLight:'bg-sky-50/80',     textDark:'text-sky-300',     textLight:'text-sky-700',     icon:'text-sky-500',     dot:'bg-sky-500',     iconBgDark:'bg-sky-500/20',     iconBgLight:'bg-sky-500/12',     borderColor:'#0ea5e9' },
+  amber:   { activeDark:'bg-amber-900/30',   activeLight:'bg-amber-50/80',   textDark:'text-amber-300',   textLight:'text-amber-700',   icon:'text-amber-500',   dot:'bg-amber-500',   iconBgDark:'bg-amber-500/20',   iconBgLight:'bg-amber-500/12',   borderColor:'#f59e0b' },
+  violet:  { activeDark:'bg-violet-900/30',  activeLight:'bg-violet-50/80',  textDark:'text-violet-300',  textLight:'text-violet-700',  icon:'text-violet-500',  dot:'bg-violet-500',  iconBgDark:'bg-violet-500/20',  iconBgLight:'bg-violet-500/12',  borderColor:'#8b5cf6' },
+  cyan:    { activeDark:'bg-cyan-900/30',    activeLight:'bg-cyan-50/80',    textDark:'text-cyan-300',    textLight:'text-cyan-700',    icon:'text-cyan-500',    dot:'bg-cyan-500',    iconBgDark:'bg-cyan-500/20',    iconBgLight:'bg-cyan-500/12',    borderColor:'#06b6d4' },
+  teal:    { activeDark:'bg-teal-900/30',    activeLight:'bg-teal-50/80',    textDark:'text-teal-300',    textLight:'text-teal-700',    icon:'text-teal-500',    dot:'bg-teal-500',    iconBgDark:'bg-teal-500/20',    iconBgLight:'bg-teal-500/12',    borderColor:'#14b8a6' },
+  rose:    { activeDark:'bg-rose-900/30',    activeLight:'bg-rose-50/80',    textDark:'text-rose-300',    textLight:'text-rose-700',    icon:'text-rose-500',    dot:'bg-rose-500',    iconBgDark:'bg-rose-500/20',    iconBgLight:'bg-rose-500/12',    borderColor:'#f43f5e' },
+  slate:   { activeDark:'bg-slate-700/40',   activeLight:'bg-slate-100/80',  textDark:'text-slate-200',   textLight:'text-slate-700',   icon:'text-slate-500',   dot:'bg-slate-500',   iconBgDark:'bg-slate-500/20',   iconBgLight:'bg-slate-500/12',   borderColor:'#64748b' },
 };
 
 function SectionGroup({ icon: Icon, label, isOpen, onToggle, color, isActiveSection, sidebarOpen, darkMode, children, onCollapsedClick }) {
@@ -601,38 +601,69 @@ function SectionGroup({ icon: Icon, label, isOpen, onToggle, color, isActiveSect
   if (!sidebarOpen) {
     return <NavItem icon={Icon} label={label} active={isActiveSection} onClick={onCollapsedClick} sidebarOpen={sidebarOpen} darkMode={darkMode} />;
   }
+  const isHighlighted = isOpen || isActiveSection;
   return (
-    <>
-      <div className="pt-3 pb-0.5 px-3">
-        <button
-          onClick={onToggle}
-          className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-all duration-200 group ${
-            isActiveSection
-              ? darkMode ? `${c.activeDark} ${c.textDark}` : `${c.activeLight} ${c.textLight}`
-              : darkMode ? 'hover:bg-slate-700/40 text-slate-400' : 'hover:bg-slate-50 text-slate-500'
-          }`}
-        >
-          <div className="flex items-center gap-2.5">
-            <Icon className={`w-[18px] h-[18px] transition-colors ${
-              isActiveSection ? c.icon : darkMode ? 'text-slate-400 group-hover:text-slate-200' : 'text-slate-400 group-hover:text-slate-600'
+    <div className="mb-0.5">
+      <button
+        onClick={onToggle}
+        className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-all duration-200 group ${
+          isHighlighted
+            ? darkMode ? c.activeDark : c.activeLight
+            : darkMode ? 'hover:bg-slate-700/40' : 'hover:bg-slate-50'
+        }`}
+      >
+        <div className="flex items-center gap-2.5">
+          {/* Colored icon box */}
+          <span className={`w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 transition-all duration-200 ${
+            isHighlighted
+              ? darkMode ? c.iconBgDark : c.iconBgLight
+              : darkMode ? 'bg-slate-700/70' : 'bg-white shadow-sm border border-slate-200/70'
+          }`}>
+            <Icon className={`w-[15px] h-[15px] transition-colors ${
+              isHighlighted ? c.icon : darkMode ? 'text-slate-400 group-hover:text-slate-200' : 'text-slate-400 group-hover:text-slate-600'
             }`} />
-            <span className={`text-sm font-semibold transition-colors ${
-              isActiveSection
-                ? darkMode ? c.textDark : c.textLight
-                : darkMode ? 'text-slate-300 group-hover:text-slate-100' : 'text-slate-600 group-hover:text-slate-800'
-            }`}>{label}</span>
-          </div>
-          <svg className={`w-3.5 h-3.5 transition-all duration-300 ${isOpen ? 'rotate-180' : ''} ${darkMode ? 'text-slate-500' : 'text-slate-400'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" /></svg>
-        </button>
-      </div>
+          </span>
+          <span className={`text-[12.5px] font-bold tracking-wide uppercase transition-colors ${
+            isHighlighted
+              ? darkMode ? c.textDark : c.textLight
+              : darkMode ? 'text-slate-400 group-hover:text-slate-100' : 'text-slate-500 group-hover:text-slate-700'
+          }`}>{label}</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          {/* Active dot — shows when section is active but closed */}
+          {!isOpen && isActiveSection && (
+            <span className={`w-1.5 h-1.5 rounded-full ${c.dot} opacity-80`} />
+          )}
+          <svg
+            className={`w-3.5 h-3.5 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''} ${
+              isHighlighted ? (darkMode ? c.textDark : c.textLight) : darkMode ? 'text-slate-600' : 'text-slate-400'
+            }`}
+            fill="none" stroke="currentColor" viewBox="0 0 24 24"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+      </button>
+
       <AnimatePresence>
         {isOpen && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="space-y-0.5 overflow-hidden pl-3">
-            {children}
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.22, ease: [0.4, 0, 0.2, 1] }}
+            className="overflow-hidden"
+          >
+            <div
+              className="ms-3 ps-3 mt-0.5 mb-1 space-y-0.5"
+              style={{ borderInlineStart: `2px solid ${c.borderColor}33` }}
+            >
+              {children}
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
-    </>
+    </div>
   );
 }
 
