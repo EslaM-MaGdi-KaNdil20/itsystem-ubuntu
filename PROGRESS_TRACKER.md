@@ -2068,3 +2068,22 @@
   - لما تفتح صفحة — السيكشن اللي فيها بتفتح تلقائياً (useEffect على location.pathname)
   - لما تضغط على سيكشن — بتفتح وكل السيكشنز التانية بتتقفل (accordion)
   - ملف: `frontend/src/components/Layout.jsx`
+
+### 29.8 ✅ Reports Dashboard — إعادة تصميم احترافية
+- **الحالة:** مكتمل ✅
+- **تاريخ الانتهاء:** 6 مايو 2026
+- **الوصف:** إعادة تصميم كاملة لصفحة التقارير بـ Dashboard احترافي
+- **التفاصيل:**
+  - Sidebar عمودي ثابت (RTL) بـ 6 أقسام مع أيقونة + عنوان + وصف + نقطة ملونة
+  - Topbar بـ breadcrumb للقسم الحالي + nav أفقي للموبايل
+  - **6 أقسام:** نظرة عامة | التذاكر & SLA | أداء الفريق | الأجهزة | CSAT | الليسنزات
+  - **نظرة عامة:** 6 KPI cards تجمع كل السيستم + تريند تذاكر + pie أجهزة + top 5 فنيين بـ progress bars
+  - **التذاكر & SLA:** 4 KPIs + area chart + bar تصنيف + pie أولويات + SLA gauge دائري + trend مركّب
+  - **الفريق:** 4 KPIs + bar مقارنة + جدول تفصيلي بـ progress bar إنجاز لكل فني
+  - **الأجهزة:** 4 KPIs + pie نوع + bar أقسام + composed chart صيانة شهري
+  - **CSAT:** 4 KPIs + composed trend + توزيع نجوم بـ emoji + animated progress bars
+  - **الليسنزات:** 4 KPIs + pie نوع + bar مقاعد + قائمة منتهية قريباً ببادجات ملونة
+  - AnimatePresence smooth transitions بين الأقسام
+  - StatCard مع colored border accent + icon + glow خلفي
+  - ملف: `frontend/src/components/Reports.jsx`
+  - Commit: `04a891f`
