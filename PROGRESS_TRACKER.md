@@ -2069,6 +2069,22 @@
   - لما تضغط على سيكشن — بتفتح وكل السيكشنز التانية بتتقفل (accordion)
   - ملف: `frontend/src/components/Layout.jsx`
 
+### 29.9 ✅ Global Search — بحث شامل Ctrl+K
+- **الحالة:** مكتمل ✅
+- **تاريخ الانتهاء:** 6 مايو 2026
+- **الوصف:** بحث موحد في كل السيستم بضغطة `Ctrl+K`
+- **التفاصيل:**
+  - **Backend:** `GET /api/v1/search?q=` — يبحث في 5 جداول دفعة واحدة بـ Promise.all
+  - **بيبحث في:** التذاكر (رقم + عنوان + اسم) · الموظفين (اسم + إيميل + وظيفة) · الأجهزة (brand/model/asset_tag/serial) · الليسنزات (name/vendor) · المهام (title/description)
+  - **Frontend:** `GlobalSearch.jsx` — overlay احترافي بـ backdrop blur
+  - زر "بحث…" في الـ Topbar مع اختصار `⌘K`
+  - Debounce 280ms — نتائج فورية
+  - تنقل بالكيبورد: ↑↓ للتنقل، Enter للفتح، Esc للإغلاق
+  - نتائج مجمعة حسب النوع مع أيقونة + لون مميز لكل قسم
+  - Footer بعدد النتائج + hints للكيبورد
+  - ملفات: `backend/controllers/searchController.js` + `backend/routes/search.js` + `frontend/src/components/GlobalSearch.jsx`
+  - Commit: `889b13f`
+
 ### 29.8 ✅ Reports Dashboard — إعادة تصميم احترافية
 - **الحالة:** مكتمل ✅
 - **تاريخ الانتهاء:** 6 مايو 2026
