@@ -1,8 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const ctrl = require('../controllers/reportsController');
-const { requireAuth } = require('../middleware/auth');
-const { requirePermission } = require('../middleware/permissions');
+const { requireAuth, requirePermission } = require('../middleware/auth');
 
 router.use(requireAuth);
 // Reports accessible to anyone with dashboard permission
