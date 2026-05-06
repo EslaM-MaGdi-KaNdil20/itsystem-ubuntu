@@ -2052,3 +2052,19 @@
     5. **⭐ CSAT** — تريند متوسط التقييم الشهري، توزيع النجوم مع إيموجي
   - Backend: `backend/controllers/reportsController.js` + `backend/routes/reports.js`
   - Routes: `GET /reports/tickets/trend`, `/reports/sla`, `/reports/team`, `/reports/assets`, `/reports/csat`
+
+### 29.6 ✅ إصلاح crash البيكند — reports route
+- **الحالة:** مكتمل ✅
+- **الوصف:** إصلاح `MODULE_NOT_FOUND` كان بيخلي البيكند يكرش عند الـ startup
+- **التفاصيل:**
+  - `backend/routes/reports.js` كان بيعمل `require('../middleware/permissions')` وهو ملف مش موجود
+  - تم التصحيح: يستورد `requirePermission` من `../middleware/auth` زي باقي الروتات
+
+### 29.7 ✅ Sidebar Accordion — سيكشنز قابلة للطي
+- **الحالة:** مكتمل ✅
+- **الوصف:** تحويل الـ Sidebar من "كل السيكشنز مفتوحة دايماً" إلى Accordion style
+- **التفاصيل:**
+  - كل السيكشنز تبدأ مقفلة عند فتح السيستم
+  - لما تفتح صفحة — السيكشن اللي فيها بتفتح تلقائياً (useEffect على location.pathname)
+  - لما تضغط على سيكشن — بتفتح وكل السيكشنز التانية بتتقفل (accordion)
+  - ملف: `frontend/src/components/Layout.jsx`
