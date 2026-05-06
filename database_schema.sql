@@ -2069,6 +2069,39 @@ ALTER SEQUENCE public.onboarding_templates_id_seq OWNED BY public.onboarding_tem
 
 
 --
+-- Name: vault_folders; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.vault_folders (
+    id integer NOT NULL,
+    name character varying(100) NOT NULL,
+    color character varying(20) DEFAULT '#6366f1'::character varying,
+    icon character varying(50) DEFAULT 'folder'::character varying,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+);
+
+
+--
+-- Name: vault_folders_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.vault_folders_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: vault_folders_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.vault_folders_id_seq OWNED BY public.vault_folders.id;
+
+
+--
 -- Name: password_vault; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -2085,7 +2118,8 @@ CREATE TABLE public.password_vault (
     is_favorite boolean DEFAULT false,
     last_used timestamp without time zone,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
-    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    folder_id integer
 );
 
 
@@ -3394,6 +3428,40 @@ CREATE SEQUENCE public.ticket_comments_id_seq
 --
 
 ALTER SEQUENCE public.ticket_comments_id_seq OWNED BY public.ticket_comments.id;
+
+
+--
+-- Name: ticket_csat; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ticket_csat (
+    id integer NOT NULL,
+    ticket_id integer NOT NULL,
+    rating smallint NOT NULL,
+    comment text,
+    submitted_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ticket_csat_rating_check CHECK (((rating >= 1) AND (rating <= 5)))
+);
+
+
+--
+-- Name: ticket_csat_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.ticket_csat_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: ticket_csat_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.ticket_csat_id_seq OWNED BY public.ticket_csat.id;
 
 
 --
@@ -5265,6 +5333,22 @@ ALTER TABLE ONLY public.ticket_comments
 
 
 --
+-- Name: ticket_csat ticket_csat_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ticket_csat
+    ADD CONSTRAINT ticket_csat_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: ticket_csat ticket_csat_ticket_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ticket_csat
+    ADD CONSTRAINT ticket_csat_ticket_id_key UNIQUE (ticket_id);
+
+
+--
 -- Name: tickets tickets_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6175,6 +6259,20 @@ CREATE INDEX idx_vault_category ON public.password_vault USING btree (category);
 
 
 --
+-- Name: idx_vault_folder_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_vault_folder_id ON public.password_vault USING btree (folder_id);
+
+
+--
+-- Name: idx_csat_ticket_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_csat_ticket_id ON public.ticket_csat USING btree (ticket_id);
+
+
+--
 -- Name: uq_print_jobs_printer_job_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6778,6 +6876,22 @@ ALTER TABLE ONLY public.ticket_comments
 
 ALTER TABLE ONLY public.ticket_comments
     ADD CONSTRAINT ticket_comments_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id);
+
+
+--
+-- Name: ticket_csat ticket_csat_ticket_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ticket_csat
+    ADD CONSTRAINT ticket_csat_ticket_id_fkey FOREIGN KEY (ticket_id) REFERENCES public.tickets(id) ON DELETE CASCADE;
+
+
+--
+-- Name: password_vault password_vault_folder_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.password_vault
+    ADD CONSTRAINT password_vault_folder_id_fkey FOREIGN KEY (folder_id) REFERENCES public.vault_folders(id) ON DELETE SET NULL;
 
 
 --
