@@ -24,6 +24,7 @@ router.use(requireAuth);
 router.use(requirePermission('employees_view'));
 
 // Export routes
+router.get('/voip-lookup', employeesController.voipLookup);
 router.get('/export/excel', employeesExport.exportToExcel);
 router.get('/export/pdf', employeesPdfController.generateEmployeesReportPDF);
 

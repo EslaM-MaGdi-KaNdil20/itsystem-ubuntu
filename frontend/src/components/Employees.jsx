@@ -14,6 +14,7 @@ import { useDebounce } from '../hooks/useDebounce';
 import Pagination from './Pagination';
 import PageHeader from './PageHeader';
 import { useApiQuery } from '../hooks/useApi';
+import { apiGet } from '../utils/api';
 
 export default function Employees() {
   const navigate = useNavigate();
@@ -28,6 +29,7 @@ export default function Employees() {
   const [searchTerm, setSearchTerm] = useState('');
   const debouncedSearch = useDebounce(searchTerm, 300);
   const [page, setPage] = useState(1);
+  const [voipHint, setVoipHint] = useState('');
 
   const empParams = new URLSearchParams({ page, pageSize: 30 });
   if (filterDept) empParams.set('department_id', filterDept);
@@ -51,7 +53,7 @@ export default function Employees() {
     notes: z.string().optional().default(''),
   });
 
-  const { register, handleSubmit, reset, formState: { errors } } = useForm({
+  const { register, handleSubmit, reset, setValue, getValues, formState: { errors } } = useForm({
     resolver: zodResolver(empSchema),
     defaultValues: { employee_code: '', full_name: '', department_id: '', job_title: '', email: '', phone: '', extension: '', hire_date: '', notes: '' },
   });
@@ -161,7 +163,24 @@ export default function Employees() {
   const closeModal = () => {
     setShowModal(false);
     setEditingEmp(null);
+    setVoipHint('');
     reset();
+  };
+
+  const handleEmailBlur = async (e) => {
+    const email = e.target.value;
+    if (!email || !email.includes('@')) return;
+    try {
+      const data = await apiGet(`/employees/voip-lookup?email=${encodeURIComponent(email)}`);
+      if (data?.extension) {
+        if (!getValues('extension')) {
+          setValue('extension', data.extension);
+        }
+        setVoipHint(data.extension);
+      } else {
+        setVoipHint('');
+      }
+    } catch (_) { setVoipHint(''); }
   };
 
   const filteredEmployees = employees.filter(emp => 
@@ -449,6 +468,7 @@ export default function Employees() {
                   <input
                     type="email"
                     {...register('email')}
+                    onBlur={handleEmailBlur}
                     className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${errors.email ? 'border-red-400' : 'border-gray-300'}`}
                     dir="ltr"
                   />
@@ -473,6 +493,12 @@ export default function Employees() {
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                       dir="ltr"
                     />
+                    {voipHint && (
+                      <p className="text-xs text-teal-600 mt-1 flex items-center gap-1">
+                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
+                        تم جلب التحويلة من VOIP: {voipHint}
+                      </p>
+                    )}
                   </div>
                 </div>
 

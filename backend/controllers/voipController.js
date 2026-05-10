@@ -483,6 +483,39 @@ exports.linkExtension = async (req, res) => {
   }
 };
 
+// ───────────── Link Extension to entire Department ─────────────
+exports.linkExtensionToDept = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { department_id } = req.body;
+    if (!department_id) return res.status(400).json({ error: 'department_id مطلوب' });
+
+    // Get the extension number
+    const extResult = await pool.query('SELECT extension FROM voip_extensions WHERE id = $1', [id]);
+    if (extResult.rows.length === 0) return res.status(404).json({ error: 'التحويلة غير موجودة' });
+    const extensionNumber = extResult.rows[0].extension;
+
+    // Update extension field for all active employees in this department
+    const updated = await pool.query(
+      `UPDATE employees SET extension = $1, updated_at = NOW()
+       WHERE department_id = $2 AND is_active = true
+       RETURNING id, full_name`,
+      [extensionNumber, department_id]
+    );
+
+    res.json({
+      success: true,
+      extension: extensionNumber,
+      updatedCount: updated.rows.length,
+      employees: updated.rows.map(e => e.full_name),
+      message: `تم ربط التحويلة ${extensionNumber} بـ ${updated.rows.length} موظف في القسم`
+    });
+  } catch (error) {
+    logger.error('Error linking extension to department:', error);
+    res.status(500).json({ error: 'حدث خطأ' });
+  }
+};
+
 // ───────────── Get Stats ─────────────
 exports.getStats = async (req, res) => {
   try {

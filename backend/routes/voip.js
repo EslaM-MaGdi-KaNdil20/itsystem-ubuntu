@@ -21,6 +21,7 @@ router.post('/sync-extensions', requirePermission('voip_manage'), voipController
 // Extensions
 router.get('/extensions', voipController.getExtensions);
 router.put('/extensions/:id/link', requirePermission('voip_manage'), validateId, voipController.linkExtension);
+router.put('/extensions/:id/link-dept', requirePermission('voip_manage'), validateId, voipController.linkExtensionToDept);
 router.delete('/extensions/:id', requirePermission('voip_manage'), validateId, voipController.deleteExtension);
 
 // Stats & Logs

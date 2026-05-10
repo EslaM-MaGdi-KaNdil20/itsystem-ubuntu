@@ -78,6 +78,28 @@ exports.getById = async (req, res) => {
   }
 };
 
+// Helper: auto-link VoIP extension by email
+async function autoLinkVoip(empId, email, currentExtension) {
+  if (!email) return currentExtension || null;
+  try {
+    const voip = await pool.query(
+      `SELECT id, extension FROM voip_extensions WHERE LOWER(email) = LOWER($1) LIMIT 1`,
+      [email]
+    );
+    if (voip.rows.length > 0) {
+      const { id: voipId, extension: voipExt } = voip.rows[0];
+      // Link voip extension to this employee
+      await pool.query(
+        `UPDATE voip_extensions SET employee_id = $1, updated_at = NOW() WHERE id = $2`,
+        [empId, voipId]
+      );
+      // Return the voip extension number if employee doesn't have one yet
+      return currentExtension || voipExt;
+    }
+  } catch (e) { /* non-fatal */ }
+  return currentExtension || null;
+}
+
 // Create employee
 exports.create = async (req, res) => {
   try {
@@ -96,11 +118,20 @@ exports.create = async (req, res) => {
        RETURNING *`,
       [employee_code, full_name, department_id || null, job_title, email, phone, extension, hire_date || null, notes]
     );
+
+    const emp = result.rows[0];
+
+    // Auto-link VoIP extension by email
+    const resolvedExt = await autoLinkVoip(emp.id, email, extension);
+    if (resolvedExt && resolvedExt !== extension) {
+      await pool.query(`UPDATE employees SET extension = $1 WHERE id = $2`, [resolvedExt, emp.id]);
+      emp.extension = resolvedExt;
+    }
     
-    res.status(201).json(result.rows[0]);
+    res.status(201).json(emp);
     
     // Log activity
-    logActivity(req, ACTIONS.CREATE, ENTITIES.EMPLOYEE, result.rows[0].id, 
+    logActivity(req, ACTIONS.CREATE, ENTITIES.EMPLOYEE, emp.id, 
       full_name, 
       `تم إضافة موظف جديد: ${full_name}`);
   } catch (error) {
@@ -134,19 +165,44 @@ exports.update = async (req, res) => {
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'الموظف غير موجود' });
     }
+
+    const emp = result.rows[0];
+
+    // Auto-link VoIP extension by email
+    const resolvedExt = await autoLinkVoip(emp.id, email, extension);
+    if (resolvedExt && resolvedExt !== extension) {
+      await pool.query(`UPDATE employees SET extension = $1 WHERE id = $2`, [resolvedExt, emp.id]);
+      emp.extension = resolvedExt;
+    }
     
     // Log activity
     logActivity(req, ACTIONS.UPDATE, ENTITIES.EMPLOYEE, id, 
       full_name, 
       `تم تعديل بيانات الموظف: ${full_name}`);
     
-    res.json(result.rows[0]);
+    res.json(emp);
   } catch (error) {
     logger.error('Error updating employee:', error);
     if (error.code === '23505') {
       return res.status(400).json({ error: 'كود الموظف موجود مسبقاً' });
     }
     res.status(500).json({ error: 'حدث خطأ في تحديث الموظف' });
+  }
+};
+
+// Lookup VoIP extension by email (for frontend auto-fill)
+exports.voipLookup = async (req, res) => {
+  try {
+    const { email } = req.query;
+    if (!email) return res.json({ extension: null });
+    const result = await pool.query(
+      `SELECT extension, caller_id_name, department FROM voip_extensions WHERE LOWER(email) = LOWER($1) LIMIT 1`,
+      [email]
+    );
+    if (result.rows.length === 0) return res.json({ extension: null });
+    res.json(result.rows[0]);
+  } catch (error) {
+    res.json({ extension: null });
   }
 };
 
