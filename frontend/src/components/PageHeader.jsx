@@ -153,14 +153,16 @@ export default function PageHeader({ title, subtitle, icon, children }) {
       transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
       className="mb-8"
     >
-      <div className={`relative overflow-hidden rounded-2xl border ${meta.border} bg-white shadow-lg ${meta.glow}`}>
+      <div className={`relative rounded-2xl border ${meta.border} bg-white shadow-lg ${meta.glow}`}>
 
-        {/* ── Decorative orbs ── */}
-        <div className={`absolute ${isRTL ? '-left-16' : '-right-16'} -top-16 w-56 h-56 rounded-full ${meta.orbA} blur-3xl pointer-events-none`} />
-        <div className={`absolute ${isRTL ? '-right-8' : '-left-8'} -bottom-12 w-40 h-40 rounded-full ${meta.orbB} blur-2xl pointer-events-none`} />
+        {/* ── Decorative orbs (clipped to their own container) ── */}
+        <div className="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none">
+          <div className={`absolute ${isRTL ? '-left-16' : '-right-16'} -top-16 w-56 h-56 rounded-full ${meta.orbA} blur-3xl`} />
+          <div className={`absolute ${isRTL ? '-right-8' : '-left-8'} -bottom-12 w-40 h-40 rounded-full ${meta.orbB} blur-2xl`} />
+        </div>
 
         {/* ── Top gradient strip ── */}
-        <div className={`h-1 bg-gradient-to-r ${meta.gradient}`} />
+        <div className={`h-1 bg-gradient-to-r ${meta.gradient} rounded-t-2xl`} />
 
         {/* ── Content ── */}
         <div className="relative px-6 py-5">

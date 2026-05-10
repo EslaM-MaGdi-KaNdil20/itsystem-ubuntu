@@ -2,6 +2,23 @@ const pool = require('../config/database');
 const { createClient, bindClient, searchAD, parseADDate } = require('./adHelpers');
 const { getCollectorScript, getGPOScript } = require('./adScriptsHelper');
 const logger = require('../utils/logger');
+const dns = require('dns');
+const { decrypt } = require('../utils/encryption');
+
+// Build a DNS resolver that targets the AD domain controller directly
+function buildADResolver(serverUrl) {
+  try {
+    if (!serverUrl) return dns.promises;
+    // serverUrl may be plain IP, hostname, or ldap(s)://host format
+    const host = serverUrl.replace(/^ldaps?:\/\//, '').split(':')[0].trim();
+    if (!host) return dns.promises;
+    const resolver = new dns.Resolver();
+    resolver.setServers([host]);
+    return resolver;
+  } catch (_) {
+    return dns.promises;
+  }
+}
 
 // Parse Windows FILETIME to JS Date (specific to computers - includes range check)
 function parseADTimestamp(val) {
@@ -162,6 +179,8 @@ exports.getCachedComputers = async (req, res) => {
         department: r.department_name,
         email: r.emp_email
       } : null,
+      ip_address: r.ip_address || null,
+      mac_address: r.mac_address || null,
       // Hardware specs
       specs: r.processor ? {
         processor: r.processor,
@@ -215,7 +234,7 @@ exports.fetchComputers = async (req, res) => {
     const config = configResult.rows[0];
 
     client = createClient(config);
-    await bindClient(client, config.bind_dn, config.bind_password);
+    await bindClient(client, config.bind_dn, decrypt(config.bind_password));
 
     // Fetch computers
     const computers = await searchAD(client, config.base_dn, '(objectClass=computer)', [
@@ -319,25 +338,45 @@ exports.fetchComputers = async (req, res) => {
       await ensureCacheTable();
       // Clear old cache and insert fresh data
       await pool.query('DELETE FROM ad_computers_cache');
+
+      // Batch DNS resolve: try to get IPs for computers with dns_name
+      // Use the AD server as DNS resolver since it holds the A records
+      const resolver = buildADResolver(config.server_url);
+      const dnsMap = {};
+      await Promise.allSettled(
+        result
+          .filter(c => c.dns_name)
+          .map(async (c) => {
+            try {
+              const addrs = await resolver.resolve4(c.dns_name);
+              if (addrs && addrs.length) dnsMap[c.name] = addrs[0];
+            } catch (_) { /* DNS lookup failed - skip */ }
+          })
+      );
+
       for (const comp of result) {
+        const resolvedIP = dnsMap[comp.name] || null;
         await pool.query(`
           INSERT INTO ad_computers_cache 
             (computer_name, dns_name, os, os_version, os_sp, computer_type, ou, dn,
              description, location, last_logon, is_active, created_at_ad, last_changed,
-             is_enabled, managed_by_name, managed_by_username, managed_by_department, managed_by_email, synced_at)
-          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,NOW())
+             is_enabled, managed_by_name, managed_by_username, managed_by_department, managed_by_email,
+             ip_address, synced_at)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,NOW())
           ON CONFLICT (computer_name) DO UPDATE SET
             dns_name=$2, os=$3, os_version=$4, os_sp=$5, computer_type=$6, ou=$7, dn=$8,
             description=$9, location=$10, last_logon=$11, is_active=$12, created_at_ad=$13,
             last_changed=$14, is_enabled=$15, managed_by_name=$16, managed_by_username=$17,
-            managed_by_department=$18, managed_by_email=$19, synced_at=NOW()
+            managed_by_department=$18, managed_by_email=$19,
+            ip_address=COALESCE($20, ad_computers_cache.ip_address), synced_at=NOW()
         `, [
           comp.name, comp.dns_name, comp.os, comp.os_version, comp.os_sp,
           comp.type, comp.ou, comp.dn, comp.description, comp.location,
           comp.last_logon, comp.is_active, comp.created, comp.last_changed,
           comp.is_enabled,
           comp.managed_by?.displayName || null, comp.managed_by?.username || null,
-          comp.managed_by?.department || null, comp.managed_by?.email || null
+          comp.managed_by?.department || null, comp.managed_by?.email || null,
+          resolvedIP,
         ]);
       }
       logger.debug(`✅ Cached ${result.length} computers in database`);
@@ -492,7 +531,7 @@ exports.getComputerDetails = async (req, res) => {
     const config = configResult.rows[0];
 
     client = createClient(config);
-    await bindClient(client, config.bind_dn, config.bind_password);
+    await bindClient(client, config.bind_dn, decrypt(config.bind_password));
 
     // Get the specific computer
     const computers = await searchAD(client, config.base_dn, `(&(objectClass=computer)(cn=${name}))`, [

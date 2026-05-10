@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
@@ -68,6 +68,17 @@ const ADComputers = () => {
   };
 
   const [showAgentMenu, setShowAgentMenu] = useState(false);
+  const agentMenuRef = useRef(null);
+
+  useEffect(() => {
+    function handleClickOutside(e) {
+      if (agentMenuRef.current && !agentMenuRef.current.contains(e.target)) {
+        setShowAgentMenu(false);
+      }
+    }
+    if (showAgentMenu) document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [showAgentMenu]);
   const [showAddToAssetsModal, setShowAddToAssetsModal] = useState(false);
   const [addToAssetsData, setAddToAssetsData] = useState(null);
   const [deviceTypes, setDeviceTypes] = useState([]);
@@ -387,7 +398,7 @@ const ADComputers = () => {
             </span>
           )}
           {/* Agent Download Dropdown */}
-          <div className="relative">
+          <div className="relative" ref={agentMenuRef}>
             <button onClick={() => setShowAgentMenu(!showAgentMenu)}
               className="flex items-center gap-2 px-4 py-3 bg-gradient-to-r from-emerald-500 to-green-600 text-white rounded-xl font-semibold shadow-lg shadow-emerald-500/25 hover:shadow-xl hover:shadow-emerald-500/40 transition-all">
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
@@ -395,7 +406,7 @@ const ADComputers = () => {
               <svg className={`w-4 h-4 transition-transform ${showAgentMenu ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
             </button>
             {showAgentMenu && (
-              <div className="absolute left-0 mt-2 w-64 bg-white rounded-xl shadow-2xl border border-slate-200 z-50 overflow-hidden">
+              <div className="absolute end-0 mt-2 w-64 bg-white rounded-xl shadow-2xl border border-slate-200 z-[200] overflow-hidden">
                 <button onClick={() => { downloadAgentScript('agent'); setShowAgentMenu(false); }}
                   className="w-full px-4 py-3 text-start hover:bg-emerald-50 flex items-center gap-3 transition-colors border-b border-slate-100">
                   <span className="text-2xl">📄</span>
@@ -716,6 +727,14 @@ const ADComputers = () => {
                   </span>
                 </div>
 
+                {/* IP Address (from DNS or specs) */}
+                {(comp.ip_address || comp.specs?.ip_address) && (
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="text-slate-400">🌐</span>
+                    <span className="font-mono text-cyan-700 font-medium">{comp.ip_address || comp.specs?.ip_address}</span>
+                  </div>
+                )}
+
                 {/* Specs Preview */}
                 {comp.specs && (
                   <div className="flex items-center gap-3 text-xs pt-1 border-t border-slate-100">
@@ -936,10 +955,10 @@ const ADComputers = () => {
                           <p className="text-xs text-teal-800 font-mono">{selectedComputer.specs.serial_number}</p>
                         </div>
                       )}
-                      {selectedComputer.specs.ip_address && (
+                      {(selectedComputer.specs.ip_address || selectedComputer.ip_address) && (
                         <div className="bg-white/60 rounded-lg p-2.5 border border-teal-100">
                           <p className="text-[10px] text-teal-400 font-bold uppercase">IP Address</p>
-                          <p className="text-sm text-teal-800 font-mono">{selectedComputer.specs.ip_address}</p>
+                          <p className="text-sm text-teal-800 font-mono">{selectedComputer.specs.ip_address || selectedComputer.ip_address}</p>
                         </div>
                       )}
                       {selectedComputer.specs.mac_address && (

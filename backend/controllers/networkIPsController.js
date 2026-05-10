@@ -1,6 +1,22 @@
 const pool = require('../config/database');
 const { logActivity, ACTIONS, ENTITIES } = require('./activityLogController');
 const logger = require('../utils/logger');
+const dns = require('dns');
+
+// Build a DNS resolver that targets the AD domain controller directly
+function buildADResolver(serverUrl) {
+  try {
+    if (!serverUrl) return dns.promises;
+    // serverUrl may be plain IP, hostname, or ldap(s)://host format
+    const host = serverUrl.replace(/^ldaps?:\/\//, '').split(':')[0].trim();
+    if (!host) return dns.promises;
+    const resolver = new dns.Resolver();
+    resolver.setServers([host]);
+    return resolver;
+  } catch (_) {
+    return dns.promises;
+  }
+}
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 const BASE_SELECT = `
@@ -252,16 +268,47 @@ exports.syncFromAD = async (req, res) => {
   const { ids } = req.body; // if null → import all with IPs
 
   try {
+    // Check if cache has any data at all
+    const cacheCount = await pool.query('SELECT COUNT(*) FROM ad_computers_cache');
+    if (parseInt(cacheCount.rows[0].count) === 0) {
+      return res.status(400).json({
+        error: 'لا توجد بيانات كمبيوترات. يرجى الذهاب إلى صفحة AD Computers أولاً والضغط على "مزامنة من الدومين" لجلب الكمبيوترات، ثم العودة هنا.'
+      });
+    }
+
+    // Get AD config to use its server as DNS resolver
+    const adConfigRes = await pool.query('SELECT server_url FROM ad_config WHERE id = 1');
+    const adUrl = adConfigRes.rows[0]?.server_url || '';
+    const resolver = buildADResolver(adUrl);
+
+    // Get all computers (with or without IP) to try DNS resolution
     const query = ids?.length
-      ? `SELECT * FROM ad_computers_cache WHERE id = ANY($1) AND ip_address IS NOT NULL`
-      : `SELECT * FROM ad_computers_cache WHERE ip_address IS NOT NULL AND ip_address != ''`;
+      ? `SELECT * FROM ad_computers_cache WHERE id = ANY($1)`
+      : `SELECT * FROM ad_computers_cache`;
     const params = ids?.length ? [ids] : [];
     const computers = await pool.query(query, params);
+
+    // For computers without IP, try DNS resolution via dns_name using AD server
+    const resolvedComputers = await Promise.all(
+      computers.rows.map(async (comp) => {
+        if (comp.ip_address) return comp;
+        if (!comp.dns_name) return null; // no way to resolve
+        try {
+          const addrs = await resolver.resolve4(comp.dns_name);
+          if (addrs && addrs.length) return { ...comp, ip_address: addrs[0] };
+          return null;
+        } catch (_) {
+          return null; // DNS lookup failed
+        }
+      })
+    );
+
+    const validComputers = resolvedComputers.filter(c => c && c.ip_address);
 
     let imported = 0, updated = 0, skipped = 0;
     const errors = [];
 
-    for (const comp of computers.rows) {
+    for (const comp of validComputers) {
       try {
         // Find department by managed_by_department name
         let dept_id = null;
