@@ -1061,29 +1061,30 @@ export default function Settings() {
                       <FiUsers className="inline ml-1 text-purple-500" /> {t('settings.ad_default_groups')}
                     </label>
                     <div className="flex gap-2">
-                      <div className="relative flex-1">
-                        <select value="" onChange={e => {
-                          if (!e.target.value) return;
-                          const current = (adConfig.default_groups || '').split(',').map(s => s.trim()).filter(Boolean);
-                          if (!current.includes(e.target.value)) {
-                            setAdConfig({ ...adConfig, default_groups: [...current, e.target.value].join(',') });
-                          }
-                          e.target.value = '';
-                        }}
-                          className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent text-sm appearance-none bg-white">
-                          <option value="">{t('settings.ad_select_group')}</option>
-                          {(adGroupsList || []).map(g => (
-                            <option key={g.distinguished_name || g.name} value={g.name}>{g.name}{g.member_count ? ` (${g.member_count})` : ''}</option>
-                          ))}
-                        </select>
-                        <FiChevronDown className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-                      </div>
                       <button type="button" onClick={handleFetchGroups} disabled={fetchingGroups}
-                        className="px-4 py-2.5 bg-purple-50 text-purple-600 border border-purple-200 rounded-lg hover:bg-purple-100 transition-all disabled:opacity-50 flex items-center gap-1.5 whitespace-nowrap text-sm font-medium">
+                        className="px-4 py-2.5 bg-purple-50 text-purple-600 border border-purple-200 rounded-lg hover:bg-purple-100 transition-all disabled:opacity-50 flex items-center gap-1.5 text-sm font-medium">
                         <FiRefreshCw className={fetchingGroups ? 'animate-spin' : ''} size={14} />
                         {fetchingGroups ? t('settings.ad_fetching') : t('settings.ad_fetch_from_ad')}
                       </button>
                     </div>
+                    {adGroupsList.length > 0 && (
+                      <div className="mt-2 max-h-48 overflow-y-auto border border-gray-200 rounded-lg bg-white divide-y divide-gray-100">
+                        {adGroupsList.map(g => {
+                          const selected = (adConfig.default_groups || '').split(',').map(s => s.trim()).filter(Boolean).includes(g.name);
+                          return (
+                            <label key={g.distinguished_name || g.name} className={`flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-purple-50 transition-colors ${selected ? 'bg-purple-50' : ''}`}>
+                              <input type="checkbox" checked={selected} onChange={() => {
+                                const current = (adConfig.default_groups || '').split(',').map(s => s.trim()).filter(Boolean);
+                                const updated = selected ? current.filter(x => x !== g.name) : [...current, g.name];
+                                setAdConfig({ ...adConfig, default_groups: updated.join(',') });
+                              }} className="w-4 h-4 accent-purple-600 rounded" />
+                              <span className="text-sm text-gray-700 flex-1">{g.name}</span>
+                              {g.member_count > 0 && <span className="text-xs text-gray-400">{g.member_count} عضو</span>}
+                            </label>
+                          );
+                        })}
+                      </div>
+                    )}
                     {adConfig.default_groups && (
                       <div className="flex flex-wrap gap-2 mt-2">
                         {adConfig.default_groups.split(',').map(s => s.trim()).filter(Boolean).map(grp => (

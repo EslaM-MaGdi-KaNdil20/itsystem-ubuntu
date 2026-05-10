@@ -809,7 +809,7 @@ const fetchADOUs = async (req, res) => {
     if (!config) return res.status(400).json({ error: 'لا توجد إعدادات Active Directory' });
 
     client = createClient(config);
-    await bindClient(client, config.bind_dn, config.bind_password);
+    await bindClient(client, config.bind_dn, decrypt(config.bind_password));
 
     // Search for OUs
     const ous = await searchAD(client, config.base_dn,
@@ -843,7 +843,7 @@ const fetchADGroups = async (req, res) => {
     if (!config) return res.status(400).json({ error: 'لا توجد إعدادات Active Directory' });
 
     client = createClient(config);
-    await bindClient(client, config.bind_dn, config.bind_password);
+    await bindClient(client, config.bind_dn, decrypt(config.bind_password));
 
     // Search for Security and Distribution Groups
     const groups = await searchAD(client, config.base_dn,
