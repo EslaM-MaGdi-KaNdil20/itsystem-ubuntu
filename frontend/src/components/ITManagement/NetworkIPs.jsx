@@ -279,7 +279,7 @@ const NetworkIPs = () => {
         </div>
       </div>
 
-      {/* ── IP Table ─────────────────────────────────────── */}
+      {/* ── IP Cards ─────────────────────────────────────── */}
       <div className={`${GLASS} overflow-hidden shadow-sm`}>
         {isLoading ? (
           <div className="flex items-center justify-center py-20">
@@ -292,107 +292,106 @@ const NetworkIPs = () => {
             <p className="text-slate-400 text-sm mt-1">{t('networkIPs.addFirstIP') || 'Add your first IP or sync from AD'}</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-slate-200 dark:border-white/5 bg-slate-50/50 dark:bg-slate-800/30">
-                  {['IP Address', t('networkIPs.hostnameCol') || 'Hostname', t('networkIPs.deviceTypeCol') || 'Device / OS',
-                    t('networkIPs.assignedTo'), t('networkIPs.departmentCol') || 'Department',
-                    'VLAN', t('networkIPs.status'), t('networkIPs.source') || 'Source', t('networkIPs.actions')
-                  ].map(h => (
-                    <th key={h} className={`px-5 py-3.5 text-${isRTL ? 'right' : 'left'} text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider whitespace-nowrap`}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-white/5">
-                {ips.map(ip => (
-                  <tr key={ip.id} className="hover:bg-slate-50 dark:hover:bg-white/5 transition-colors group">
+          <div className="p-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+              {ips.map(ip => {
+                const statusCfg = STATUS_CFG[ip.status] || STATUS_CFG.available;
+                return (
+                  <motion.div key={ip.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+                    className="group relative bg-white dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-white/8 hover:border-blue-400/50 dark:hover:border-blue-500/40 hover:shadow-lg hover:shadow-blue-500/5 transition-all duration-200 overflow-hidden">
 
-                    {/* IP Address */}
-                    <td className="px-5 py-3.5">
-                      <span className="font-mono text-sm font-semibold text-slate-900 dark:text-white">{ip.ip_address}</span>
-                      {ip.mac_address && <p className="font-mono text-[10px] text-slate-400 mt-0.5">{ip.mac_address}</p>}
-                    </td>
+                    {/* Top accent bar */}
+                    <div className={`h-0.5 w-full ${
+                      ip.status === 'active' ? 'bg-emerald-400' :
+                      ip.status === 'reserved' ? 'bg-amber-400' :
+                      ip.status === 'inactive' ? 'bg-slate-300' : 'bg-sky-400'
+                    }`} />
 
-                    {/* Hostname */}
-                    <td className="px-5 py-3.5">
-                      {ip.hostname || ip.computer_name
-                        ? <span className="text-sm text-slate-700 dark:text-slate-200 font-medium">{ip.hostname || ip.computer_name}</span>
-                        : <span className="text-slate-400 text-xs">—</span>
-                      }
-                    </td>
-
-                    {/* Device / OS */}
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-slate-400">{DEVICE_ICONS[ip.device_type] || <Monitor className="w-3.5 h-3.5" />}</span>
-                        <div>
-                          <p className="text-sm text-slate-700 dark:text-slate-200">{ip.device_type || '—'}</p>
-                          {ip.os && <p className="text-[10px] text-slate-400 truncate max-w-[120px]">{ip.os}</p>}
-                        </div>
-                      </div>
-                    </td>
-
-                    {/* Assigned To */}
-                    <td className="px-5 py-3.5">
-                      {ip.employee_name || ip.assigned_to || ip.ad_username ? (
-                        <div className="flex items-center gap-1.5">
-                          <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <div>
-                            <p className="text-sm text-slate-700 dark:text-slate-200">{ip.employee_name || ip.assigned_to || '—'}</p>
-                            {ip.ad_username && <p className="text-[10px] text-slate-400">{ip.ad_username}</p>}
+                    <div className="p-4">
+                      {/* Header row */}
+                      <div className="flex items-start justify-between gap-2 mb-3">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className={`p-2 rounded-xl shrink-0 ${
+                            ip.status === 'active' ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' :
+                            ip.status === 'reserved' ? 'bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400' :
+                            ip.status === 'inactive' ? 'bg-slate-100 dark:bg-slate-700/50 text-slate-400' :
+                            'bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400'
+                          }`}>
+                            {DEVICE_ICONS[ip.device_type] || <Monitor className="w-4 h-4" />}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-mono text-sm font-bold text-slate-900 dark:text-white truncate">{ip.ip_address}</p>
+                            {ip.mac_address && <p className="font-mono text-[9px] text-slate-400 truncate">{ip.mac_address}</p>}
                           </div>
                         </div>
-                      ) : <span className="text-slate-400 text-xs">—</span>}
-                    </td>
-
-                    {/* Department */}
-                    <td className="px-5 py-3.5">
-                      {ip.department_name ? (
-                        <div className="flex items-center gap-1 text-sm text-slate-600 dark:text-slate-300">
-                          <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          {ip.department_name}
-                        </div>
-                      ) : <span className="text-slate-400 text-xs">—</span>}
-                    </td>
-
-                    {/* VLAN */}
-                    <td className="px-5 py-3.5">
-                      {ip.vlan
-                        ? <span className="px-2 py-0.5 bg-slate-100 dark:bg-slate-700/50 rounded text-xs font-mono font-medium text-slate-600 dark:text-slate-300">VLAN {ip.vlan}</span>
-                        : <span className="text-slate-400 text-xs">—</span>
-                      }
-                    </td>
-
-                    {/* Status */}
-                    <td className="px-5 py-3.5"><StatusBadge status={ip.status} lang={lang} /></td>
-
-                    {/* Source */}
-                    <td className="px-5 py-3.5">
-                      {ip.is_ad_synced
-                        ? <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-violet-100 dark:bg-violet-500/10 text-violet-700 dark:text-violet-400 rounded-full text-[10px] font-semibold"><Shield className="w-3 h-3" /> AD</span>
-                        : <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-100 dark:bg-slate-700/50 text-slate-500 rounded-full text-[10px] font-semibold"><Plus className="w-3 h-3" /> Manual</span>
-                      }
-                    </td>
-
-                    {/* Actions */}
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button onClick={() => openEdit(ip)}
-                          className="p-1.5 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-500/10 text-blue-600 dark:text-blue-400 transition">
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button onClick={() => { setDeleteId(ip.id); setShowDelModal(true); }}
-                          className="p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-500/10 text-red-500 transition">
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        <StatusBadge status={ip.status} lang={lang} />
                       </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <div className="px-5 py-3 border-t border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-slate-800/20">
+
+                      {/* Hostname */}
+                      {(ip.hostname || ip.computer_name) && (
+                        <div className="flex items-center gap-1.5 mb-2">
+                          <Server className="w-3 h-3 text-slate-400 shrink-0" />
+                          <p className="text-xs text-slate-600 dark:text-slate-300 truncate font-medium">{ip.hostname || ip.computer_name}</p>
+                        </div>
+                      )}
+
+                      {/* Device type + OS */}
+                      {(ip.device_type || ip.os) && (
+                        <div className="flex items-center gap-1.5 mb-2">
+                          <Monitor className="w-3 h-3 text-slate-400 shrink-0" />
+                          <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{[ip.device_type, ip.os].filter(Boolean).join(' · ')}</p>
+                        </div>
+                      )}
+
+                      {/* Assigned to */}
+                      {(ip.employee_name || ip.assigned_to || ip.ad_username) && (
+                        <div className="flex items-center gap-1.5 mb-2">
+                          <User className="w-3 h-3 text-slate-400 shrink-0" />
+                          <div className="min-w-0">
+                            <p className="text-xs text-slate-600 dark:text-slate-300 truncate">{ip.employee_name || ip.assigned_to}</p>
+                            {ip.ad_username && <p className="text-[10px] text-slate-400 truncate">{ip.ad_username}</p>}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Department */}
+                      {ip.department_name && (
+                        <div className="flex items-center gap-1.5 mb-2">
+                          <Building2 className="w-3 h-3 text-slate-400 shrink-0" />
+                          <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{ip.department_name}</p>
+                        </div>
+                      )}
+
+                      {/* Footer: VLAN + Source + Actions */}
+                      <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-100 dark:border-white/5">
+                        <div className="flex items-center gap-1.5">
+                          {ip.vlan && (
+                            <span className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-700/50 rounded text-[10px] font-mono font-semibold text-slate-600 dark:text-slate-300">
+                              VLAN {ip.vlan}
+                            </span>
+                          )}
+                          {ip.is_ad_synced
+                            ? <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-violet-100 dark:bg-violet-500/10 text-violet-600 dark:text-violet-400 rounded-full text-[10px] font-semibold"><Shield className="w-2.5 h-2.5" /> AD</span>
+                            : <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-slate-100 dark:bg-slate-700/50 text-slate-500 rounded-full text-[10px] font-semibold"><Plus className="w-2.5 h-2.5" /> Manual</span>
+                          }
+                        </div>
+                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <button onClick={() => openEdit(ip)}
+                            className="p-1.5 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-500/10 text-blue-600 dark:text-blue-400 transition">
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button onClick={() => { setDeleteId(ip.id); setShowDelModal(true); }}
+                            className="p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-500/10 text-red-500 transition">
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </div>
+            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-white/5">
               <p className="text-xs text-slate-400">{ips.length} {t('networkIPs.records') || 'records'}</p>
             </div>
           </div>

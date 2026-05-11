@@ -175,6 +175,21 @@ class ProxmoxService {
     return this.request('GET', '/nodes/' + node + '/rrddata?timeframe=' + (timeframe || 'hour'));
   }
 
+  async getAllGuests() {
+    var nodes = await this.getNodes();
+    var allGuests = [];
+    await Promise.all((nodes || []).map(async function(n) {
+      var results = await Promise.all([
+        this.getVMs(n.node).catch(function() { return []; }),
+        this.getContainers(n.node).catch(function() { return []; }),
+      ]);
+      var vmList = (Array.isArray(results[0]) ? results[0] : []).map(function(vm) { return Object.assign({}, vm, { type: 'qemu', node: n.node }); });
+      var ctList = (Array.isArray(results[1]) ? results[1] : []).map(function(ct) { return Object.assign({}, ct, { type: 'lxc', node: n.node }); });
+      allGuests.push.apply(allGuests, vmList.concat(ctList));
+    }.bind(this)));
+    return allGuests;
+  }
+
   async getDashboardData(node) {
     var nodeName = node || this.nodeName;
     var nodes = await this.getNodes();

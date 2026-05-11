@@ -9,14 +9,18 @@ import { useLang } from '../contexts/LanguageContext';
  *   onPageChange(newPage) – callback
  */
 export default function Pagination({ page, totalPages, totalCount, onPageChange }) {
-  const { t } = useLang();
+  const { lang } = useLang();
 
   if (!totalPages || totalPages <= 1) return null;
+
+  const pageLabel = lang === 'ar'
+    ? `صفحة ${page} من ${totalPages} (${(totalCount ?? 0).toLocaleString()} سجل)`
+    : `Page ${page} of ${totalPages} (${(totalCount ?? 0).toLocaleString()} records)`;
 
   return (
     <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100">
       <div className="text-sm text-gray-500">
-        {t('pagination.pageOf', { page, totalPages, totalCount })}
+        {pageLabel}
       </div>
       <div className="flex gap-2">
         <button

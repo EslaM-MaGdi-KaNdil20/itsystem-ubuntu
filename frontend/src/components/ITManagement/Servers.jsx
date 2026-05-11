@@ -29,15 +29,13 @@ function ProxmoxImportModal({ show, onClose, onImported, t }) {
     setLoading(true);
     setError('');
     setSelected([]);
-    fetch(`${API_URL}/proxmox/dashboard`, { credentials: 'include', headers: authHeaders() })
+    fetch(`${API_URL}/proxmox/all-guests`, { credentials: 'include', headers: authHeaders() })
       .then(r => {
         if (!r.ok) throw new Error('Failed to fetch Proxmox data');
         return r.json();
       })
       .then(data => {
-        const allGuests = (data.guests || []).map(g => ({ ...g, node: data.node?.name || 'unknown' }));
-        setGuests(allGuests);
-        setAvailableNodes(data.availableNodes || []);
+        setGuests(data.guests || []);
         setLoading(false);
       })
       .catch(e => {

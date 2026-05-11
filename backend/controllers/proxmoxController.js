@@ -108,6 +108,18 @@ exports.getNodes = async (req, res) => {
   }
 };
 
+exports.getAllGuests = async (req, res) => {
+  try {
+    var config = await getActiveConfig();
+    if (!config) return res.status(404).json({ error: 'No active Proxmox configuration found' });
+    var svc = getProxmoxInstance(config);
+    var guests = await svc.getAllGuests();
+    res.json({ guests });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
 exports.getVMs = async (req, res) => {
   try {
     var config = await getActiveConfig();
@@ -192,28 +204,33 @@ exports.getBackups = async (req, res) => {
     var config = await getActiveConfig();
     if (!config) return res.status(404).json({ error: 'No active Proxmox configuration found' });
     var svc = getProxmoxInstance(config);
-    var node = req.query.node || config.node_name;
     var vmid = req.query.vmid ? parseInt(req.query.vmid) : null;
     var nodes = await svc.getNodes();
-    var targetNode = node || nodes[0].node;
-
-    var storages = await svc.getStorage(targetNode);
-    var backupStorages = (storages || []).filter(function(s) { return s.content && s.content.includes('backup'); });
 
     var allBackups = [];
-    for (var i = 0; i < backupStorages.length; i++) {
-      var bk = await svc.getBackups(targetNode, backupStorages[i].storage);
-      // attach storage name to each backup
-      bk = bk.map(function(b) { return Object.assign({}, b, { storage_name: backupStorages[i].storage }); });
-      allBackups = allBackups.concat(bk);
+    var seenVolids = new Set();
+
+    for (var ni = 0; ni < nodes.length; ni++) {
+      var nodeName = nodes[ni].node;
+      var storages = await svc.getStorage(nodeName).catch(function() { return []; });
+      var backupStorages = storages.filter(function(s) { return s.content && s.content.includes('backup'); });
+      for (var i = 0; i < backupStorages.length; i++) {
+        var bk = await svc.getBackups(nodeName, backupStorages[i].storage).catch(function() { return []; });
+        bk = bk.map(function(b) { return Object.assign({}, b, { storage_name: backupStorages[i].storage, source_node: nodeName }); });
+        // deduplicate by volid
+        bk.forEach(function(b) {
+          if (!seenVolids.has(b.volid)) {
+            seenVolids.add(b.volid);
+            allBackups.push(b);
+          }
+        });
+      }
     }
 
-    // Filter by vmid if provided
     if (vmid) {
       allBackups = allBackups.filter(function(b) { return parseInt(b.vmid) === vmid; });
     }
 
-    // Sort by ctime descending (newest first)
     allBackups.sort(function(a, b) { return (b.ctime || 0) - (a.ctime || 0); });
 
     res.json(allBackups);

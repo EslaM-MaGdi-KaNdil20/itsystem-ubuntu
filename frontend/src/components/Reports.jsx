@@ -812,7 +812,7 @@ export default function Reports() {
   return(
     <div dir={lang==='ar'?'rtl':'ltr'} className={`flex h-full min-h-screen ${darkMode?'bg-slate-950':'bg-slate-50/80'}`}>
       {/* Sidebar nav */}
-      <aside className={`hidden lg:flex flex-col w-56 flex-shrink-0 ${lang==='ar'?'border-l':'border-r'} ${darkMode?'bg-slate-900 border-slate-800':'bg-white border-slate-200/70'} py-6 px-2.5`}>
+      <aside className={`hidden lg:flex flex-col w-56 flex-shrink-0 border-l ${lang!=='ar'?'order-last':''} ${darkMode?'bg-slate-900 border-slate-800':'bg-white border-slate-200/70'} py-6 px-2.5`}>
         <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 px-2 mb-4">{tr.nav_title}</p>
         <div className="space-y-0.5">
           {SECTIONS.map(sec=>{

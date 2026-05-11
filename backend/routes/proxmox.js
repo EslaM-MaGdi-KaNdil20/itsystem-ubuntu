@@ -25,6 +25,7 @@ router.post('/test-connection', requireSuperAdmin, ctrl.testConnection);
 // Monitoring (any user with proxmox_view)
 router.get('/dashboard', ctrl.getDashboard);
 router.get('/nodes', ctrl.getNodes);
+router.get('/all-guests', ctrl.getAllGuests);
 router.get('/vms', ctrl.getVMs);
 router.get('/containers', ctrl.getContainers);
 router.get('/storage', ctrl.getStorage);

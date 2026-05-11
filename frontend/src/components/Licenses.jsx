@@ -340,7 +340,7 @@ export default function Licenses() {
   );
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6" dir="rtl">
+    <div className="p-6 max-w-7xl mx-auto space-y-6" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
 
       <PageHeader title={t('licenses.pageTitle')} subtitle={t('licenses.pageSubtitle')}>
         <button onClick={openAdd}
