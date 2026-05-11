@@ -820,7 +820,7 @@ export default function Reports() {
             const scm=CM[sec.color];
             return(
               <button key={sec.id} onClick={()=>setActive(sec.id)}
-                className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl w-full text-right transition-all duration-150 group ${
+                className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl w-full ${lang==='ar'?'text-right':'text-left'} transition-all duration-150 group ${
                   isA?`${scm.bg} ${scm.text} font-semibold`:darkMode?'text-slate-400 hover:bg-slate-800 hover:text-slate-200':'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
                 }`}>
                 <span className={`flex-shrink-0 ${isA?scm.icon:darkMode?'text-slate-500 group-hover:text-slate-300':'text-slate-400 group-hover:text-slate-600'}`}>{sec.icon}</span>

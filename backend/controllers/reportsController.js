@@ -131,7 +131,7 @@ exports.getAssetStats = async (req, res) => {
       SELECT
         COALESCE(dt.name_ar, 'غير محدد') AS type,
         COUNT(d.id)::int AS count,
-        COUNT(d.id) FILTER (WHERE d.status = 'active')::int AS active,
+        COUNT(d.id) FILTER (WHERE d.status IN ('active','assigned'))::int AS active,
         COUNT(d.id) FILTER (WHERE d.status = 'maintenance')::int AS maintenance
       FROM devices d
       LEFT JOIN device_types dt ON dt.id = d.device_type_id
@@ -145,7 +145,9 @@ exports.getAssetStats = async (req, res) => {
         COALESCE(dep.name, 'غير محدد') AS department,
         COUNT(d.id)::int AS count
       FROM devices d
-      LEFT JOIN departments dep ON dep.id = d.department_id
+      LEFT JOIN device_assignments da ON da.device_id = d.id AND da.is_current = true
+      LEFT JOIN employees e ON e.id = da.employee_id
+      LEFT JOIN departments dep ON dep.id = e.department_id
       WHERE d.is_active = true
       GROUP BY dep.name
       ORDER BY count DESC
@@ -166,7 +168,7 @@ exports.getAssetStats = async (req, res) => {
     const { rows: summary } = await pool.query(`
       SELECT
         COUNT(*)::int AS total,
-        COUNT(*) FILTER (WHERE status = 'active')::int AS active,
+        COUNT(*) FILTER (WHERE status IN ('active','assigned'))::int AS active,
         COUNT(*) FILTER (WHERE status = 'maintenance')::int AS in_maintenance,
         COUNT(*) FILTER (WHERE status = 'retired')::int AS retired,
         COUNT(*) FILTER (WHERE warranty_end IS NOT NULL AND warranty_end BETWEEN CURRENT_DATE AND CURRENT_DATE + INTERVAL '90 days')::int AS expiring_warranty
