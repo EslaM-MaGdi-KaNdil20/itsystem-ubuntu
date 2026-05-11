@@ -257,6 +257,7 @@ const ADComputers = () => {
           serial_number: addToAssetsData.serial_number,
           cpu: specs.processor || '',
           ram: specs.ram_gb ? `${specs.ram_gb} GB` : '',
+          storage: specs.disk_size_gb ? `${specs.disk_size_gb} GB` : '',
           os: specs.os || '',
           ip_address: specs.ip_address || '',
           mac_address: specs.mac_address || '',

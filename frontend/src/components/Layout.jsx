@@ -38,7 +38,7 @@ const HEADER_META = {
   ad:        { iconBg:'from-cyan-500 to-teal-600',    glow:'shadow-cyan-500/25', bg:'bg-cyan-500/10', text:'text-cyan-600 dark:text-cyan-400', dot:'bg-cyan-500', label:'nav.ad_section' },
   support:   { iconBg:'from-rose-500 to-pink-600',    glow:'shadow-rose-500/25', bg:'bg-rose-500/10', text:'text-rose-600 dark:text-rose-400', dot:'bg-rose-500', label:'nav.support_section' },
   system:    { iconBg:'from-slate-500 to-gray-600',   glow:'shadow-slate-500/20', bg:'bg-slate-500/8', text:'text-slate-500 dark:text-slate-400', dot:'bg-slate-500', label:'nav.system_section' },
-  reports:   { iconBg:'from-indigo-500 to-violet-600', glow:'shadow-indigo-500/25', bg:'bg-indigo-500/10', text:'text-indigo-600 dark:text-indigo-400', dot:'bg-indigo-500', label:'nav.dashboard' },
+  reports:   { iconBg:'from-indigo-500 to-violet-600', glow:'shadow-indigo-500/25', bg:'bg-indigo-500/10', text:'text-indigo-600 dark:text-indigo-400', dot:'bg-indigo-500', label:'nav.reports' },
 };
 
 export default function Layout({ children }) {
@@ -238,7 +238,7 @@ export default function Layout({ children }) {
             <NavItem icon={DashboardIcon} label={t('nav.dashboard')} active={isActive('/dashboard')} onClick={() => navigate('/dashboard')} sidebarOpen={sidebarOpen} darkMode={darkMode} />
           )}
           {can('dashboard') && (
-            <NavItem icon={ReportsIcon} label="التقارير المتقدمة" active={isActive('/reports')} onClick={() => navigate('/reports')} sidebarOpen={sidebarOpen} darkMode={darkMode} />
+            <NavItem icon={ReportsIcon} label={t('nav.reports')} active={isActive('/reports')} onClick={() => navigate('/reports')} sidebarOpen={sidebarOpen} darkMode={darkMode} />
           )}
 
           {/* ═══ Asset Management ═══ */}

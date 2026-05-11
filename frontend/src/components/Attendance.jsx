@@ -336,6 +336,18 @@ function MappingsTab() {
     } catch (err) { toast.error(err.message); }
   };
 
+  const handleBulkAutoMap = async () => {
+    setSyncing(true);
+    try {
+      const result = await apiPost('/attendance/bulk-auto-map');
+      toast.success(result.message);
+      fetchMappings(selectedDevice);
+      const emps = await apiGet('/employees');
+      setEmployees(emps);
+    } catch (err) { toast.error(err.message); }
+    setSyncing(false);
+  };
+
   const handleBulkSyncCodes = async () => {
     setSyncing(true);
     try {
@@ -361,6 +373,10 @@ function MappingsTab() {
       <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
         <h2 className="text-lg font-bold text-slate-700">{t('attendance.mapUsersTitle')}</h2>
         <div className="flex gap-3 flex-wrap">
+          <button onClick={handleBulkAutoMap} disabled={syncing}
+            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm font-medium flex items-center gap-2 disabled:opacity-50">
+            {syncing ? '...' : '🔗 ربط تلقائي بالكود'}
+          </button>
           <button onClick={handleBulkSyncCodes} disabled={syncing}
             className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition text-sm font-medium flex items-center gap-2 disabled:opacity-50">
             {syncing ? t('attendance.syncing') : t('attendance.syncCodes')}

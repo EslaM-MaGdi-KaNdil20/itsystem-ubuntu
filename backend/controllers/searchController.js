@@ -33,7 +33,6 @@ exports.globalSearch = async (req, res) => {
          LEFT JOIN device_types dt ON d.device_type_id = dt.id
          WHERE d.brand ILIKE $1 OR d.model ILIKE $1
             OR d.asset_tag ILIKE $1 OR d.serial_number ILIKE $1
-            OR d.hostname ILIKE $1
          LIMIT 5`,
         [like]
       ),

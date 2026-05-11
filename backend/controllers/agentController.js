@@ -29,7 +29,7 @@ exports.generateKey = async (req, res) => {
     // Generate cryptographically secure key: ITSYS-xxxxxxxxxxxxxxxxxxxxxxxxxxxx
     const rawKey = 'ITSYS-' + crypto.randomBytes(20).toString('hex').toUpperCase();
     const keyHash = crypto.createHash('sha256').update(rawKey).digest('hex');
-    const keyPreview = rawKey.substring(0, 12) + '...';
+    const keyPreview = rawKey.substring(0, 8) + '...';
 
     await pool.query(
       `INSERT INTO agent_keys (name, key_hash, key_preview, created_by) VALUES ($1, $2, $3, $4)`,

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { toast, Toaster } from 'react-hot-toast';
 import { useLang } from '../contexts/LanguageContext';
 import { validate } from '../utils/validate';
+import { LOGO_BASE64 } from '../utils/logoBase64';
 import DeviceDetailsModal from './DeviceDetailsModal';
 import { useApiQuery } from '../hooks/useApi';
 import { useQueryClient } from '@tanstack/react-query';
@@ -114,6 +115,26 @@ export default function DeviceAssignments() {
     } catch (error) {
       console.error('Error:', error);
       toast.error(t('assignments.connection_error'));
+    }
+  };
+
+  const handleSyncSpecsFromAD = async () => {
+    if (!selectedDevice) return;
+    try {
+      const res = await fetch(`${API_URL}/devices/${selectedDevice.id}/sync-specs-from-ad`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      toast.success(data.message || 'تم تحديث المواصفات');
+      // Update local selectedDevice state with new specs
+      if (data.device) {
+        setSelectedDevice(prev => ({ ...prev, ...data.device }));
+      }
+      fetchData();
+    } catch (err) {
+      toast.error(err.message || 'خطأ في مزامنة المواصفات');
     }
   };
 
@@ -323,23 +344,27 @@ export default function DeviceAssignments() {
     .section-body { padding: 10px 12px; }
     
     /* Compact inline data rows */
-    .data-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px 15px;
+    .data-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px 20px;
       margin-bottom: 4px;
     }
     
     .data-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
       font-size: 11px;
+      border-bottom: 1px dotted #e5e7eb;
+      padding-bottom: 5px;
     }
     
     .data-item .label {
       color: #6b7280;
       font-weight: 500;
+      min-width: 70px;
+      flex-shrink: 0;
     }
     
     .data-item .value {
@@ -351,6 +376,28 @@ export default function DeviceAssignments() {
       direction: ltr;
       font-family: 'Consolas', monospace;
     }
+    
+    .hw-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px 20px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #d1d5db;
+    }
+    
+    .hw-item {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 5px;
+      padding: 5px 8px;
+    }
+    
+    .hw-item.full { grid-column: span 2; }
+    
+    .hw-item .label { font-size: 9px; color: #0369a1; text-transform: uppercase; font-weight: 600; }
+    .hw-item .value { font-weight: 600; color: #1f2937; font-size: 11px; margin-top: 2px; }
+    .hw-item .value.ltr { direction: ltr; font-family: 'Consolas', monospace; }
     
     /* Credentials compact */
     .cred-warning {
@@ -468,8 +515,14 @@ export default function DeviceAssignments() {
 <body>
   <div class="page">
     <div class="header">
-      <h1>${t('assignments.print_it_dept')}</h1>
-      <p>${t('assignments.print_form_subtitle')}</p>
+      <div style="display:flex;align-items:center;justify-content:center;gap:14px;">
+        <img src="${LOGO_BASE64}" alt="logo"
+          style="max-height:50px;max-width:100px;object-fit:contain;" />
+        <div>
+          <h1>${t('assignments.print_it_dept')}</h1>
+          <p>${t('assignments.print_form_subtitle')}</p>
+        </div>
+      </div>
     </div>
     
     <div class="meta-bar">
@@ -477,11 +530,11 @@ export default function DeviceAssignments() {
       <div><strong>${t('assignments.print_date')}</strong> ${assignment.assigned_date || today}</div>
     </div>
     
-    <!-- بيانات الموظف - مضغوطة في سطرين -->
+    <!-- بيانات الموظف -->
     <div class="section">
       <div class="section-header blue">👤 ${t('assignments.print_employee_data')}</div>
       <div class="section-body">
-        <div class="data-row">
+        <div class="data-grid">
           <div class="data-item"><span class="label">${t('assignments.print_name')}</span> <span class="value">${assignment.employee_name || '—'}</span></div>
           <div class="data-item"><span class="label">${t('assignments.print_department')}</span> <span class="value">${assignment.department_name || '—'}</span></div>
           <div class="data-item"><span class="label">${t('assignments.print_emp_id')}</span> <span class="value">${assignment.employee_id || '—'}</span></div>
@@ -490,28 +543,26 @@ export default function DeviceAssignments() {
       </div>
     </div>
     
-    <!-- بيانات الجهاز - مضغوطة -->
+    <!-- بيانات الجهاز والمعدات -->
     <div class="section">
       <div class="section-header green">💻 ${t('assignments.print_device_data')}</div>
       <div class="section-body">
-        <div class="data-row">
+        <div class="data-grid">
           <div class="data-item"><span class="label">${t('assignments.print_type')}</span> <span class="value">${lang === 'ar' ? (device.device_type_ar || device.device_type_name) : (device.device_type || device.device_type_name || device.device_type_ar) || '—'}</span></div>
-          <div class="data-item"><span class="label">Asset Tag:</span> <span class="value ltr">${device.asset_tag || '—'}</span></div>
+          <div class="data-item"><span class="label">Asset Tag</span> <span class="value ltr">${device.asset_tag || '—'}</span></div>
           <div class="data-item"><span class="label">${t('assignments.print_brand')}</span> <span class="value">${device.brand || '—'}</span></div>
           <div class="data-item"><span class="label">${t('assignments.print_model')}</span> <span class="value">${device.model || '—'}</span></div>
-        </div>
-        <div class="data-row">
           <div class="data-item"><span class="label">${t('assignments.print_serial')}</span> <span class="value ltr">${device.serial_number || '—'}</span></div>
           <div class="data-item"><span class="label">${t('assignments.print_condition')}</span> <span class="status-badge">${t('assignments.print_valid')}</span></div>
-          ${device.cpu ? `<div class="data-item"><span class="label">${t('assignments.print_cpu')}</span> <span class="value ltr">${device.cpu}</span></div>` : ''}
-          ${device.ram ? `<div class="data-item"><span class="label">${t('assignments.print_ram')}</span> <span class="value">${device.ram}</span></div>` : ''}
         </div>
-        ${(device.storage || device.os || device.ip_address || device.mac_address) ? `
-        <div class="data-row">
-          ${device.storage ? `<div class="data-item"><span class="label">${t('assignments.print_storage')}</span> <span class="value">${device.storage}</span></div>` : ''}
-          ${device.os ? `<div class="data-item"><span class="label">${t('assignments.print_os')}</span> <span class="value">${device.os}</span></div>` : ''}
-          ${device.ip_address ? `<div class="data-item"><span class="label">IP:</span> <span class="value ltr">${device.ip_address}</span></div>` : ''}
-          ${device.mac_address ? `<div class="data-item"><span class="label">MAC:</span> <span class="value ltr">${device.mac_address}</span></div>` : ''}
+        ${(device.cpu || device.ram || device.storage || device.os || device.ip_address || device.mac_address) ? `
+        <div class="hw-grid">
+          ${device.cpu ? `<div class="hw-item full"><div class="label">⚡ ${t('assignments.print_cpu') || 'المعالج'}</div><div class="value ltr">${device.cpu}</div></div>` : ''}
+          ${device.ram ? `<div class="hw-item"><div class="label">💾 ${t('assignments.print_ram') || 'الذاكرة'}</div><div class="value">${device.ram}</div></div>` : ''}
+          ${device.storage ? `<div class="hw-item"><div class="label">💿 ${t('assignments.print_storage') || 'التخزين'}</div><div class="value">${device.storage}</div></div>` : ''}
+          ${device.os ? `<div class="hw-item full"><div class="label">🖥️ ${t('assignments.print_os') || 'نظام التشغيل'}</div><div class="value">${device.os}</div></div>` : ''}
+          ${device.ip_address ? `<div class="hw-item"><div class="label">🌐 IP Address</div><div class="value ltr">${device.ip_address}</div></div>` : ''}
+          ${device.mac_address ? `<div class="hw-item"><div class="label">📡 MAC Address</div><div class="value ltr">${device.mac_address}</div></div>` : ''}
         </div>
         ` : ''}
       </div>
@@ -1035,6 +1086,7 @@ export default function DeviceAssignments() {
             selectedAssignment={selectedAssignment}
             onReturn={handleReturn}
             onPrintPDF={downloadAssignmentPDF}
+            onSyncSpecs={handleSyncSpecsFromAD}
             onClose={() => setShowReturnModal(false)}
           />
         )}

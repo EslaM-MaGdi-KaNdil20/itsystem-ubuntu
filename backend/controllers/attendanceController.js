@@ -452,6 +452,92 @@ const getDailyReport = async (req, res) => {
   }
 };
 
+// ─── Bulk auto-map: match unmapped ZK users → employees by ID/code/name ───
+const bulkAutoMap = async (req, res) => {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    // Get all unmapped entries
+    const unmapped = await client.query(
+      `SELECT m.id, m.zk_user_id, m.zk_user_name
+       FROM zk_employee_map m
+       WHERE m.employee_id IS NULL OR m.is_mapped = false`
+    );
+
+    let mapped = 0, skipped = 0;
+    const details = [];
+
+    for (const row of unmapped.rows) {
+      let employeeId = null;
+      let matchMethod = null;
+
+      // 1) Match by employee_code = zk_user_id (exact)
+      const byCode = await client.query(
+        'SELECT id, full_name FROM employees WHERE employee_code = $1 LIMIT 1',
+        [row.zk_user_id]
+      );
+      if (byCode.rows.length > 0) {
+        employeeId = byCode.rows[0].id;
+        matchMethod = 'employee_code';
+      }
+
+      // 2) Match by full name (only if unique match)
+      if (!employeeId && row.zk_user_name && row.zk_user_name.trim().length > 1) {
+        const byName = await client.query(
+          `SELECT id, full_name FROM employees WHERE full_name ILIKE $1 AND full_name IS NOT NULL LIMIT 2`,
+          [row.zk_user_name.trim()]
+        );
+        if (byName.rows.length === 1) {
+          employeeId = byName.rows[0].id;
+          matchMethod = 'full_name';
+        }
+      }
+
+      if (!employeeId) { skipped++; continue; }
+
+      // Check no conflict
+      const conflict = await client.query(
+        'SELECT id FROM zk_employee_map WHERE employee_id = $1 AND id != $2',
+        [employeeId, row.id]
+      );
+      if (conflict.rows.length > 0) { skipped++; continue; }
+
+      // Update mapping
+      await client.query(
+        'UPDATE zk_employee_map SET employee_id = $1, is_mapped = true WHERE id = $2',
+        [employeeId, row.id]
+      );
+
+      // Update attendance records
+      await client.query(
+        'UPDATE attendance_records SET employee_id = $1 WHERE zk_user_id = $2 AND employee_id IS NULL',
+        [employeeId, row.zk_user_id]
+      );
+
+      // Update employee_code only when matched by code (method 1 already confirmed equality)
+      // Do NOT overwrite employee_code on name-only matches
+
+      mapped++;
+      details.push({ zk_user_id: row.zk_user_id, zk_user_name: row.zk_user_name, match: matchMethod });
+    }
+
+    await client.query('COMMIT');
+
+    res.json({
+      success: true,
+      message: `تم ربط ${mapped} موظف تلقائياً (${skipped} لم يُطابَق)`,
+      mapped, skipped, details
+    });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    logger.error('ZK bulkAutoMap error:', error);
+    res.status(500).json({ error: 'خطأ في الربط التلقائي: ' + error.message });
+  } finally {
+    client.release();
+  }
+};
+
 module.exports = {
   getDevices,
   addDevice,
@@ -462,6 +548,7 @@ module.exports = {
   getMappings,
   mapUser,
   bulkSyncCodes,
+  bulkAutoMap,
   syncAttendance,
   getAttendance,
   getAttendanceStats,

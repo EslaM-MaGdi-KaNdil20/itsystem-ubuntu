@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { useLang } from '../contexts/LanguageContext';
 
-export default function DeviceDetailsModal({ selectedDevice, selectedAssignment, onReturn, onPrintPDF, onClose }) {
+export default function DeviceDetailsModal({ selectedDevice, selectedAssignment, onReturn, onPrintPDF, onSyncSpecs, onClose }) {
   const { t, lang } = useLang();
   const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
 
@@ -47,30 +47,69 @@ export default function DeviceDetailsModal({ selectedDevice, selectedAssignment,
               </svg>
               {t('assignments.tech_specs')}
             </h3>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-              <div>
-                <span className="block text-xs text-gray-400">{t('assignments.type_label')}</span>
+            {/* Basic Info Row */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm mb-3">
+              <div className="bg-slate-50 rounded-lg p-2">
+                <span className="block text-xs text-gray-400 mb-0.5">{t('assignments.type_label')}</span>
                 <span className="font-medium text-gray-700">{lang === 'ar' ? selectedDevice.device_type_ar : (selectedDevice.device_type || selectedDevice.device_type_ar)}</span>
               </div>
-              <div>
-                <span className="block text-xs text-gray-400">{t('assignments.brand_label')}</span>
-                <span className="font-medium text-gray-700">{selectedDevice.brand}</span>
+              <div className="bg-slate-50 rounded-lg p-2">
+                <span className="block text-xs text-gray-400 mb-0.5">{t('assignments.brand_label')}</span>
+                <span className="font-medium text-gray-700">{selectedDevice.brand || '—'}</span>
               </div>
-              <div>
-                <span className="block text-xs text-gray-400">{t('assignments.model_label')}</span>
-                <span className="font-medium text-gray-700">{selectedDevice.model}</span>
+              <div className="bg-slate-50 rounded-lg p-2">
+                <span className="block text-xs text-gray-400 mb-0.5">{t('assignments.model_label')}</span>
+                <span className="font-medium text-gray-700">{selectedDevice.model || '—'}</span>
               </div>
-              <div>
-                <span className="block text-xs text-gray-400">Serial No</span>
-                <span className="font-mono text-gray-700">{selectedDevice.serial_number || '-'}</span>
+              <div className="bg-slate-50 rounded-lg p-2">
+                <span className="block text-xs text-gray-400 mb-0.5">Serial No</span>
+                <span className="font-mono text-gray-700 text-xs">{selectedDevice.serial_number || '—'}</span>
               </div>
-              {selectedDevice.ip_address && (
-                <div>
-                  <span className="block text-xs text-gray-400">IP Address</span>
-                  <span className="font-mono text-gray-700">{selectedDevice.ip_address}</span>
-                </div>
-              )}
             </div>
+            {/* Hardware Specs Row — only if any hardware info exists */}
+            {(selectedDevice.cpu || selectedDevice.ram || selectedDevice.storage || selectedDevice.os || selectedDevice.ip_address || selectedDevice.mac_address) && (
+              <div className="border-t border-gray-100 pt-3">
+                <p className="text-xs font-semibold text-blue-600 uppercase tracking-wider mb-2">{t('assignments.hardware_specs') || 'مواصفات الهاردوير'}</p>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
+                  {selectedDevice.cpu && (
+                    <div className="bg-blue-50 rounded-lg p-2 col-span-2 md:col-span-2">
+                      <span className="block text-xs text-blue-400 mb-0.5">⚡ {t('assignments.print_cpu') || 'المعالج'}</span>
+                      <span className="font-medium text-gray-700 text-xs">{selectedDevice.cpu}</span>
+                    </div>
+                  )}
+                  {selectedDevice.ram && (
+                    <div className="bg-blue-50 rounded-lg p-2">
+                      <span className="block text-xs text-blue-400 mb-0.5">💾 {t('assignments.print_ram') || 'الذاكرة'}</span>
+                      <span className="font-medium text-gray-700">{selectedDevice.ram}</span>
+                    </div>
+                  )}
+                  {selectedDevice.storage && (
+                    <div className="bg-blue-50 rounded-lg p-2">
+                      <span className="block text-xs text-blue-400 mb-0.5">💿 {t('assignments.print_storage') || 'التخزين'}</span>
+                      <span className="font-medium text-gray-700">{selectedDevice.storage}</span>
+                    </div>
+                  )}
+                  {selectedDevice.os && (
+                    <div className="bg-blue-50 rounded-lg p-2">
+                      <span className="block text-xs text-blue-400 mb-0.5">🖥️ {t('assignments.print_os') || 'نظام التشغيل'}</span>
+                      <span className="font-medium text-gray-700 text-xs">{selectedDevice.os}</span>
+                    </div>
+                  )}
+                  {selectedDevice.ip_address && (
+                    <div className="bg-blue-50 rounded-lg p-2">
+                      <span className="block text-xs text-blue-400 mb-0.5">🌐 IP Address</span>
+                      <span className="font-mono text-gray-700 text-xs">{selectedDevice.ip_address}</span>
+                    </div>
+                  )}
+                  {selectedDevice.mac_address && (
+                    <div className="bg-blue-50 rounded-lg p-2">
+                      <span className="block text-xs text-blue-400 mb-0.5">📡 MAC Address</span>
+                      <span className="font-mono text-gray-700 text-xs">{selectedDevice.mac_address}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Current Assignment or Available Status */}
@@ -176,7 +215,16 @@ export default function DeviceDetailsModal({ selectedDevice, selectedAssignment,
         </div>
 
         {/* Footer Actions */}
-        <div className="p-4 bg-gray-50 border-t border-gray-200 flex gap-3 shrink-0">
+        <div className="p-4 bg-gray-50 border-t border-gray-200 flex gap-3 shrink-0 flex-wrap">
+          {onSyncSpecs && selectedDevice?.asset_tag && (
+            <button
+              onClick={onSyncSpecs}
+              className="px-4 py-2.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition-all font-medium flex items-center gap-2 text-sm"
+              title="تحديث CPU/RAM/Storage/OS من بيانات AD"
+            >
+              🔄 مزامنة مواصفات AD
+            </button>
+          )}
           {selectedAssignment && (
             <>
               <button

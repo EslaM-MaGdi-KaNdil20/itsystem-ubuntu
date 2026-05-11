@@ -336,8 +336,6 @@ exports.fetchComputers = async (req, res) => {
     // ── Cache results in database ──
     try {
       await ensureCacheTable();
-      // Clear old cache and insert fresh data
-      await pool.query('DELETE FROM ad_computers_cache');
 
       // Batch DNS resolve: try to get IPs for computers with dns_name
       // Use the AD server as DNS resolver since it holds the A records
@@ -378,6 +376,15 @@ exports.fetchComputers = async (req, res) => {
           comp.managed_by?.department || null, comp.managed_by?.email || null,
           resolvedIP,
         ]);
+      }
+      // Remove from cache any computers no longer in AD (but keep agent-only entries that have specs)
+      if (result.length > 0) {
+        const adNames = result.map(c => c.name);
+        const placeholders = adNames.map((_, i) => `$${i + 1}`).join(',');
+        await pool.query(
+          `DELETE FROM ad_computers_cache WHERE computer_name NOT IN (${placeholders}) AND processor IS NULL`,
+          adNames
+        );
       }
       logger.debug(`✅ Cached ${result.length} computers in database`);
     } catch (cacheErr) {
@@ -669,11 +676,15 @@ exports.importSpecs = async (req, res) => {
     for (const comp of computers) {
       if (!comp.name) continue;
       
-      // Prepare disks JSON
-      const disksJson = comp.disks ? JSON.stringify(comp.disks) : null;
+      // Accept both 'disks' (old agent) and 'logical_disks' (new agent pro)
+      const disksData = comp.disks || comp.logical_disks || null;
+      const disksJson = disksData ? JSON.stringify(disksData) : null;
       
       const result = await pool.query(`
-        UPDATE ad_computers_cache SET
+        INSERT INTO ad_computers_cache (computer_name, os, processor, ram_gb, disk_size_gb, disk_free_gb, disks,
+          manufacturer, model, serial_number, ip_address, mac_address, specs_updated_at, synced_at, computer_type)
+        VALUES ($1, $12, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW(), NOW(), 'workstation')
+        ON CONFLICT (computer_name) DO UPDATE SET
           processor = $2,
           ram_gb = $3,
           disk_size_gb = $4,
@@ -685,7 +696,6 @@ exports.importSpecs = async (req, res) => {
           ip_address = $10,
           mac_address = $11,
           specs_updated_at = NOW()
-        WHERE LOWER(computer_name) = LOWER($1)
       `, [
         comp.name,
         comp.processor || null,
@@ -697,7 +707,8 @@ exports.importSpecs = async (req, res) => {
         comp.model || null,
         comp.serial_number || null,
         comp.ip_address || null,
-        comp.mac_address || null
+        comp.mac_address || null,
+        comp.os || null
       ]);
       
       if (result.rowCount > 0) {

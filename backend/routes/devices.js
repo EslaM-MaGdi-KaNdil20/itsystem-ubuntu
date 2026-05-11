@@ -13,9 +13,19 @@ const deviceRules = {
   model: [V.string('model', 'الموديل', { max: 100 })],
   serial_number: [V.string('serial_number', 'الرقم التسلسلي', { max: 100 })],
   asset_tag: [V.string('asset_tag', 'رمز الأصل', { max: 50 })],
-  status: [V.enum('status', 'الحالة', ['active', 'inactive', 'maintenance', 'retired'])],
+  status: [V.enum('status', 'الحالة', ['available', 'assigned', 'maintenance', 'retired', 'disposed'])],
   purchase_date: [V.date('purchase_date', 'تاريخ الشراء')],
   warranty_end: [V.date('warranty_end', 'نهاية الضمان')],
+  cpu: [V.string('cpu', 'المعالج', { max: 255 })],
+  ram: [V.string('ram', 'الرام', { max: 100 })],
+  storage: [V.string('storage', 'التخزين', { max: 255 })],
+  os: [V.string('os', 'نظام التشغيل', { max: 255 })],
+  ip_address: [V.string('ip_address', 'IP', { max: 50 })],
+  mac_address: [V.string('mac_address', 'MAC', { max: 50 })],
+  location: [V.string('location', 'الموقع', { max: 255 })],
+  supplier: [V.string('supplier', 'المورد', { max: 255 })],
+  condition: [V.string('condition', 'الحالة الفعلية', { max: 50 })],
+  notes: [V.string('notes', 'ملاحظات', { max: 2000 })],
 };
 
 const assignRules = {
@@ -244,6 +254,7 @@ router.get('/', validateQueryInt('device_type_id'), devicesController.getAll);
 router.get('/:id', validateId, devicesController.getById);
 router.post('/', requirePermission('devices_manage'), validate(deviceRules), devicesController.create);
 router.put('/:id', requirePermission('devices_manage'), validateId, validate({ ...deviceRules, device_type_id: [V.number('device_type_id', 'نوع الجهاز', { integer: true, min: 1 })] }), devicesController.update);
+router.post('/:id/sync-specs-from-ad', requirePermission('devices_manage'), validateId, devicesController.syncSpecsFromAD);
 router.delete('/:id', requirePermission('devices_manage'), validateId, devicesController.delete);
 
 module.exports = router;

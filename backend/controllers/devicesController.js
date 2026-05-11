@@ -403,6 +403,62 @@ exports.update = async (req, res) => {
 };
 
 // Delete device (soft delete)
+// Sync hardware specs from AD cache → existing device (match by asset_tag = computer_name)
+exports.syncSpecsFromAD = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Get the device
+    const dev = await pool.query('SELECT * FROM devices WHERE id = $1 AND is_active = true', [id]);
+    if (dev.rows.length === 0) return res.status(404).json({ error: 'الجهاز غير موجود' });
+    const device = dev.rows[0];
+
+    if (!device.asset_tag) return res.status(400).json({ error: 'الجهاز ليس له asset_tag للبحث في AD' });
+
+    // Find matching AD cache record
+    const ad = await pool.query(
+      `SELECT processor, ram_gb, disk_size_gb, os, ip_address, mac_address
+       FROM ad_computers_cache
+       WHERE computer_name = $1 AND processor IS NOT NULL
+       LIMIT 1`,
+      [device.asset_tag]
+    );
+
+    if (ad.rows.length === 0) return res.status(404).json({ error: 'لم يتم العثور على مواصفات في AD لهذا الجهاز' });
+
+    const s = ad.rows[0];
+    const result = await pool.query(
+      `UPDATE devices SET
+        cpu        = COALESCE(NULLIF($1,''), cpu),
+        ram        = COALESCE(NULLIF($2,''), ram),
+        storage    = COALESCE(NULLIF($3,''), storage),
+        os         = COALESCE(NULLIF($4,''), os),
+        ip_address = COALESCE(NULLIF($5,''), ip_address),
+        mac_address= COALESCE(NULLIF($6,''), mac_address),
+        updated_at = NOW()
+       WHERE id = $7 RETURNING *`,
+      [
+        s.processor || '',
+        s.ram_gb ? `${s.ram_gb} GB` : '',
+        s.disk_size_gb ? `${s.disk_size_gb} GB` : '',
+        s.os || '',
+        s.ip_address || '',
+        s.mac_address || '',
+        id
+      ]
+    );
+
+    logActivity(req, ACTIONS.UPDATE, ENTITIES.DEVICE, id,
+      `${device.brand || ''} ${device.model || ''} - ${device.asset_tag}`,
+      'تم تحديث المواصفات من AD');
+
+    res.json({ message: 'تم تحديث المواصفات بنجاح', device: result.rows[0] });
+  } catch (error) {
+    logger.error('syncSpecsFromAD error:', error);
+    res.status(500).json({ error: 'خطأ في تحديث المواصفات' });
+  }
+};
+
 exports.delete = async (req, res) => {
   try {
     const { id } = req.params;
