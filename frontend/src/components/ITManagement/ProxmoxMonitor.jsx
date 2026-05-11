@@ -271,6 +271,9 @@ export default function ProxmoxMonitor() {
   const [alertStats, setAlertStats] = useState({ total: 0, unread: 0, critical: 0, warning: 0 });
   const [thresholds, setThresholds] = useState([]);
   const [showThresholdSettings, setShowThresholdSettings] = useState(false);
+  const [disks, setDisks] = useState([]);
+  const [disksLoading, setDisksLoading] = useState(false);
+  const [smartModal, setSmartModal] = useState(null); // { node, devpath, data }
 
   const isSuperAdmin = () => {
     try { const u = JSON.parse(localStorage.getItem('user')); return u?.role === 'super_admin'; } catch { return false; }
@@ -330,6 +333,25 @@ export default function ProxmoxMonitor() {
     } catch (e) { console.error(e); }
   }, []);
 
+  const fetchDisks = useCallback(async () => {
+    setDisksLoading(true);
+    try {
+      const res = await fetch(`${API_URL}/proxmox/disks`, { credentials: 'include', headers: authHeaders() });
+      if (res.ok) setDisks(await res.json());
+    } catch (e) { console.error(e); }
+    finally { setDisksLoading(false); }
+  }, []);
+
+  const fetchSmart = async (node, devpath) => {
+    try {
+      const res = await fetch(`${API_URL}/proxmox/disks/smart?node=${encodeURIComponent(node)}&disk=${encodeURIComponent(devpath)}`, { credentials: 'include', headers: authHeaders() });
+      if (res.ok) {
+        const data = await res.json();
+        setSmartModal({ node, devpath, data });
+      } else { toast.error('SMART data not available'); }
+    } catch (e) { toast.error(e.message); }
+  };
+
   const handleResolveAlert = async (id) => {
     try {
       const res = await fetch(`${API_URL}/proxmox/alerts/${id}/resolve`, { method: 'PUT', credentials: 'include', headers: authHeaders() });
@@ -356,7 +378,7 @@ export default function ProxmoxMonitor() {
   };
 
   useEffect(() => { fetchDashboard(); fetchAlertStats(); }, []);
-  useEffect(() => { if (tab === 'backups') fetchBackups(); if (tab === 'tasks') fetchTasks(); if (tab === 'alerts') { fetchAlerts(); fetchThresholds(); } }, [tab, selectedNode]);
+  useEffect(() => { if (tab === 'backups') fetchBackups(); if (tab === 'tasks') fetchTasks(); if (tab === 'alerts') { fetchAlerts(); fetchThresholds(); } if (tab === 'disks') fetchDisks(); }, [tab, selectedNode]);
   useEffect(() => {
     if (!autoRefresh || noConfig) return;
     const interval = setInterval(() => fetchDashboard(selectedNode), 30000);
@@ -380,6 +402,7 @@ export default function ProxmoxMonitor() {
     { id: 'storage', label: t('proxmox.tabStorage'), icon: '\uD83D\uDCBE' },
     { id: 'backups', label: t('proxmox.tabBackups'), icon: '\uD83D\uDCCB' },
     { id: 'tasks', label: t('proxmox.tabTasks'), icon: '\uD83D\uDCDD' },
+    { id: 'disks', label: lang === 'ar' ? 'صحة الأقراص' : 'Disk Health', icon: '\uD83D\uDCBF' },
     { id: 'alerts', label: t('proxmox.tabAlerts'), icon: '\uD83D\uDD14', badge: alertStats.unread || 0 },
   ];
 
@@ -500,7 +523,8 @@ export default function ProxmoxMonitor() {
                       <div key={i} className="border rounded-xl p-4 hover:shadow-md transition-shadow">
                         <div className="flex justify-between items-center mb-2">
                           <span className="font-semibold text-gray-700">{s.storage}</span>
-                          <StatusBadge status={s.active ? 'online' : 'offline'} />
+                          {s.active ? <StatusBadge status="online" /> : s.enabled === 0 ? <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500">{lang === 'ar' ? 'معطل' : 'Disabled'}</span> : <StatusBadge status="offline" />}
+                          {s.shared === 1 && <span className="text-xs text-blue-400" title="Shared">🔗</span>}
                         </div>
                         <UsageBar label={s.type} value={s.used} total={s.total} percentage={s.percentage} color="blue" icon="" />
                       </div>
@@ -589,7 +613,7 @@ export default function ProxmoxMonitor() {
                         <td className="px-4 py-3 text-sm">{formatBytes(s.used)}</td>
                         <td className="px-4 py-3 text-sm">{formatBytes(s.total)}</td>
                         <td className="px-4 py-3 w-48"><UsageBar label="" value={s.used} total={s.total} percentage={s.percentage} /></td>
-                        <td className="px-4 py-3"><StatusBadge status={s.active ? 'online' : 'offline'} /></td>
+                        <td className="px-4 py-3">{s.active ? <StatusBadge status="online" /> : s.enabled === 0 ? <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500">{lang === 'ar' ? 'معطل على هذه النود' : 'Disabled on node'}</span> : <StatusBadge status="offline" />}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -671,6 +695,91 @@ export default function ProxmoxMonitor() {
                   </tbody>
                 </table>
               </div>
+            </div>
+          )}
+
+          {tab === 'disks' && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <p className="text-sm text-gray-500">{disks.length} {lang === 'ar' ? 'قرص مادي عبر كل النودات' : 'physical disks across all nodes'}</p>
+                <button onClick={fetchDisks} className={`px-3 py-2 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-100 text-sm font-medium ${disksLoading ? 'animate-pulse' : ''}`}>
+                  🔄 {lang === 'ar' ? 'تحديث' : 'Refresh'}
+                </button>
+              </div>
+              {disksLoading ? (
+                <div className="flex items-center justify-center h-48">
+                  <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-500" />
+                </div>
+              ) : disks.length === 0 ? (
+                <div className="bg-white rounded-2xl shadow-lg p-10 text-center text-gray-400">
+                  <p className="text-4xl mb-2">💿</p>
+                  <p>{lang === 'ar' ? 'لا توجد أقراص' : 'No disks found'}</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                  {disks.map((d, i) => {
+                    const health = d.health || 'UNKNOWN';
+                    const passed = health === 'PASSED' || health === 'OK';
+                    const sizeGB = d.size ? Math.round(d.size / 1073741824) : null;
+                    const wearout = d.wearout != null && d.wearout !== 'N/A' ? Number(d.wearout) : null;
+                    const diskType = (() => {
+                      if (d.type && d.type !== 'unknown') return d.type.toUpperCase();
+                      if (d.rpm > 0) return 'HDD';
+                      if (d.rpm === 0) return 'SSD';
+                      if (wearout !== null) return 'SSD';
+                      const m = (d.model || '').toLowerCase();
+                      if (m.includes('ssd') || m.includes('flash') || m.includes('nvme')) return 'SSD';
+                      if (m.includes('hdd') || m.includes('hus') || m.includes('st') || m.includes('seag') || m.includes('wdc') || m.includes('toshiba')) return 'HDD';
+                      return 'HDD';
+                    })();
+                    return (
+                      <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+                        className="bg-white rounded-2xl shadow-lg p-5 border border-gray-100 hover:shadow-xl transition-shadow">
+                        <div className="flex items-start justify-between mb-3">
+                          <div>
+                            <p className="font-mono text-sm font-bold text-gray-800">{d.devpath}</p>
+                            <p className="text-xs text-gray-400 mt-0.5">{lang === 'ar' ? 'النود' : 'Node'}: <span className="font-medium text-gray-600">{d.node}</span></p>
+                          </div>
+                          <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${passed ? 'bg-emerald-100 text-emerald-700' : health === 'UNKNOWN' ? 'bg-gray-100 text-gray-500' : 'bg-red-100 text-red-700'}`}>
+                            {passed ? '✅' : health === 'UNKNOWN' ? '❓' : '❌'} {health}
+                          </span>
+                        </div>
+                        {d.model && <p className="text-sm text-gray-700 font-medium mb-1">{d.model}</p>}
+                        {d.vendor && d.vendor !== d.model && <p className="text-xs text-gray-400 mb-2">{d.vendor}</p>}
+                        <div className="grid grid-cols-2 gap-2 text-xs mt-3">
+                          {sizeGB && (
+                            <div className="bg-gray-50 rounded-lg p-2">
+                              <p className="text-gray-400">{lang === 'ar' ? 'الحجم' : 'Size'}</p>
+                              <p className="font-bold text-gray-700 mt-0.5">{sizeGB >= 1000 ? (sizeGB/1000).toFixed(1)+' TB' : sizeGB+' GB'}</p>
+                            </div>
+                          )}
+                          <div className="bg-gray-50 rounded-lg p-2">
+                            <p className="text-gray-400">{lang === 'ar' ? 'النوع' : 'Type'}</p>
+                            <p className="font-bold text-gray-700 mt-0.5">{diskType}</p>
+                          </div>
+                          {d.rpm > 0 && (
+                            <div className="bg-gray-50 rounded-lg p-2">
+                              <p className="text-gray-400">RPM</p>
+                              <p className="font-bold text-gray-700 mt-0.5">{d.rpm?.toLocaleString()}</p>
+                            </div>
+                          )}
+                          {wearout !== null && (
+                            <div className={`rounded-lg p-2 ${wearout < 20 ? 'bg-red-50' : wearout < 50 ? 'bg-amber-50' : 'bg-emerald-50'}`}>
+                              <p className="text-gray-400">{lang === 'ar' ? 'البلى' : 'Wearout'}</p>
+                              <p className={`font-bold mt-0.5 ${wearout < 20 ? 'text-red-600' : wearout < 50 ? 'text-amber-600' : 'text-emerald-600'}`}>{wearout}%</p>
+                            </div>
+                          )}
+                        </div>
+                        {d.serial && <p className="text-[10px] text-gray-300 font-mono mt-3">{lang === 'ar' ? 'السيريال' : 'S/N'}: {d.serial}</p>}
+                        <button onClick={() => fetchSmart(d.node, d.devpath)}
+                          className="mt-3 w-full py-2 rounded-xl border border-blue-200 text-blue-600 text-xs font-semibold hover:bg-blue-50 transition">
+                          🔍 {lang === 'ar' ? 'عرض بيانات SMART' : 'View SMART Data'}
+                        </button>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
 
@@ -773,6 +882,105 @@ export default function ProxmoxMonitor() {
       )}
 
       <VMDetailModal guest={selectedGuest} node={selectedNode} onClose={() => setSelectedGuest(null)} onAction={handleVMAction} t={t} isSuperAdmin={isSuperAdmin()} />
+
+      {/* ── SMART Modal ─────────────────────────────────── */}
+      {smartModal && (() => {
+        const SMART_DESC = {
+          1:   { ar: 'معدل أخطاء القراءة', en: 'Raw Read Error Rate' },
+          3:   { ar: 'وقت دوران المحرك عند التشغيل', en: 'Spin-Up Time' },
+          4:   { ar: 'عدد مرات التشغيل والإيقاف', en: 'Start/Stop Count' },
+          5:   { ar: '⚠️ قطاعات معاد تخصيصها (إذا ارتفع = خطر)', en: 'Reallocated Sectors Count' },
+          7:   { ar: 'معدل أخطاء رأس القراءة', en: 'Seek Error Rate' },
+          9:   { ar: 'إجمالي ساعات تشغيل القرص', en: 'Power-On Hours' },
+          10:  { ar: 'عدد محاولات إعادة تشغيل المحرك', en: 'Spin Retry Count' },
+          12:  { ar: 'عدد مرات قطع/وصل الكهرباء', en: 'Power Cycle Count' },
+          177: { ar: 'توزيع البلى على الـ SSD', en: 'Wear Leveling Count' },
+          179: { ar: 'الكتل المحجوزة المستخدمة', en: 'Used Reserved Block Count' },
+          181: { ar: 'فشل عمليات الكتابة', en: 'Program Fail Count' },
+          182: { ar: 'فشل عمليات المسح', en: 'Erase Fail Count' },
+          183: { ar: 'الكتل السيئة في وقت التشغيل', en: 'Runtime Bad Block' },
+          187: { ar: '⚠️ أخطاء غير قابلة للتصحيح (مهم)', en: 'Reported Uncorrectable Errors' },
+          188: { ar: 'الأوامر التي انتهت مهلتها', en: 'Command Timeout' },
+          190: { ar: 'درجة حرارة تدفق الهواء (°C)', en: 'Airflow Temperature' },
+          192: { ar: 'إيقاف مفاجئ للقرص', en: 'Emergency Retract Cycle Count' },
+          193: { ar: 'عدد مرات تحريك رأس القراءة', en: 'Load Cycle Count' },
+          194: { ar: 'درجة حرارة القرص (°C)', en: 'Temperature' },
+          195: { ar: 'أخطاء ECC التي تم تصحيحها', en: 'Hardware ECC Recovered' },
+          196: { ar: 'أحداث إعادة تخصيص القطاعات', en: 'Reallocation Event Count' },
+          197: { ar: '⚠️ قطاعات معلقة بانتظار إعادة الكتابة', en: 'Current Pending Sector' },
+          198: { ar: '⚠️ أخطاء لا يمكن إصلاحها (خطير)', en: 'Offline Uncorrectable' },
+          199: { ar: 'أخطاء نقل البيانات عبر الكابل', en: 'UDMA CRC Error Count' },
+          200: { ar: 'معدل أخطاء الكتابة المتعددة', en: 'Multi-Zone Error Rate' },
+          231: { ar: 'عمر SSD المتبقي', en: 'SSD Life Left' },
+          232: { ar: 'إجمالي البيانات المكتوبة على SSD', en: 'Endurance Remaining' },
+          233: { ar: 'دورات الكتابة على SSD', en: 'Media Wearout Indicator' },
+          241: { ar: 'إجمالي البيانات المكتوبة على القرص', en: 'Total LBAs Written' },
+          242: { ar: 'إجمالي البيانات المقروءة من القرص', en: 'Total LBAs Read' },
+        };
+        return (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setSmartModal(null)}>
+          <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+            className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col"
+            onClick={e => e.stopPropagation()}>
+            <div className="p-5 border-b flex items-center justify-between">
+              <div>
+                <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2">🔍 SMART — <span className="font-mono text-blue-600">{smartModal.devpath}</span></h3>
+                <p className="text-sm text-gray-400">{lang === 'ar' ? 'النود' : 'Node'}: {smartModal.node}</p>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className={`px-3 py-1 rounded-full text-sm font-bold ${['PASSED','OK'].includes(smartModal.data.health) ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+                  {['PASSED','OK'].includes(smartModal.data.health) ? '✅' : '❌'} {smartModal.data.health || 'N/A'}
+                </span>
+                <button onClick={() => setSmartModal(null)} className="p-2 hover:bg-gray-100 rounded-xl text-gray-500">✕</button>
+              </div>
+            </div>
+            <div className="overflow-y-auto flex-1 p-5">
+              {smartModal.data.attributes?.length > 0 ? (
+                <table className="w-full text-sm">
+                  <thead className="bg-gray-50 sticky top-0">
+                    <tr>
+                      <th className="px-3 py-2 text-start text-xs font-semibold text-gray-500 uppercase">ID</th>
+                      <th className="px-3 py-2 text-start text-xs font-semibold text-gray-500 uppercase">{lang === 'ar' ? 'الاسم' : 'Attribute'}</th>
+                      <th className="px-3 py-2 text-center text-xs font-semibold text-gray-500 uppercase">{lang === 'ar' ? 'القيمة' : 'Value'}</th>
+                      <th className="px-3 py-2 text-center text-xs font-semibold text-gray-500 uppercase">{lang === 'ar' ? 'الأسوأ' : 'Worst'}</th>
+                      <th className="px-3 py-2 text-center text-xs font-semibold text-gray-500 uppercase">{lang === 'ar' ? 'الحد' : 'Thresh'}</th>
+                      <th className="px-3 py-2 text-start text-xs font-semibold text-gray-500 uppercase">{lang === 'ar' ? 'الخام' : 'Raw'}</th>
+                      <th className="px-3 py-2 text-center text-xs font-semibold text-gray-500 uppercase">{lang === 'ar' ? 'فشل' : 'Fail'}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {smartModal.data.attributes.map((a, i) => {
+                      const isTemp = a.name?.toLowerCase().includes('temperature');
+                      const isFailing = a.fail && a.fail !== '' && a.fail !== '-';
+                      const isWarn = a.value <= a.threshold && a.threshold > 0;
+                      return (
+                        <tr key={i} className={`${isFailing ? 'bg-red-50' : isWarn ? 'bg-amber-50' : isTemp ? 'bg-blue-50/30' : 'hover:bg-gray-50'}`}>
+                          <td className="px-3 py-2 font-mono text-gray-400 text-xs">{a.id}</td>
+                          <td className="px-3 py-2">
+                            <p className="font-medium text-gray-700">{a.name?.replace(/_/g, ' ')}</p>
+                            {SMART_DESC[a.id] && (
+                              <p className="text-xs text-gray-400 mt-0.5">{lang === 'ar' ? SMART_DESC[a.id].ar : SMART_DESC[a.id].en}</p>
+                            )}
+                          </td>
+                          <td className="px-3 py-2 text-center font-mono">{a.value}</td>
+                          <td className="px-3 py-2 text-center font-mono text-gray-500">{a.worst}</td>
+                          <td className="px-3 py-2 text-center font-mono text-gray-500">{a.threshold}</td>
+                          <td className="px-3 py-2 font-mono text-xs text-gray-600">{a.raw ?? '—'}</td>
+                          <td className="px-3 py-2 text-center">{isFailing ? <span className="text-red-600 font-bold">⚠</span> : <span className="text-emerald-500">✔</span>}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              ) : (
+                <p className="text-gray-400 text-center py-8">{lang === 'ar' ? 'لا توجد بيانات SMART' : 'No SMART attributes available'}</p>
+              )}
+            </div>
+          </motion.div>
+        </div>
+        );
+      })()}
+
     </div>
   );
 }

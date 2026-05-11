@@ -366,3 +366,41 @@ exports.saveThresholds = async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 };
+
+// ── Disk Health ───────────────────────────────────────────────────────────────
+exports.getDisks = async (req, res) => {
+  try {
+    var config = await getActiveConfig();
+    if (!config) return res.json([]);
+    var svc = getProxmoxInstance(config);
+    var nodes = await svc.getNodes();
+    var nodeList = (nodes || []).map(function(n) { return n.node; });
+    if (!nodeList.length) return res.json([]);
+
+    var allDisks = [];
+    await Promise.all(nodeList.map(async function(nodeName) {
+      var disks = await svc.getNodeDisks(nodeName);
+      (Array.isArray(disks) ? disks : []).forEach(function(d) {
+        allDisks.push(Object.assign({}, d, { node: nodeName }));
+      });
+    }));
+    res.json(allDisks);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.getDiskSmart = async (req, res) => {
+  try {
+    var config = await getActiveConfig();
+    if (!config) return res.status(400).json({ error: 'No active config' });
+    var { node, disk } = req.query;
+    if (!node || !disk) return res.status(400).json({ error: 'node and disk params required' });
+    var svc = getProxmoxInstance(config);
+    var smart = await svc.getDiskSmart(node, disk);
+    if (!smart) return res.status(404).json({ error: 'SMART data not available' });
+    res.json(smart);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};

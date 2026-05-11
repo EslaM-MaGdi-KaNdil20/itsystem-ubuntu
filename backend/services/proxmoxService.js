@@ -162,6 +162,12 @@ class ProxmoxService {
     } catch (e) { return []; }
   }
 
+  async getDiskSmart(node, disk) {
+    try {
+      return await this.request('GET', '/nodes/' + node + '/disks/smart?disk=' + encodeURIComponent(disk));
+    } catch (e) { return null; }
+  }
+
   async getTasks(node, limit) {
     return this.request('GET', '/nodes/' + node + '/tasks?limit=' + (limit || 50));
   }

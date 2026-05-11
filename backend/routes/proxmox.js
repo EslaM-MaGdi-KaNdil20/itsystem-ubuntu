@@ -32,8 +32,8 @@ router.get('/storage', ctrl.getStorage);
 router.get('/backups', ctrl.getBackups);
 router.get('/tasks', ctrl.getTasks);
 router.get('/resources', ctrl.getResources);
-router.get('/alerts', ctrl.getAlerts);
-
+router.get('/alerts', ctrl.getAlerts);router.get('/disks', ctrl.getDisks);
+router.get('/disks/smart', ctrl.getDiskSmart);
 // Actions (Super Admin only)
 router.post('/vms/:vmid/:action', requireSuperAdmin, ctrl.vmAction);
 router.post('/containers/:vmid/:action', requireSuperAdmin, ctrl.containerAction);
