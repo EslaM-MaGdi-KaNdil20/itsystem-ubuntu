@@ -63,6 +63,7 @@ export default function Layout({ children }) {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [detailNotif, setDetailNotif] = useState(null);
+  const [liveNotifs, setLiveNotifs] = useState([]);
   const prevUnreadCount = useRef(null);
   const userMenuRef = useRef(null);
   const notifRef = useRef(null);
@@ -147,27 +148,13 @@ export default function Layout({ children }) {
         apiGet('/notifications').then(notifs => {
           const unread = Array.isArray(notifs) ? notifs.filter(n => !n.is_read) : [];
           const latest = unread[0] || null;
-          const msg = latest ? latest.title : (lang === 'ar' ? `لديك ${diff} إشعار جديد` : `${diff} new notification(s)`);
-          toast(
-            (toastObj) => (
-              <div
-                className="flex items-start gap-3 cursor-pointer"
-                onClick={() => { setNotifOpen(true); toast.dismiss(toastObj.id); }}
-              >
-                <span className="text-2xl">🔔</span>
-                <div>
-                  <p className="font-bold text-gray-800 text-sm">{msg}</p>
-                  {latest?.message && <p className="text-xs text-gray-500 mt-0.5 line-clamp-2">{latest.message}</p>}
-                  <p className="text-xs text-blue-500 mt-1">{lang === 'ar' ? 'اضغط للعرض' : 'Click to view'}</p>
-                </div>
-              </div>
-            ),
-            {
-              duration: 6000,
-              position: 'bottom-right',
-              style: { background: '#fff', border: '1px solid #e5e7eb', padding: '14px', borderRadius: '12px', boxShadow: '0 8px 24px rgba(0,0,0,0.12)', maxWidth: '320px', direction: lang === 'ar' ? 'rtl' : 'ltr' },
-            }
-          );
+          const msg    = latest ? latest.title    : (lang === 'ar' ? `لديك ${diff} إشعار جديد` : `${diff} new notification(s)`);
+          const msgEn  = latest ? (latest.title_en   || latest.title)   : `${diff} new notification(s)`;
+          const body   = latest?.message   || null;
+          const bodyEn = latest?.message_en || latest?.message || null;
+          const id = Date.now() + Math.random();
+          setLiveNotifs(prev => [...prev.slice(-4), { id, title: msg, title_en: msgEn, message: body, message_en: bodyEn, type: latest?.type || 'new_ticket' }]);
+          setTimeout(() => setLiveNotifs(prev => prev.filter(n => n.id !== id)), 15000);
         }).catch(() => {});
       }
       prevUnreadCount.current = newCount;
@@ -337,7 +324,7 @@ export default function Layout({ children }) {
 
           {/* ═══ Support & Operations ═══ */}
           {canAny('tickets_view','activity_logs','email_broadcast','it_user_guides_view') && (
-            <SectionGroup icon={SectionSupportIcon} label={t('nav.support_section')} isOpen={supportOpen} onToggle={() => toggleSection(setSupportOpen)} color="rose" isActiveSection={HEADER_SECTIONS[location.pathname] === 'support'} sidebarOpen={sidebarOpen} darkMode={darkMode} onCollapsedClick={() => navigate('/tickets')}>
+            <SectionGroup icon={SectionSupportIcon} label={t('nav.support_section')} isOpen={supportOpen} onToggle={() => toggleSection(setSupportOpen)} color="rose" isActiveSection={HEADER_SECTIONS[location.pathname] === 'support'} sidebarOpen={sidebarOpen} darkMode={darkMode} onCollapsedClick={() => navigate('/tickets')} badge={!supportOpen ? newTicketsCount : 0}>
               {can('tickets_view') && <NavItem icon={TicketIcon} label={t('nav.tickets')} active={isActive('/tickets')} onClick={() => navigate('/tickets')} sidebarOpen={sidebarOpen} darkMode={darkMode} count={newTicketsCount} />}
               {can('tasks') && <NavItem icon={TasksIcon} label={t('nav.tasks')} active={isActive('/tasks')} onClick={() => navigate('/tasks')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
               {can('email_broadcast') && <NavItem icon={BroadcastIcon} label={t('nav.email_broadcast')} active={isActive('/email-broadcast')} onClick={() => navigate('/email-broadcast')} sidebarOpen={sidebarOpen} darkMode={darkMode} />}
@@ -619,7 +606,142 @@ export default function Layout({ children }) {
           lang={lang}
         />
       )}
+
+      {/* ═══════════════════════ LIVE NOTIFICATION STACK ═══════════════════════ */}
+      <div
+        className={`fixed bottom-6 z-[9999] flex flex-col-reverse gap-2.5 pointer-events-none ${isRTL ? 'left-5' : 'right-5'}`}
+        style={{ maxWidth: 360 }}
+      >
+        <AnimatePresence mode="sync">
+          {liveNotifs.map(notif => (
+            <div key={notif.id} className="pointer-events-auto">
+              <LiveNotifCard
+                notif={notif}
+                onDismiss={(id) => setLiveNotifs(prev => prev.filter(n => n.id !== id))}
+                onOpen={() => setNotifOpen(true)}
+                darkMode={darkMode}
+                lang={lang}
+              />
+            </div>
+          ))}
+        </AnimatePresence>
+      </div>
     </div>
+  );
+}
+
+// ═══════════════════════ LIVE NOTIFICATION CARD ═══════════════════════
+const NOTIF_TYPES = {
+  new_ticket:  { gradient: 'from-rose-500 to-pink-600',    shadow: 'shadow-rose-500/25',    icon: '🎫' },
+  alert:       { gradient: 'from-orange-500 to-amber-500', shadow: 'shadow-orange-500/25',  icon: '⚠️' },
+  warning:     { gradient: 'from-yellow-500 to-orange-500',shadow: 'shadow-yellow-500/25',  icon: '🔶' },
+  success:     { gradient: 'from-emerald-500 to-teal-500', shadow: 'shadow-emerald-500/25', icon: '✅' },
+  default:     { gradient: 'from-indigo-500 to-blue-600',  shadow: 'shadow-indigo-500/25',  icon: '🔔' },
+};
+
+function playNotifSound() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(1046, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(784, ctx.currentTime + 0.08);
+    gain.gain.setValueAtTime(0, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.18, ctx.currentTime + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.45);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.45);
+    osc.onended = () => ctx.close();
+  } catch {}
+}
+
+function LiveNotifCard({ notif, onDismiss, onOpen, darkMode, lang }) {
+  const [progress, setProgress] = useState(100);
+  const DURATION = 15000;
+  useEffect(() => { playNotifSound(); }, []);
+  useEffect(() => {
+    const start = Date.now();
+    const iv = setInterval(() => {
+      const pct = Math.max(0, 100 - ((Date.now() - start) / DURATION) * 100);
+      setProgress(pct);
+      if (pct === 0) clearInterval(iv);
+    }, 50);
+    return () => clearInterval(iv);
+  }, []);
+
+  const c = NOTIF_TYPES[notif.type] || NOTIF_TYPES.default;
+  const isAr = lang === 'ar';
+
+  return (
+    <motion.div
+      layout
+      initial={{ x: isAr ? -80 : 80, opacity: 0, scale: 0.92 }}
+      animate={{ x: 0, opacity: 1, scale: 1 }}
+      exit={{ x: isAr ? -80 : 80, opacity: 0, scale: 0.92, transition: { duration: 0.22 } }}
+      transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+      className={`relative w-[340px] rounded-2xl overflow-hidden cursor-pointer select-none
+        ${darkMode
+          ? 'bg-slate-800/95 border border-slate-700/60 shadow-2xl shadow-black/50'
+          : 'bg-white border border-slate-100 shadow-2xl ' + c.shadow}
+        backdrop-blur-sm`}
+      onClick={() => { onOpen(); onDismiss(notif.id); }}
+    >
+      {/* ── Top gradient bar ── */}
+      <div className={`h-[3px] w-full bg-gradient-to-r ${c.gradient}`} />
+
+      <div className="px-4 pt-3.5 pb-2.5">
+        <div className="flex items-start gap-3">
+          {/* Icon badge */}
+          <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${c.gradient} flex items-center justify-center text-[18px] flex-shrink-0 shadow-lg`}>
+            {c.icon}
+          </div>
+
+          {/* Text content */}
+          <div className="flex-1 min-w-0 pt-0.5">
+            <p className={`text-[12.5px] font-bold leading-snug truncate ${darkMode ? 'text-white' : 'text-slate-800'}`}>
+              {isAr ? notif.title : (notif.title_en || notif.title)}
+            </p>
+            {(isAr ? notif.message : (notif.message_en || notif.message)) && (
+              <p className={`text-[11px] mt-0.5 leading-relaxed line-clamp-2 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                {isAr ? notif.message : (notif.message_en || notif.message)}
+              </p>
+            )}
+            <span className={`inline-flex items-center gap-1 text-[10.5px] font-semibold mt-1.5
+              ${darkMode ? 'text-indigo-400' : 'text-indigo-500'}`}>
+              <svg className="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5}
+                  d={isAr ? 'M15 19l-7-7 7-7' : 'M9 5l7 7-7 7'} />
+              </svg>
+              {isAr ? 'اضغط لعرض التفاصيل' : 'Click to view details'}
+            </span>
+          </div>
+
+          {/* Dismiss button */}
+          <button
+            onClick={(e) => { e.stopPropagation(); onDismiss(notif.id); }}
+            className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 transition-all
+              ${darkMode
+                ? 'text-slate-500 hover:text-slate-200 hover:bg-slate-700'
+                : 'text-slate-300 hover:text-slate-600 hover:bg-slate-100'}`}
+          >
+            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      {/* ── Progress bar ── */}
+      <div className={`h-[3px] w-full ${darkMode ? 'bg-slate-700' : 'bg-slate-100'}`}>
+        <div
+          className={`h-full bg-gradient-to-r ${c.gradient} transition-none`}
+          style={{ width: `${progress}%` }}
+        />
+      </div>
+    </motion.div>
   );
 }
 
@@ -635,10 +757,10 @@ const SECTION_COLORS = {
   slate:   { activeDark:'bg-slate-700/40',   activeLight:'bg-slate-100/80',  textDark:'text-slate-200',   textLight:'text-slate-700',   icon:'text-slate-500',   dot:'bg-slate-500',   iconBgDark:'bg-slate-500/20',   iconBgLight:'bg-slate-500/12',   borderColor:'#64748b' },
 };
 
-function SectionGroup({ icon: Icon, label, isOpen, onToggle, color, isActiveSection, sidebarOpen, darkMode, children, onCollapsedClick }) {
+function SectionGroup({ icon: Icon, label, isOpen, onToggle, color, isActiveSection, sidebarOpen, darkMode, children, onCollapsedClick, badge }) {
   const c = SECTION_COLORS[color] || SECTION_COLORS.slate;
   if (!sidebarOpen) {
-    return <NavItem icon={Icon} label={label} active={isActiveSection} onClick={onCollapsedClick} sidebarOpen={sidebarOpen} darkMode={darkMode} />;
+    return <NavItem icon={Icon} label={label} active={isActiveSection} onClick={onCollapsedClick} sidebarOpen={sidebarOpen} darkMode={darkMode} count={badge} />;
   }
   const isHighlighted = isOpen || isActiveSection;
   return (
@@ -669,8 +791,14 @@ function SectionGroup({ icon: Icon, label, isOpen, onToggle, color, isActiveSect
           }`}>{label}</span>
         </div>
         <div className="flex items-center gap-1.5">
+          {/* Badge count — shows unread/new items */}
+          {badge > 0 && (
+            <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center animate-pulse">
+              {badge > 99 ? '99+' : badge}
+            </span>
+          )}
           {/* Active dot — shows when section is active but closed */}
-          {!isOpen && isActiveSection && (
+          {!isOpen && isActiveSection && !badge && (
             <span className={`w-1.5 h-1.5 rounded-full ${c.dot} opacity-80`} />
           )}
           <svg

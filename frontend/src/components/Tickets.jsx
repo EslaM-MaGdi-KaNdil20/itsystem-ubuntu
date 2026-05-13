@@ -53,7 +53,7 @@ const Tickets = () => {
   const { data: devices = [] } = useApiQuery('ticketDevices', '/devices');
 
   const ticketSchema = z.object({
-    title: z.string().min(1),
+    title: z.string().min(2, 'عنوان قصير جداً'),
     description: z.string().optional().default(''),
     category: z.string().default('general'),
     priority: z.string().default('medium'),
@@ -129,6 +129,7 @@ const Tickets = () => {
 
   const onSubmit = async (formData) => {
     try {
+      console.log('[Tickets] submitting:', JSON.stringify(formData));
       if (editMode && selectedTicket) {
         await apiPut(`/tickets/${selectedTicket.id}`, formData);
       } else {
@@ -139,7 +140,8 @@ const Tickets = () => {
       fetchTickets();
       fetchStats();
     } catch (error) {
-      console.error('Error:', error);
+      console.error('[Tickets] submit error:', error?.message);
+      toast.error(error?.message || 'حدث خطأ أثناء حفظ التذكرة');
     }
   };
 

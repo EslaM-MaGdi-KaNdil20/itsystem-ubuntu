@@ -29,10 +29,11 @@ const createTaskForSchedule = async (schedule) => {
 
     // Notification
     const msg = `تذكير: صيانة دورية "${schedule.title}" مستحقة بتاريخ ${schedule.next_due}`;
+    const msgEn = `Reminder: Periodic maintenance "${schedule.title}" is due on ${schedule.next_due}`;
     await pool.query(`
-      INSERT INTO notifications (type, title, message, link)
-      VALUES ('maintenance', 'صيانة دورية قادمة', $1, '/maintenance-schedules')
-    `, [msg]);
+      INSERT INTO notifications (type, title, message, link, title_en, message_en)
+      VALUES ('maintenance', 'صيانة دورية قادمة', $1, '/maintenance-schedules', 'Upcoming Periodic Maintenance', $2)
+    `, [msg, msgEn]);
   } catch (err) {
     logger.error('Error creating task for schedule:', err.message);
   }

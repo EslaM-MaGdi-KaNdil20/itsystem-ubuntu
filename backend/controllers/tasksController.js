@@ -19,15 +19,17 @@ async function notifyAssignee(task, assigneeUser, assignerUser) {
   // 1. Bell notification
   try {
     await pool.query(
-      `INSERT INTO notifications (type, title, message, link, ref_id, user_id)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
+      `INSERT INTO notifications (type, title, message, link, ref_id, user_id, title_en, message_en)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
       [
         'task_assigned',
         `📋 مهمة جديدة: ${task.title}`,
         `تم تعيين مهمة "${task.title}" لك بواسطة ${assignerUser?.full_name || 'النظام'}`,
         '/tasks',
         task.id,
-        assigneeUser.id
+        assigneeUser.id,
+        `📋 New task: ${task.title}`,
+        `Task "${task.title}" was assigned to you by ${assignerUser?.full_name || 'System'}`
       ]
     );
   } catch (e) {

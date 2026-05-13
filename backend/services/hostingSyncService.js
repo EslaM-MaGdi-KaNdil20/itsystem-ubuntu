@@ -320,14 +320,16 @@ async function handleDiskAlerts(config, nearFullAccounts) {
         const refId = emailAccResult.rows[0]?.id || null;
 
         await pool.query(`
-          INSERT INTO notifications (type, title, message, link, ref_id)
-          VALUES ($1, $2, $3, $4, $5)
+          INSERT INTO notifications (type, title, message, link, ref_id, title_en, message_en)
+          VALUES ($1, $2, $3, $4, $5, $6, $7)
         `, [
           'email_quota',
           `${urgency} مساحة بريد ${account.email.split('@')[0]} قاربت على الامتلاء`,
           `البريد ${account.email} يستخدم ${account.usagePercent}% من المساحة (${account.diskUsedMb} MB من ${account.quotaMb} MB) — يرجى تنظيف أو زيادة المساحة`,
           '/it/email-accounts',
-          refId
+          refId,
+          `${urgency} Mailbox quota nearly full: ${account.email.split('@')[0]}`,
+          `Mailbox ${account.email} is using ${account.usagePercent}% (${account.diskUsedMb} MB of ${account.quotaMb} MB) — please clean up or increase quota`
         ]);
         console.log(`   🔔 إشعار: ${account.email} (${account.usagePercent}%)`);
       }

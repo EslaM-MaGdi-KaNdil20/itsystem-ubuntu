@@ -730,8 +730,8 @@ exports.importSpecs = async (req, res) => {
                 const newErr = ins.rows[0];
                 if (s.system_notifications !== false) {
                   const icon = sev === 'critical' ? '🔴' : '🟠';
-                  await pool.query(`INSERT INTO notifications(type,title,message,link,ref_id) VALUES($1,$2,$3,$4,$5)`,
-                    ['ad_computer_error', `${icon} مساحة قرص منخفضة: ${comp.name}`, `${title}`, '/active-directory', newErr.id]);
+                  await pool.query(`INSERT INTO notifications(type,title,message,link,ref_id,title_en,message_en) VALUES($1,$2,$3,$4,$5,$6,$7)`,
+                    ['ad_computer_error', `${icon} مساحة قرص منخفضة: ${comp.name}`, `${title}`, '/active-directory', newErr.id, `${icon} Low Disk Space: ${comp.name}`, `${title}`]);
                   await pool.query(`UPDATE ad_computer_errors SET notification_sent=true WHERE id=$1`, [newErr.id]);
                 }
                 if (s.email_alerts_enabled !== false) {
@@ -843,14 +843,16 @@ async function insertErrorNotification(error) {
   try {
     const urgency = error.severity === 'critical' ? '🔴' : error.severity === 'warning' ? '🟠' : '🔵';
     await pool.query(`
-      INSERT INTO notifications (type, title, message, link, ref_id)
-      VALUES ($1, $2, $3, $4, $5)
+      INSERT INTO notifications (type, title, message, link, ref_id, title_en, message_en)
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
     `, [
       'ad_computer_error',
       `${urgency} خطأ جهاز AD: ${error.computer_name}`,
       `${error.title}${error.details ? ' — ' + error.details.substring(0, 120) : ''}`,
       '/active-directory',
-      error.id || null
+      error.id || null,
+      `${urgency} AD Computer Error: ${error.computer_name}`,
+      `${error.title}${error.details ? ' — ' + error.details.substring(0, 120) : ''}`
     ]);
   } catch (e) {
     logger.error('Failed to insert AD error notification:', e.message);

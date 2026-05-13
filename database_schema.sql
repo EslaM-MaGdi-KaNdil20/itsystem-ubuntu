@@ -1493,7 +1493,9 @@ CREATE TABLE public.notifications (
     ref_id integer,
     is_read boolean DEFAULT false NOT NULL,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    user_id integer
+    user_id integer,
+    title_en character varying(255),
+    message_en text
 );
 
 

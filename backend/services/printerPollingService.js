@@ -233,7 +233,7 @@ async function checkAndNotify(cfg, data) {
     if (!data.reachable || data.status === 'offline') {
       if (!alertedPrinters.has(offlineKey)) {
         alertedPrinters.add(offlineKey);
-        await createNotification('warning', `🖨️ طابعة غير متاحة`, `الطابعة "${name}" غير قابلة للوصول عبر الشبكة.`, '/it-management/print-management');
+        await createNotification('warning', `🖨️ طابعة غير متاحة`, `الطابعة "${name}" غير قابلة للوصول عبر الشبكة.`, '/it-management/print-management', `🖨️ Printer Unreachable`, `Printer "${name}" is not accessible over the network.`);
         await createAutoTicket(pid, name, `طابعة غير متاحة: ${name}`, `الطابعة "${name}" غير قابلة للوصول عبر الشبكة — تم إنشاء التذكرة تلقائياً.`, 'high');
         if (!emailAlertedPrinters.has(offlineKey)) {
           emailAlertedPrinters.add(offlineKey);
@@ -258,7 +258,7 @@ async function checkAndNotify(cfg, data) {
       const errKey = `err_${pid}_${errMsg.replace(/\s+/g, '_')}`;
       if (!alertedPrinters.has(errKey)) {
         alertedPrinters.add(errKey);
-        await createNotification('error', `🖨️ خطأ في الطابعة`, `الطابعة "${name}": ${errMsg}`, '/it-management/print-management');
+        await createNotification('error', `🖨️ خطأ في الطابعة`, `الطابعة "${name}": ${errMsg}`, '/it-management/print-management', `🖨️ Printer Error`, `Printer "${name}": ${errMsg}`);
         await createAutoTicket(pid, name, `خطأ في الطابعة: ${name}`, `الطابعة "${name}": ${errMsg} — تم إنشاء التذكرة تلقائياً.`, 'high');
         if (!emailAlertedPrinters.has(errKey)) {
           emailAlertedPrinters.add(errKey);
@@ -290,7 +290,7 @@ async function checkAndNotify(cfg, data) {
       if (supply.level_pct <= 5 && !alertedPrinters.has(tonerKey + '_empty')) {
         alertedPrinters.add(tonerKey + '_empty');
         alertedPrinters.delete(tonerKey + '_low');
-        await createNotification('error', `🖨️ حبر فارغ`, `الطابعة "${name}": ${supply.color} ${supply.type} فارغ تقريباً (${supply.level_pct}%)`, '/it-management/print-management');
+        await createNotification('error', `🖨️ حبر فارغ`, `الطابعة "${name}": ${supply.color} ${supply.type} فارغ تقريباً (${supply.level_pct}%)`, '/it-management/print-management', `🖨️ Ink Empty`, `Printer "${name}": ${supply.color} ${supply.type} is almost empty (${supply.level_pct}%)`);
         await createAutoTicket(pid, name, `حبر فارغ: ${name} — ${supply.color}`, `الطابعة "${name}": ${supply.color} ${supply.type} فارغ تقريباً (${supply.level_pct}%) — تم إنشاء التذكرة تلقائياً.`, 'medium');
         if (!emailAlertedPrinters.has(tonerKey + '_empty')) {
           emailAlertedPrinters.add(tonerKey + '_empty');
@@ -302,7 +302,7 @@ async function checkAndNotify(cfg, data) {
         }
       } else if (supply.level_pct <= 15 && !alertedPrinters.has(tonerKey + '_low')) {
         alertedPrinters.add(tonerKey + '_low');
-        await createNotification('warning', `🖨️ حبر منخفض`, `الطابعة "${name}": ${supply.color} ${supply.type} منخفض (${supply.level_pct}%)`, '/it-management/print-management');
+        await createNotification('warning', `🖨️ حبر منخفض`, `الطابعة "${name}": ${supply.color} ${supply.type} منخفض (${supply.level_pct}%)`, '/it-management/print-management', `🖨️ Low Ink`, `Printer "${name}": ${supply.color} ${supply.type} is low (${supply.level_pct}%)`);
         if (!emailAlertedPrinters.has(tonerKey + '_low')) {
           emailAlertedPrinters.add(tonerKey + '_low');
           sendPrinterAlertEmail(
@@ -323,12 +323,12 @@ async function checkAndNotify(cfg, data) {
   }
 }
 
-async function createNotification(type, title, message, link) {
+async function createNotification(type, title, message, link, title_en = null, message_en = null) {
   try {
     await pool.query(`
-      INSERT INTO notifications (type, title, message, link, created_at)
-      VALUES ($1, $2, $3, $4, NOW())
-    `, [type, title, message, link]);
+      INSERT INTO notifications (type, title, message, link, created_at, title_en, message_en)
+      VALUES ($1, $2, $3, $4, NOW(), $5, $6)
+    `, [type, title, message, link, title_en, message_en]);
   } catch (err) {
     // notifications table schema might differ, log and skip
     logger.warn('Failed to create printer notification:', err.message);

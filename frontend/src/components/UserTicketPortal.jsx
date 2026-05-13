@@ -201,8 +201,12 @@ export default function UserTicketPortal() {
     requester_phone: '',
     requester_department: ''
   });
+  const [fieldErrors, setFieldErrors] = useState({});
 
-  const updateForm = (field, value) => setForm(prev => ({ ...prev, [field]: value }));
+  const updateForm = (field, value) => {
+    setForm(prev => ({ ...prev, [field]: value }));
+    if (fieldErrors[field]) setFieldErrors(prev => ({ ...prev, [field]: false }));
+  };
 
   const handleNext = () => {
     if (step === 1 && !form.category) {
@@ -220,18 +224,30 @@ export default function UserTicketPortal() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.requester_name.trim() || !form.requester_email.trim() || !form.requester_department.trim()) {
-      toast.error(t('userTicketPortal.completeAllFields'));
+    const errors = {};
+    if (!form.requester_name.trim()) errors.requester_name = true;
+    if (!form.requester_email.trim()) errors.requester_email = true;
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.requester_email.trim())) errors.requester_email = 'invalid';
+    if (!form.requester_department.trim()) errors.requester_department = true;
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      if (errors.requester_name) toast.error(t('userTicketPortal.fieldNameRequired'));
+      else if (errors.requester_email === 'invalid') toast.error(t('userTicketPortal.fieldEmailInvalid'));
+      else if (errors.requester_email) toast.error(t('userTicketPortal.fieldEmailRequired'));
+      else if (errors.requester_department) toast.error(t('userTicketPortal.fieldDeptRequired'));
       return;
     }
 
     setLoading(true);
     try {
+      console.log('[UserTicketPortal] submitting:', JSON.stringify(form));
       const res = await apiPost('/tickets', form);
       setTicketNumber(res.ticket_number || res.data?.ticket_number);
       setStep(4); // Success step
     } catch (err) {
-      toast.error(err?.response?.data?.error || t('userTicketPortal.submitError'));
+      console.error('[UserTicketPortal] submit error:', err?.message);
+      toast.error(err?.message || t('userTicketPortal.submitError'));
     } finally {
       setLoading(false);
     }
@@ -244,6 +260,7 @@ export default function UserTicketPortal() {
     });
     setTicketNumber(null);
     setStep(1);
+    setFieldErrors({});
   };
 
   return (
@@ -482,8 +499,13 @@ export default function UserTicketPortal() {
                             type="text"
                             value={form.requester_name}
                             onChange={(e) => updateForm('requester_name', e.target.value)}
-                            className="w-full pr-11 pl-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
+                            className={`w-full pr-11 pl-4 py-3 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all ${
+                              fieldErrors.requester_name ? 'border-red-400 bg-red-50 focus:ring-red-400 focus:border-red-400' : 'border-slate-200'
+                            }`}
                           />
+                          {fieldErrors.requester_name && (
+                            <p className="text-xs text-red-500 mt-1 font-medium">{t('userTicketPortal.fieldNameRequired')}</p>
+                          )}
                         </div>
                       </div>
 
@@ -497,9 +519,16 @@ export default function UserTicketPortal() {
                             type="email"
                             value={form.requester_email}
                             onChange={(e) => updateForm('requester_email', e.target.value)}
-                            className="w-full pr-11 pl-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-left"
+                            className={`w-full pr-11 pl-4 py-3 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all text-left ${
+                              fieldErrors.requester_email ? 'border-red-400 bg-red-50 focus:ring-red-400 focus:border-red-400' : 'border-slate-200'
+                            }`}
                             dir="ltr"
                           />
+                          {fieldErrors.requester_email && (
+                            <p className="text-xs text-red-500 mt-1 font-medium">
+                              {fieldErrors.requester_email === 'invalid' ? t('userTicketPortal.fieldEmailInvalid') : t('userTicketPortal.fieldEmailRequired')}
+                            </p>
+                          )}
                         </div>
                       </div>
 
@@ -529,8 +558,13 @@ export default function UserTicketPortal() {
                             type="text"
                             value={form.requester_department}
                             onChange={(e) => updateForm('requester_department', e.target.value)}
-                            className="w-full pr-11 pl-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
+                            className={`w-full pr-11 pl-4 py-3 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all ${
+                              fieldErrors.requester_department ? 'border-red-400 bg-red-50 focus:ring-red-400 focus:border-red-400' : 'border-slate-200'
+                            }`}
                           />
+                          {fieldErrors.requester_department && (
+                            <p className="text-xs text-red-500 mt-1 font-medium">{t('userTicketPortal.fieldDeptRequired')}</p>
+                          )}
                         </div>
                       </div>
                     </div>

@@ -3218,6 +3218,10 @@ const en = {
     selectCategoryFirst: 'Please select an issue category first',
     enterTitleDesc: 'Please enter a title and description',
     completeAllFields: 'Please complete all required fields',
+    fieldNameRequired: '⚠️ Please enter your full name',
+    fieldEmailRequired: '📧 Please enter your email address',
+    fieldEmailInvalid: '📧 Please enter a valid email address',
+    fieldDeptRequired: '🏢 Please enter your department',
     submitError: 'An error occurred while submitting the request',
     // Step 4 - Success
     successTitle: 'Your request has been submitted successfully!',

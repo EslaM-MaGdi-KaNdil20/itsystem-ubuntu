@@ -3215,6 +3215,10 @@ const ar = {
     selectCategoryFirst: 'يرجى اختيار تصنيف المشكلة أولاً',
     enterTitleDesc: 'يرجى إدخال عنوان ووصف المشكلة',
     completeAllFields: 'يرجى إكمال جميع البيانات المطلوبة',
+    fieldNameRequired: '⚠️ يرجى إدخال الاسم الكامل',
+    fieldEmailRequired: '📧 يرجى إدخال البريد الإلكتروني',
+    fieldEmailInvalid: '📧 البريد الإلكتروني غير صحيح',
+    fieldDeptRequired: '🏢 يرجى إدخال القسم أو الإدارة',
     submitError: 'حدث خطأ أثناء إرسال الطلب',
     // Step 4 - Success
     successTitle: 'تم إرسال طلبك بنجاح!',

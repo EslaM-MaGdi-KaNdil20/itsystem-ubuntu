@@ -178,14 +178,16 @@ exports.checkSLABreaches = async () => {
 
       // Create notification
       await pool.query(`
-        INSERT INTO notifications (type, title, message, link, ref_id)
-        VALUES ($1, $2, $3, $4, $5)
+        INSERT INTO notifications (type, title, message, link, ref_id, title_en, message_en)
+        VALUES ($1, $2, $3, $4, $5, $6, $7)
       `, [
         'sla_breach',
         `🔴 تجاوز SLA — استجابة`,
         `التذكرة #${ticket.ticket_number} "${ticket.title}" تجاوزت وقت الاستجابة المحدد (${ticket.response_time_minutes} دقيقة)`,
         '/tickets',
-        ticket.id
+        ticket.id,
+        `🔴 SLA Breach — Response`,
+        `Ticket #${ticket.ticket_number} "${ticket.title}" exceeded the response time limit (${ticket.response_time_minutes} min)`
       ]);
     }
 
@@ -215,14 +217,16 @@ exports.checkSLABreaches = async () => {
           `تجاوز وقت الحل للتذكرة ${ticket.ticket_number}`]);
 
       await pool.query(`
-        INSERT INTO notifications (type, title, message, link, ref_id)
-        VALUES ($1, $2, $3, $4, $5)
+        INSERT INTO notifications (type, title, message, link, ref_id, title_en, message_en)
+        VALUES ($1, $2, $3, $4, $5, $6, $7)
       `, [
         'sla_breach',
         `🔴 تجاوز SLA — حل`,
         `التذكرة #${ticket.ticket_number} "${ticket.title}" تجاوزت وقت الحل المحدد (${ticket.resolution_time_minutes} دقيقة)`,
         '/tickets',
-        ticket.id
+        ticket.id,
+        `🔴 SLA Breach — Resolution`,
+        `Ticket #${ticket.ticket_number} "${ticket.title}" exceeded the resolution time limit (${ticket.resolution_time_minutes} min)`
       ]);
     }
 
@@ -251,15 +255,17 @@ exports.checkSLABreaches = async () => {
       `, [ticket.escalation_to, ticket.id]);
 
       await pool.query(`
-        INSERT INTO notifications (type, title, message, link, ref_id, user_id)
-        VALUES ($1, $2, $3, $4, $5, $6)
+        INSERT INTO notifications (type, title, message, link, ref_id, user_id, title_en, message_en)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
       `, [
         'sla_escalation',
         `⚠️ تصعيد تذكرة`,
         `تم تصعيد التذكرة #${ticket.ticket_number} "${ticket.title}" إليك بسبب تجاوز المهلة الزمنية`,
         '/tickets',
         ticket.id,
-        ticket.escalation_to
+        ticket.escalation_to,
+        `⚠️ Ticket Escalated`,
+        `Ticket #${ticket.ticket_number} "${ticket.title}" was escalated to you due to SLA timeout`
       ]);
     }
 

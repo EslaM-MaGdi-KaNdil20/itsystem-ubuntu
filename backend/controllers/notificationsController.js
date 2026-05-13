@@ -38,14 +38,16 @@ exports.generate = async () => {
       if (!exists.rows.length) {
         const urgency = days <= 7 ? '🔴' : days <= 30 ? '🟠' : '🟡';
         await pool.query(`
-          INSERT INTO notifications (type, title, message, link, ref_id)
-          VALUES ($1, $2, $3, $4, $5)
+          INSERT INTO notifications (type, title, message, link, ref_id, title_en, message_en)
+          VALUES ($1, $2, $3, $4, $5, $6, $7)
         `, [
           'license_expiry',
           `${urgency} ليسنز هينتهي خلال ${days} يوم`,
           `ليسنز "${lic.name}" من ${lic.vendor} هينتهي في ${new Date(lic.expiry_date).toLocaleDateString('ar-EG')} — باقي ${days} يوم — المطلوب التجديد قبل ${threshold} يوم`,
           '/licenses',
-          lic.id
+          lic.id,
+          `${urgency} License expires in ${days} day(s)`,
+          `License "${lic.name}" by ${lic.vendor} expires on ${new Date(lic.expiry_date).toLocaleDateString('en-US')} — ${days} day(s) left — renew before ${threshold} days`
         ]);
       }
     }
@@ -74,14 +76,16 @@ exports.generate = async () => {
         const label = `${dev.brand} ${dev.model}${dev.asset_tag ? ' (' + dev.asset_tag + ')' : ''}`;
         const urgency = days <= 7 ? '🔴' : '🟠';
         await pool.query(`
-          INSERT INTO notifications (type, title, message, link, ref_id)
-          VALUES ($1, $2, $3, $4, $5)
+          INSERT INTO notifications (type, title, message, link, ref_id, title_en, message_en)
+          VALUES ($1, $2, $3, $4, $5, $6, $7)
         `, [
           'warranty_expiry',
           `${urgency} ضمان جهاز هينتهي خلال ${days} يوم`,
           `ضمان الجهاز "${label}" هينتهي في ${new Date(dev.warranty_end).toLocaleDateString('ar-EG')} — باقي ${days} يوم`,
           '/devices',
-          dev.id
+          dev.id,
+          `${urgency} Device warranty expires in ${days} day(s)`,
+          `Warranty for "${label}" expires on ${new Date(dev.warranty_end).toLocaleDateString('en-US')} — ${days} day(s) left`
         ]);
       }
     }
@@ -111,14 +115,16 @@ exports.generate = async () => {
 
       if (!exists.rows.length) {
         await pool.query(`
-          INSERT INTO notifications (type, title, message, link, ref_id)
-          VALUES ($1, $2, $3, $4, $5)
+          INSERT INTO notifications (type, title, message, link, ref_id, title_en, message_en)
+          VALUES ($1, $2, $3, $4, $5, $6, $7)
         `, [
           'ticket_stale',
           `⏰ تذكرة متأخرة بدون رد`,
           `التذكرة #${ticket.ticket_number} "${ticket.title}" مفتوحة منذ ${hours} ساعة بدون استجابة`,
           '/tickets',
-          ticket.id
+          ticket.id,
+          `⏰ Stale ticket — no reply`,
+          `Ticket #${ticket.ticket_number} "${ticket.title}" has been open for ${hours} hour(s) with no response`
         ]);
       }
     }
