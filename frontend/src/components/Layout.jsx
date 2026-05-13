@@ -63,6 +63,7 @@ export default function Layout({ children }) {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [detailNotif, setDetailNotif] = useState(null);
+  const prevUnreadCount = useRef(null);
   const userMenuRef = useRef(null);
   const notifRef = useRef(null);
 
@@ -122,10 +123,10 @@ export default function Layout({ children }) {
     setUser(parsedUser);
     
     fetchNewTicketsCount();
-    fetchUnreadCount();
+    fetchUnreadCount(true);
     
     const intervalId = setInterval(fetchNewTicketsCount, 10000);
-    const notifInterval = setInterval(fetchUnreadCount, 120000);
+    const notifInterval = setInterval(() => fetchUnreadCount(false), 20000);
     return () => { clearInterval(intervalId); clearInterval(notifInterval); };
   }, [navigate]);
 
@@ -136,10 +137,41 @@ export default function Layout({ children }) {
     } catch (error) { setNewTicketsCount(0); }
   };
 
-  const fetchUnreadCount = async () => {
+  const fetchUnreadCount = async (isInit = false) => {
     try {
       const data = await apiGet('/notifications/unread-count');
-      setUnreadCount(data.count || 0);
+      const newCount = data.count || 0;
+      if (!isInit && prevUnreadCount.current !== null && newCount > prevUnreadCount.current) {
+        const diff = newCount - prevUnreadCount.current;
+        // Fetch latest notifications to get the title
+        apiGet('/notifications').then(notifs => {
+          const unread = Array.isArray(notifs) ? notifs.filter(n => !n.is_read) : [];
+          const latest = unread[0] || null;
+          const msg = latest ? latest.title : (lang === 'ar' ? `لديك ${diff} إشعار جديد` : `${diff} new notification(s)`);
+          toast(
+            (toastObj) => (
+              <div
+                className="flex items-start gap-3 cursor-pointer"
+                onClick={() => { setNotifOpen(true); toast.dismiss(toastObj.id); }}
+              >
+                <span className="text-2xl">🔔</span>
+                <div>
+                  <p className="font-bold text-gray-800 text-sm">{msg}</p>
+                  {latest?.message && <p className="text-xs text-gray-500 mt-0.5 line-clamp-2">{latest.message}</p>}
+                  <p className="text-xs text-blue-500 mt-1">{lang === 'ar' ? 'اضغط للعرض' : 'Click to view'}</p>
+                </div>
+              </div>
+            ),
+            {
+              duration: 6000,
+              position: 'bottom-right',
+              style: { background: '#fff', border: '1px solid #e5e7eb', padding: '14px', borderRadius: '12px', boxShadow: '0 8px 24px rgba(0,0,0,0.12)', maxWidth: '320px', direction: lang === 'ar' ? 'rtl' : 'ltr' },
+            }
+          );
+        }).catch(() => {});
+      }
+      prevUnreadCount.current = newCount;
+      setUnreadCount(newCount);
     } catch { /* silent */ }
   };
 

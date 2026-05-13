@@ -486,6 +486,20 @@ exports.createTicket = async (req, res) => {
       data: result.rows[0]
     });
 
+    // Insert in-app notification for new ticket (non-blocking)
+    const priorityEmoji = { low: '🟢', medium: '🟡', high: '🟠', critical: '🔴', urgent: '🔴' };
+    const pEmoji = priorityEmoji[priority] || '🟡';
+    pool.query(`
+      INSERT INTO notifications (type, title, message, link, ref_id)
+      VALUES ($1, $2, $3, $4, $5)
+    `, [
+      'new_ticket',
+      `${pEmoji} طلب جديد من ${requester_name || 'مجهول'}`,
+      `#${ticket_number} — ${title}${requester_department ? ' | ' + requester_department : ''}`,
+      '/tickets',
+      result.rows[0].id
+    ]).catch(err => logger.error('Failed to insert ticket notification:', err));
+
     // Assign SLA policy (non-blocking, after response sent)
     assignSLAToTicket(result.rows[0].id, priority || 'medium').catch(err => {
       logger.error('Failed to assign SLA:', err);

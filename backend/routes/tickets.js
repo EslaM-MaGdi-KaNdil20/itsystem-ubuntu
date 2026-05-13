@@ -154,7 +154,7 @@ const { validate, validateId, V } = require('../middleware/validate');
 router.post('/', validate({
   requester_name:  [V.required('requester_name', 'اسم مقدم الطلب'), V.string('requester_name', 'الاسم', { min: 2, max: 100 })],
   requester_email: [V.required('requester_email', 'البريد الإلكتروني'), V.email('requester_email', 'البريد')],
-  subject:         [V.required('subject', 'الموضوع'), V.string('subject', 'الموضوع', { min: 3, max: 200 })],
+  title:           [V.required('title', 'الموضوع'), V.string('title', 'الموضوع', { min: 3, max: 200 })],
   description:     [V.required('description', 'الوصف'), V.string('description', 'الوصف', { min: 5, max: 5000 })],
   priority:        [V.enum('priority', 'الأولوية', ['low', 'medium', 'high', 'critical'])],
 }), ticketsController.createTicket);
