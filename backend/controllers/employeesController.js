@@ -383,8 +383,14 @@ exports.getProfile = async (req, res) => {
       WHERE da.employee_id = $1
     `, [id]);
 
+    // AD Computer name linked to this employee
+    const adCompResult = await pool.query(`
+      SELECT computer_name FROM ad_computers WHERE assigned_employee_id = $1 LIMIT 1
+    `, [id]).catch(() => ({ rows: [] }));
+    const adComputerName = adCompResult.rows[0]?.computer_name || null;
+
     res.json({
-      employee: empResult.rows[0],
+      employee: { ...empResult.rows[0], ad_computer_name: adComputerName },
       devices: devicesResult.rows,
       tasks: tasksResult.rows,
       tickets: ticketsResult.rows,

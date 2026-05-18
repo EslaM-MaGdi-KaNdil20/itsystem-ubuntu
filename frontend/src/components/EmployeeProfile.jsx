@@ -53,6 +53,8 @@ const translations = {
     noJobTitle: 'بدون مسمى وظيفي',
     copyEmail: 'نسخ البريد الإلكتروني',
     copyPhone: 'نسخ رقم الهاتف',
+    copyMachineName: 'نسخ اسم الماشين (RDP)',
+    machineName: 'جهاز الكمبيوتر',
     currentDevices: 'الأجهزة المخصصة حالياً',
     devicesInPossession: 'الأجهزة التي بحوزة الموظف الآن',
     assignNewDevice: '+ تسليم جهاز جديد',
@@ -88,6 +90,8 @@ const translations = {
     noJobTitle: 'No Job Title',
     copyEmail: 'Copy Email',
     copyPhone: 'Copy Phone',
+    copyMachineName: 'Copy Machine Name (RDP)',
+    machineName: 'Computer',
     currentDevices: 'Currently Assigned Devices',
     devicesInPossession: 'Devices currently in employee possession',
     assignNewDevice: '+ Assign New Device',
@@ -270,6 +274,14 @@ export default function EmployeeProfile() {
                   </svg>
                   <span className="text-sm font-semibold text-white">Ext: {emp.extension}</span>
                 </div>
+              )}
+              {emp.ad_computer_name && (
+                <button onClick={() => copyToClipboard(emp.ad_computer_name)} className="group inline-flex items-center gap-2 bg-cyan-400/20 backdrop-blur-sm hover:bg-cyan-400/35 px-4 py-2 rounded-full border border-cyan-300/40 shadow-lg transition-all" title={t.copyMachineName} dir="ltr">
+                  <svg className="w-4 h-4 text-cyan-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                  </svg>
+                  <span className="text-sm font-semibold text-cyan-100 font-mono">{emp.ad_computer_name}</span>
+                </button>
               )}
             </div>
           </div>
