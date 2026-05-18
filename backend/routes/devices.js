@@ -153,7 +153,7 @@ router.get('/export/pdf', devicesPdfController.generateDevicesReportPDF);
  */
 // Device assignment
 router.post('/assign', requirePermission('assignments_manage'), validate(assignRules), devicesController.assignDevice);
-router.post('/return', requirePermission('assignments_manage'), validate({ device_id: [V.required('device_id', 'الجهاز'), V.number('device_id', 'الجهاز', { integer: true })] }), devicesController.returnDevice);
+router.post('/return', requirePermission('assignments_manage'), validate({ assignment_id: [V.required('assignment_id', 'التسليم'), V.number('assignment_id', 'التسليم', { integer: true })] }), devicesController.returnDevice);
 
 /**
  * @swagger
