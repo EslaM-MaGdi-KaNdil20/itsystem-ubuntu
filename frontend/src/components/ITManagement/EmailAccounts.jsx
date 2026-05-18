@@ -12,7 +12,7 @@ const EmailAccounts = () => {
   const { data: emailsRaw, isLoading: loading, refetch: fetchEmails } = useApiQuery('emails', '/email-accounts');
   const emails = Array.isArray(emailsRaw) ? emailsRaw : [];
   const { data: stats = null, refetch: fetchStats } = useApiQuery('emailStats', '/email-accounts/stats');
-  const { data: hostingStats = null } = useApiQuery('hostingStats', '/hosting/stats');
+  const { data: hostingStats = null, refetch: fetchHostingStats } = useApiQuery('hostingStats', '/hosting/stats');
   const { data: employeesRaw } = useApiQuery('emailEmployees', '/employees');
   const employees = Array.isArray(employeesRaw) ? employeesRaw : [];
 
