@@ -37,6 +37,7 @@ export default function DeviceAssignments() {
   const [assignForm, setAssignForm] = useState({
     device_id: '',
     employee_id: '',
+    computer_name: '',
     windows_username: '',
     windows_password: '',
     email_account: '',
@@ -168,6 +169,7 @@ export default function DeviceAssignments() {
     setAssignForm({
       device_id: device?.id || '',
       employee_id: '',
+      computer_name: '',
       windows_username: '',
       windows_password: '',
       email_account: '',
@@ -184,6 +186,7 @@ export default function DeviceAssignments() {
     setAssignForm({
       device_id: '',
       employee_id: '',
+      computer_name: '',
       windows_username: '',
       windows_password: '',
       email_account: '',
@@ -876,6 +879,19 @@ export default function DeviceAssignments() {
                     </div>
                     
                     <div className="grid md:grid-cols-2 gap-5">
+                      <div className="relative group md:col-span-2">
+                        <label className="absolute -top-2.5 right-3 bg-amber-50 px-2 text-xs font-semibold text-amber-700 transition-all group-focus-within:text-amber-600">
+                          🖥 Machine Name (Computer Name)
+                        </label>
+                        <input
+                          type="text"
+                          value={assignForm.computer_name}
+                          onChange={(e) => setAssignForm({ ...assignForm, computer_name: e.target.value.toUpperCase() })}
+                          className="w-full px-4 py-3 bg-white border border-amber-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-all placeholder-gray-300 text-left font-mono text-sm"
+                          placeholder="SBK0001"
+                          dir="ltr"
+                        />
+                      </div>
                       <div className="relative group">
                         <label className="absolute -top-2.5 right-3 bg-amber-50 px-2 text-xs font-semibold text-amber-700 transition-all group-focus-within:text-amber-600">
                           Windows User

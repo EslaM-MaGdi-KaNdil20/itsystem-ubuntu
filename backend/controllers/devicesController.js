@@ -499,7 +499,7 @@ exports.delete = async (req, res) => {
 exports.assignDevice = async (req, res) => {
   const client = await pool.connect();
   try {
-    const { device_id, employee_id, windows_username, windows_password, email_account, email_password, assigned_by, notes } = req.body;
+    const { device_id, employee_id, windows_username, windows_password, email_account, email_password, assigned_by, notes, computer_name } = req.body;
     
     // Check if device exists and is available
     const deviceCheck = await client.query(
@@ -530,6 +530,16 @@ exports.assignDevice = async (req, res) => {
       'UPDATE devices SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
       ['assigned', device_id]
     );
+
+    // Link computer name in ad_computers if provided
+    if (computer_name && computer_name.trim() && employee_id) {
+      await client.query(`
+        INSERT INTO ad_computers (computer_name, assigned_employee_id, updated_at)
+        VALUES ($1, $2, NOW())
+        ON CONFLICT (computer_name)
+        DO UPDATE SET assigned_employee_id = $2, updated_at = NOW()
+      `, [computer_name.trim().toUpperCase(), employee_id]);
+    }
     
     await client.query('COMMIT');
     res.status(201).json(result.rows[0]);
