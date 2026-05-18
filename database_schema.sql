@@ -2977,7 +2977,7 @@ CREATE TABLE public.servers (
     updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
     proxmox_vmid integer,
     proxmox_node character varying(100) DEFAULT NULL::character varying,
-    deleted_at timestamp without time zone DEFAULT NULL
+    deleted_at timestamp without time zone
 );
 
 
