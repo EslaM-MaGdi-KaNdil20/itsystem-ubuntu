@@ -141,7 +141,14 @@ exports.getAll = async (req, res) => {
       SELECT d.*, dt.name as device_type, dt.name_ar as device_type_ar, dt.icon,
         (SELECT e.full_name FROM device_assignments da 
          JOIN employees e ON da.employee_id = e.id 
-         WHERE da.device_id = d.id AND da.is_current = true LIMIT 1) as assigned_to
+         WHERE da.device_id = d.id AND da.is_current = true LIMIT 1) as assigned_to,
+        (SELECT da.assigned_date FROM device_assignments da
+         WHERE da.device_id = d.id AND da.is_current = true LIMIT 1) as assigned_date,
+        (SELECT da.id FROM device_assignments da
+         WHERE da.device_id = d.id AND da.is_current = true LIMIT 1) as current_assignment_id,
+        (SELECT ac.computer_name FROM ad_computers ac
+         JOIN device_assignments da ON da.employee_id = ac.assigned_employee_id
+         WHERE da.device_id = d.id AND da.is_current = true LIMIT 1) as computer_name
       FROM devices d
       JOIN device_types dt ON d.device_type_id = dt.id
       WHERE d.is_active = true

@@ -712,6 +712,7 @@ export default function DeviceAssignments() {
               <tr>
                 <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">{t('assignments.device_col')}</th>
                 <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">Asset Tag</th>
+                <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">{lang === 'ar' ? 'اسم الجهاز' : 'Machine Name'}</th>
                 <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">{t('assignments.assigned_to')}</th>
                 <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">{t('assignments.assign_date')}</th>
                 <th className="px-4 py-3 text-start text-sm font-medium text-gray-600">{t('assignments.actions')}</th>
@@ -728,9 +729,16 @@ export default function DeviceAssignments() {
                   </td>
                   <td className="px-4 py-3 text-sm font-medium">{device.asset_tag || '-'}</td>
                   <td className="px-4 py-3">
+                    {device.computer_name
+                      ? <span className="text-xs font-mono bg-cyan-50 text-cyan-700 px-2 py-1 rounded-lg border border-cyan-200">{device.computer_name}</span>
+                      : <span className="text-gray-400 text-xs">-</span>}
+                  </td>
+                  <td className="px-4 py-3">
                     <p className="text-sm text-gray-800">{device.assigned_to || '-'}</p>
                   </td>
-                  <td className="px-4 py-3 text-sm text-gray-600">-</td>
+                  <td className="px-4 py-3 text-sm text-gray-600">
+                    {device.assigned_date ? new Date(device.assigned_date).toLocaleDateString(locale) : '-'}
+                  </td>
                   <td className="px-4 py-3">
                     <div className="flex gap-2">
                       <button
@@ -740,8 +748,9 @@ export default function DeviceAssignments() {
                         {t('assignments.view_details')}
                       </button>
                       <button
-                        onClick={() => viewDeviceDetails(device.id)}
+                        onClick={() => { setSelectedAssignment({ id: device.current_assignment_id, device_name: `${device.brand} ${device.model}`, asset_tag: device.asset_tag }); setShowReturnModal(true); }}
                         className="text-xs bg-orange-100 text-orange-700 px-3 py-1 rounded-lg hover:bg-orange-200 transition"
+                        disabled={!device.current_assignment_id}
                       >
                         {t('assignments.return_device')}
                       </button>
