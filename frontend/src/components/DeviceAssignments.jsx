@@ -38,6 +38,7 @@ export default function DeviceAssignments() {
     device_id: '',
     employee_id: '',
     computer_name: '',
+    assigned_date: new Date().toISOString().split('T')[0],
     windows_username: '',
     windows_password: '',
     email_account: '',
@@ -170,6 +171,7 @@ export default function DeviceAssignments() {
       device_id: device?.id || '',
       employee_id: '',
       computer_name: '',
+      assigned_date: new Date().toISOString().split('T')[0],
       windows_username: '',
       windows_password: '',
       email_account: '',
@@ -187,6 +189,7 @@ export default function DeviceAssignments() {
       device_id: '',
       employee_id: '',
       computer_name: '',
+      assigned_date: new Date().toISOString().split('T')[0],
       windows_username: '',
       windows_password: '',
       email_account: '',
@@ -867,6 +870,36 @@ export default function DeviceAssignments() {
                     </div>
                   </div>
 
+                  {/* Machine Name + Assigned Date */}
+                  <div className="grid md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                      <label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                        <span className="w-1.5 h-1.5 rounded-full bg-cyan-500"></span>
+                        {lang === 'ar' ? 'اسم الجهاز (Machine Name)' : 'Machine Name'}
+                      </label>
+                      <input
+                        type="text"
+                        value={assignForm.computer_name}
+                        onChange={(e) => setAssignForm({ ...assignForm, computer_name: e.target.value.toUpperCase() })}
+                        className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-all font-mono text-sm text-gray-700"
+                        placeholder="SBK0001"
+                        dir="ltr"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                        <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                        {lang === 'ar' ? 'تاريخ التسليم' : 'Assigned Date'}
+                      </label>
+                      <input
+                        type="date"
+                        value={assignForm.assigned_date}
+                        onChange={(e) => setAssignForm({ ...assignForm, assigned_date: e.target.value })}
+                        className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all text-gray-700"
+                      />
+                    </div>
+                  </div>
+
                   <hr className="border-gray-100" />
 
                   {/* Credentials Section */}
@@ -879,19 +912,6 @@ export default function DeviceAssignments() {
                     </div>
                     
                     <div className="grid md:grid-cols-2 gap-5">
-                      <div className="relative group md:col-span-2">
-                        <label className="absolute -top-2.5 right-3 bg-amber-50 px-2 text-xs font-semibold text-amber-700 transition-all group-focus-within:text-amber-600">
-                          🖥 Machine Name (Computer Name)
-                        </label>
-                        <input
-                          type="text"
-                          value={assignForm.computer_name}
-                          onChange={(e) => setAssignForm({ ...assignForm, computer_name: e.target.value.toUpperCase() })}
-                          className="w-full px-4 py-3 bg-white border border-amber-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-all placeholder-gray-300 text-left font-mono text-sm"
-                          placeholder="SBK0001"
-                          dir="ltr"
-                        />
-                      </div>
                       <div className="relative group">
                         <label className="absolute -top-2.5 right-3 bg-amber-50 px-2 text-xs font-semibold text-amber-700 transition-all group-focus-within:text-amber-600">
                           Windows User

@@ -499,7 +499,7 @@ exports.delete = async (req, res) => {
 exports.assignDevice = async (req, res) => {
   const client = await pool.connect();
   try {
-    const { device_id, employee_id, windows_username, windows_password, email_account, email_password, assigned_by, notes, computer_name } = req.body;
+    const { device_id, employee_id, windows_username, windows_password, email_account, email_password, assigned_by, notes, computer_name, assigned_date } = req.body;
     
     // Check if device exists and is available
     const deviceCheck = await client.query(
@@ -519,10 +519,10 @@ exports.assignDevice = async (req, res) => {
     
     // Create assignment (encrypt sensitive fields)
     const result = await client.query(
-      `INSERT INTO device_assignments (device_id, employee_id, windows_username, windows_password, email_account, email_password, assigned_by, notes)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      `INSERT INTO device_assignments (device_id, employee_id, assigned_date, windows_username, windows_password, email_account, email_password, assigned_by, notes)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING *`,
-      [device_id, employee_id, windows_username, encrypt(windows_password), email_account, encrypt(email_password), assigned_by, notes]
+      [device_id, employee_id, assigned_date || new Date().toISOString().split('T')[0], windows_username, encrypt(windows_password), email_account, encrypt(email_password), assigned_by, notes]
     );
     
     // Update device status
