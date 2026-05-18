@@ -404,6 +404,11 @@ exports.syncEmails = async (req, res) => {
 
         if (employeeId) {
           logger.debug(`   ✅ ${emailAddress} → linked to employee #${employeeId}`);
+          // Also update employees.email if not set yet
+          await pool.query(
+            "UPDATE employees SET email = $1 WHERE id = $2 AND (email IS NULL OR email = '')",
+            [emailAddress, employeeId]
+          );
         }
       } catch (err) {
         errorCount++;

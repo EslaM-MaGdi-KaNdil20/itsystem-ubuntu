@@ -236,6 +236,14 @@ async function autoSyncEmails() {
           ]);
           newCount++;
         }
+
+        // Sync employees.email if linked and employee has no email yet
+        if (employeeId) {
+          await pool.query(
+            "UPDATE employees SET email = $1 WHERE id = $2 AND (email IS NULL OR email = '')",
+            [emailAddress, employeeId]
+          );
+        }
       } catch (err) {
         errorCount++;
         errors.push({ email: email.user || email.email, error: err.message });
