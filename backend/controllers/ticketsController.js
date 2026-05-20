@@ -487,6 +487,18 @@ exports.createTicket = async (req, res) => {
       data: result.rows[0]
     });
 
+    // Trigger n8n automation (non-blocking)
+    triggerN8n('ticket_created', {
+      id: result.rows[0].id,
+      ticket_number,
+      title,
+      category: category || 'general',
+      priority: priority || 'medium',
+      requester_name,
+      requester_email,
+      requester_department
+    });
+
     // Insert in-app notification for new ticket (non-blocking)
     const priorityEmoji = { low: '🟢', medium: '🟡', high: '🟠', critical: '🔴', urgent: '🔴' };
     const pEmoji = priorityEmoji[priority] || '🟡';
@@ -762,6 +774,17 @@ exports.changeStatus = async (req, res) => {
     if ((status === 'closed' || status === 'resolved') && result.rows[0].requester_email) {
       sendCSATEmail(result.rows[0]).catch(() => {});
     }
+
+    // Trigger n8n automation (non-blocking)
+    triggerN8n('ticket_status_changed', {
+      id: result.rows[0].id,
+      ticket_number: result.rows[0].ticket_number,
+      title: result.rows[0].title,
+      new_status: status,
+      requester_name: result.rows[0].requester_name,
+      requester_email: result.rows[0].requester_email,
+      requester_department: result.rows[0].requester_department
+    });
     
     res.json({ message: 'تم تغيير حالة الطلب بنجاح', ticket: result.rows[0] });
   } catch (error) {

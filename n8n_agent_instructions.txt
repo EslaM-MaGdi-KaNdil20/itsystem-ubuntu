@@ -1,0 +1,199 @@
+================================================================================
+ INSTRUCTIONS FOR N8N AGENT — IT SYSTEM INTEGRATION
+ Server: 10.1.0.80 (n8n) ←→ 10.1.0.103 (IT System Backend)
+================================================================================
+
+MISSION:
+--------
+Set up n8n workflows to receive events from the IT system running at 10.1.0.103.
+The IT system will POST JSON to a single n8n webhook URL every time an important
+event happens. You need to:
+  1. Create one Webhook node that receives ALL events
+  2. Route each event type to its own workflow branch using a Switch node
+  3. Build the actions for each branch (Telegram, Email, etc.)
+  4. Give us the final webhook URL so we paste it into the IT system config
+
+After setup, update the IT system .env on 10.1.0.103:
+  N8N_WEBHOOK_URL=http://10.1.0.80:5678/webhook/<YOUR_WEBHOOK_PATH>
+Then run: pm2 restart it-backend
+
+
+================================================================================
+SECTION 1 — HOW THE IT SYSTEM SENDS DATA
+================================================================================
+
+The IT system backend (Node.js/Express on port 3000) sends a POST request to
+your n8n webhook URL every time an event occurs.
+
+Every POST body has this exact structure:
+{
+  "event": "<event_name>",
+  "timestamp": "2026-05-20T10:30:00.000Z",
+  "data": { ... event-specific fields ... }
+}
+
+The "event" field is the key you use in the Switch node to branch the workflow.
+
+
+================================================================================
+SECTION 2 — ALL EVENT TYPES & THEIR PAYLOADS
+================================================================================
+
+──────────────────────────────────────────────────────────────────────────────
+EVENT 1: ticket_created
+  Fires when: A new support ticket is submitted
+  Payload (inside "data"):
+  {
+    "id": 42,
+    "ticket_number": "TKT-2026-0042",
+    "title": "لاب توب لا يشتغل",
+    "category": "hardware",
+    "priority": "high",
+    "requester_name": "أحمد محمد",
+    "requester_email": "ahmed@company.com",
+    "requester_department": "المحاسبة"
+  }
+  Suggested actions:
+    - Send Telegram message to IT group with ticket details
+    - Post to Slack/Teams channel
+    - Create task in Trello/Notion
+
+──────────────────────────────────────────────────────────────────────────────
+EVENT 2: ticket_status_changed
+  Fires when: Ticket status changes (new → in_progress → resolved → closed)
+  Payload (inside "data"):
+  {
+    "id": 42,
+    "ticket_number": "TKT-2026-0042",
+    "title": "لاب توب لا يشتغل",
+    "new_status": "resolved",
+    "requester_name": "أحمد محمد",
+    "requester_email": "ahmed@company.com",
+    "requester_department": "المحاسبة"
+  }
+  Values for new_status: "new" | "in_progress" | "resolved" | "closed"
+  Suggested actions:
+    - Notify requester by email when status = resolved
+    - Send summary to manager when status = closed
+
+──────────────────────────────────────────────────────────────────────────────
+EVENT 3: device_assigned
+  Fires when: A device is assigned to an employee
+  Payload (inside "data"):
+  {
+    "assignment_id": 15,
+    "device_id": 8,
+    "employee_id": 23,
+    "employee_name": "سارة علي",
+    "employee_email": "sara@company.com",
+    "computer_name": "SBK0042",
+    "assigned_date": "2026-05-20",
+    "brand": "Dell",
+    "model": "Latitude 5540",
+    "asset_tag": "IT-0008"
+  }
+  Suggested actions:
+    - Send welcome email to employee with device info
+    - Log to Google Sheets
+    - Notify IT manager via Telegram
+
+──────────────────────────────────────────────────────────────────────────────
+EVENT 4: employee_created
+  Fires when: A new employee is added to the system
+  Payload (inside "data"):
+  {
+    "id": 101,
+    "employee_code": "EMP-0101",
+    "full_name": "خالد يوسف",
+    "email": "khaled@company.com",
+    "phone": "0501234567",
+    "job_title": "مهندس شبكات",
+    "department_id": 3,
+    "hire_date": "2026-06-01"
+  }
+  Suggested actions:
+    - Create AD account via script
+    - Send onboarding checklist email to HR
+    - Post welcome message to company channel
+
+
+================================================================================
+SECTION 3 — STEP-BY-STEP N8N SETUP
+================================================================================
+
+STEP 1: Create Main Webhook Workflow
+  - New Workflow → name it "IT System — Main Router"
+  - Add node: Webhook
+      - HTTP Method: POST
+      - Path: it-system-events   (or any path you prefer)
+      - Authentication: None (both servers are on same LAN)
+      - Response Mode: Immediately
+  - The webhook URL will be: http://10.1.0.80:5678/webhook/it-system-events
+
+STEP 2: Add Switch Node (Router)
+  - Connect Webhook → Switch node
+  - Switch on: {{ $json.body.event }}   (or {{ $json.event }} depending on n8n version)
+  - Add 4 routing rules:
+      Rule 1: Value equals "ticket_created"       → output 0
+      Rule 2: Value equals "ticket_status_changed" → output 1
+      Rule 3: Value equals "device_assigned"       → output 2
+      Rule 4: Value equals "employee_created"      → output 3
+
+STEP 3: Build each branch
+  After each Switch output, add whatever action nodes you want.
+  Use {{ $json.body.data.field_name }} to access payload fields.
+  Example for Telegram notification on ticket_created:
+    - Add Telegram node
+    - Chat ID: your IT group chat ID
+    - Message:
+        🎫 طلب جديد #{{ $json.body.data.ticket_number }}
+        📌 {{ $json.body.data.title }}
+        👤 {{ $json.body.data.requester_name }} — {{ $json.body.data.requester_department }}
+        🔴 الأولوية: {{ $json.body.data.priority }}
+
+STEP 4: Activate the workflow
+  - Click "Activate" toggle (top right)
+  - The webhook is now live at Production URL
+
+
+================================================================================
+SECTION 4 — CALLING BACK TO THE IT SYSTEM (OPTIONAL)
+================================================================================
+
+If you want n8n to CREATE data in the IT system (bidirectional), use HTTP Request node:
+
+Base URL: https://10.1.0.103
+Auth: The IT system uses session cookies. For API access you need to either:
+  a) Login first via POST https://10.1.0.103/api/v1/auth/login
+     Body: { "username": "admin", "password": "..." }
+     Save the session cookie and attach to subsequent requests
+  b) (Recommended) Ask the IT system admin to create a dedicated API key endpoint
+
+Available API endpoints (GET only, for reading data):
+  GET https://10.1.0.103/api/v1/tickets
+  GET https://10.1.0.103/api/v1/employees
+  GET https://10.1.0.103/api/v1/devices
+  GET https://10.1.0.103/api/v1/assignments/export/pdf?lang=ar
+
+
+================================================================================
+SECTION 5 — FINAL CHECKLIST
+================================================================================
+
+[ ] Created Webhook node with path: it-system-events
+[ ] Webhook responds with 200 OK immediately (Response Mode: Immediately)
+[ ] Switch node routes on $json.body.event (or $json.event)
+[ ] All 4 event branches connected
+[ ] Workflow is ACTIVATED (not just saved)
+[ ] Webhook production URL noted: http://10.1.0.80:5678/webhook/it-system-events
+
+After confirming the above, on server 10.1.0.103 run:
+  sed -i 's|REPLACE_WITH_YOUR_WEBHOOK_ID|it-system-events|' /home/webhost/it-system/backend/.env
+  pm2 restart it-backend
+
+Test by creating a new ticket in the IT system and checking n8n execution log.
+
+
+================================================================================
+ END OF INSTRUCTIONS
+================================================================================
