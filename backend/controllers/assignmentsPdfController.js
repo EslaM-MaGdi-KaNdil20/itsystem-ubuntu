@@ -601,6 +601,306 @@ const generateAssignmentsReportPDF = async (req, res) => {
   }
 };
 
+// Generate Single Assignment Form PDF
+const generateSingleAssignmentPDF = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const lang = req.query.lang === 'en' ? 'en' : 'ar';
+    const dir = lang === 'ar' ? 'rtl' : 'ltr';
+    const fontFamily = lang === 'ar'
+      ? "'Tajawal', 'Segoe UI', Tahoma, sans-serif"
+      : "'Inter', 'Segoe UI', system-ui, sans-serif";
+    const fontImport = lang === 'ar'
+      ? `@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap');`
+      : `@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap');`;
+    const dateLocale = lang === 'ar' ? 'ar-SA' : 'en-GB';
+
+    const result = await pool.query(`
+      SELECT da.*,
+             d.asset_tag, d.brand, d.model, d.serial_number,
+             d.cpu, d.ram, d.storage, d.os, d.ip_address, d.mac_address,
+             dt.name as device_type_name, dt.name_ar as device_type_ar,
+             e.full_name as employee_name, e.employee_code,
+             dep.name as department_name
+      FROM device_assignments da
+      LEFT JOIN devices d ON da.device_id = d.id
+      LEFT JOIN device_types dt ON d.device_type_id = dt.id
+      LEFT JOIN employees e ON da.employee_id = e.id
+      LEFT JOIN departments dep ON e.department_id = dep.id
+      WHERE da.id = $1
+    `, [id]);
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Assignment not found' });
+    }
+
+    const a = result.rows[0];
+    const { getLogoBase64 } = require('../utils/logoHelper');
+    const logoBase64 = getLogoBase64();
+    const today = new Date(a.assigned_date || new Date()).toLocaleDateString(dateLocale, {
+      year: 'numeric', month: 'long', day: 'numeric'
+    });
+
+    const T = lang === 'ar' ? {
+      it_dept: 'إدارة تقنية المعلومات',
+      form_subtitle: 'نموذج استلام جهاز',
+      form_number: 'رقم النموذج:',
+      date: 'التاريخ:',
+      employee_data: 'بيانات الموظف',
+      device_data: 'بيانات الجهاز',
+      credentials: 'بيانات الدخول',
+      terms_title: 'الشروط والتعهدات',
+      signatures: 'التوقيعات',
+      name: 'الاسم',
+      department: 'القسم',
+      emp_id: 'الرقم الوظيفي',
+      assign_date: 'تاريخ الاستلام',
+      type: 'النوع',
+      brand: 'الماركة',
+      model: 'الطراز',
+      serial: 'الرقم التسلسلي',
+      condition: 'الحالة',
+      valid: 'جيدة',
+      cpu: 'المعالج',
+      ram: 'الذاكرة',
+      storage: 'التخزين',
+      os: 'نظام التشغيل',
+      win_user: 'مستخدم Windows',
+      win_pass: 'كلمة مرور Windows',
+      email: 'البريد الإلكتروني',
+      email_pass: 'كلمة مرور البريد',
+      cred_warning: 'سري للغاية - لا تشاركه مع أحد',
+      term_1: 'أتعهد بالحفاظ على الجهاز واستخدامه لأغراض العمل فقط.',
+      term_2: 'أتحمل مسؤولية أي أضرار ناتجة عن إهمالي.',
+      term_3: 'أتعهد بإعادة الجهاز عند انتهاء الخدمة أو الطلب.',
+      term_4: 'لا يحق لي إعارة الجهاز لأي شخص آخر.',
+      term_5: 'أتعهد بإبلاغ القسم فور فقدان أو تلف الجهاز.',
+      emp_signature: 'توقيع الموظف',
+      it_signature: 'توقيع مسؤول تقنية المعلومات',
+      date_line: 'التاريخ: .....................',
+      footer: 'نظام إدارة تقنية المعلومات — سري وخاص بالموظف'
+    } : {
+      it_dept: 'IT Department',
+      form_subtitle: 'Device Assignment Form',
+      form_number: 'Form No:',
+      date: 'Date:',
+      employee_data: 'Employee Information',
+      device_data: 'Device Details',
+      credentials: 'Login Credentials',
+      terms_title: 'Terms & Acknowledgment',
+      signatures: 'Signatures',
+      name: 'Name',
+      department: 'Department',
+      emp_id: 'Employee ID',
+      assign_date: 'Assignment Date',
+      type: 'Type',
+      brand: 'Brand',
+      model: 'Model',
+      serial: 'Serial No.',
+      condition: 'Condition',
+      valid: 'Good',
+      cpu: 'Processor',
+      ram: 'RAM',
+      storage: 'Storage',
+      os: 'OS',
+      win_user: 'Windows User',
+      win_pass: 'Windows Password',
+      email: 'Email Account',
+      email_pass: 'Email Password',
+      cred_warning: 'Strictly Confidential — Do not share',
+      term_1: 'I commit to maintaining the device and using it for work purposes only.',
+      term_2: 'I bear responsibility for any damage caused by my negligence.',
+      term_3: 'I commit to returning the device upon end of service or request.',
+      term_4: 'I may not lend the device to anyone else.',
+      term_5: 'I commit to reporting immediately if the device is lost or damaged.',
+      emp_signature: 'Employee Signature',
+      it_signature: 'IT Officer Signature',
+      date_line: 'Date: .....................',
+      footer: 'IT Management System — Confidential'
+    };
+
+    const deviceTypeName = lang === 'ar' ? (a.device_type_ar || a.device_type_name || '—') : (a.device_type_name || a.device_type_ar || '—');
+
+    const htmlContent = `<!DOCTYPE html>
+<html dir="${dir}" lang="${lang}">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    ${fontImport}
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    @page { size: A4; margin: 8mm; }
+    body { font-family: ${fontFamily}; font-size: 11px; line-height: 1.4; color: #1f2937; direction: ${dir}; }
+    .page { width: 210mm; max-height: 287mm; padding: 8mm 10mm; margin: 0 auto; background: white; }
+    .header { background: #1e3a8a; color: white; padding: 12px 15px; border-radius: 8px; margin-bottom: 10px; text-align: center; }
+    .header-inner { display: flex; align-items: center; justify-content: center; gap: 14px; }
+    .header h1 { font-size: 18px; font-weight: 700; margin-bottom: 2px; }
+    .header p { font-size: 12px; opacity: 0.9; }
+    .meta-bar { display: flex; justify-content: space-between; background: #f1f5f9; padding: 8px 12px; border-radius: 6px; margin-bottom: 10px; font-size: 11px; }
+    .meta-bar strong { color: #3b82f6; }
+    .section { border: 1px solid #e5e7eb; border-radius: 6px; margin-bottom: 8px; overflow: hidden; }
+    .section-header { padding: 6px 12px; font-weight: 700; font-size: 12px; }
+    .section-header.blue { background: #dbeafe; color: #1e40af; border-bottom: 2px solid #3b82f6; }
+    .section-header.green { background: #dcfce7; color: #166534; border-bottom: 2px solid #22c55e; }
+    .section-header.amber { background: #fef3c7; color: #92400e; border-bottom: 2px solid #f59e0b; }
+    .section-header.pink { background: #fce7f3; color: #9d174d; border-bottom: 2px solid #ec4899; }
+    .section-body { padding: 10px 12px; }
+    .data-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 20px; }
+    .data-item { display: flex; align-items: baseline; gap: 6px; font-size: 11px; border-bottom: 1px dotted #e5e7eb; padding-bottom: 5px; }
+    .data-item .label { color: #6b7280; font-weight: 500; min-width: 70px; flex-shrink: 0; }
+    .data-item .value { font-weight: 600; color: #1f2937; }
+    .data-item .value.ltr { direction: ltr; font-family: 'Consolas', monospace; }
+    .hw-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 20px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #d1d5db; }
+    .hw-item { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 5px; padding: 5px 8px; }
+    .hw-item.full { grid-column: span 2; }
+    .hw-item .label { font-size: 9px; color: #0369a1; text-transform: uppercase; font-weight: 600; }
+    .hw-item .value { font-weight: 600; color: #1f2937; font-size: 11px; margin-top: 2px; }
+    .hw-item .value.ltr { direction: ltr; font-family: 'Consolas', monospace; }
+    .cred-warning { background: #fef3c7; border: 1px solid #fcd34d; border-radius: 4px; padding: 5px 8px; margin-bottom: 6px; font-size: 10px; color: #92400e; }
+    .cred-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .cred-box { background: #f9fafb; padding: 6px 8px; border-radius: 4px; border: 1px solid #e5e7eb; }
+    .cred-box .label { font-size: 9px; color: #6b7280; text-transform: uppercase; }
+    .cred-box .value { font-family: 'Consolas', monospace; font-weight: 600; direction: ltr; text-align: left; font-size: 11px; }
+    .terms-list { list-style: none; padding: 0; columns: 2; column-gap: 15px; }
+    .terms-list li { padding: 3px 0; padding-${dir === 'rtl' ? 'right' : 'left'}: 15px; position: relative; font-size: 10px; color: #4b5563; break-inside: avoid; }
+    .terms-list li::before { content: '✓'; position: absolute; ${dir === 'rtl' ? 'right' : 'left'}: 0; color: #22c55e; font-weight: bold; }
+    .signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 10px; }
+    .signature-box { text-align: center; padding: 10px; border: 1px dashed #d1d5db; border-radius: 8px; background: #fafafa; }
+    .signature-title { color: #6b7280; font-weight: 600; font-size: 11px; margin-bottom: 25px; }
+    .signature-line { border-top: 2px solid #374151; margin: 0 10px; padding-top: 6px; }
+    .signature-name { font-weight: 700; font-size: 11px; }
+    .signature-date { font-size: 9px; color: #9ca3af; margin-top: 2px; }
+    .footer { background: #1e3a8a; color: white; padding: 8px 15px; border-radius: 6px; text-align: center; font-size: 10px; margin-top: 10px; }
+    .status-badge { display: inline-block; background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 600; }
+  </style>
+</head>
+<body>
+<div class="page">
+  <div class="header">
+    <div class="header-inner">
+      ${logoBase64 ? `<img src="${logoBase64}" alt="logo" style="max-height:50px;max-width:100px;object-fit:contain;" />` : ''}
+      <div>
+        <h1>${T.it_dept}</h1>
+        <p>${T.form_subtitle}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="meta-bar">
+    <div><strong>${T.form_number}</strong> IT-ASN-${String(a.id || '000').padStart(4, '0')}</div>
+    <div><strong>${T.date}</strong> ${today}</div>
+  </div>
+
+  <div class="section">
+    <div class="section-header blue">👤 ${T.employee_data}</div>
+    <div class="section-body">
+      <div class="data-grid">
+        <div class="data-item"><span class="label">${T.name}</span><span class="value">${a.employee_name || '—'}</span></div>
+        <div class="data-item"><span class="label">${T.department}</span><span class="value">${a.department_name || '—'}</span></div>
+        <div class="data-item"><span class="label">${T.emp_id}</span><span class="value">${a.employee_code || '—'}</span></div>
+        <div class="data-item"><span class="label">${T.assign_date}</span><span class="value">${today}</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header green">💻 ${T.device_data}</div>
+    <div class="section-body">
+      <div class="data-grid">
+        <div class="data-item"><span class="label">${T.type}</span><span class="value">${deviceTypeName}</span></div>
+        <div class="data-item"><span class="label">Asset Tag</span><span class="value ltr">${a.asset_tag || '—'}</span></div>
+        <div class="data-item"><span class="label">${T.brand}</span><span class="value">${a.brand || '—'}</span></div>
+        <div class="data-item"><span class="label">${T.model}</span><span class="value">${a.model || '—'}</span></div>
+        <div class="data-item"><span class="label">${T.serial}</span><span class="value ltr">${a.serial_number || '—'}</span></div>
+        <div class="data-item"><span class="label">${T.condition}</span><span class="status-badge">${T.valid}</span></div>
+      </div>
+      ${(a.cpu || a.ram || a.storage || a.os || a.ip_address || a.mac_address) ? `
+      <div class="hw-grid">
+        ${a.cpu ? `<div class="hw-item full"><div class="label">⚡ ${T.cpu}</div><div class="value ltr">${a.cpu}</div></div>` : ''}
+        ${a.ram ? `<div class="hw-item"><div class="label">💾 ${T.ram}</div><div class="value">${a.ram}</div></div>` : ''}
+        ${a.storage ? `<div class="hw-item"><div class="label">💿 ${T.storage}</div><div class="value">${a.storage}</div></div>` : ''}
+        ${a.os ? `<div class="hw-item full"><div class="label">🖥️ ${T.os}</div><div class="value">${a.os}</div></div>` : ''}
+        ${a.ip_address ? `<div class="hw-item"><div class="label">🌐 IP Address</div><div class="value ltr">${a.ip_address}</div></div>` : ''}
+        ${a.mac_address ? `<div class="hw-item"><div class="label">📡 MAC Address</div><div class="value ltr">${a.mac_address}</div></div>` : ''}
+      </div>` : ''}
+    </div>
+  </div>
+
+  ${(a.windows_username || a.email_account) ? `
+  <div class="section">
+    <div class="section-header amber">🔐 ${T.credentials}</div>
+    <div class="section-body">
+      <div class="cred-warning">${T.cred_warning}</div>
+      <div class="cred-grid">
+        ${a.windows_username ? `<div class="cred-box"><div class="label">${T.win_user}</div><div class="value">${a.windows_username}</div></div>` : ''}
+        ${a.windows_password ? `<div class="cred-box"><div class="label">${T.win_pass}</div><div class="value">${a.windows_password}</div></div>` : ''}
+        ${a.email_account ? `<div class="cred-box"><div class="label">${T.email}</div><div class="value">${a.email_account}</div></div>` : ''}
+        ${a.email_password ? `<div class="cred-box"><div class="label">${T.email_pass}</div><div class="value">${a.email_password}</div></div>` : ''}
+      </div>
+    </div>
+  </div>` : ''}
+
+  <div class="section">
+    <div class="section-header pink">📋 ${T.terms_title}</div>
+    <div class="section-body">
+      <ul class="terms-list">
+        <li>${T.term_1}</li>
+        <li>${T.term_2}</li>
+        <li>${T.term_3}</li>
+        <li>${T.term_4}</li>
+        <li>${T.term_5}</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="signatures">
+    <div class="signature-box">
+      <div class="signature-title">${T.emp_signature}</div>
+      <div class="signature-line">
+        <div class="signature-name">${a.employee_name || '.....................'}</div>
+        <div class="signature-date">${T.date_line}</div>
+      </div>
+    </div>
+    <div class="signature-box">
+      <div class="signature-title">${T.it_signature}</div>
+      <div class="signature-line">
+        <div class="signature-name">${a.assigned_by || '.....................'}</div>
+        <div class="signature-date">${T.date_line}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">${T.footer}</div>
+</div>
+</body>
+</html>`;
+
+    const browser = await puppeteer.launch({
+      headless: 'new',
+      args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']
+    });
+    const page = await browser.newPage();
+    await page.setContent(htmlContent, { waitUntil: 'networkidle0', timeout: 30000 });
+    const pdfBuffer = await page.pdf({
+      format: 'A4',
+      printBackground: true,
+      margin: { top: '8mm', bottom: '8mm', left: '8mm', right: '8mm' }
+    });
+    await browser.close();
+
+    const filename = `assignment_IT-ASN-${String(a.id).padStart(4, '0')}_${(a.employee_name || 'employee').replace(/\s+/g, '_')}.pdf`;
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="${encodeURIComponent(filename)}"`,
+      'Content-Length': pdfBuffer.length
+    });
+    res.send(pdfBuffer);
+  } catch (error) {
+    logger.error('Error generating single assignment PDF:', error);
+    res.status(500).json({ error: 'حدث خطأ في إنشاء نموذج التسليم' });
+  }
+};
+
 module.exports = {
-  generateAssignmentsReportPDF
+  generateAssignmentsReportPDF,
+  generateSingleAssignmentPDF
 };

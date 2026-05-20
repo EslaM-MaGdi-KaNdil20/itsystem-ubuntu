@@ -11,5 +11,6 @@ router.use(requirePermission('assignments_view'));
 // Export routes
 router.get('/export/excel', assignmentsExport.exportToExcel);
 router.get('/export/pdf', assignmentsPdfController.generateAssignmentsReportPDF);
+router.get('/:id/pdf', assignmentsPdfController.generateSingleAssignmentPDF);
 
 module.exports = router;
