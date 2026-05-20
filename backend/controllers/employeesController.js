@@ -2,6 +2,7 @@ const pool = require('../config/database');
 const { logActivity, ACTIONS, ENTITIES } = require('./activityLogController');
 const { paginate, paginatedResponse } = require('../utils/paginate');
 const logger = require('../utils/logger');
+const { triggerN8n } = require('../utils/n8nService');
 
 // Get all employees
 exports.getAll = async (req, res) => {
@@ -129,6 +130,18 @@ exports.create = async (req, res) => {
     }
     
     res.status(201).json(emp);
+
+    // Trigger n8n automation (non-blocking)
+    triggerN8n('employee_created', {
+      id: emp.id,
+      employee_code: emp.employee_code,
+      full_name: emp.full_name,
+      email: emp.email,
+      phone: emp.phone,
+      job_title: emp.job_title,
+      department_id: emp.department_id,
+      hire_date: emp.hire_date
+    });
     
     // Log activity
     logActivity(req, ACTIONS.CREATE, ENTITIES.EMPLOYEE, emp.id, 

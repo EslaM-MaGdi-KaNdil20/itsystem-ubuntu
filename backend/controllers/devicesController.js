@@ -1,6 +1,7 @@
 const pool = require('../config/database');
 const { logActivity, ACTIONS, ENTITIES } = require('./activityLogController');
 const { encrypt, decrypt } = require('../utils/encryption');
+const { triggerN8n } = require('../utils/n8nService');
 const { paginate, paginatedResponse } = require('../utils/paginate');
 const logger = require('../utils/logger');
 
@@ -549,6 +550,23 @@ exports.assignDevice = async (req, res) => {
     }
     
     await client.query('COMMIT');
+
+    // Fetch employee name for n8n payload (non-blocking)
+    const empRow = await pool.query('SELECT full_name, email FROM employees WHERE id = $1', [employee_id]).catch(() => ({ rows: [] }));
+    const empName = empRow.rows[0]?.full_name || '';
+    triggerN8n('device_assigned', {
+      assignment_id: result.rows[0].id,
+      device_id,
+      employee_id,
+      employee_name: empName,
+      employee_email: empRow.rows[0]?.email || '',
+      computer_name: computer_name || null,
+      assigned_date: assigned_date || new Date().toISOString().split('T')[0],
+      brand: deviceCheck.rows[0].brand,
+      model: deviceCheck.rows[0].model,
+      asset_tag: deviceCheck.rows[0].asset_tag
+    });
+
     res.status(201).json(result.rows[0]);
   } catch (error) {
     await client.query('ROLLBACK');

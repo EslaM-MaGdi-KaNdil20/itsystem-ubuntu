@@ -1,6 +1,7 @@
 const pool = require('../config/database');
 const { logActivity, ACTIONS, ENTITIES } = require('./activityLogController');
 const { assignSLAToTicket, recordFirstResponse } = require('./slaController');
+const { triggerN8n } = require('../utils/n8nService');
 const { paginate, paginatedResponse } = require('../utils/paginate');
 const nodemailer = require('nodemailer');
 const logger = require('../utils/logger');
