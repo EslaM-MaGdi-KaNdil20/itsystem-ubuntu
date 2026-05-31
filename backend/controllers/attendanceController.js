@@ -468,6 +468,13 @@ const bulkAutoMap = async (req, res) => {
     let mapped = 0, skipped = 0;
     const details = [];
 
+    // Helper: normalize a name for fuzzy comparison
+    // Replaces dots/underscores/dashes with spaces, collapses whitespace, lowercases
+    const normalizeName = (n) => (n || '').toLowerCase()
+      .replace(/[._\-]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
     for (const row of unmapped.rows) {
       let employeeId = null;
       let matchMethod = null;
@@ -482,7 +489,7 @@ const bulkAutoMap = async (req, res) => {
         matchMethod = 'employee_code';
       }
 
-      // 2) Match by full name (only if unique match)
+      // 2) Match by full name exact (case-insensitive)
       if (!employeeId && row.zk_user_name && row.zk_user_name.trim().length > 1) {
         const byName = await client.query(
           `SELECT id, full_name FROM employees WHERE full_name ILIKE $1 AND full_name IS NOT NULL LIMIT 2`,
@@ -491,6 +498,45 @@ const bulkAutoMap = async (req, res) => {
         if (byName.rows.length === 1) {
           employeeId = byName.rows[0].id;
           matchMethod = 'full_name';
+        }
+      }
+
+      // 3) Match by normalized name (dots/underscores → spaces, e.g. "Alaa.samir" → "alaa samir")
+      if (!employeeId && row.zk_user_name && row.zk_user_name.trim().length > 1) {
+        const zkNorm = normalizeName(row.zk_user_name);
+        const allEmps = await client.query('SELECT id, full_name FROM employees WHERE full_name IS NOT NULL');
+        const matches = allEmps.rows.filter(e => normalizeName(e.full_name) === zkNorm);
+        if (matches.length === 1) {
+          employeeId = matches[0].id;
+          matchMethod = 'normalized_name';
+        }
+      }
+
+      // 4) Match by first + last name tokens (handles minor typos like "Magdy" vs "Magdey")
+      //    Only apply if both first AND last word match (avoids false positives on common first names)
+      if (!employeeId && row.zk_user_name && row.zk_user_name.trim().length > 1) {
+        const zkTokens = normalizeName(row.zk_user_name).split(' ').filter(Boolean);
+        if (zkTokens.length >= 2) {
+          const allEmps = await client.query('SELECT id, full_name FROM employees WHERE full_name IS NOT NULL');
+          const levenshtein = (a, b) => {
+            const m = a.length, n = b.length;
+            const dp = Array.from({ length: m + 1 }, (_, i) => Array.from({ length: n + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
+            for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++)
+              dp[i][j] = a[i - 1] === b[j - 1] ? dp[i - 1][j - 1] : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+            return dp[m][n];
+          };
+          const fuzzyMatches = allEmps.rows.filter(e => {
+            const empTokens = normalizeName(e.full_name).split(' ').filter(Boolean);
+            if (empTokens.length < 2) return false;
+            // First token must be close (distance <= 1), last token close (distance <= 1)
+            const firstOk = levenshtein(zkTokens[0], empTokens[0]) <= 1;
+            const lastOk  = levenshtein(zkTokens[zkTokens.length - 1], empTokens[empTokens.length - 1]) <= 1;
+            return firstOk && lastOk;
+          });
+          if (fuzzyMatches.length === 1) {
+            employeeId = fuzzyMatches[0].id;
+            matchMethod = 'fuzzy_name';
+          }
         }
       }
 
