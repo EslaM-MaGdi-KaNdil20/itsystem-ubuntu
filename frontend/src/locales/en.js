@@ -1345,6 +1345,8 @@ const en = {
     alert_agent_errors_desc: 'Alert on monitoring agent failures',
     alert_switches: 'Switch Email Alerts',
     alert_switches_desc: 'Send email when a switch goes down or a port disconnects',
+    alert_printers: 'Printer Email Alerts',
+    alert_printers_desc: 'Send email when a printer goes offline or ink runs low',
     alert_disabled_accounts: 'Disabled Accounts',
     alert_disabled_accounts_desc: 'Alert when AD accounts are disabled',
     alert_check_interval: 'Check Interval',

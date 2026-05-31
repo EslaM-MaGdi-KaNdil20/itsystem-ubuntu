@@ -13,9 +13,19 @@ const logger = require('../utils/logger');
 // ── Email alert helper ─────────────────────────────────────────────────────
 const emailAlertedPrinters = new Set(); // separate set for email dedupe
 
+async function isPrinterEmailEnabled() {
+  try {
+    const r = await pool.query('SELECT printer_alerts_email FROM ad_alert_settings WHERE id=1');
+    if (r.rows.length === 0) return true;
+    return r.rows[0].printer_alerts_email !== false;
+  } catch { return true; }
+}
+
 async function sendPrinterAlertEmail(subject, htmlBody) {
   try {
-    const to = process.env.EMAIL_RECIPIENT || process.env.EMAIL_USER;
+    if (!(await isPrinterEmailEnabled())) return;
+    const { getDefaultRecipient } = require('./emailService');
+    const to = await getDefaultRecipient();
     if (!to || !process.env.EMAIL_USER) return;
     const nodemailer = require('nodemailer');
     const transporter = nodemailer.createTransport({

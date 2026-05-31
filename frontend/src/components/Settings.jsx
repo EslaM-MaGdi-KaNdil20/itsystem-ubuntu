@@ -52,6 +52,7 @@ export default function Settings() {
 
   // Switch email-alerts toggle (feature ON/OFF lives here centrally)
   const [switchAlertEmail, setSwitchAlertEmail] = useState(true);
+  const [printerAlertEmail, setPrinterAlertEmail] = useState(true);
 
   // Notification Preferences State
   const [notifPrefs, setNotifPrefs] = useState({
@@ -114,7 +115,7 @@ export default function Settings() {
 
   useEffect(() => {
     if (activeTab === 'sla') fetchSLAData();
-    if (activeTab === 'alerts') { fetchAlertSettings(); fetchSwitchAlertEmail(); }
+    if (activeTab === 'alerts') { fetchAlertSettings(); fetchSwitchAlertEmail(); fetchPrinterAlertEmail(); }
     if (activeTab === 'notifications') fetchNotifPrefs();
     if (activeTab === 'security') fetchSecuritySettings();
     if (activeTab === 'ad_config') fetchAdConfig();
@@ -264,6 +265,23 @@ export default function Settings() {
     } catch {
       toast.error(t('settings.alert_save_error'));
       setSwitchAlertEmail(!value);
+    }
+  };
+
+  const fetchPrinterAlertEmail = async () => {
+    try { const d = await apiGet('/ad/computers/alert-settings'); setPrinterAlertEmail(d.printer_alerts_email !== false); }
+    catch { /* silent */ }
+  };
+
+  const togglePrinterAlertEmail = async (value) => {
+    setPrinterAlertEmail(value);
+    try {
+      await apiPut('/ad/computers/alert-settings', { ...alertSettings, printer_alerts_email: value });
+      setAlertSettings(s => ({ ...s, printer_alerts_email: value }));
+      toast.success(t('settings.alert_saved'));
+    } catch {
+      toast.error(t('settings.alert_save_error'));
+      setPrinterAlertEmail(!value);
     }
   };
 
@@ -951,6 +969,18 @@ export default function Settings() {
                           </div>
                         </div>
                         <Toggle checked={switchAlertEmail} onChange={toggleSwitchAlertEmail} color="emerald" />
+                      </div>
+
+                      {/* Printer Email Alerts */}
+                      <div className={`flex items-center justify-between rounded-xl p-4 border transition-all ${printerAlertEmail ? 'bg-amber-50 border-amber-200' : 'bg-slate-50 border-slate-200'}`}>
+                        <div className="flex items-center gap-2">
+                          <span className="text-lg">🖨️</span>
+                          <div>
+                            <span className="font-semibold text-slate-800 text-sm">{t('settings.alert_printers') || 'تنبيهات الطابعات بالبريد'}</span>
+                            <p className="text-[11px] text-slate-500">{t('settings.alert_printers_desc') || 'إرسال إيميل عند انقطاع طابعة أو نفاد الحبر'}</p>
+                          </div>
+                        </div>
+                        <Toggle checked={printerAlertEmail} onChange={togglePrinterAlertEmail} color="emerald" />
                       </div>
                     </div>
                   </div>

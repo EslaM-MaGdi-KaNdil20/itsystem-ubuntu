@@ -40,6 +40,7 @@ async function initADAlerts() {
         low_disk_threshold_gb      DECIMAL(10,2)  DEFAULT 10,
         notify_agent_errors        BOOLEAN        DEFAULT true,
         notify_disabled_accounts   BOOLEAN        DEFAULT false,
+        printer_alerts_email       BOOLEAN        DEFAULT true,
         check_interval_minutes     INTEGER        DEFAULT 60,
         created_at                 TIMESTAMP      DEFAULT NOW(),
         updated_at                 TIMESTAMP      DEFAULT NOW()

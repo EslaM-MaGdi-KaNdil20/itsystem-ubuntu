@@ -1345,6 +1345,8 @@ const ar = {
     alert_agent_errors_desc: 'تنبيه عند حدوث أخطاء في برنامج المراقبة',
     alert_switches: 'تنبيهات السويتشات بالبريد',
     alert_switches_desc: 'إرسال إيميل عند سقوط سويتش أو انقطاع بورت',
+    alert_printers: 'تنبيهات الطابعات بالبريد',
+    alert_printers_desc: 'إرسال إيميل عند انقطاع طابعة أو نفاد الحبر',
     alert_disabled_accounts: 'حسابات معطّلة',
     alert_disabled_accounts_desc: 'تنبيه عند وجود حسابات AD معطّلة',
     alert_check_interval: 'فترة الفحص',
