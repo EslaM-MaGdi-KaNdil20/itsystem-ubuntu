@@ -1322,7 +1322,7 @@ const ar = {
     saving: 'جاري الحفظ...',
     // New tabs
     tab_company: 'معلومات الشركة',
-    tab_alerts: 'تنبيهات الأجهزة',
+    tab_alerts: 'مركز التنبيهات',
     tab_notifications: 'الإشعارات',
     tab_security: 'الأمان',
     // AD Alert settings

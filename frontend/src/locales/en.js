@@ -1322,7 +1322,7 @@ const en = {
     saving: 'Saving...',
     // New tabs
     tab_company: 'Company Info',
-    tab_alerts: 'Device Alerts',
+    tab_alerts: 'Alert Center',
     tab_notifications: 'Notifications',
     tab_security: 'Security',
     // AD Alert settings
