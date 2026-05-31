@@ -794,7 +794,8 @@ exports.updateAlertSettings = async (req, res) => {
       low_disk_threshold_gb,
       notify_agent_errors,
       notify_disabled_accounts,
-      check_interval_minutes
+      check_interval_minutes,
+      printer_alerts_email
     } = req.body;
 
     const result = await pool.query(`
@@ -809,6 +810,7 @@ exports.updateAlertSettings = async (req, res) => {
         notify_agent_errors      = COALESCE($8,  notify_agent_errors),
         notify_disabled_accounts = COALESCE($9,  notify_disabled_accounts),
         check_interval_minutes   = COALESCE($10, check_interval_minutes),
+        printer_alerts_email     = COALESCE($11, printer_alerts_email),
         updated_at               = NOW()
       WHERE id = 1
       RETURNING *
@@ -822,7 +824,8 @@ exports.updateAlertSettings = async (req, res) => {
       low_disk_threshold_gb   ?? null,
       notify_agent_errors     ?? null,
       notify_disabled_accounts ?? null,
-      check_interval_minutes  ?? null
+      check_interval_minutes  ?? null,
+      printer_alerts_email    ?? null
     ]);
 
     res.json({ message: 'تم حفظ الإعدادات', settings: result.rows[0] });
