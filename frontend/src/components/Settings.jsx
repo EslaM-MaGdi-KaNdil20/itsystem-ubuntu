@@ -50,6 +50,9 @@ export default function Settings() {
   const [alertLoading, setAlertLoading] = useState(false);
   const [alertSaving, setAlertSaving] = useState(false);
 
+  // Switch email-alerts toggle (feature ON/OFF lives here centrally)
+  const [switchAlertEmail, setSwitchAlertEmail] = useState(true);
+
   // Notification Preferences State
   const [notifPrefs, setNotifPrefs] = useState({
     license_expiry: true, warranty_expiry: true, contract_expiry: true,
@@ -111,7 +114,7 @@ export default function Settings() {
 
   useEffect(() => {
     if (activeTab === 'sla') fetchSLAData();
-    if (activeTab === 'alerts') fetchAlertSettings();
+    if (activeTab === 'alerts') { fetchAlertSettings(); fetchSwitchAlertEmail(); }
     if (activeTab === 'notifications') fetchNotifPrefs();
     if (activeTab === 'security') fetchSecuritySettings();
     if (activeTab === 'ad_config') fetchAdConfig();
@@ -224,16 +227,44 @@ export default function Settings() {
   // AD Alert Settings handlers
   const fetchAlertSettings = async () => {
     setAlertLoading(true);
-    try { const data = await apiGet('/ad-computers/alert-settings'); setAlertSettings(data); }
+    try { const data = await apiGet('/ad/computers/alert-settings'); setAlertSettings(data); }
     catch { /* silent */ }
     finally { setAlertLoading(false); }
   };
 
   const saveAlertSettings = async () => {
     setAlertSaving(true);
-    try { await apiPut('/ad-computers/alert-settings', alertSettings); toast.success(t('settings.alert_saved')); }
+    try { await apiPut('/ad/computers/alert-settings', alertSettings); toast.success(t('settings.alert_saved')); }
     catch { toast.error(t('settings.alert_save_error')); }
     finally { setAlertSaving(false); }
+  };
+
+  const updateAlertToggle = async (key, value) => {
+    const updated = { ...alertSettings, [key]: value };
+    setAlertSettings(updated);
+    try {
+      await apiPut('/ad/computers/alert-settings', updated);
+      toast.success(t('settings.alert_saved'));
+    } catch {
+      toast.error(t('settings.alert_save_error'));
+      setAlertSettings(s => ({ ...s, [key]: !value })); // revert on error
+    }
+  };
+
+  const fetchSwitchAlertEmail = async () => {
+    try { const d = await apiGet('/switches/notify-settings'); setSwitchAlertEmail(!!d.switch_alerts_email); }
+    catch { /* silent */ }
+  };
+
+  const toggleSwitchAlertEmail = async (value) => {
+    setSwitchAlertEmail(value);
+    try {
+      await apiPut('/switches/notify-settings', { switch_alerts_email: value });
+      toast.success(t('settings.alert_saved'));
+    } catch {
+      toast.error(t('settings.alert_save_error'));
+      setSwitchAlertEmail(!value);
+    }
   };
 
   // Notification Preferences handlers
@@ -829,7 +860,7 @@ export default function Settings() {
                         <span className="text-lg">📧</span>
                         <span className="font-bold text-slate-800">{t('settings.alert_email')}</span>
                       </div>
-                      <Toggle checked={alertSettings.email_alerts_enabled} onChange={v => setAlertSettings(s => ({ ...s, email_alerts_enabled: v }))} color="indigo" />
+                      <Toggle checked={alertSettings.email_alerts_enabled} onChange={v => updateAlertToggle('email_alerts_enabled', v)} color="indigo" />
                     </div>
                     {alertSettings.email_alerts_enabled && (
                       <div className="mt-3">
@@ -851,7 +882,7 @@ export default function Settings() {
                         <p className="text-[11px] text-slate-500">{t('settings.alert_system_notif_desc')}</p>
                       </div>
                     </div>
-                    <Toggle checked={alertSettings.system_notifications} onChange={v => setAlertSettings(s => ({ ...s, system_notifications: v }))} color="purple" />
+                    <Toggle checked={alertSettings.system_notifications} onChange={v => updateAlertToggle('system_notifications', v)} color="purple" />
                   </div>
 
                   {/* Monitoring Options */}
@@ -865,7 +896,7 @@ export default function Settings() {
                             <span className="text-lg">💾</span>
                             <span className="font-semibold text-slate-800 text-sm">{t('settings.alert_low_disk')}</span>
                           </div>
-                          <Toggle checked={alertSettings.notify_low_disk} onChange={v => setAlertSettings(s => ({ ...s, notify_low_disk: v }))} color="amber" />
+                          <Toggle checked={alertSettings.notify_low_disk} onChange={v => updateAlertToggle('notify_low_disk', v)} color="amber" />
                         </div>
                         {alertSettings.notify_low_disk && (
                           <div className="flex items-center gap-2 mt-2">
@@ -885,7 +916,7 @@ export default function Settings() {
                             <span className="text-lg">📴</span>
                             <span className="font-semibold text-slate-800 text-sm">{t('settings.alert_offline')}</span>
                           </div>
-                          <Toggle checked={alertSettings.notify_offline_computers} onChange={v => setAlertSettings(s => ({ ...s, notify_offline_computers: v }))} color="slate" />
+                          <Toggle checked={alertSettings.notify_offline_computers} onChange={v => updateAlertToggle('notify_offline_computers', v)} color="slate" />
                         </div>
                         {alertSettings.notify_offline_computers && (
                           <div className="flex items-center gap-2 mt-2">
@@ -907,7 +938,19 @@ export default function Settings() {
                             <p className="text-[11px] text-slate-500">{t('settings.alert_agent_errors_desc')}</p>
                           </div>
                         </div>
-                        <Toggle checked={alertSettings.notify_agent_errors} onChange={v => setAlertSettings(s => ({ ...s, notify_agent_errors: v }))} color="red" />
+                        <Toggle checked={alertSettings.notify_agent_errors} onChange={v => updateAlertToggle('notify_agent_errors', v)} color="red" />
+                      </div>
+
+                      {/* Switch Email Alerts */}
+                      <div className={`flex items-center justify-between rounded-xl p-4 border transition-all ${switchAlertEmail ? 'bg-cyan-50 border-cyan-200' : 'bg-slate-50 border-slate-200'}`}>
+                        <div className="flex items-center gap-2">
+                          <span className="text-lg">🖧</span>
+                          <div>
+                            <span className="font-semibold text-slate-800 text-sm">{t('settings.alert_switches') || 'تنبيهات السويتشات بالبريد'}</span>
+                            <p className="text-[11px] text-slate-500">{t('settings.alert_switches_desc') || 'إرسال إيميل عند سقوط سويتش أو انقطاع بورت'}</p>
+                          </div>
+                        </div>
+                        <Toggle checked={switchAlertEmail} onChange={toggleSwitchAlertEmail} color="emerald" />
                       </div>
                     </div>
                   </div>

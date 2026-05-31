@@ -588,14 +588,14 @@ export default function SwitchManagement() {
                 <div className="space-y-5">
                   {/* Channels */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className={`p-4 rounded-xl border ${notifySettings.switch_alerts_email?'bg-indigo-500/5 border-indigo-500/20':'bg-slate-50 dark:bg-slate-900/30 border-slate-200 dark:border-slate-800'}`}>
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-2"><Mail className="w-4 h-4 text-indigo-500"/><span className="text-sm font-bold">{isRTL?'إشعارات بالبريد':'Email Alerts'}</span></div>
-                        <button onClick={()=>toggleNotify('switch_alerts_email')} className={`w-10 h-5 rounded-full relative transition-colors ${notifySettings.switch_alerts_email?'bg-indigo-500':'bg-slate-300 dark:bg-slate-700'}`}>
-                          <div className={`absolute top-0.5 w-4 h-4 bg-white rounded-full transition-all shadow-sm ${notifySettings.switch_alerts_email?'right-0.5':'left-0.5'}`}/>
-                        </button>
-                      </div>
-                      <p className="text-xs text-slate-500">{isRTL?'إرسال تنبيهات لبريد IT عند سقوط سويتش أو بورت':'Send email alerts to IT team on switch/port events'}</p>
+                    {/* Email: managed centrally in Settings */}
+                    <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/30 flex flex-col gap-2">
+                      <div className="flex items-center gap-2"><Mail className="w-4 h-4 text-indigo-400"/><span className="text-sm font-bold">{isRTL?'إشعارات بالبريد':'Email Alerts'}</span></div>
+                      <p className="text-xs text-slate-500">{isRTL?'يُدار من الإعدادات المركزية':'Managed in central Settings'}</p>
+                      <button onClick={()=>window.location.href='/settings?tab=alerts'}
+                        className="self-start flex items-center gap-1.5 text-xs font-semibold text-indigo-500 hover:text-indigo-700 border border-indigo-200 rounded-lg px-2.5 py-1 hover:bg-indigo-50 transition-colors">
+                        <ArrowRight className="w-3.5 h-3.5"/>{isRTL?'الإعدادات → التنبيهات':'Settings → Alerts'}
+                      </button>
                     </div>
 
                     <div className={`p-4 rounded-xl border ${notifySettings.switch_alerts_telegram?'bg-blue-500/5 border-blue-500/20':'bg-slate-50 dark:bg-slate-900/30 border-slate-200 dark:border-slate-800'}`}>

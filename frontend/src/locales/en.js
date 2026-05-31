@@ -1343,6 +1343,8 @@ const en = {
     alert_after_days_hint: 'Alert after this many days offline',
     alert_agent_errors: 'Agent Errors',
     alert_agent_errors_desc: 'Alert on monitoring agent failures',
+    alert_switches: 'Switch Email Alerts',
+    alert_switches_desc: 'Send email when a switch goes down or a port disconnects',
     alert_disabled_accounts: 'Disabled Accounts',
     alert_disabled_accounts_desc: 'Alert when AD accounts are disabled',
     alert_check_interval: 'Check Interval',

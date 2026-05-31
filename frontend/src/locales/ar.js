@@ -1343,6 +1343,8 @@ const ar = {
     alert_after_days_hint: 'تنبيه بعد مرور هذه المدة',
     alert_agent_errors: 'أخطاء الوكيل (Agent)',
     alert_agent_errors_desc: 'تنبيه عند حدوث أخطاء في برنامج المراقبة',
+    alert_switches: 'تنبيهات السويتشات بالبريد',
+    alert_switches_desc: 'إرسال إيميل عند سقوط سويتش أو انقطاع بورت',
     alert_disabled_accounts: 'حسابات معطّلة',
     alert_disabled_accounts_desc: 'تنبيه عند وجود حسابات AD معطّلة',
     alert_check_interval: 'فترة الفحص',

@@ -1,4 +1,5 @@
 const nodemailer = require('nodemailer');
+const pool = require('../config/database');
 
 // Create email transporter
 const transporter = nodemailer.createTransport({
@@ -22,6 +23,23 @@ const escapeHtml = (value = '') =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 
+// Returns the configured admin email: DB setting first, then .env fallback
+let _cachedRecipient = null;
+let _cacheTime = 0;
+const getDefaultRecipient = async () => {
+  const now = Date.now();
+  if (_cachedRecipient && now - _cacheTime < 60000) return _cachedRecipient; // cache 1 min
+  try {
+    const res = await pool.query('SELECT email_recipients FROM ad_alert_settings WHERE id=1');
+    const db = res.rows[0]?.email_recipients?.trim();
+    _cachedRecipient = db || process.env.EMAIL_RECIPIENT || process.env.EMAIL_USER;
+    _cacheTime = now;
+  } catch {
+    _cachedRecipient = process.env.EMAIL_RECIPIENT || process.env.EMAIL_USER;
+  }
+  return _cachedRecipient;
+};
+
 // Send subscription expiration alert
 const sendSubscriptionAlert = async (subscription) => {
   try {
@@ -31,7 +49,7 @@ const sendSubscriptionAlert = async (subscription) => {
 
     const mailOptions = {
       from: `"IT System" <${process.env.EMAIL_USER}>`,
-      to: process.env.EMAIL_RECIPIENT || process.env.EMAIL_USER,
+      to: await getDefaultRecipient(),
       subject: `⚠️ تنبيه: اشتراك ${subscription.name} ينتهي قريباً`,
       html: `
         <!DOCTYPE html>
@@ -178,9 +196,7 @@ const sendSubscriptionAlert = async (subscription) => {
 // Send AD Computer Error Alert
 const sendADComputerErrorAlert = async (error, recipients) => {
   try {
-    const toList = recipients && recipients.trim()
-      ? recipients
-      : process.env.EMAIL_RECIPIENT || process.env.EMAIL_USER;
+    const toList = (recipients && recipients.trim()) ? recipients : await getDefaultRecipient();
 
     if (!toList) return null;
 
@@ -263,7 +279,7 @@ const sendADComputerErrorAlert = async (error, recipients) => {
 // Send server hardware health alert
 const sendServerHealthAlert = async (alert, serverName, recipients) => {
   try {
-    const to = recipients || process.env.EMAIL_RECIPIENT || process.env.EMAIL_USER;
+    const to = recipients || await getDefaultRecipient();
     if (!to) throw new Error('No recipient configured');
     const isCritical = alert.severity === 'critical';
     const headerColor = isCritical ? '#dc2626' : '#d97706';
@@ -566,7 +582,7 @@ const sendLoginNotificationEmail = async ({ fullName, email, ip, loginAt }) => {
 // Send switch alert email (offline/online/port_down/port_up)
 const sendSwitchAlertEmail = async (alert) => {
   try {
-    const to = process.env.EMAIL_RECIPIENT || process.env.EMAIL_USER;
+    const to = await getDefaultRecipient();
     if (!to) return;
 
     const icons = { switch_offline: '🔴', switch_online: '🟢', port_down: '🟠', port_up: '🔵' };
@@ -649,7 +665,7 @@ const sendSwitchAlertEmail = async (alert) => {
 // Send daily switch summary report email
 const sendSwitchDailyReportEmail = async (stats) => {
   try {
-    const to = process.env.EMAIL_RECIPIENT || process.env.EMAIL_USER;
+    const to = await getDefaultRecipient();
     if (!to) return;
     const time = new Date().toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' });
     const allGood = stats.offline === 0 && stats.unresolvedAlerts === 0;
