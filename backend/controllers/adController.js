@@ -6,6 +6,8 @@ const { createClient, bindClient, searchAD, parseGUID, isAccountEnabled, parseAD
 const { findDeptFromADUser, findZKUser, findCPanelEmail, findExistingEmployee } = require('./adMatchingHelpers');
 const logger = require('../utils/logger');
 
+// Strip null bytes (0x00) that PostgreSQL rejects in UTF8 text columns
+const sanitizeStr = (v) => (typeof v === 'string' ? v.replace(/\0/g, '') : (v || ''));
 
 // LDAP helpers: see ./adHelpers.js
 // Matching helpers: see ./adMatchingHelpers.js
@@ -221,20 +223,23 @@ const syncADUsers = async (req, res) => {
     for (const u of rawUsers) {
       try {
         const guid = parseGUID(u.objectGUID);
-        const sam = u.sAMAccountName || '';
+        const sam = sanitizeStr(u.sAMAccountName);
         if (!sam || sam.endsWith('$')) continue; // skip computer accounts
+        const upn = sanitizeStr(u.userPrincipalName);
+        const firstName = sanitizeStr(u.givenName);
+        const lastName = sanitizeStr(u.sn);
 
-        const displayName = u.displayName || '';
-        const email = u.mail || '';
-        const phone = u.telephoneNumber || '';
-        const mobile = u.mobile || '';
-        const title = u.title || '';
-        const department = u.department || '';
-        const company = u.company || '';
-        const office = u.physicalDeliveryOfficeName || '';
-        const managerDn = u.manager || '';
-        const dn = u.distinguishedName || '';
-        const memberOf = Array.isArray(u.memberOf) ? u.memberOf.join('; ') : (u.memberOf || '');
+        const displayName = sanitizeStr(u.displayName);
+        const email = sanitizeStr(u.mail);
+        const phone = sanitizeStr(u.telephoneNumber);
+        const mobile = sanitizeStr(u.mobile);
+        const title = sanitizeStr(u.title);
+        const department = sanitizeStr(u.department);
+        const company = sanitizeStr(u.company);
+        const office = sanitizeStr(u.physicalDeliveryOfficeName);
+        const managerDn = sanitizeStr(u.manager);
+        const dn = sanitizeStr(u.distinguishedName);
+        const memberOf = Array.isArray(u.memberOf) ? u.memberOf.map(sanitizeStr).join('; ') : sanitizeStr(u.memberOf);
         const isEnabled = isAccountEnabled(u.userAccountControl);
         const whenCreated = parseADDate(u.whenCreated);
         const whenChanged = parseADDate(u.whenChanged);
@@ -259,8 +264,8 @@ const syncADUsers = async (req, res) => {
               last_logon = $19, last_sync_at = CURRENT_TIMESTAMP,
               updated_at = CURRENT_TIMESTAMP
             WHERE id = $20
-          `, [sam, u.userPrincipalName || '', displayName,
-              u.givenName || '', u.sn || '', email, phone, mobile,
+          `, [sam, upn, displayName,
+              firstName, lastName, email, phone, mobile,
               title, department, company, office,
               managerDn, dn, memberOf, isEnabled,
               whenCreated, whenChanged, lastLogon, existing.rows[0].id, guid]);
@@ -273,8 +278,8 @@ const syncADUsers = async (req, res) => {
               distinguished_name, member_of, is_enabled,
               when_created, when_changed, last_logon)
             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)
-          `, [guid, sam, u.userPrincipalName || '', displayName,
-              u.givenName || '', u.sn || '', email, phone, mobile,
+          `, [guid, sam, upn, displayName,
+              firstName, lastName, email, phone, mobile,
               title, department, company, office, managerDn,
               dn, memberOf, isEnabled,
               whenCreated, whenChanged, lastLogon]);
